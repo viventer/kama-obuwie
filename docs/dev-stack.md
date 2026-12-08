@@ -24,9 +24,10 @@ https://<slug>-dev.kama-obuwie.pl
    - w „Public hostnames” dodaj `*.kama-obuwie.pl` → `HTTP` → `traefik:80`,
    - w DNS strefy sprawdź, że powstał rekord `*` (CNAME na tunel, proxy włączone). Rekordy jawne (`dev`, `www`, `powiadomienia` itd.) mają pierwszeństwo przed wildcardem.
 3. **Cloudflare Access** (Zero Trust → Access → Applications):
-   - aplikacja „Self-hosted” dla `*.kama-obuwie.pl` z polityką „Allow” dla Twojego adresu e-mail,
-   - druga aplikacja dla ścieżki `/api/p24/status` na `*.kama-obuwie.pl` z polityką „Bypass” (webhook P24),
-   - Access na wildcardzie nie obejmuje rekordów jawnych, więc `kama-obuwie.pl`, `www` i `dev` działają jak dotąd.
+   - aplikacja „Self-hosted” dla hosta `*-dev.kama-obuwie.pl` z polityką „Allow” dla Twojego adresu e-mail,
+   - druga aplikacja dla `*-dev.kama-obuwie.pl` ze ścieżką `/api/p24/status` i polityką „Bypass” (webhook P24),
+   - **nie** używaj `*.kama-obuwie.pl`: Access działa po nazwie hosta, nie po rekordach DNS, więc objąłby też proxowane adresy produkcyjne (np. `www`) i schował sklep za logowaniem. Jeśli panel nie przyjmie `*-dev`, dodawaj środowiska pojedynczo albo użyj osobnej poddomeny bez Access na produkcji,
+   - po konfiguracji sprawdź w oknie incognito, że `kama-obuwie.pl` i `www.kama-obuwie.pl` otwierają się bez logowania.
 4. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
 5. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj z adresu zarejestrowanego w aplikacji sandbox Allegro (np. `dev.kama-obuwie.pl`). Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
 

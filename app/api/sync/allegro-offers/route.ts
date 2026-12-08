@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { withRedisCommandLog } from "@/upstash/redis";
 import {
   ALLEGRO_SYNC_KEY,
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/allegro-offers/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
 
       console.log(`📤 Publishing job to QStash: ${workerUrl}`);
 

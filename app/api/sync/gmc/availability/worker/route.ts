@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncGMCAvailability } from "@/server-actions/allegro/sync/syncGMCAvailability";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
@@ -51,7 +52,7 @@ async function handler(req: NextRequest) {
     if (result.hasMore) {
       console.log(`🔗 Queueing next batch: ${result.nextBatch}`);
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/gmc/availability/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/gmc/availability/worker`;
       await qstashClient.publishJSON({
         url: workerUrl,
         body: { batch: result.nextBatch },

@@ -1,6 +1,6 @@
 "use server";
 
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import { redis } from "@/upstash/redis";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { getSingleAllegroHeaders } from "./global";
@@ -9,7 +9,8 @@ const ALLEGRO_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL!;
 const ALLEGRO_AUTH_KEY = "allegroAuthData";
 const REFRESH_BUFFER = 60;
 
-type AllegroAccount = "AL1" | "AL2";
+const ALLEGRO_ACCOUNTS = ["AL1", "AL2"] as const;
+type AllegroAccount = (typeof ALLEGRO_ACCOUNTS)[number];
 
 type AllegroTokens = {
   AL1: string;
@@ -20,15 +21,25 @@ type TokenCache = AllegroTokens & {
   expiresAt: number;
 };
 
-type RefreshTokens = Partial<Record<AllegroAccount, { refreshToken?: string }>>;
+// allegroAuthData/tokens is the source of truth shared by every instance and every
+// dev environment. Each refresh consumes the stored refresh token, so the refresh
+// runs in a transaction and the resulting access token is stored next to it.
+// Other instances reuse that access token instead of refreshing on their own.
+type StoredAccountTokens = {
+  refreshToken?: string;
+  accessToken?: string;
+  expiresAt?: number;
+};
+
+type AccessToken = { accessToken: string; expiresAt: number };
 
 let tokenCache: TokenCache | null = null;
-let refreshTokensCache: RefreshTokens | null = null;
 let didPersistAuthKey = false;
+
+const tokensDocRef = () => adminDB.collection("allegroAuthData").doc("tokens");
 
 export async function invalidateAllegroTokenCache(): Promise<void> {
   tokenCache = null;
-  refreshTokensCache = null;
 }
 
 async function persistAllegroAuthKeyOnce(): Promise<void> {
@@ -39,77 +50,157 @@ async function persistAllegroAuthKeyOnce(): Promise<void> {
   didPersistAuthKey = true;
 }
 
-async function getRefreshTokens(): Promise<RefreshTokens> {
-  if (refreshTokensCache) {
-    return refreshTokensCache;
-  }
-
-  const refreshTokensDoc = await adminDB
-    .collection("allegroAuthData")
-    .doc("tokens")
-    .get();
-  const refreshTokensData = refreshTokensDoc.data();
-
-  if (!refreshTokensData) {
-    throw new Error("Brak tokenów Allegro w bazie danych");
-  }
-
-  refreshTokensCache = refreshTokensData as RefreshTokens;
-  return refreshTokensCache;
+function getAccountCredentials(account: AllegroAccount) {
+  const clientId =
+    account === "AL1" ? process.env.AL1_CLIENT_ID : process.env.AL2_CLIENT_ID;
+  const clientSecret =
+    account === "AL1"
+      ? process.env.AL1_CLIENT_SECRET
+      : process.env.AL2_CLIENT_SECRET;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
-async function refreshAccountAccessToken(
+// Dev environments connect only AL1. An account without credentials gets an empty
+// token, so its API calls fail with Allegro's 401 instead of breaking AL1.
+function isAccountConfigured(account: AllegroAccount): boolean {
+  return getAccountCredentials(account) !== null;
+}
+
+function readStoredAccount(
+  data: FirebaseFirestore.DocumentData | undefined,
   account: AllegroAccount,
+): StoredAccountTokens {
+  const value: unknown = data?.[account];
+  return value && typeof value === "object" ? (value as StoredAccountTokens) : {};
+}
+
+function isUsable(
+  stored: StoredAccountTokens,
   now: number,
-): Promise<{ accessToken: string; expiresAt: number }> {
-  const refreshTokens = await getRefreshTokens();
-  const refreshToken = refreshTokens[account]?.refreshToken;
-  if (!refreshToken) {
-    throw new Error(`Brak refresh tokena Allegro dla konta ${account}`);
+): stored is StoredAccountTokens & AccessToken {
+  return (
+    typeof stored.accessToken === "string" &&
+    typeof stored.expiresAt === "number" &&
+    now + REFRESH_BUFFER < stored.expiresAt
+  );
+}
+
+async function cacheInRedis(account: AllegroAccount, token: AccessToken) {
+  await redis.hset(ALLEGRO_AUTH_KEY, {
+    [`${account}AccessToken`]: token.accessToken,
+    [`${account}TokenExpiry`]: token.expiresAt.toString(),
+  });
+  await persistAllegroAuthKeyOnce();
+}
+
+async function requestRefresh(
+  account: AllegroAccount,
+  refreshToken: string,
+  now: number,
+): Promise<AccessToken & { refreshToken: string }> {
+  const credentials = getAccountCredentials(account);
+  if (!credentials) {
+    throw new Error(`Brak danych aplikacji Allegro dla konta ${account}`);
   }
 
   const params = new URLSearchParams({
     grant_type: "refresh_token",
     refresh_token: refreshToken,
   });
+  const basic = Buffer.from(
+    `${credentials.clientId}:${credentials.clientSecret}`,
+  ).toString("base64");
 
-  const clientId =
-    account === "AL1" ? process.env.AL1_CLIENT_ID! : process.env.AL2_CLIENT_ID!;
-  const clientSecret =
-    account === "AL1"
-      ? process.env.AL1_CLIENT_SECRET!
-      : process.env.AL2_CLIENT_SECRET!;
-
-  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const tokenEndpoint = `${ALLEGRO_BASE_URL}/auth/oauth/token`;
-
-  const resp = await axios.post(`${tokenEndpoint}?${params.toString()}`, null, {
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+  const resp = await axios.post(
+    `${ALLEGRO_BASE_URL}/auth/oauth/token?${params.toString()}`,
+    null,
+    {
+      headers: {
+        Authorization: `Basic ${basic}`,
+        "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+      },
     },
-  });
+  );
 
-  const { access_token, refresh_token, expires_in } = resp.data;
-  const expiresAt = now + expires_in;
-
-  await redis.hset(ALLEGRO_AUTH_KEY, {
-    [`${account}AccessToken`]: access_token,
-    [`${account}TokenExpiry`]: expiresAt.toString(),
-  });
-  await persistAllegroAuthKeyOnce();
-
-  await adminDB
-    .collection("allegroAuthData")
-    .doc("tokens")
-    .set({ [account]: { refreshToken: refresh_token } }, { merge: true });
-
-  refreshTokensCache = {
-    ...refreshTokens,
-    [account]: { refreshToken: refresh_token },
+  const { access_token, refresh_token, expires_in } = resp.data as {
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
   };
+  return {
+    accessToken: access_token,
+    refreshToken: refresh_token,
+    expiresAt: now + expires_in,
+  };
+}
 
-  return { accessToken: access_token, expiresAt };
+// Admin SDK transactions lock the documents they read, so a second instance waits
+// here until the first one commits and then sees the fresh access token.
+async function refreshInTransaction(
+  account: AllegroAccount,
+  now: number,
+): Promise<AccessToken> {
+  return adminDB.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(tokensDocRef());
+    const stored = readStoredAccount(snapshot.data(), account);
+
+    if (isUsable(stored, now)) {
+      return { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
+    }
+    if (!stored.refreshToken) {
+      throw new Error(`Brak refresh tokena Allegro dla konta ${account}`);
+    }
+
+    const refreshed = await requestRefresh(account, stored.refreshToken, now);
+    transaction.set(
+      tokensDocRef(),
+      {
+        [account]: {
+          refreshToken: refreshed.refreshToken,
+          accessToken: refreshed.accessToken,
+          expiresAt: refreshed.expiresAt,
+        },
+      },
+      { merge: true },
+    );
+    return { accessToken: refreshed.accessToken, expiresAt: refreshed.expiresAt };
+  });
+}
+
+async function getAccountAccessToken(
+  account: AllegroAccount,
+  now: number,
+  redisTokens: Record<string, string>,
+): Promise<AccessToken> {
+  const redisToken = redisTokens[`${account}AccessToken`];
+  const redisExpiry = parseInt(redisTokens[`${account}TokenExpiry`] || "0", 10);
+  if (redisToken && now + REFRESH_BUFFER < redisExpiry) {
+    return { accessToken: redisToken, expiresAt: redisExpiry };
+  }
+
+  const stored = readStoredAccount((await tokensDocRef().get()).data(), account);
+  let token: AccessToken;
+  if (isUsable(stored, now)) {
+    token = { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
+  } else {
+    try {
+      token = await refreshInTransaction(account, now);
+    } catch (error) {
+      // Another instance may have consumed the refresh token between our read and
+      // Allegro's response. Its result is in Firestore by now.
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      if (status !== 400 && status !== 401) throw error;
+      const latest = readStoredAccount(
+        (await tokensDocRef().get()).data(),
+        account,
+      );
+      if (!isUsable(latest, now)) throw error;
+      token = { accessToken: latest.accessToken, expiresAt: latest.expiresAt };
+    }
+  }
+
+  await cacheInRedis(account, token);
+  return token;
 }
 
 export async function getAllegroClientAccessToken() {
@@ -135,35 +226,25 @@ export async function getAllegroClientAccessToken() {
 export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
   const now = Math.floor(Date.now() / 1000);
 
-  if (
-    tokenCache &&
-    tokenCache.AL1 &&
-    tokenCache.AL2 &&
-    now + REFRESH_BUFFER < tokenCache.expiresAt
-  ) {
+  if (tokenCache && now + REFRESH_BUFFER < tokenCache.expiresAt) {
     return { AL1: tokenCache.AL1, AL2: tokenCache.AL2 };
   }
 
   const redisTokens =
     (await redis.hgetall<Record<string, string>>(ALLEGRO_AUTH_KEY)) ?? {};
-  await persistAllegroAuthKeyOnce();
 
   const result: AllegroTokens = { AL1: "", AL2: "" };
   const expiries: number[] = [];
 
-  for (const account of ["AL1", "AL2"] as const) {
-    const accessToken = redisTokens[`${account}AccessToken`];
-    const expiryTs = parseInt(redisTokens[`${account}TokenExpiry`] || "0", 10);
+  for (const account of ALLEGRO_ACCOUNTS) {
+    if (!isAccountConfigured(account)) continue;
+    const token = await getAccountAccessToken(account, now, redisTokens);
+    result[account] = token.accessToken;
+    expiries.push(token.expiresAt);
+  }
 
-    if (accessToken && now + REFRESH_BUFFER < expiryTs) {
-      result[account] = accessToken;
-      expiries.push(expiryTs);
-      continue;
-    }
-
-    const refreshed = await refreshAccountAccessToken(account, now);
-    result[account] = refreshed.accessToken;
-    expiries.push(refreshed.expiresAt);
+  if (expiries.length === 0) {
+    throw new Error("Żadne konto Allegro nie jest skonfigurowane");
   }
 
   tokenCache = {
@@ -177,6 +258,9 @@ export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
 export async function getAllegroUserAccessToken(
   account: AllegroAccount = "AL1",
 ): Promise<string> {
+  if (!isAccountConfigured(account)) {
+    throw new Error(`Konto Allegro ${account} nie jest skonfigurowane`);
+  }
   const tokens = await getAllegroUserAccessTokens();
   return tokens[account];
 }

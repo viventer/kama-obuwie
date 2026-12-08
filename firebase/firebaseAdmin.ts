@@ -42,7 +42,10 @@ const adminApp = !getApps().length
     })
   : getApps()[0];
 
-const adminDB = getFirestore(adminApp);
+// Dev environments may use their own named database in the dev project.
+const adminDB = process.env.FIRESTORE_DATABASE_ID
+  ? getFirestore(adminApp, process.env.FIRESTORE_DATABASE_ID)
+  : getFirestore(adminApp);
 const adminAuth = getAuth(adminApp);
 const adminStorage = getStorage(adminApp);
 

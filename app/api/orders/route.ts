@@ -4,7 +4,6 @@ import {
   Order,
   OrderWithId,
 } from "@/firebase/schemas/ordersSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
 import { apiResponse } from "@/server-actions/helpers";
@@ -12,7 +11,7 @@ import {
   createOrder,
   transformFrontendOrderToOrder,
 } from "@/server-actions/orders/orders";
-import { NextRequest } from "next/server";
+import { after, NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   let body: FrontendOrder;
@@ -29,23 +28,17 @@ export async function POST(request: NextRequest) {
   }
 
   let id: string;
+  let order: Order;
   try {
-    const order: Order = await transformFrontendOrderToOrder(body);
+    order = await transformFrontendOrderToOrder(body);
     id = await createOrder(order);
   } catch (error) {
     return apiResponse("Błąd podczas przetwarzania zamówienia.", 500);
   }
 
-  // Zamówienie utworzone - dalsze błędy (odczyt, email) nie mogą go unieważnić.
-  let createdOrder: OrderWithId | null = null;
-  try {
-    const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", id);
-    createdOrder = data;
-  } catch (error) {
-    console.error("Błąd podczas pobierania utworzonego zamówienia:", error);
-  }
-
-  if (createdOrder) {
+  // Odpowiedź nie czeka na Resend; błąd emaila nie wpływa na zamówienie.
+  const createdOrder: OrderWithId = { ...order, id };
+  after(async () => {
     try {
       await sendOrderEmail({
         templateName: "orderCreated",
@@ -56,7 +49,7 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       console.error("Błąd podczas wysyłania emaila:", error);
     }
-  }
+  });
 
   return apiResponse("Zamówienie zostało utworzone.", 201, {
     id,

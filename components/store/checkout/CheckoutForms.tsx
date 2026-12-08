@@ -183,7 +183,7 @@ export default function CheckoutForms() {
       const response = await axios.post("/api/orders", orderData);
       clearCart();
 
-      const createdOrder: OrderWithId | null = response.data.order;
+      const createdOrder: OrderWithId = response.data.order;
 
       if (analytics) {
         if (readConsentCookie()?.marketing) {
@@ -205,9 +205,7 @@ export default function CheckoutForms() {
               }) as ItemType
           ),
           transaction_id: response.data.id,
-          value: createdOrder
-            ? parseFloat(createdOrder.summary.totalToPay.amount)
-            : 0,
+          value: parseFloat(createdOrder.summary.totalToPay.amount),
           currency: "PLN",
         });
       }

@@ -21,15 +21,17 @@ https://<slug>-dev.kama-obuwie.pl
 1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `.env.dev` w głównym checkoucie repo (ignorowany przez git) i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`lib/devStackGuard.ts`).
 2. **Tunel Cloudflare** (Zero Trust → Networks → Tunnels):
    - utwórz tunel typu `cloudflared`, skopiuj token do `.env.tunnel` w głównym checkoucie repo jako `TUNNEL_TOKEN=<token>`,
-   - w „Public hostnames” dodaj `*.kama-obuwie.pl` → `HTTP` → `traefik:80`,
-   - w DNS strefy sprawdź, że powstał rekord `*` (CNAME na tunel, proxy włączone). Rekordy jawne (`dev`, `www`, `powiadomienia` itd.) mają pierwszeństwo przed wildcardem.
-3. **Cloudflare Access** (Zero Trust → Access → Applications):
+   - tunel jest zarządzany lokalnie: nie ma reguł „Public hostnames” w panelu, a `dev/tunnel/compose.yaml` uruchamia go z `--url http://traefik:80`, więc cały ruch trafia do Traefika, który wybiera stack po nazwie hosta.
+3. **Cloudflare Access — przed rekordem DNS**, żeby żadne środowisko nie było publiczne nawet przez chwilę (Zero Trust → Access → Applications):
    - aplikacja „Self-hosted” dla hosta `*-dev.kama-obuwie.pl` z polityką „Allow” dla Twojego adresu e-mail,
    - druga aplikacja dla `*-dev.kama-obuwie.pl` ze ścieżką `/api/p24/status` i polityką „Bypass” (webhook P24),
-   - **nie** używaj `*.kama-obuwie.pl`: Access działa po nazwie hosta, nie po rekordach DNS, więc objąłby też proxowane adresy produkcyjne (np. `www`) i schował sklep za logowaniem. Jeśli panel nie przyjmie `*-dev`, dodawaj środowiska pojedynczo albo użyj osobnej poddomeny bez Access na produkcji,
-   - po konfiguracji sprawdź w oknie incognito, że `kama-obuwie.pl` i `www.kama-obuwie.pl` otwierają się bez logowania.
-4. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
-5. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj z adresu zarejestrowanego w aplikacji sandbox Allegro (np. `dev.kama-obuwie.pl`). Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
+   - **nie** używaj `*.kama-obuwie.pl`: Access działa po nazwie hosta, nie po rekordach DNS, więc objąłby też inne proxowane adresy domeny. Jeśli panel nie przyjmie `*-dev`, dodawaj środowiska pojedynczo albo użyj osobnej poddomeny,
+   - po konfiguracji sprawdź w oknie incognito, że `kama-obuwie.pl` otwiera się bez logowania.
+4. **Rekord DNS** (Domains → `kama-obuwie.pl` → DNS → Records), dopiero po Access:
+   - Type `CNAME`, Name `*`, Target `<ID tunelu>.cfargotunnel.com`, Proxy status **Proxied**,
+   - rekordy jawne (`dev`, poczta itd.) mają pierwszeństwo przed `*`, więc istniejące adresy działają jak dotąd.
+5. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
+6. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj z adresu zarejestrowanego w aplikacji sandbox Allegro (np. `dev.kama-obuwie.pl`). Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
 
 ## Codzienna praca
 

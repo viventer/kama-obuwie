@@ -11,7 +11,9 @@ import {
   createOrder,
   transformFrontendOrderToOrder,
 } from "@/server-actions/orders/orders";
-import { after, NextRequest } from "next/server";
+import { NextRequest } from "next/server";
+
+const EMAIL_TIMEOUT_MS = 5000;
 
 export async function POST(request: NextRequest) {
   let body: FrontendOrder;
@@ -36,20 +38,28 @@ export async function POST(request: NextRequest) {
     return apiResponse("Błąd podczas przetwarzania zamówienia.", 500);
   }
 
-  // Odpowiedź nie czeka na Resend; błąd emaila nie wpływa na zamówienie.
+  // Email wysyłamy w ramach żądania (Cloud Run/App Hosting może dławić CPU po
+  // wysłaniu odpowiedzi, więc after() nie gwarantuje wysyłki), ale z limitem
+  // czasu, żeby checkout nie wisiał na Resend. Błąd emaila nie wpływa na zamówienie.
   const createdOrder: OrderWithId = { ...order, id };
-  after(async () => {
-    try {
-      await sendOrderEmail({
+  try {
+    await Promise.race([
+      sendOrderEmail({
         templateName: "orderCreated",
         to: createdOrder.buyer.email,
         subject: "Potwierdzenie złożenia zamówienia",
         emailOrderData: transformOrderToEmailOrderData(createdOrder),
-      });
-    } catch (error) {
-      console.error("Błąd podczas wysyłania emaila:", error);
-    }
-  });
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error("Przekroczono limit czasu wysyłki emaila")),
+          EMAIL_TIMEOUT_MS,
+        ),
+      ),
+    ]);
+  } catch (error) {
+    console.error("Błąd podczas wysyłania emaila:", error);
+  }
 
   return apiResponse("Zamówienie zostało utworzone.", 201, {
     id,

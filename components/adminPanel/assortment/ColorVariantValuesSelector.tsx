@@ -1,4 +1,4 @@
-import { AllegroColorWithShades } from "@/app/api/allegro/parameters/shoeColors/route";
+import type { AllegroColorWithShades } from "@/app/api/allegro/parameters/shoeColors/route";
 import IconButton from "@/components/adminPanel/global/IconButton";
 import SingleSearchSelect from "@/components/adminPanel/global/form/SingleSearchSelect";
 import { ColorVariant } from "@/firebase/schemas/productsSchemas";

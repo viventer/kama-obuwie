@@ -21,7 +21,7 @@ import { useFullPageLoading } from "../../global/FullPageLoader";
 import { useToast } from "@/hooks/useToast";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { PickupRequestBody } from "@/app/api/allegro/shipment-management/pickup/route";
+import type { PickupRequestBody } from "@/app/api/allegro/shipment-management/pickup/route";
 import { AllegroSalesChannel } from "@/lib/constants";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 

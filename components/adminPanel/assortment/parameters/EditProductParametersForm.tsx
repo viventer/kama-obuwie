@@ -28,7 +28,7 @@ import RootCategorySelector from "../categories/RootCategorySelector";
 import SizingTableSelector from "../sizing-tables/SizingTableSelector";
 import ImageUploader from "../../global/uploaders/ImageUploader";
 import AllegroParametersSection from "./AllegroParametersSection";
-import { DocumentDataWithRef } from "@/firebase/getters";
+import type { DocumentDataWithRef } from "@/firebase/getters";
 import RangeSizesFormItem, { RangeSizeString } from "./RangeSizesFormItem";
 import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";
 import MultipleSearchSelect from "../../global/form/MultipleSearchSelect";

@@ -1,6 +1,6 @@
 "use client";
 
-import {
+import type {
   AllegroColorWithShades,
   AllegroColorWithShadesResponse,
 } from "@/app/api/allegro/parameters/shoeColors/route";

@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { DocumentReference } from "firebase-admin/firestore";

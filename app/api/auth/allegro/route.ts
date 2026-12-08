@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(request: NextRequest) {
-  const denied = await guardRoute();
+  const denied = await guardRoute(["ADMIN"]);
   if (denied) return denied;
 
   const account = request.nextUrl.searchParams.get("account");

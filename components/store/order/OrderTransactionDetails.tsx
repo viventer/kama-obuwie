@@ -89,15 +89,7 @@ export default function OrderTransactionDetails({
         )}
 
         {!isTransactionCompleted ? (
-          <RetryPaymentButton
-            transactionData={{
-              amount: Math.round(
-                parseFloat(orderData.summary.totalToPay.amount) * 100
-              ),
-              email: orderData.buyer.email,
-            }}
-            orderId={orderData.id as string}
-          />
+          <RetryPaymentButton orderId={orderData.id as string} />
         ) : null}
       </CardContent>
     </Card>

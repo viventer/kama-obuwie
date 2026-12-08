@@ -3,24 +3,37 @@ import {
   OrderWithId,
   P24Transaction,
 } from "@/firebase/schemas/ordersSchemas";
-import { RegisterTransactionData } from "@/firebase/schemas/p24Schemas";
+import {
+  RegisterTransactionData,
+  RegisterTransactionDataSchema,
+} from "@/firebase/schemas/p24Schemas";
+import { getOrderAmountInGrosze } from "@/helpers/orders";
+import { z } from "zod";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { updateOrder } from "@/server-actions/orders/orders";
 import { registerTransaction } from "@/server-actions/p24";
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 
+// Kwota i email są ustalane po stronie serwera na podstawie zamówienia - nie ufamy klientowi.
+const RegisterRequestSchema = z.object({
+  orderId: z.string().min(1),
+  channel: RegisterTransactionDataSchema.shape.channel,
+});
+
 export async function POST(request: NextRequest) {
-  const {
-    transactionData,
-    orderId,
-  }: {
-    transactionData: Pick<
-      RegisterTransactionData,
-      "amount" | "email" | "channel"
-    >;
-    orderId: string;
-  } = await request.json();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiErrorResponse("Nieprawidłowe dane żądania", 400);
+  }
+
+  const parsedBody = RegisterRequestSchema.safeParse(body);
+  if (!parsedBody.success) {
+    return apiErrorResponse("Nieprawidłowe dane żądania", 400);
+  }
+  const { orderId, channel } = parsedBody.data;
 
   let order: OrderWithId | null = null;
 
@@ -38,6 +51,15 @@ export async function POST(request: NextRequest) {
       step: "get_order",
     });
   }
+
+  const transactionData: Pick<
+    RegisterTransactionData,
+    "amount" | "email" | "channel"
+  > = {
+    amount: getOrderAmountInGrosze(order),
+    email: order.buyer.email,
+    channel,
+  };
 
   let p24Response: {
     sessionId: string;

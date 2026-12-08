@@ -5,7 +5,10 @@ import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { verifyTransaction } from "@/server-actions/p24";
 import { updateOrder } from "@/server-actions/orders/orders";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
+import {
+  getOrderAmountInGrosze,
+  transformOrderToEmailOrderData,
+} from "@/helpers/orders";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 
 export async function POST(request: NextRequest) {
@@ -47,6 +50,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (transaction?.amount !== notification.amount) {
+      return new NextResponse(null, { status: 400 });
+    }
+
+    // Kwota z powiadomienia musi zgadzać się z kwotą zamówienia (nie tylko z zapisaną transakcją)
+    const expectedAmount = getOrderAmountInGrosze(order);
+    if (notification.amount !== expectedAmount) {
+      console.error(
+        `P24: niezgodna kwota dla zamówienia ${order.id}: otrzymano ${notification.amount}, oczekiwano ${expectedAmount}`
+      );
       return new NextResponse(null, { status: 400 });
     }
 

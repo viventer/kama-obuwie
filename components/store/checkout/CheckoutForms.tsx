@@ -26,7 +26,6 @@ import {
 } from "@/helpers/checkCartAvailability";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { handleApiError } from "@/server-actions/errorHandlers";
-import { RegisterTransactionData } from "@/firebase/schemas/p24Schemas";
 import { SendOrderEmailPayload } from "@/server-actions/emails/orderEmails";
 import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { useEffect, useState } from "react";
@@ -243,19 +242,8 @@ export default function CheckoutForms() {
         return;
       }
 
-      const transactionData: Pick<
-        RegisterTransactionData,
-        "amount" | "email" | "channel"
-      > = {
-        amount: Math.round(
-          parseFloat(createdOrder.summary.totalToPay.amount) * 100
-        ),
-        email: checkoutData.email,
-      };
-
       try {
         const { data: p24Response } = await axios.post("/api/p24/register", {
-          transactionData,
           orderId: response.data.id,
         });
         window.location.href = p24Response.url;

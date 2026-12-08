@@ -1,5 +1,12 @@
-import { EmailOrderData, OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import { EmailOrderData, Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getShippingInfo } from "./store";
+
+/**
+ * Oczekiwana kwota płatności zamówienia w groszach (źródło prawdy: order.summary.totalToPay).
+ */
+export function getOrderAmountInGrosze(order: Pick<Order, "summary">): number {
+  return Math.round(parseFloat(order.summary.totalToPay.amount) * 100);
+}
 
 export function transformOrderToEmailOrderData(
   order: OrderWithId

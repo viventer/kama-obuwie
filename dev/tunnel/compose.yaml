@@ -1,0 +1,20 @@
+# Cloudflare Tunnel that brings https://<slug>-dev.kama-obuwie.pl to the shared
+# Traefik proxy. One tunnel serves every worktree; Traefik picks the stack by host.
+# The tunnel's public hostname (*.kama-obuwie.pl -> http://traefik:80) and the
+# Cloudflare Access policy are configured in the Cloudflare dashboard.
+# The token lives outside the repo, in ~/.config/kama-obuwie/tunnel.env.
+name: dev-tunnel
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      - ${HOME}/.config/kama-obuwie/tunnel.env
+    networks:
+      - dev-proxy
+    restart: unless-stopped
+
+networks:
+  dev-proxy:
+    name: dev-proxy

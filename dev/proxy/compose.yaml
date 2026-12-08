@@ -1,0 +1,32 @@
+# Shared local reverse proxy for every worktree stack.
+# It routes each worktree hostname (e.g. http://<worktree>.yt-comments.localhost or
+# https://<slug>-dev.kama-obuwie.pl via Cloudflare Tunnel) to that worktree's container.
+# Started by scripts/dev-stack.sh; one copy serves all projects on this machine.
+# Keep its services identical to dev/proxy/compose.yaml in yt-comments.
+name: dev-proxy
+
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=dev-proxy
+      # Each frontend container sets the label dev.host, for example search.yt-comments.localhost.
+      - --providers.docker.defaultRule=Host(`{{ index .Labels "dev.host" }}`)
+      - --entryPoints.web.address=:80
+      - --api.dashboard=true
+      - --api.insecure=true
+    ports:
+      - "80:80"
+      # Dashboard with the list of routes: http://localhost:8090
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - dev-proxy
+    restart: unless-stopped
+
+networks:
+  dev-proxy:
+    name: dev-proxy

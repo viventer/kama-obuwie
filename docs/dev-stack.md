@@ -1,0 +1,60 @@
+# Środowiska deweloperskie dla wątków
+
+Każdy wątek w T3 Code pracuje we własnym worktree (`~/.t3/worktrees/kama-obuwie/...`) i może uruchomić własny stack Docker pod adresem `https://<slug>-dev.kama-obuwie.pl`. Plan i uzasadnienie decyzji: `docs/plans/worktree-dev-stack.md`.
+
+```text
+https://<slug>-dev.kama-obuwie.pl
+  → Cloudflare (DNS, TLS, Access)
+  → cloudflared (dev/tunnel)  → Traefik (dev/proxy)  → app tego worktree
+```
+
+| Element | Gdzie | Wspólny czy osobny |
+|---|---|---|
+| Next.js dev | kontener `app` | osobny |
+| Redis (API zgodne z Upstash) | `redis` + `redis-http` | osobny |
+| QStash | `qstash dev` | osobny |
+| Firestore, Auth, Storage | projekt Firebase dev | wspólny |
+| Allegro (tylko AL1), Przelewy24, InPost | sandboxy | wspólne |
+
+## Jednorazowa konfiguracja maszyny
+
+1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `~/.config/kama-obuwie/dev.env` i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`lib/devStackGuard.ts`).
+2. **Tunel Cloudflare** (Zero Trust → Networks → Tunnels):
+   - utwórz tunel typu `cloudflared`, skopiuj token do `~/.config/kama-obuwie/tunnel.env` jako `TUNNEL_TOKEN=<token>`,
+   - w „Public hostnames” dodaj `*.kama-obuwie.pl` → `HTTP` → `traefik:80`,
+   - w DNS strefy sprawdź, że powstał rekord `*` (CNAME na tunel, proxy włączone). Rekordy jawne (`dev`, `www`, `powiadomienia` itd.) mają pierwszeństwo przed wildcardem.
+3. **Cloudflare Access** (Zero Trust → Access → Applications):
+   - aplikacja „Self-hosted” dla `*.kama-obuwie.pl` z polityką „Allow” dla Twojego adresu e-mail,
+   - druga aplikacja dla ścieżki `/api/p24/status` na `*.kama-obuwie.pl` z polityką „Bypass” (webhook P24),
+   - Access na wildcardzie nie obejmuje rekordów jawnych, więc `kama-obuwie.pl`, `www` i `dev` działają jak dotąd.
+4. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
+5. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj z adresu zarejestrowanego w aplikacji sandbox Allegro (np. `dev.kama-obuwie.pl`). Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
+
+## Codzienna praca
+
+Przyciski w T3 Code odpowiadają komendom:
+
+| Komenda | Co robi |
+|---|---|
+| `scripts/dev-stack.sh setup` | Uruchamiane automatycznie przy tworzeniu worktree: slot portów, `.env`, `.env.local`, `npm ci`. Bez Dockera. |
+| `scripts/dev-stack.sh up` | Proxy i tunel, domena w Firebase Auth, budowa i start stacka. Adres liczony z aktualnej nazwy brancha. |
+| `scripts/dev-stack.sh info` | Adres, porty, projekt Firebase. |
+| `scripts/dev-stack.sh down` | Zatrzymuje stack, dane Redis zostają. |
+| `scripts/dev-stack.sh destroy` | Usuwa stack, wolumeny i domenę z Firebase Auth. Wspólnego Firestore nie dotyka. |
+| `scripts/dev-stack.sh prune` | Usuwa stacki, których worktree już nie istnieje. |
+
+- Slug pochodzi z nazwy brancha bez prefiksu `t3/`, `feature/`, `fix/`, `chore/`: `t3/fix-checkout` → `https://fix-checkout-dev.kama-obuwie.pl`. T3 nadaje branchowi nazwę po pierwszej wiadomości, więc `up` uruchamiaj po niej.
+- Bezpośredni dostęp bez tunelu: `http://localhost:<APP_PORT>` (porty od `21000`, po 10 na slot). Logowanie Google działa tylko pod domeną.
+- `.env.local` jest nadpisywany z `dev.env` przy każdym `setup`/`up`. Trwałe zmiany rób w `dev.env`.
+- Po zmergowaniu brancha: `destroy`, potem usunięcie wątku. Raz na jakiś czas `prune`.
+
+## Synchronizacje (QStash)
+
+Lokalny QStash woła workery przez sieć Dockera (`INTERNAL_BASE_URL=http://app:3000`), więc nie trzeba niczego rejestrować w Upstash. Harmonogram synchronizacji zamówień Allegro nie jest tworzony automatycznie: kilka środowisk synchronizowałoby ten sam sandbox do tej samej bazy. Sync uruchamiasz ręcznie z panelu. UI lokalnego QStash: `http://localhost:<QSTASH_PORT>`.
+
+## Ograniczenia
+
+- Wszystkie środowiska piszą do jednej bazy Firestore w projekcie dev. Zmiany schematu, statystyk sprzedaży i synchronizacji mogą wpływać na inne środowiska. Gdy to problem, środowisko może dostać własną nazwaną bazę (`FIRESTORE_DATABASE_ID`); automatyzacja tego (`up --own-db`, seed, indeksy, relay OAuth Allegro) jest odłożona do pierwszej potrzeby.
+- AL2 nie jest skonfigurowane w dev. Akcje na AL2 kończą się błędem autoryzacji Allegro.
+- Środowiska działają tylko, gdy ta maszyna jest włączona.
+- **Pamięć Dockera.** Docker Desktop na tej maszynie ma limit 7,5 GB (Settings → Resources), niezależnie od 31 GB RAM hosta. Kompilacja tras w `next dev` potrzebuje 1,5–2 GB; gdy limit jest zajęty przez inne stacki (np. yt-comments), kontener `app` ginie z OOM (`docker inspect ... --format '{{.State.OOMKilled}}'`). Podnieś limit albo zatrzymuj nieużywane stacki.

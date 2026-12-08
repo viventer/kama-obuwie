@@ -290,7 +290,7 @@ Brak blokujących. Przed Etapem 0 do sprawdzenia w konsolach: dane i token sandb
 
 ## Koszty i ryzyka
 
-- **Pamięć.** 31 GB RAM, ~12 GB dostępne przy 5 działających stackach yt-comments. Bez emulatora stack kama-obuwie to szacunkowo 1,5–2 GB, czyli realnie 3–4 równoległe środowiska. `down` po zakończeniu wątku jest konieczny.
+- **Pamięć.** Ograniczeniem nie jest 31 GB RAM hosta, tylko limit maszyny wirtualnej Docker Desktop: 7,5 GB (sprawdzone przy wdrożeniu). Przy 5 działających stackach yt-comments (~5,5 GB) kontener `app` kama-obuwie ginie z OOM przy kompilacji pierwszej większej trasy. Wymagane: podnieść limit Docker Desktop (np. do 16 GB) albo zatrzymywać nieużywane stacki.
 - **Publiczna ekspozycja.** Bez Cloudflare Access każde środowisko z panelem admina jest dostępne z internetu. Access jest obowiązkowy, nie opcjonalny.
 - **Zależność od jednej maszyny.** Środowiska działają tylko, gdy ten komputer jest włączony i tunel działa.
 - **Wspólne sandboxy.** Oferty i zamówienia z jednego środowiska są widoczne w synchronizacji innych.

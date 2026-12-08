@@ -175,8 +175,10 @@ setup() {
   fi
 }
 
+# Node 22 in Docker: firebase-admin's JWT dependency does not load on the host's newer Node.
 authorized_domains() {
-  node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts "$@"
+  docker run --rm -v "$root:/app" -w /app node:22-bookworm-slim \
+    node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts "$@"
 }
 
 info() {

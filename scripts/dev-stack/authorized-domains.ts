@@ -2,14 +2,14 @@
  * Adds or removes a hostname in Firebase Auth "Authorized domains" of the dev project,
  * so Google sign-in works on https://<slug>-dev.kama-obuwie.pl.
  *
- *   node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts add <host>
- *   node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts remove <host>
- *   node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts list
+ * Run through scripts/dev-stack.sh, which uses Node 22 in Docker
+ * (firebase-admin's JWT dependency does not load on newer Node versions):
+ *   add <host> | remove <host> | list
  */
 import { cert } from "firebase-admin/app";
 import { z } from "zod";
+import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
 
-const PRODUCTION_FIREBASE_PROJECT_IDS = ["kama-obuwie-ap"];
 const DEV_HOST_PATTERN = /^[a-z0-9-]+-dev\.kama-obuwie\.pl$/;
 
 const envSchema = z.object({
@@ -27,8 +27,8 @@ async function main() {
   const env = envSchema.parse(process.env);
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
-  if (PRODUCTION_FIREBASE_PROJECT_IDS.includes(projectId)) {
-    throw new Error(`Odmowa: ${projectId} to projekt produkcyjny`);
+  if (!DEV_FIREBASE_PROJECT_IDS.includes(projectId)) {
+    throw new Error(`Odmowa: ${projectId} nie jest projektem Firebase dev`);
   }
   if (command !== "list" && (!host || !DEV_HOST_PATTERN.test(host))) {
     throw new Error(`Nieprawidłowa domena środowiska: ${host ?? "(brak)"}`);

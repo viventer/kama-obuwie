@@ -1,6 +1,7 @@
 // A local dev stack (DEV_STACK=1) must never reach production data or accounts.
 // The server refuses to start when any setting points outside the sandboxes.
-const PRODUCTION_FIREBASE_PROJECT_IDS = ["kama-obuwie-ap"];
+// Allowlist, not a denylist: any project other than the dev one is refused.
+export const DEV_FIREBASE_PROJECT_IDS = ["kama-obuwie-ap"];
 
 type Check = { name: string; ok: (value: string | undefined) => boolean; hint: string };
 
@@ -10,7 +11,7 @@ const isSandboxUrl = (value: string | undefined) =>
 const CHECKS: Check[] = [
   {
     name: "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
-    ok: (value) => !!value && !PRODUCTION_FIREBASE_PROJECT_IDS.includes(value),
+    ok: (value) => !!value && DEV_FIREBASE_PROJECT_IDS.includes(value),
     hint: "musi wskazywać projekt Firebase dev",
   },
   {

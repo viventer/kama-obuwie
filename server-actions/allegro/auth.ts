@@ -136,35 +136,49 @@ async function requestRefresh(
 
 // Admin SDK transactions lock the documents they read, so a second instance waits
 // here until the first one commits and then sees the fresh access token.
+//
+// Firestore retries the callback when the commit is aborted (e.g. AL1 and AL2 are
+// refreshed at the same time, both in this one document). Allegro has already
+// consumed the old refresh token by then, so a retry must save the tokens it got
+// instead of refreshing again, and they are saved outside the transaction if it
+// fails for good. Losing them would disconnect the account until re-authorization.
 async function refreshInTransaction(
   account: AllegroAccount,
   now: number,
 ): Promise<AccessToken> {
-  return adminDB.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(tokensDocRef());
-    const stored = readStoredAccount(snapshot.data(), account);
-
-    if (isUsable(stored, now)) {
-      return { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
-    }
-    if (!stored.refreshToken) {
-      throw new Error(`Brak refresh tokena Allegro dla konta ${account}`);
-    }
-
-    const refreshed = await requestRefresh(account, stored.refreshToken, now);
-    transaction.set(
-      tokensDocRef(),
-      {
-        [account]: {
-          refreshToken: refreshed.refreshToken,
-          accessToken: refreshed.accessToken,
-          expiresAt: refreshed.expiresAt,
-        },
-      },
-      { merge: true },
-    );
-    return { accessToken: refreshed.accessToken, expiresAt: refreshed.expiresAt };
+  let refreshed: (AccessToken & { refreshToken: string }) | null = null;
+  const toStored = (tokens: AccessToken & { refreshToken: string }) => ({
+    [account]: {
+      refreshToken: tokens.refreshToken,
+      accessToken: tokens.accessToken,
+      expiresAt: tokens.expiresAt,
+    },
   });
+
+  try {
+    return await adminDB.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(tokensDocRef());
+      const stored = readStoredAccount(snapshot.data(), account);
+
+      if (!refreshed) {
+        if (isUsable(stored, now)) {
+          return { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
+        }
+        if (!stored.refreshToken) {
+          throw new Error(`Brak refresh tokena Allegro dla konta ${account}`);
+        }
+        refreshed = await requestRefresh(account, stored.refreshToken, now);
+      }
+
+      transaction.set(tokensDocRef(), toStored(refreshed), { merge: true });
+      return { accessToken: refreshed.accessToken, expiresAt: refreshed.expiresAt };
+    });
+  } catch (error) {
+    if (!refreshed) throw error;
+    const tokens: AccessToken & { refreshToken: string } = refreshed;
+    await tokensDocRef().set(toStored(tokens), { merge: true });
+    return { accessToken: tokens.accessToken, expiresAt: tokens.expiresAt };
+  }
 }
 
 async function getAccountAccessToken(

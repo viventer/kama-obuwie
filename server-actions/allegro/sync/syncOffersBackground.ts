@@ -1,7 +1,8 @@
 "use server";
 
 import { Client } from "@upstash/qstash";
-import { verifyUser, getCurrentUserId } from "../../auth/auth";
+import { getCurrentUserId } from "../../auth/auth";
+import { requireUser } from "../../auth/session";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
@@ -20,7 +21,7 @@ const qstashClient = new Client({
  * Zadanie będzie kontynuowane nawet jeśli serwer się zrestartuje.
  */
 export const triggerAllegroSync = async () => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const userId = await getCurrentUserId();
   if (!userId) {
@@ -84,7 +85,7 @@ export const triggerAllegroSync = async () => {
 };
 
 export const getAllegroSyncStatus = async () => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
 

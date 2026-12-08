@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   Category,
@@ -25,7 +26,7 @@ export const updateCategory = async function (
   id: string,
   updateData: Partial<Category>
 ) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   CategoryUpdateDataSchema.parse(updateData);
   const categoryRef = adminDB.collection("categories").doc(id);

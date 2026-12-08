@@ -12,7 +12,7 @@ import {
 import { notFound } from "next/navigation";
 import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
 import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
-import { getImagesUrls } from "@/server-actions/files/files";
+import { getImagesUrls } from "@/server-actions/files/storageUrls";
 
 type Props = {
   params: Promise<{ id: string }>;

@@ -4,31 +4,24 @@ import axios from "axios";
 import { redis } from "@/upstash/redis";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { getSingleAllegroHeaders } from "./global";
+import { requireUser } from "@/server-actions/auth/session";
+import {
+  allegroTokenState,
+  invalidateAllegroTokenCacheInternal,
+  type AllegroAccount,
+  type AllegroTokens,
+  type RefreshTokens,
+} from "./tokenCache";
 
 const ALLEGRO_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL!;
 const ALLEGRO_AUTH_KEY = "allegroAuthData";
 const REFRESH_BUFFER = 60;
 
-type AllegroAccount = "AL1" | "AL2";
-
-type AllegroTokens = {
-  AL1: string;
-  AL2: string;
-};
-
-type TokenCache = AllegroTokens & {
-  expiresAt: number;
-};
-
-type RefreshTokens = Partial<Record<AllegroAccount, { refreshToken?: string }>>;
-
-let tokenCache: TokenCache | null = null;
-let refreshTokensCache: RefreshTokens | null = null;
 let didPersistAuthKey = false;
 
 export async function invalidateAllegroTokenCache(): Promise<void> {
-  tokenCache = null;
-  refreshTokensCache = null;
+  await requireUser(["ADMIN"]);
+  invalidateAllegroTokenCacheInternal();
 }
 
 async function persistAllegroAuthKeyOnce(): Promise<void> {
@@ -40,8 +33,8 @@ async function persistAllegroAuthKeyOnce(): Promise<void> {
 }
 
 async function getRefreshTokens(): Promise<RefreshTokens> {
-  if (refreshTokensCache) {
-    return refreshTokensCache;
+  if (allegroTokenState.refreshTokens) {
+    return allegroTokenState.refreshTokens;
   }
 
   const refreshTokensDoc = await adminDB
@@ -54,8 +47,8 @@ async function getRefreshTokens(): Promise<RefreshTokens> {
     throw new Error("Brak tokenów Allegro w bazie danych");
   }
 
-  refreshTokensCache = refreshTokensData as RefreshTokens;
-  return refreshTokensCache;
+  allegroTokenState.refreshTokens = refreshTokensData as RefreshTokens;
+  return allegroTokenState.refreshTokens;
 }
 
 async function refreshAccountAccessToken(
@@ -104,7 +97,7 @@ async function refreshAccountAccessToken(
     .doc("tokens")
     .set({ [account]: { refreshToken: refresh_token } }, { merge: true });
 
-  refreshTokensCache = {
+  allegroTokenState.refreshTokens = {
     ...refreshTokens,
     [account]: { refreshToken: refresh_token },
   };
@@ -136,12 +129,12 @@ export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
   const now = Math.floor(Date.now() / 1000);
 
   if (
-    tokenCache &&
-    tokenCache.AL1 &&
-    tokenCache.AL2 &&
-    now + REFRESH_BUFFER < tokenCache.expiresAt
+    allegroTokenState.tokens &&
+    allegroTokenState.tokens.AL1 &&
+    allegroTokenState.tokens.AL2 &&
+    now + REFRESH_BUFFER < allegroTokenState.tokens.expiresAt
   ) {
-    return { AL1: tokenCache.AL1, AL2: tokenCache.AL2 };
+    return { AL1: allegroTokenState.tokens.AL1, AL2: allegroTokenState.tokens.AL2 };
   }
 
   const redisTokens =
@@ -166,7 +159,7 @@ export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
     expiries.push(refreshed.expiresAt);
   }
 
-  tokenCache = {
+  allegroTokenState.tokens = {
     ...result,
     expiresAt: Math.min(...expiries),
   };

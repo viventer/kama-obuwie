@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -28,7 +29,7 @@ import { google } from "googleapis";
 import { FieldPath } from "firebase-admin/firestore";
 
 import type { merchantapi_products_v1 } from "googleapis";
-import { getImagesUrls, getImageUrl } from "../files/files";
+import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { parseProductDescription } from "@/helpers/productInfo";
 import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
@@ -599,7 +600,7 @@ export async function insertNewOfferToMerchantCenter(offer: OfferWithId) {
 }
 
 export async function resetLegacyOffersMerchantCenterFlags() {
-  await verifyUser(["ADMIN"]);
+  await requireUser(["ADMIN"]);
 
   const offers = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
     ref.where("legacyProductId", ">", ""),

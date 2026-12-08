@@ -7,7 +7,7 @@ import {
 } from "@/firebase/schemas/productsSchemas";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { getImageUrl } from "@/server-actions/files/files";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";

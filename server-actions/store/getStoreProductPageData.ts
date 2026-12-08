@@ -10,7 +10,7 @@ import type {
 } from "@/firebase/schemas/productsSchemas";
 import type { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { getImagesUrls, getImageUrl } from "@/server-actions/files/files";
+import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { choosingSizeImageFilePath } from "@/lib/constants";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { parseSignature } from "@/helpers/signature";

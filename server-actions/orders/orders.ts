@@ -2,6 +2,7 @@
 
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { verifyUser } from "../auth/auth";
+import { requireUser } from "../auth/session";
 import {
   FrontendOrder,
   Order,
@@ -11,7 +12,7 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
-import { syncOffersAvailability } from "../offers/offers";
+import { syncOffersAvailabilityInternal } from "../offers/availability";
 import { generateOrderNumber } from "../helpers";
 import { Offer } from "@/firebase/schemas/offersSchemas";
 import { randomUUID } from "crypto";
@@ -44,7 +45,7 @@ export const createOrder = async function (newOrder: Order) {
 
   await orderRef.set(orderToSave);
 
-  await syncOffersAvailability(
+  await syncOffersAvailabilityInternal(
     orderToSave.lineItems,
     orderToSave.salesChannel,
     "order",
@@ -119,7 +120,7 @@ export const getOrders = async function (lastOrderId?: string) {
 };
 
 export const getOrderByAllegroId = async function (allegroId: string) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
     ref.where("allegroId", "==", allegroId).limit(1)

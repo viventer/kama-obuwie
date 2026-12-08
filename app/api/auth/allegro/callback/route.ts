@@ -2,8 +2,8 @@ import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   checkAccountInfo,
   exchangeCodeForTokens,
-  invalidateAllegroTokenCache,
 } from "@/server-actions/allegro/auth";
+import { invalidateAllegroTokenCacheInternal } from "@/server-actions/allegro/tokenCache";
 import { redis } from "@/upstash/redis";
 import { NextResponse } from "next/server";
 
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       [`${account}TokenExpiry`]: expiryTs.toString(),
     });
     await redis.persist("allegroAuthData");
-    await invalidateAllegroTokenCache();
+    invalidateAllegroTokenCacheInternal();
 
     // 4) Zapis refreshToken w Firestore
     await adminDB

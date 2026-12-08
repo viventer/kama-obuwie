@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import axios, { AxiosError } from "axios";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
@@ -153,6 +154,7 @@ export async function requestPickup(
   pickupDateProposalId: string,
   salesChannel: "AL1" | "AL2"
 ): Promise<string | undefined> {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
@@ -178,6 +180,7 @@ export async function getCreatePickupStatus(
   commandId: string,
   salesChannel: "AL1" | "AL2"
 ): Promise<PickupCreationCommandStatus | undefined> {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;

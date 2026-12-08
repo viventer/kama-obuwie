@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
@@ -60,7 +61,7 @@ function mapOrderToRow(data: OrderCustomerFields): AllegroCustomerRow | null {
 }
 
 export async function generateAllegroCustomersCsv() {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const seenEmails = new Set<string>();
   const customers: AllegroCustomerRow[] = [];

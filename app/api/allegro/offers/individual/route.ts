@@ -12,7 +12,7 @@ import type {
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { getImagesUrls } from "@/server-actions/files/files";
+import { getImagesUrls } from "@/server-actions/files/storageUrls";
 import {
   formatAllegroProductParameters,
   postIndividualAllegroOffer,

@@ -1,5 +1,5 @@
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getImageUrl } from "@/server-actions/files/files";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 import Image from "next/image";
 import { getColorVariantName } from "./helpers/productsHelpers";
 import { roundToPsychologicalPrice } from "@/helpers/prices";

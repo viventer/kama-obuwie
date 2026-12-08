@@ -1,5 +1,5 @@
 import { AllegroAuthError } from "@/firebase/schemas/shipmentsSchemas";
-import { invalidateAllegroTokenCache } from "@/server-actions/allegro/auth";
+import { invalidateAllegroTokenCacheInternal } from "@/server-actions/allegro/tokenCache";
 
 export function formatAllegroError(
   baseMessage: string,
@@ -92,7 +92,7 @@ export function handleAllegroApiError(
 ): never {
   if (error.response) {
     if (error.response.status === 401) {
-      invalidateAllegroTokenCache();
+      invalidateAllegroTokenCacheInternal();
     }
 
     console.error("Status:", error.response.status);

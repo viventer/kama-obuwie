@@ -13,7 +13,7 @@ import type {
 import { cleanOldExternalId, parseExternalId } from "@/helpers/externalId";
 import { parseSignature } from "@/helpers/signature";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { generateUniqueSKU } from "../../products/SKU";
+import { generateUniqueSKU } from "../../products/skuInternal";
 import { updateProduct } from "../../products/products";
 import { updateOffer } from "../../offers/offers";
 

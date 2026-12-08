@@ -5,7 +5,7 @@ import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import EditOfferForm from "@/components/adminPanel/offers/forms/EditOfferForm";
 import OfferProductInfo from "@/components/adminPanel/offers/OfferProductInfo";
 import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
-import { getImageUrl } from "@/server-actions/files/files";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 

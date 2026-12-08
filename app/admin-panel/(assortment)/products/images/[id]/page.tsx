@@ -5,7 +5,7 @@ import {
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { getImageUrl } from "@/server-actions/files/files";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 

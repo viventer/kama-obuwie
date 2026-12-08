@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import { PostOfferBody } from "@/app/api/allegro/offers/route";
 import {
   AllegroOffer,
@@ -30,7 +31,7 @@ import {
   getSingleAllegroHeaders,
 } from "./global";
 import axios from "axios";
-import { getImageUrl, getImagesUrls } from "../files/files";
+import { getImageUrl, getImagesUrls } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
 import { choosingSizeImageFilePath, safetyInformation } from "@/lib/constants";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
@@ -146,7 +147,7 @@ export const getAllegroOffer = async (
 export const postAllegroOffer = async (
   data: PostOfferBody,
 ): Promise<{ AL1: Record<string, string>; AL2: Record<string, string> }> => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
   const {
     offer,
     product,
@@ -327,7 +328,7 @@ export async function postIndividualAllegroOffer(
     images.push(urlStr);
   }
 
-  const formattedProductParameters = await formatAllegroProductParameters(
+  const formattedProductParameters = await formatAllegroProductParametersInternal(
     {
       productParameters: product.parameters,
       allegroCategoryId,
@@ -646,6 +647,17 @@ export async function postIndividualAllegroOfferFromLegacy(params: {
 }
 
 export async function formatAllegroProductParameters(
+  productData: {
+    productParameters: ProductParameters;
+    allegroCategoryId: string;
+  },
+  parametersNames: string[],
+): Promise<AllegroOfferParameters> {
+  await requireUser(["ADMIN", "VERIFIED"]);
+  return formatAllegroProductParametersInternal(productData, parametersNames);
+}
+
+async function formatAllegroProductParametersInternal(
   productData: {
     productParameters: ProductParameters;
     allegroCategoryId: string;

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireUser } from "@/server-actions/auth/session";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   SizingTable,
@@ -28,7 +29,7 @@ export const updateSizingTable = async function (
   id: string,
   updateData: Partial<SizingTable>
 ) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   SizingTableUpdateDataSchema.parse(updateData);
   const sizingTableRef = adminDB.collection("sizingTables").doc(id);

@@ -1,7 +1,6 @@
 "use server";
 
 import { adminStorage } from "@/firebase/firebaseAdmin";
-import { ImageUrlSchema } from "@/firebase/schemas/otherSchemas";
 import {
   EditedPhoto,
   ProductWithId,
@@ -9,40 +8,24 @@ import {
 } from "@/firebase/schemas/productsSchemas";
 import { verifyUser } from "../auth/auth";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
+import { requireUser } from "../auth/session";
+import {
+  getImagesUrls as getImagesUrlsInternal,
+  getImageUrl as getImageUrlInternal,
+} from "./storageUrls";
 
 export const getImageUrl = async function (
   filePath: string
 ): Promise<string | null> {
-  const bucket = adminStorage.bucket();
-  const fileRef = bucket.file(filePath);
-  const imageUrl = fileRef.publicUrl();
-
-  if (!imageUrl) {
-    return null;
-  }
-
-  return imageUrl;
+  await requireUser();
+  return getImageUrlInternal(filePath);
 };
 
 export const getImagesUrls = async function (
   filePaths: string[]
 ): Promise<string[] | null> {
-  const bucket = adminStorage.bucket();
-  const urls: string[] = [];
-
-  for (const filePath of filePaths) {
-    const fileRef = bucket.file(filePath);
-    const imageUrl = fileRef.publicUrl();
-
-    try {
-      ImageUrlSchema.parse(imageUrl);
-      urls.push(imageUrl);
-    } catch (err) {
-      return null;
-    }
-  }
-
-  return urls;
+  await requireUser();
+  return getImagesUrlsInternal(filePaths);
 };
 
 export const uploadImageToStorage = async function (
@@ -50,7 +33,7 @@ export const uploadImageToStorage = async function (
   filePath: string,
   contentType: string
 ): Promise<string> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -99,7 +82,7 @@ export const uploadImagesToStorage = async function (
 export const deleteImageFromStorage = async function (
   filePath: string
 ): Promise<void> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -110,7 +93,7 @@ export const deleteRawPhoto = async function (
   filePath: string,
   productId: string
 ): Promise<void> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -132,7 +115,7 @@ export const deleteUnusedPhotosFromStorage = async function (
   productId: string,
   storageEndpoint: "raw-photos" | "edited-photos"
 ): Promise<void> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const bucket = adminStorage.bucket();
 

@@ -5,7 +5,7 @@ import {
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getImageUrl } from "@/server-actions/files/files";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import Image from "next/image";
 import ConnectOffer from "@/components/adminPanel/offers/ConnectOffer";

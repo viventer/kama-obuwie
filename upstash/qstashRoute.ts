@@ -1,5 +1,5 @@
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { withRedisCommandLog } from "./redis";
 
 type AppRouteHandler = (req: NextRequest) => Promise<Response>;
@@ -16,6 +16,18 @@ export function qstashPostHandler(
     process.env.QSTASH_NEXT_SIGNING_KEY
   ) {
     return verifySignatureAppRouter(loggedHandler);
+  }
+
+  // Brak kluczy podpisu: na produkcji fail-closed, lokalnie dopuszczamy bez weryfikacji.
+  if (process.env.NODE_ENV === "production") {
+    console.error(
+      `[${label}] Brak QSTASH_CURRENT_SIGNING_KEY / QSTASH_NEXT_SIGNING_KEY - odrzucam żądanie`,
+    );
+    return async () =>
+      NextResponse.json(
+        { error: "QStash signature verification is not configured" },
+        { status: 500 },
+      );
   }
 
   console.warn(

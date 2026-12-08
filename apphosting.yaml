@@ -127,3 +127,9 @@ env:
 
   - variable: APPHOSTING_REFRESH
     value: 1
+
+  - variable: QSTASH_CURRENT_SIGNING_KEY
+    secret: QSTASH_CURRENT_SIGNING_KEY
+
+  - variable: QSTASH_NEXT_SIGNING_KEY
+    secret: QSTASH_NEXT_SIGNING_KEY

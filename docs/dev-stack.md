@@ -30,8 +30,9 @@ https://<slug>-dev.kama-obuwie.pl
 4. **Rekord DNS** (Domains → `kama-obuwie.pl` → DNS → Records), dopiero po Access:
    - Type `CNAME`, Name `*`, Target `<ID tunelu>.cfargotunnel.com`, Proxy status **Proxied**,
    - rekordy jawne (`dev`, poczta itd.) mają pierwszeństwo przed `*`, więc istniejące adresy działają jak dotąd.
+   - rekord `*` kieruje do tunelu także adresy spoza wzorca `*-dev` (np. `foo.kama-obuwie.pl`), które nie są objęte Access. Traefik zwraca dla nich 404, bo routuje tylko hosty z etykietą `dev.host`, a `dev-stack.sh` nadaje wyłącznie nazwy `<slug>-dev`. Nie dodawaj do sieci `dev-proxy` kontenerów z innymi hostami.
 5. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
-6. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj z adresu zarejestrowanego w aplikacji sandbox Allegro (np. `dev.kama-obuwie.pl`). Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
+6. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj ze stacka głównego checkoutu: `https://main-dev.kama-obuwie.pl` (slot 0, branch `main`). W aplikacji sandbox Allegro AL1 musi być zarejestrowany redirect URI `https://main-dev.kama-obuwie.pl/api/auth/allegro/callback?account=AL1`. Autoryzacja z innych środowisk się nie uda, bo ich adresów nie ma w Allegro. Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
 
 ## Codzienna praca
 

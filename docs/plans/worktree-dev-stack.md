@@ -65,7 +65,7 @@ Ogólna reguła: adres przekazywany **w każdym wywołaniu** nie jest problemem,
 
 ### Relay OAuth dla Allegro
 
-**W wariancie B (wspólny projekt Firebase) relay nie jest potrzebny na start.** Token Allegro leży wtedy w jednym dokumencie, który czytają wszystkie środowiska, więc wystarczy jedna autoryzacja wykonana ze stałego, zarejestrowanego adresu (np. `dev.kama-obuwie.pl`, jeśli korzysta z tego samego projektu). Relay staje się potrzebny dopiero, gdy któreś środowisko dostanie własną bazę (wariant C).
+**W wariancie B (wspólny projekt Firebase) relay nie jest potrzebny na start.** Token Allegro leży wtedy w jednym dokumencie, który czytają wszystkie środowiska, więc wystarczy jedna autoryzacja wykonana ze stałego, zarejestrowanego adresu (`main-dev.kama-obuwie.pl`, stack głównego checkoutu). Relay staje się potrzebny dopiero, gdy któreś środowisko dostanie własną bazę (wariant C).
 
 Allegro przyjmuje tylko zarejestrowane redirect URI. Rejestrujemy **jeden** stały adres, np. `https://auth-dev.kama-obuwie.pl/allegro/callback`:
 
@@ -176,7 +176,7 @@ Ta sama słabość dotyczy produkcji przy kilku instancjach App Hosting jednocze
 
 Emulatora (A) nie rekomenduję: daje izolację kosztem zgodności z produkcją, a brakujące indeksy złożone to w tej aplikacji realne ryzyko.
 
-**Warunek wstępny B:** wspólny projekt musi być osobnym projektem dev, nie produkcyjnym. Do sprawdzenia, czy `kama-obuwie-dev` (backend App Hosting) korzysta z osobnego projektu Firebase.
+**Warunek wstępny B:** wspólny projekt musi być osobnym projektem dev, nie produkcyjnym. Sprawdzone 2026-12-08: projekt dev to `kama-obuwie-ap` (133 zamówienia, brak `kama-obuwie.pl` w Authorized domains); bezpiecznik dopuszcza tylko ten projekt.
 
 ## Docelowa architektura
 
@@ -212,7 +212,7 @@ Emulatora (A) nie rekomenduję: daje izolację kosztem zgodności z produkcją, 
 1. Cloudflare (DNS już tam jest): nazwany tunel, rekord wildcard `*.kama-obuwie.pl` → tunel, aplikacja Access z wyjątkiem dla `/api/p24/status`.
 2. Projekt Firebase dev: potwierdzić, że jest osobny od produkcyjnego, i sprawdzić, czy ma sensowne dane (produkty, kategorie, konto admina) oraz token sandboxa Allegro AL1. Jeśli danych brak, jednorazowo je przygotować (zrzut z zanonimizowanej produkcji albo ręcznie).
 3. Sprawdzić, czy kategorie i parametry Allegro w danych dev istnieją w sandboxie, inaczej wystawianie ofert się nie powiedzie.
-4. Ustalić, z jakiego adresu zarejestrowanego w aplikacji sandbox AL1 wykonujemy jednorazową autoryzację (np. `dev.kama-obuwie.pl`).
+4. Jednorazowa autoryzacja AL1 odbywa się z `main-dev.kama-obuwie.pl` (stack głównego checkoutu); ten adres jest zarejestrowany jako redirect URI w aplikacji sandbox AL1.
 5. InPost: sprawdzić i założyć sandbox ShipX, sprawdzić wymagania domenowe geowidgetu.
 6. Odłożone do pierwszego użycia `--own-db`: `firestore.indexes.json`, seed w GCS, relay OAuth.
 
@@ -281,8 +281,8 @@ Poza zakresem planu. Reguła na przyszłość: testy integracyjne korzystają z 
 
 1. Wariant Firebase: B (wspólny projekt dev) z furtką do C (`--own-db`).
 2. Osobny projekt Firebase dev istnieje i nie jest produkcyjnym.
-3. `dev.kama-obuwie.pl` korzysta z tej samej bazy co środowiska worktree. Uczestniczy więc we wspólnym tokenie Allegro (naprawa odświeżania musi trafić także na ten backend) i w kolizjach danych.
-4. Cloudflare Access: dostęp ma tylko jedna osoba (właściciel repo). Polityka: logowanie jednym adresem e-mail; wyjątek bez logowania tylko dla `/api/p24/status`. Wariant: objąć Access także `dev.kama-obuwie.pl`, jeśli dziś jest publiczny.
+3. Stary `dev.kama-obuwie.pl` (backend App Hosting) nie jest już potrzebny; jego rolę przejmuje `main-dev.kama-obuwie.pl`. Jeśli ten backend nadal działa na projekcie dev, trzeba go wyłączyć, bo starym kodem odświeżałby wspólny token Allegro poza transakcją.
+4. Cloudflare Access: dostęp ma tylko jedna osoba (właściciel repo). Polityka: logowanie jednym adresem e-mail; wyjątek bez logowania tylko dla `/api/p24/status`. Skonfigurowane i sprawdzone z zewnątrz 2026-12-08: `*-dev` wymaga logowania, `/api/p24/status` przechodzi bez niego.
 
 ## Pytania otwarte
 

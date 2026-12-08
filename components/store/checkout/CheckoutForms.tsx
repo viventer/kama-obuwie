@@ -11,10 +11,7 @@ import InPostSelector from "./InPostSelector";
 import { useToast } from "@/hooks/useToast";
 import PaymentMethodSelector from "./PaymentMethodSelector";
 import OrderSummary from "../order/OrderSummary";
-import {
-  EmailOrderData,
-  FrontendOrder,
-} from "@/firebase/schemas/ordersSchemas";
+import { FrontendOrder, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { useShoppingCart } from "@/hooks/useShoppingCart";
 import axios from "axios";
 import { useRouter } from "next/navigation";
@@ -26,8 +23,6 @@ import {
 } from "@/helpers/checkCartAvailability";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { handleApiError } from "@/server-actions/errorHandlers";
-import { SendOrderEmailPayload } from "@/server-actions/emails/orderEmails";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { useEffect, useState } from "react";
 import { analytics } from "@/firebase/firebase";
 import { logEvent } from "firebase/analytics";
@@ -188,25 +183,7 @@ export default function CheckoutForms() {
       const response = await axios.post("/api/orders", orderData);
       clearCart();
 
-      const { data: createdOrder } = await axios.get(
-        `/api/orders/${response.data.id}`
-      );
-
-      const emailOrderData: EmailOrderData =
-        transformOrderToEmailOrderData(createdOrder);
-
-      const emailPayload: SendOrderEmailPayload = {
-        templateName: "orderCreated",
-        to: checkoutData.email,
-        subject: "Potwierdzenie złożenia zamówienia",
-        emailOrderData,
-      };
-
-      try {
-        await axios.post("/api/email/send", emailPayload);
-      } catch (err) {
-        console.error("Błąd podczas wysyłania emaila:", err);
-      }
+      const createdOrder: OrderWithId | null = response.data.order;
 
       if (analytics) {
         if (readConsentCookie()?.marketing) {
@@ -227,8 +204,10 @@ export default function CheckoutForms() {
                 item_variant: cartItem.item.formattedMainColor,
               }) as ItemType
           ),
-          transaction_id: createdOrder.id,
-          value: parseFloat(createdOrder.summary.totalToPay.amount),
+          transaction_id: response.data.id,
+          value: createdOrder
+            ? parseFloat(createdOrder.summary.totalToPay.amount)
+            : 0,
           currency: "PLN",
         });
       }

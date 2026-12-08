@@ -5,6 +5,7 @@ import {
 } from "@/server-actions/allegro/categories";
 import { getProductParameters } from "@/server-actions/allegro/products";
 import { apiResponse } from "@/server-actions/helpers";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type AllegroColorWithShades = {
   color: string;
@@ -18,6 +19,9 @@ export type AllegroColorWithShadesResponse = {
 };
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const rootCategory: AllegroLeafCategory[] = await getAllegroCategories(
     "obuwie męskie"
   );

@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import archiver from "archiver";
 import { adminStorage } from "@/firebase/firebaseAdmin";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(request: Request) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const folderPath = searchParams.get("folderPath");
   const downloadNameRaw = searchParams.get("downloadName");

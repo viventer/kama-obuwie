@@ -7,6 +7,7 @@ import {
 import { postAllegroOffer } from "@/server-actions/allegro/offers";
 import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type PostOfferBody = {
   offer: Offer;
@@ -19,6 +20,9 @@ export type PostOfferBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const body: PostOfferBody = await request.json();
     const allegroIds = await postAllegroOffer(body);

@@ -5,6 +5,7 @@ import {
 } from "@/server-actions/allegro/shipmentManagement";
 import { PickupCreationCommandStatus } from "@/firebase/schemas/shipmentsSchemas";
 import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type PickupRequestBody = {
   shipmentId: string;
@@ -14,6 +15,9 @@ export type PickupRequestBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const body: PickupRequestBody = await request.json();
 
   let commandId: string | undefined;

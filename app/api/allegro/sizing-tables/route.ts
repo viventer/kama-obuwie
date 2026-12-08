@@ -5,8 +5,12 @@ import {
 } from "@/server-actions/allegro/sizingTables";
 import { apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const data = await getAllegroSizingTables();
   if (!data) {
     return apiResponse("Nie znaleziono tabeli rozmiarów.", 204);
@@ -16,6 +20,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const allegroSizingTable: AllegroSizingTable = await request.json();
 
   const id = await createAllegroSizingTable(allegroSizingTable);

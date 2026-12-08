@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
 import { withRedisCommandLog } from "@/upstash/redis";
+import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
@@ -12,7 +13,8 @@ const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,
 });
 
-export async function POST(req: NextRequest) {
+// Wywoływane przez QStash (publishJSON z server actions) - wymaga podpisu QStash.
+async function handler(req: NextRequest) {
   return withRedisCommandLog("allegro-offers-queue", async () => {
     try {
       console.log("🚀 Queueing Allegro sync job to QStash...");
@@ -84,3 +86,5 @@ export async function POST(req: NextRequest) {
     }
   });
 }
+
+export const POST = qstashPostHandler("allegro-offers-queue", handler);

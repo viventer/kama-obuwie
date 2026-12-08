@@ -8,8 +8,12 @@ import {
   getInpostShipmentData,
 } from "@/server-actions/inpost/shipment";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const createShipmentData: CreateInpostShipmentData = await request.json();
 
   let createShipmentResponse: InpostShipment | null = null;

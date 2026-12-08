@@ -5,6 +5,7 @@ import {
 } from "@/server-actions/allegro/offers";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type PatchAllegroOfferBody = {
   offerPartial: Partial<AllegroOffer>;
@@ -15,6 +16,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { offerPartial, salesChannel }: PatchAllegroOfferBody =
       await request.json();
@@ -53,6 +57,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const salesChannel = searchParams.get("salesChannel") as "AL1" | "AL2";

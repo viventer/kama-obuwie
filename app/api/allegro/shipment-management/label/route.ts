@@ -12,8 +12,12 @@ import {
 import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
 import { adminStorage } from "@/firebase/firebaseAdmin";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const body: { data: CreateShipmentData; account: "AL1" | "AL2" } =
     await request.json();
 

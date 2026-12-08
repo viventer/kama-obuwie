@@ -5,6 +5,7 @@ import {
   Description,
   DescriptionVariable,
 } from "@/firebase/schemas/productsSchemas";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type ConvertDescriptionBody = {
   description: Description;
@@ -13,6 +14,9 @@ export type ConvertDescriptionBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { description, imagesUrls, variableValues }: ConvertDescriptionBody =
       await request.json();

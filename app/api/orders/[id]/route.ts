@@ -4,11 +4,15 @@ import { apiResponse } from "@/server-actions/helpers";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { updateOrder } from "@/server-actions/orders/orders";
 import { deleteOrderReversingSale } from "@/server-actions/stats/salesStats";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data } = await getDocumentFromAdminDB("orders", id);
   if (!data) {
@@ -21,6 +25,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const body: Partial<Order> = await request.json();
 
@@ -33,6 +40,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const removed = await deleteOrderReversingSale(id);
   if (!removed) {

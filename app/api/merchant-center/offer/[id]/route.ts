@@ -8,6 +8,7 @@ import {
 import { updateOffer } from "@/server-actions/offers/offers";
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { guardRoute } from "@/server-actions/auth/session";
 
 const PostBodySchema = z.object({
   title: OfferSchema.shape.merchantCenterData.unwrap().shape.title,
@@ -17,6 +18,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data: offer } = await getDocumentFromAdminDB<OfferWithId>(
     "offers",
@@ -64,6 +68,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data: offer } = await getDocumentFromAdminDB<OfferWithId>(
     "offers",

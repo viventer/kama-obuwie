@@ -1,7 +1,11 @@
 import { redis } from "@/upstash/redis";
 import { NextResponse } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const allegroTokens = await redis.hgetall("allegroAuthData");
 

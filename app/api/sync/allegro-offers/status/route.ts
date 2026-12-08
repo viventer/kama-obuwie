@@ -4,8 +4,12 @@ import {
   getSyncJobState,
   parseSyncJobResults,
 } from "@/upstash/syncJobState";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
 

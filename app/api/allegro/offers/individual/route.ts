@@ -25,6 +25,7 @@ import { parseSignature } from "@/helpers/signature";
 import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { getProductParametersNames } from "@/server-actions/allegro/products";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export type PostIndividualAllegroOfferBody = {
   offerId: string;
@@ -61,6 +62,9 @@ async function tryFindProductIdForOffer(
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     await verifyUser(["ADMIN", "VERIFIED"]);
 

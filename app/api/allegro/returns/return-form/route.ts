@@ -6,11 +6,15 @@ import { formatDate } from "@/lib/utils";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
 import puppeteer, { Browser } from "puppeteer";
+import { guardRoute } from "@/server-actions/auth/session";
 
 // Wymuszamy Node.js runtime
 export const runtime = "nodejs";
 
 export const POST = async (req: NextRequest) => {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   let browser: Browser | null = null;
 
   try {

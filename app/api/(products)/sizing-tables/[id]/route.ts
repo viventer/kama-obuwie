@@ -7,11 +7,15 @@ import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { updateSizingTable } from "@/server-actions/products/sizingTables";
 import { apiResponse } from "@/server-actions/helpers";
 import { revalidatePath } from "next/cache";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const result = await getDocumentFromAdminDB<SizingTableWithId>(
     "sizingTables",
@@ -28,6 +32,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const body: Partial<SizingTable> = await request.json();
 
@@ -40,6 +47,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data, ref } = await getDocumentFromAdminDB("sizingTables", id);
   if (!data) {

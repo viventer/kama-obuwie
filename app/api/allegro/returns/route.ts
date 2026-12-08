@@ -1,7 +1,11 @@
 import { getAllegroReturns } from "@/server-actions/allegro/returns";
 import { apiResponse } from "@/server-actions/helpers";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(request: Request) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const allegroOrderId = searchParams.get("allegroOrderId");
 

@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { getSignedUrl } from "@/server-actions/files/files";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
 
   try {

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const account = request.nextUrl.searchParams.get("account");
 
   const cookieHeader = request.headers.get("cookie") || "";

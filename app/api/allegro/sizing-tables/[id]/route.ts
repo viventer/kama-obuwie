@@ -5,11 +5,15 @@ import {
 } from "@/server-actions/allegro/sizingTables";
 import { apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const account = request.nextUrl.searchParams.get("account");
   const parsedAccount = account === "AL2" ? "AL2" : "AL1";
@@ -26,6 +30,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const allegroSizingTable: Omit<AllegroSizingTable, "template"> =
     await request.json();
 

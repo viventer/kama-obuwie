@@ -17,14 +17,14 @@ import {
 export const getImageUrl = async function (
   filePath: string
 ): Promise<string | null> {
-  await requireUser();
+  // Celowo bez requireUser: deterministyczny publiczny URL, bez I/O i sekretów.
   return getImageUrlInternal(filePath);
 };
 
 export const getImagesUrls = async function (
   filePaths: string[]
 ): Promise<string[] | null> {
-  await requireUser();
+  // Celowo bez requireUser: deterministyczny publiczny URL, bez I/O i sekretów.
   return getImagesUrlsInternal(filePaths);
 };
 

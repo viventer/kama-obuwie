@@ -18,9 +18,9 @@ https://<slug>-dev.kama-obuwie.pl
 
 ## Jednorazowa konfiguracja maszyny
 
-1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `~/.config/kama-obuwie/dev.env` i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`lib/devStackGuard.ts`).
+1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `.env.dev` w głównym checkoucie repo (ignorowany przez git) i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`lib/devStackGuard.ts`).
 2. **Tunel Cloudflare** (Zero Trust → Networks → Tunnels):
-   - utwórz tunel typu `cloudflared`, skopiuj token do `~/.config/kama-obuwie/tunnel.env` jako `TUNNEL_TOKEN=<token>`,
+   - utwórz tunel typu `cloudflared`, skopiuj token do `.env.tunnel` w głównym checkoucie repo jako `TUNNEL_TOKEN=<token>`,
    - w „Public hostnames” dodaj `*.kama-obuwie.pl` → `HTTP` → `traefik:80`,
    - w DNS strefy sprawdź, że powstał rekord `*` (CNAME na tunel, proxy włączone). Rekordy jawne (`dev`, `www`, `powiadomienia` itd.) mają pierwszeństwo przed wildcardem.
 3. **Cloudflare Access** (Zero Trust → Access → Applications):

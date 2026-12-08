@@ -11,7 +11,7 @@
 # The app is served at https://<slug>-dev.kama-obuwie.pl: Cloudflare Tunnel
 # (dev/tunnel) -> shared Traefik (dev/proxy) -> this stack's app container.
 # The slug comes from the branch name without its t3/, feature/, fix/ or chore/ prefix.
-# Sandbox keys come from ~/.config/kama-obuwie/dev.env (see .env.dev.example).
+# Sandbox keys come from .env.dev in the main checkout (see .env.dev.example).
 # Data lives in the shared Firebase dev project; Redis and QStash are local to the stack.
 set -euo pipefail
 
@@ -20,9 +20,11 @@ cd "$root"
 
 common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
 main_root="$(dirname "$common_dir")"
-config_dir="${KAMA_DEV_CONFIG_DIR:-$HOME/.config/kama-obuwie}"
-dev_env_file="$config_dir/dev.env"
-tunnel_env_file="$config_dir/tunnel.env"
+# Secrets live in the main checkout (ignored by git), so they can be edited in T3
+# Code and every worktree reads the same copy.
+dev_env_file="${KAMA_DEV_ENV_FILE:-$main_root/.env.dev}"
+tunnel_env_file="${KAMA_TUNNEL_ENV_FILE:-$main_root/.env.tunnel}"
+export TUNNEL_ENV_FILE="$tunnel_env_file"
 domain_suffix="-dev.kama-obuwie.pl"
 compose_prefix="kama-obuwie-"
 port_base=21000

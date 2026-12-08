@@ -233,7 +233,7 @@ Emulatora (A) nie rekomenduję: daje izolację kosztem zgodności z produkcją, 
 
 ### Etap 3: `scripts/dev-stack.sh`
 
-- `setup`: slug z nazwy brancha, slot portów od `21000` (yt-comments zajmuje `20000+`), `.env` z kluczami sandboxów z `~/.config/kama-obuwie/dev.env` (poza repo), `NEXT_PUBLIC_BASE_URL=https://<slug>-dev.kama-obuwie.pl`, `FIRESTORE_DATABASE_ID=(default)`. Bez Dockera i bez wywołań do chmury.
+- `setup`: slug z nazwy brancha, slot portów od `21000` (yt-comments zajmuje `20000+`), `.env` z kluczami sandboxów z `/home/oskar/kama-obuwie/.env.dev` (poza repo), `NEXT_PUBLIC_BASE_URL=https://<slug>-dev.kama-obuwie.pl`, `FIRESTORE_DATABASE_ID=(default)`. Bez Dockera i bez wywołań do chmury.
 - `up`: proxy i tunel, utworzenie bazy Firestore i import seeda (tylko za pierwszym razem), wdrożenie indeksów, dodanie domeny do Authorized domains, `docker compose up --wait`, utworzenie harmonogramu w lokalnym QStash, wypisanie adresu i linku do autoryzacji Allegro.
 - `up --own-db` (później): utworzenie nazwanej bazy `wt-<slug>`, import seeda, wdrożenie indeksów; środowisko wymaga wtedy autoryzacji Allegro przez relay.
 - `down`: zatrzymuje kontenery.
@@ -246,7 +246,7 @@ Porty zostają przydatne do dostępu bezpośredniego (`localhost:<port>`), ale p
 
 1. `t3.json` w katalogu głównym repo (zacommitowany na `main`, bo T3 czyta go z projektu):
    - `defaultThreadEnvMode: "worktree"`: każdy nowy wątek dostaje własny worktree i branch (`t3/<nazwa>`) w `~/.t3/worktrees/kama-obuwie/`. Dziś projekt w T3 nie ma tego ustawienia (`defaultThreadEnvMode: null`). Ręcznie da się nadal wybrać pracę w głównym checkoucie.
-   - skrypt `setup` z `runOnWorktreeCreate: true`: przydziela slot portów, kopiuje `~/.config/kama-obuwie/dev.env` do `.env.local` i robi `npm ci` na hoście. Bez Dockera.
+   - skrypt `setup` z `runOnWorktreeCreate: true`: przydziela slot portów, kopiuje `/home/oskar/kama-obuwie/.env.dev` do `.env.local` i robi `npm ci` na hoście. Bez Dockera.
    - przyciski: `Start stack` (`up`, `async`), `Stack info`, `Stop stack` (`down`), `Remove stack` (`destroy`).
 2. **Dlaczego `npm ci` na hoście:** worktree powstaje bez `node_modules` i bez plików `.env*` (nie są w git). Agent musi móc uruchomić `tsc` i `lint` bez startowania Dockera. `node_modules` w kontenerze to osobny wolumen, bo natywne zależności (`sharp`, Puppeteer) są budowane pod system kontenera. Koszt: ~1–2 min i ~1 GB dysku na worktree.
 3. **Stack nie startuje automatycznie z wątkiem.** Wątek bez potrzeby podglądu w przeglądarce (refaktor, review, plan) nie zużywa RAM. Agent pyta przed `up`, albo uruchamiasz go przyciskiem.

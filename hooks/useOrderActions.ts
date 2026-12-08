@@ -10,8 +10,6 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { getImageUrl } from "@/server-actions/files/files";
 import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
-import { SendOrderEmailPayload } from "@/server-actions/emails/orderEmails";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];
@@ -24,23 +22,15 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
 
   const sendUpdateEmail = async (newPhase: OrderPhase, order: OrderWithId) => {
     if (newPhase === "sent") {
-      const emailPayload: SendOrderEmailPayload = {
+      await axios.post("/api/email/send", {
+        orderId: order.id,
         templateName: "orderSent",
-        to: order.buyer.email,
-        subject: `Twoje zamówienie #${order.number} zostało wysłane`,
-        emailOrderData: transformOrderToEmailOrderData(order),
-      };
-
-      await axios.post("/api/email/send", emailPayload);
+      });
     } else if (newPhase === "cancelled") {
-      const emailPayload: SendOrderEmailPayload = {
+      await axios.post("/api/email/send", {
+        orderId: order.id,
         templateName: "orderCancelled",
-        to: order.buyer.email,
-        subject: `Twoje zamówienie #${order.number} zostało anulowane`,
-        emailOrderData: transformOrderToEmailOrderData(order),
-      };
-
-      await axios.post("/api/email/send", emailPayload);
+      });
     }
   };
 

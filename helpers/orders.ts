@@ -22,7 +22,7 @@ export function transformOrderToEmailOrderData(
     paymentType: order.paymentType,
     buyer: {
       email: order.buyer.email,
-      phoneNumber: order.buyer.phoneNumber as string,
+      phoneNumber: order.buyer.phoneNumber ?? "",
     },
     delivery: {
       method: order.delivery!.method,
@@ -33,8 +33,8 @@ export function transformOrderToEmailOrderData(
     orderedItems: order.lineItems,
     totalToPay: order.summary.totalToPay,
     deliveryPrice: {
-      amount: order.delivery?.cost?.amount as string,
-      currency: order.delivery?.cost?.currency as "PLN",
+      amount: order.delivery?.cost?.amount ?? "0.00",
+      currency: order.delivery?.cost?.currency ?? "PLN",
     },
   };
 }

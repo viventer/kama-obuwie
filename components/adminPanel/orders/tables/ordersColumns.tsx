@@ -125,7 +125,16 @@ function OrderRowActions({
                 return;
               }
 
-              if (order.salesChannel.includes("AL")) {
+              // D-AL2-1: zamówienia z zamkniętego konta AL2 nie trafiają do Allegro.
+              if (order.salesChannel === "AL2") {
+                showToast(
+                  "Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety.",
+                  "error",
+                );
+                return;
+              }
+
+              if (order.salesChannel === "AL1") {
                 let returnsForOrder;
                 try {
                   const { data } = await axios.get(

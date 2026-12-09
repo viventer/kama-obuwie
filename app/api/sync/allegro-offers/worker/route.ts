@@ -28,10 +28,13 @@ async function handler(req: NextRequest) {
   // bez kolejkowania kolejnych paczek (brak retry/pętli).
   if (channel !== "AL1") {
     console.warn(`[SYNC] ignoring message for removed channel ${channel}`);
-    // Taka wiadomość powstawała tylko po zakończeniu ostatniej paczki AL1,
-    // więc job, który wisi jako running/queued, można zamknąć jako zakończony.
+    // Zamykamy tylko job running ze stanem zapisanym przez stary kod (kolejka
+    // lub ostatnia paczka AL2). Job queued i running AL1-only zostają nietknięte.
     const current = await getSyncJobState(ALLEGRO_SYNC_KEY);
-    if (current.status === "running" || current.status === "queued") {
+    if (
+      current.status === "running" &&
+      (current.nextChannel === "AL2" || current.lastChannel === "AL2")
+    ) {
       await patchSyncJobState(ALLEGRO_SYNC_KEY, {
         status: "completed",
         completed: new Date().toISOString(),

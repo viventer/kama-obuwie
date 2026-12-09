@@ -83,8 +83,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       const salesChannel = order.data.salesChannel;
       const allegroOrderId = order.data.allegroId;
 
-      const isFromAllegro =
-        ["AL1", "AL2"].includes(salesChannel) && allegroOrderId;
+      const isFromAllegro = salesChannel === "AL1" && allegroOrderId;
 
       if (salesChannel === "AL1" && allegroOrderId) {
         await axios.put(`/api/allegro/orders/status/${allegroOrderId}`, {
@@ -97,6 +96,8 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
           "Konto Allegro AL2 jest zamknięte. Status zmieniono tylko w aplikacji.",
           "error"
         );
+        // Bez przekierowania do etykiety/zwrotu i bez komunikatu o sukcesie.
+        return;
       }
       if (newPhase === "processing" && !order.data.shipment?.isCreated) {
         createLabelRedirect(isFromAllegro, id!);

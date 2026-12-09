@@ -25,13 +25,23 @@ export default async function CreateLabelPage(props: Props) {
     return notFound();
   }
 
-  const deliveryServices = await getAllegroDeliveryServices();
-  if (!deliveryServices || !deliveryServices.AL1) {
+  // D-AL2-1: etykiety dla zamówień z zamkniętego konta AL2 nie są tworzone.
+  if (data.salesChannel === "AL2") {
+    return (
+      <FormWrapper headingText="Utwórz etykietę">
+        <p className="text-sm text-destructive">
+          Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety dla tego
+          zamówienia.
+        </p>
+      </FormWrapper>
+    );
+  }
+  if (data.salesChannel !== "AL1") {
     return notFound();
   }
 
-  // D-AL2-1: etykiety dla zamówień z zamkniętego konta AL2 nie są tworzone.
-  if (data.salesChannel !== "AL1") {
+  const deliveryServices = await getAllegroDeliveryServices();
+  if (!deliveryServices || !deliveryServices.AL1) {
     return notFound();
   }
 

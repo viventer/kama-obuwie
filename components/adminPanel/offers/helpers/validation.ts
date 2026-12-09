@@ -41,6 +41,14 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in sellingPrices)) {
+    return {
+      message: "Brak ceny sprzedaży dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, price] of Object.entries(sellingPrices)) {
     // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
     if (channel === "AL2") continue;
@@ -60,6 +68,14 @@ export const validateOfferForm = async (
   if (!shippingRates || Object.keys(shippingRates).length === 0) {
     return {
       message: "Brak stawek wysyłki",
+      isValid: false,
+    };
+  }
+
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in shippingRates)) {
+    return {
+      message: "Brak stawek wysyłki dla kanału AL1",
       isValid: false,
     };
   }
@@ -87,6 +103,14 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in returnPolicy)) {
+    return {
+      message: "Brak polityki zwrotów dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, policy] of Object.entries(returnPolicy)) {
     // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
     if (channel === "AL2") continue;
@@ -106,6 +130,14 @@ export const validateOfferForm = async (
   if (!impliedWarranty || Object.keys(impliedWarranty).length === 0) {
     return {
       message: "Brak warunków reklamacji",
+      isValid: false,
+    };
+  }
+
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in impliedWarranty)) {
+    return {
+      message: "Brak warunków reklamacji dla kanału AL1",
       isValid: false,
     };
   }

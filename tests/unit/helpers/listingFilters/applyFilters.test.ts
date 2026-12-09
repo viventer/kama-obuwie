@@ -8,7 +8,7 @@ import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFiltersState,
 } from "@/helpers/listingFilters/types";
-import { listingProduct } from "../../_helpers/listing";
+import { listingProduct } from "../../../fixtures/listing";
 
 const state = (patch: Partial<ListingFiltersState>): ListingFiltersState => ({
   ...DEFAULT_LISTING_FILTERS_STATE,

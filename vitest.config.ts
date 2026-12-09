@@ -17,6 +17,7 @@ const alias = {
 export default defineConfig({
   test: {
     allowOnly: false,
+    reporters: ["default", "./tests/support/reporters/known-bugs.ts"],
     projects: [
       {
         resolve: { alias },

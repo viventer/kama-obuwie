@@ -7,7 +7,7 @@ import {
   isRangeSize,
   parseRangeSize,
 } from "@/helpers/sizes";
-import { listingProduct } from "../_helpers/listing";
+import { listingProduct } from "../../fixtures/listing";
 
 describe("rozmiary zakresowe", () => {
   it("rozpoznaje i parsuje zakres", () => {

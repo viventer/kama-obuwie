@@ -3,7 +3,7 @@ import {
   getAvailableListingSizes,
   getListingFacets,
 } from "@/helpers/listingFilters/facets";
-import { listingProduct } from "../../_helpers/listing";
+import { listingProduct } from "../../../fixtures/listing";
 
 describe("getAvailableListingSizes", () => {
   it("pomija wyprzedane, rozwija zakresy, sortuje numerycznie", () => {

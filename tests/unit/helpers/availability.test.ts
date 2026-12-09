@@ -3,7 +3,7 @@ import {
   orderByProductAvailability,
   resolveSingleAvailabilityKey,
 } from "@/helpers/availability";
-import { listingProduct } from "../_helpers/listing";
+import { listingProduct } from "../../fixtures/listing";
 
 describe("resolveSingleAvailabilityKey", () => {
   it("jedyny klucz wygrywa", () => {

@@ -5,7 +5,7 @@ import {
   rerankSearchResults,
 } from "@/lib/search/ranking";
 import type { FacetLexicon, SearchDoc } from "@/lib/search/types";
-import { listingProduct } from "../../_helpers/listing";
+import { listingProduct } from "../../../fixtures/listing";
 
 const lexicon: FacetLexicon = {
   colors: new Map([

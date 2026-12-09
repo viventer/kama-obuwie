@@ -41,3 +41,4 @@ yarn-error.log*
 next-env.d.ts
 !.env.dev.example
 .test-*.lock
+test-results/

@@ -16,7 +16,7 @@ import {
   priceRangeToKey,
   roundToPsychologicalPrice,
 } from "@/helpers/prices";
-import { listingProduct } from "../_helpers/listing";
+import { listingProduct } from "../../fixtures/listing";
 
 const NOW = new Date("2026-12-09T12:00:00Z");
 const daysAgo = (n: number) =>

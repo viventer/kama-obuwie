@@ -251,83 +251,34 @@ export const updateOfferInDB = async (
     size: string;
     SKU?: string;
     availability?: string;
-    allegroOffer?: AllegroOfferFromListing;
   },
-  salesChannel: "AL1" | "AL2"
+  // Zachowany dla kompatybilności wywołań; konto AL2 zostało usunięte.
+  _salesChannel: "AL1"
 ) => {
-  const { size, allegroId, availability, SKU, allegroOffer } = updateData;
+  const { size, allegroId, availability, SKU } = updateData;
 
-  let updatedOffer;
-
-  if (salesChannel === "AL1") {
-    updatedOffer = {
-      ...offerData,
-      allegroOffersIds: {
-        AL1: {
-          ...offerData.allegroOffersIds?.AL1,
-          [size]: allegroId,
-        },
-        AL2: {
-          ...offerData.allegroOffersIds?.AL2,
-        },
+  // updateOffer robi Firestore update() na polach najwyższego poziomu, więc
+  // cały obiekt allegroOffersIds jest nadpisywany. Spread istniejącego AL2
+  // zachowuje historyczne klucze AL2.
+  const updatedOffer = {
+    ...offerData,
+    allegroOffersIds: {
+      AL1: {
+        ...offerData.allegroOffersIds?.AL1,
+        [size]: allegroId,
       },
-      availability: {
-        ...offerData.availability,
-        [size]: {
-          value: availability as string,
-        },
+      AL2: {
+        ...offerData.allegroOffersIds?.AL2,
       },
-      SKU,
-    };
-  } else {
-    const al2Updates: Partial<Offer> = allegroOffer
-      ? {
-          sellingPrices: {
-            ...offerData.sellingPrices,
-            AL2: allegroOffer.sellingMode.price.amount,
-          },
-          initialSellingPrices: {
-            ...offerData.initialSellingPrices,
-            AL2: allegroOffer.sellingMode.price.amount,
-          },
-          shippingRates: {
-            ...offerData.shippingRates,
-            AL2: {
-              allegroId: allegroOffer.delivery.shippingRates.id,
-            },
-          },
-          returnPolicy: {
-            ...offerData.returnPolicy,
-            AL2: allegroOffer.afterSalesServices.returnPolicy.id,
-          },
-          impliedWarranty: {
-            ...offerData.impliedWarranty,
-            AL2: allegroOffer.afterSalesServices.impliedWarranty.id,
-          },
-        }
-      : {};
-
-    if (allegroOffer && allegroOffer.afterSalesServices?.warranty?.id) {
-      al2Updates.warranty = {
-        ...offerData.warranty,
-        AL2: allegroOffer.afterSalesServices.warranty.id,
-      };
-    }
-
-    updatedOffer = {
-      ...offerData,
-      ...al2Updates,
-      allegroOffersIds: {
-        AL1: {
-          ...offerData.allegroOffersIds?.AL1,
-        },
-        AL2: {
-          ...offerData.allegroOffersIds?.AL2,
-          [size]: allegroId,
-        },
+    },
+    availability: {
+      ...offerData.availability,
+      [size]: {
+        value: availability as string,
       },
-    };
-  }
+    },
+    SKU,
+  };
 
   await updateOffer(offerData.id as string, updatedOffer);
 };

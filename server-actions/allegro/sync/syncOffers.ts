@@ -1,7 +1,6 @@
 "use server";
 
 import { extractSizeFromTitle, removeSizeFromTitle } from "@/helpers/titles";
-import { addPercentToPrice } from "@/helpers/prices";
 import { createSizingTable } from "../../products/sizingTables";
 import {
   AllegroOfferFromListing,
@@ -57,7 +56,7 @@ import { revalidateStorefrontListings } from "../../store/revalidate";
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export const getAllAllegroOffers = async (
-  channel: "AL1" | "AL2",
+  channel: "AL1",
   userId?: string, // Opcjonalny userId dla zadań w tle
 ): Promise<AllegroOfferFromListing[]> => {
   if (!userId) {
@@ -152,7 +151,6 @@ export const transformAllegroAL1OfferToOffer = async (
   const parsedColorVariantName = parsedSignature.colorVariantName;
 
   const al1Amount = offer.sellingMode.price.amount;
-  const al2Amount = addPercentToPrice(al1Amount, 10);
 
   const transformedOffer: Offer = {
     title: cleanedTitle,
@@ -164,13 +162,11 @@ export const transformAllegroAL1OfferToOffer = async (
       AL1: al1Amount,
       DTC: al1Amount,
       POS: al1Amount,
-      AL2: al2Amount,
     },
     initialSellingPrices: {
       AL1: al1Amount,
       DTC: al1Amount,
       POS: al1Amount,
-      AL2: al2Amount,
     },
     createdAt: offer.publication?.startedAt || new Date().toISOString(),
     shippingRates: {
@@ -751,207 +747,9 @@ const syncAL1Offers = async (
   console.log(`❌ Errors: ${errorCount}`);
 };
 
-const syncAL2Offers = async (
-  offers: AllegroOfferFromListing[],
-  userId?: string,
-) => {
-  console.log(`🚀 AL2: Starting synchronization of ${offers.length} offers`);
-
-  // Grupuj oferty po signature
-  const offersBySignature = new Map<string, AllegroOfferFromListing[]>();
-
-  for (const offer of offers) {
-    // Sprawdź czy oferta ma external.id
-    if (!offer.external?.id) {
-      console.log(
-        `⚠️  AL2: Skipping offer "${offer.name}" - missing external.id`,
-      );
-      continue;
-    }
-
-    const cleanedExternalId = cleanOldExternalId(offer.external.id);
-    const { signature } = parseExternalId(cleanedExternalId);
-
-    // Sprawdź czy signature nie jest puste
-    if (!signature || signature.trim() === "") {
-      console.log(`⚠️  AL2: Skipping offer "${offer.name}" - empty signature`);
-      continue;
-    }
-
-    if (!offersBySignature.has(signature)) {
-      offersBySignature.set(signature, []);
-    }
-    offersBySignature.get(signature)!.push(offer);
-  }
-  console.log(`🔍 AL2: Found ${offersBySignature.size} unique signatures`);
-
-  let processedSignatures = 0;
-  let skippedSignatures = 0;
-  let errorCount = 0;
-
-  // Przetwarzaj każdą grupę signature sekwencyjnie
-  for (const [signature, groupedOffers] of offersBySignature) {
-    try {
-      console.log(
-        `🔄 AL2: Processing signature ${processedSignatures + 1}/${
-          offersBySignature.size
-        }: "${signature}" with ${groupedOffers.length} sizes`,
-      );
-
-      // Sprawdź czy oferta już istnieje (powinna istnieć po synchronizacji AL1)
-      let existingOffer = await getOfferFromDBBySignature(signature);
-
-      if (!existingOffer?.id) {
-        console.log(
-          `⚠️  AL2: No existing offer found for signature "${signature}" - skipping`,
-        );
-        skippedSignatures++;
-        continue;
-      }
-
-      const existingSku = existingOffer.SKU;
-      if (!existingSku) {
-        console.log(
-          `⚠️  AL2: Existing offer for signature "${signature}" has no SKU - skipping`,
-        );
-        skippedSignatures++;
-        continue;
-      }
-
-      console.log(
-        `✅ AL2: Found existing offer with SKU: ${existingOffer.SKU}`,
-      );
-
-      // Przetwarzaj wszystkie rozmiary dla tej signature
-      const processedSizes = new Set<string>(); // Deduplikacja rozmiarów
-
-      for (let i = 0; i < groupedOffers.length; i++) {
-        const offer = groupedOffers[i];
-        const size = extractSizeFromTitle(offer.name) as string;
-
-        const forceZeroAvailability =
-          shouldForceZeroAvailabilityForListingOffer(offer);
-
-        // Sprawdź czy ten rozmiar już był przetwarzany
-        if (processedSizes.has(size)) {
-          console.log(
-            `⚠️  AL2: Skipping duplicate size ${size} for ${signature}`,
-          );
-          continue;
-        }
-        processedSizes.add(size);
-
-        console.log(
-          `📦 AL2: Processing size ${i + 1}/${
-            groupedOffers.length
-          }: ${size} for ${signature}`,
-        );
-
-        try {
-          if (forceZeroAvailability) {
-            console.log(
-              `⚠️  AL2: Offer is ENDED but has stock.available=${offer.stock.available} (id=${offer.id}). Forcing stock to 0 on Allegro + DB.`,
-            );
-
-            try {
-              const allegroOfferDetails = await getAllegroOffer(
-                offer.id,
-                "AL2",
-                {
-                  userId,
-                },
-              );
-
-              await editAllegroOffer(
-                offer.id,
-                "AL2",
-                {
-                  stock: {
-                    available: 0,
-                    unit: allegroOfferDetails.stock.unit,
-                  },
-                },
-                { userId },
-              );
-            } catch (e) {
-              console.warn(
-                `⚠️  AL2: Failed to force stock.available=0 on Allegro for offerId=${offer.id}. Will still store availability=0 in DB.`,
-                e,
-              );
-            }
-          }
-
-          // Aktualizuj external.id na Allegro dla AL2
-          await editAllegroOffer(
-            offer.id,
-            "AL2",
-            {
-              external: {
-                id: buildExternalId({
-                  signature,
-                  SKU: existingSku,
-                  size,
-                }),
-              },
-            },
-            { userId },
-          );
-
-          // Aktualizuj istniejącą ofertę z nowym rozmiarem dla AL2
-          await updateOfferInDB(
-            existingOffer,
-            {
-              size,
-              allegroId: offer.id,
-              allegroOffer: offer,
-              ...(forceZeroAvailability ? { availability: "0" } : {}),
-            },
-            "AL2",
-          );
-
-          // Pobierz zaktualizowaną ofertę z bazy danych
-          const updatedOffer = await getOfferFromDBBySignature(signature);
-          if (updatedOffer) {
-            existingOffer = updatedOffer;
-          }
-
-          console.log(`✅ AL2: Successfully processed size ${size}`);
-        } catch (sizeError) {
-          console.error(
-            `❌ AL2: Error processing size ${size} for signature "${signature}":`,
-            sizeError,
-          );
-          errorCount++;
-          // Kontynuuj z następnym rozmiarem
-        }
-      }
-
-      processedSignatures++;
-      console.log(`🎉 AL2: Completed signature "${signature}"`);
-
-      // Delay między signature aby uniknąć rate limiting (150ms)
-      if (processedSignatures < offersBySignature.size) {
-        await delay(150);
-      }
-    } catch (signatureError) {
-      console.error(
-        `❌ AL2: Error processing signature "${signature}":`,
-        signatureError,
-      );
-      errorCount++;
-      // Kontynuuj z następną signature
-    }
-  }
-
-  console.log(`🏁 AL2: Synchronization completed!`);
-  console.log(`✅ Processed: ${processedSignatures} signatures`);
-  console.log(`⚠️  Skipped: ${skippedSignatures} signatures`);
-  console.log(`❌ Errors: ${errorCount}`);
-};
-
 export const syncAllegroOffers = async (
   userId?: string,
-  channel: "AL1" | "AL2" = "AL1",
+  channel: "AL1" = "AL1",
   batch: number = 0,
 ) => {
   const BATCH_SIZE = 200; // Liczba ofert na batch (zmniejszona z uwagi na timeout)
@@ -977,29 +775,18 @@ export const syncAllegroOffers = async (
     `📦 Processing batch ${batch}: offers ${startIndex}-${endIndex} (${batchOffers.length} offers)`,
   );
 
-  // Zapisz channel jako string przed zawężeniem typu
-  const currentChannel: string = channel;
-
   // Sprawdź czy są kolejne batche
   const hasMoreInChannel = endIndex < allOffers.length;
   const nextBatch = hasMoreInChannel ? batch + 1 : 0;
-  const nextChannel =
-    !hasMoreInChannel && currentChannel === "AL1" ? "AL2" : currentChannel;
-  const hasMore = hasMoreInChannel || currentChannel === "AL1"; // Jeśli to AL1, zawsze będzie AL2
+  const nextChannel = channel;
+  // Ostatnia paczka AL1 kończy job (AL2 zostało usunięte).
+  const hasMore = hasMoreInChannel;
 
   try {
-    if (channel === "AL1") {
-      if (batchOffers.length > 0) {
-        console.log(`🔄 Starting AL1 batch ${batch} synchronization...`);
-        await syncAL1Offers(batchOffers, userId);
-        console.log(`✅ AL1 batch ${batch} synchronization completed`);
-      }
-    } else {
-      if (batchOffers.length > 0) {
-        console.log(`🔄 Starting AL2 batch ${batch} synchronization...`);
-        await syncAL2Offers(batchOffers, userId);
-        console.log(`✅ AL2 batch ${batch} synchronization completed`);
-      }
+    if (batchOffers.length > 0) {
+      console.log(`🔄 Starting AL1 batch ${batch} synchronization...`);
+      await syncAL1Offers(batchOffers, userId);
+      console.log(`✅ AL1 batch ${batch} synchronization completed`);
     }
 
     // Zwróć informacje o tym czy są kolejne batche
@@ -1013,10 +800,9 @@ export const syncAllegroOffers = async (
       nextBatch: number;
       nextChannel: string;
       AL1?: { success: true; offersCount: number };
-      AL2?: { success: true; offersCount: number };
     } = {
       success: true,
-      channel: currentChannel,
+      channel,
       batch,
       processedOffers: batchOffers.length,
       totalOffers: allOffers.length,
@@ -1029,11 +815,7 @@ export const syncAllegroOffers = async (
     if (!hasMore) {
       result.AL1 = {
         success: true,
-        offersCount: currentChannel === "AL1" ? allOffers.length : 0,
-      };
-      result.AL2 = {
-        success: true,
-        offersCount: currentChannel === "AL2" ? allOffers.length : 0,
+        offersCount: allOffers.length,
       };
     }
 

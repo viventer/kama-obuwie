@@ -221,12 +221,9 @@ export default function CreateProductsPhotosForm({
 
         // Pobierz wszystkie rozmiary dla tego wariantu kolorystycznego
         const AL1Offers = offer.allegroOffersIds.AL1 || {};
-        const AL2Offers = offer.allegroOffersIds.AL2 || {};
 
-        const allSizes = new Set([
-          ...Object.keys(AL1Offers),
-          ...Object.keys(AL2Offers),
-        ]);
+        // Konto AL2 jest zamknięte - rozmiary tylko z ofert AL1
+        const allSizes = new Set(Object.keys(AL1Offers));
 
         // Edytuj wszystkie rozmiary równolegle
         const editPromises: Promise<any>[] = [];
@@ -274,15 +271,6 @@ export default function CreateProductsPhotosForm({
               axios.patch(`/api/allegro/offers/${AL1Offers[size]}`, {
                 offerPartial: { ...updateData, description: newDescription },
                 salesChannel: "AL1",
-              }),
-            );
-          }
-
-          if (AL2Offers[size]) {
-            editPromises.push(
-              axios.patch(`/api/allegro/offers/${AL2Offers[size]}`, {
-                offerPartial: { ...updateData, description: newDescription },
-                salesChannel: "AL2",
               }),
             );
           }

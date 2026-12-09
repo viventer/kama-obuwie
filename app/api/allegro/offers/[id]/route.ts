@@ -9,7 +9,7 @@ import { guardRoute } from "@/server-actions/auth/session";
 
 export type PatchAllegroOfferBody = {
   offerPartial: Partial<AllegroOffer>;
-  salesChannel: "AL1" | "AL2";
+  salesChannel: "AL1";
 };
 
 export async function PATCH(
@@ -24,6 +24,13 @@ export async function PATCH(
       await request.json();
 
     const { id } = await params;
+
+    if (salesChannel !== "AL1") {
+      return apiResponse(
+        "Parametr salesChannel jest wymagany i musi być AL1. Konto Allegro AL2 jest zamknięte.",
+        400,
+      );
+    }
 
     await editAllegroOffer(id, salesChannel, offerPartial);
 
@@ -62,12 +69,12 @@ export async function GET(
 
   try {
     const { searchParams } = new URL(request.url);
-    const salesChannel = searchParams.get("salesChannel") as "AL1" | "AL2";
+    const salesChannel = searchParams.get("salesChannel");
     const { id } = await params;
 
-    if (!salesChannel || !["AL1", "AL2"].includes(salesChannel)) {
+    if (salesChannel !== "AL1") {
       return apiResponse(
-        "Parametr salesChannel jest wymagany i musi być AL1 lub AL2.",
+        "Parametr salesChannel jest wymagany i musi być AL1. Konto Allegro AL2 jest zamknięte.",
         400,
       );
     }

@@ -139,7 +139,7 @@ export default function OffersDataTable({
         return (
           <>
             {salesChannels
-              .filter((channel) => channel !== "POS")
+              .filter((channel) => channel !== "POS" && channel !== "AL2")
               .map((salesChannel) => {
                 const currentPriceStr = row.sellingPrices?.[salesChannel];
                 if (!currentPriceStr) return null;
@@ -155,7 +155,7 @@ export default function OffersDataTable({
                   ? getLowestPrice30dReference(row, salesChannel)
                   : null;
 
-                // DTC/AL1: najniższa z 30 dni; AL2 (bez historii): fallback na cenę początkową
+                // DTC/AL1: najniższa z 30 dni; fallback na cenę początkową
                 const referencePrice =
                   lowestPrice30d ??
                   (Number.isFinite(initialPrice) ? initialPrice : null);

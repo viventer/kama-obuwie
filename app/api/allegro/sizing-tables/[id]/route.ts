@@ -9,16 +9,18 @@ import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;
 
   const { id } = await params;
   const account = request.nextUrl.searchParams.get("account");
-  const parsedAccount = account === "AL2" ? "AL2" : "AL1";
+  if (account === "AL2") {
+    return apiResponse("Konto Allegro AL2 jest zamknięte.", 400);
+  }
 
-  const data = await getAllegroSizingTable(id, parsedAccount);
+  const data = await getAllegroSizingTable(id, "AL1");
   if (!data) {
     return apiResponse("Nie znaleziono tabeli rozmiarów.", 204);
   }
@@ -28,7 +30,7 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;

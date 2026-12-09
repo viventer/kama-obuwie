@@ -2,7 +2,7 @@ import { AllegroOffer, OfferWithId } from "@/firebase/schemas/offersSchemas";
 
 export function convertOfferPartialToAllegroOfferPartial(
   offerFragment: Partial<OfferWithId>,
-  salesChannel: "AL1" | "AL2",
+  salesChannel: "AL1",
 ): Partial<AllegroOffer> {
   const allegroOffer: Partial<AllegroOffer> = {};
 

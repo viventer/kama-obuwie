@@ -166,20 +166,15 @@ export default function EditProductParametersForm({
       const offers = await Promise.all(offersPromises);
 
       // Zgrupuj allegroOffersIds z wszystkich ofert według kanałów sprzedaży
-      const allegroOffersIds: Record<"AL1" | "AL2", string[]> = {
+      // Konto AL2 jest zamknięte: dane mogą zawierać klucz AL2, ale go pomijamy
+      const allegroOffersIds: Record<"AL1", string[]> = {
         AL1: [],
-        AL2: [],
       };
 
       offers.forEach((offer) => {
-        if (offer.allegroOffersIds) {
-          Object.entries(offer.allegroOffersIds).forEach(
-            ([salesChannel, sizeToIdMap]) => {
-              const channel = salesChannel as "AL1" | "AL2";
-              const offerIds = Object.values(sizeToIdMap);
-              allegroOffersIds[channel].push(...offerIds);
-            },
-          );
+        const al1OfferIds = offer.allegroOffersIds?.AL1;
+        if (al1OfferIds) {
+          allegroOffersIds.AL1.push(...Object.values(al1OfferIds));
         }
       });
 
@@ -187,7 +182,7 @@ export default function EditProductParametersForm({
       const allUpdates = Object.entries(allegroOffersIds).flatMap(
         ([salesChannel, offerIds]) =>
           offerIds.map(async (allegroOfferId) => {
-            const channel = salesChannel as "AL1" | "AL2";
+            const channel = salesChannel as "AL1";
 
             // Pobierz aktualną ofertę Allegro dla tego konkretnego ID
             const allegroOfferResponse = await axios.get(

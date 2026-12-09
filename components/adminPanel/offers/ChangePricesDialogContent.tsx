@@ -14,7 +14,6 @@ import axios from "axios";
 type FormValues = {
   DTC: string | undefined;
   AL1: string | undefined;
-  AL2: string | undefined;
   POS: string | undefined;
   allegroIndividualPrices: OfferWithId["allegroIndividualPrices"];
 };
@@ -33,7 +32,6 @@ export default function ChangePricesDialogContent({
     defaultValues: {
       DTC: offerData.sellingPrices.DTC,
       AL1: offerData.sellingPrices.AL1,
-      AL2: offerData.sellingPrices.AL2,
       POS: offerData.sellingPrices.POS,
       allegroIndividualPrices: offerData.allegroIndividualPrices,
     },
@@ -76,9 +74,10 @@ export default function ChangePricesDialogContent({
     try {
       await axios.patch(`/api/offers/${offerData.id}`, {
         sellingPrices: {
+          // Zachowaj historyczną cenę AL2 (konto zamknięte, ale dane zostają)
+          ...offerData.sellingPrices,
           DTC: formData.DTC,
           AL1: formData.AL1,
-          AL2: formData.AL2,
           POS: formData.POS,
         },
         allegroIndividualPrices: { ...formData.allegroIndividualPrices },
@@ -105,7 +104,6 @@ export default function ChangePricesDialogContent({
       };
 
       const AL1OfferId = offerData.allegroOffersIds?.AL1?.[size];
-      const AL2OfferId = offerData.allegroOffersIds?.AL2?.[size];
 
       try {
         if (AL1OfferId) {
@@ -118,20 +116,6 @@ export default function ChangePricesDialogContent({
         } else {
           showToast(
             `Brak oferty na AL1 dla rozmiaru ${size}. Nie można zaktualizować ceny.`,
-            "error",
-          );
-        }
-
-        if (AL2OfferId) {
-          await axios.patch(`/api/allegro/offers/${AL2OfferId}`, {
-            offerPartial: {
-              sellingMode: sellingModeValue,
-            },
-            salesChannel: "AL2",
-          });
-        } else {
-          showToast(
-            `Brak oferty na AL2 dla rozmiaru ${size}. Nie można zaktualizować ceny.`,
             "error",
           );
         }
@@ -187,24 +171,6 @@ export default function ChangePricesDialogContent({
               <FormItem className="w-[90px]">
                 <FormLabel className="text-sm opacity-85 font-normal">
                   AL1
-                </FormLabel>
-                <Input
-                  type="number"
-                  value={field.value || ""}
-                  onChange={field.onChange}
-                  min={0.01}
-                  step={0.01}
-                />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="AL2"
-            render={({ field }) => (
-              <FormItem className="w-[90px]">
-                <FormLabel className="text-sm opacity-85 font-normal">
-                  AL2
                 </FormLabel>
                 <Input
                   type="number"

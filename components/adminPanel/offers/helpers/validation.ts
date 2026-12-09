@@ -42,6 +42,8 @@ export const validateOfferForm = async (
   }
 
   for (const [channel, price] of Object.entries(sellingPrices)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!price || price === "") {
       return {
         message: `Brak ceny sprzedaży dla kanału ${channel}`,
@@ -63,6 +65,8 @@ export const validateOfferForm = async (
   }
 
   for (const [channel, rates] of Object.entries(shippingRates)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!rates?.allegroId) {
       return {
         message: `Brak stawek wysyłki dla kanału ${channel}`,
@@ -84,6 +88,8 @@ export const validateOfferForm = async (
   }
 
   for (const [channel, policy] of Object.entries(returnPolicy)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!policy || policy === "") {
       return {
         message: `Brak polityki zwrotów dla kanału ${channel}`,
@@ -105,6 +111,8 @@ export const validateOfferForm = async (
   }
 
   for (const [channel, warranty] of Object.entries(impliedWarranty)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!warranty || warranty === "") {
       return {
         message: `Brak warunków reklamacji dla kanału ${channel}`,

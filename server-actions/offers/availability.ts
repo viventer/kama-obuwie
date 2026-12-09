@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { Offer } from "@/firebase/schemas/offersSchemas";
 import { Order } from "@/firebase/schemas/ordersSchemas";
-import { AllegroSalesChannel, SalesChannel } from "@/lib/constants";
+import { SalesChannel } from "@/lib/constants";
 import { editAllegroOffer } from "../allegro/offers";
 import { changeIndividualSizeMerchantCenterAvailability } from "../merchantCenter/manageProducts";
 
@@ -16,13 +16,10 @@ export const syncOffersAvailabilityInternal = async function (
   salesChannel: SalesChannel,
   eventType: "order" | "return",
 ) {
-  // Określ przeciwny kanał Allegro
-  const otherChannels: AllegroSalesChannel[] =
-    salesChannel === "AL1"
-      ? ["AL2"]
-      : salesChannel === "AL2"
-        ? ["AL1"]
-        : ["AL1", "AL2"];
+  // Konto AL2 jest zamknięte: nigdy nie wołamy jego API. Dla AL1 nie ma innych
+  // kont do synchronizacji; dla AL2 (historyczne zamówienia) i POS/DTC
+  // synchronizujemy tylko AL1.
+  const otherChannels: "AL1"[] = salesChannel === "AL1" ? [] : ["AL1"];
 
   for (const item of orderItems) {
     const { SKU, size, allegroId: mainChannelOfferId } = item.offer;
@@ -136,7 +133,7 @@ export const syncOffersAvailabilityInternal = async function (
       if (
         eventType === "return" &&
         mainChannelOfferId &&
-        (salesChannel === "AL1" || salesChannel === "AL2")
+        salesChannel === "AL1"
       ) {
         try {
           await editAllegroOffer(

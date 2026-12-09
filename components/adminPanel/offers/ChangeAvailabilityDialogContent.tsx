@@ -3,7 +3,6 @@ import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import AvailabilityField from "./forms/AvailabilityField";
-import { allegroSalesChannels } from "@/lib/constants";
 import axios from "axios";
 import { useToast } from "@/hooks/useToast";
 import { useFullPageLoading } from "../global/FullPageLoader";
@@ -50,7 +49,7 @@ export default function ChangeAvailabilityDialogContent({
     const availabilityMap = formData;
     const sizesToProcess = Object.keys(availabilityMap);
 
-    const updatePromises = allegroSalesChannels.flatMap((salesChannel) => {
+    const updatePromises = (["AL1"] as const).flatMap((salesChannel) => {
       const offersIds =
         (allegroOffersIds?.[salesChannel] as Record<string, string>) || {};
 
@@ -68,11 +67,6 @@ export default function ChangeAvailabilityDialogContent({
         };
 
         const existingOfferId = offersIds[size];
-
-        // Dla AL2 nie tworzymy ofert – tylko edytujemy, jeśli istnieją.
-        if (salesChannel === "AL2" && !existingOfferId) {
-          return;
-        }
 
         const createOffer = async (): Promise<string> => {
           const { data } = await axios.post("/api/allegro/offers/individual", {
@@ -93,9 +87,6 @@ export default function ChangeAvailabilityDialogContent({
         } catch (err: any) {
           const status = err?.response?.status;
           if (status === 404) {
-            if (salesChannel === "AL2") {
-              return;
-            }
             offerIdToUpdate = await createOffer();
             await axios.patch(`/api/allegro/offers/${offerIdToUpdate}`, {
               offerPartial,

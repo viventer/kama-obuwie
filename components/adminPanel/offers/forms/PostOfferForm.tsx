@@ -243,7 +243,7 @@ export default function PostOfferForm({
           SKU: SKUs[colorVariantName],
         });
 
-        // Data teraz zawiera { allegroIds: { AL1: {...}, AL2: {...} } }
+        // Data teraz zawiera { allegroIds: { AL1: {...} } }
         const formattedAllegroIds = data.allegroIds;
 
         const offerId = offersIds[colorVariantName];

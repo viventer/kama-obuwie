@@ -21,15 +21,10 @@ import {
   replaceVariablesInAllegroOfferDescription,
 } from "@/helpers/allegroOffers";
 import {
-  getAllegroUserAccessTokens,
   getAllegroUserAccessToken,
   getAllegroAccessTokensForBackgroundJob,
 } from "./auth";
-import {
-  AllegroHeaders,
-  getAllegroHeaders,
-  getSingleAllegroHeaders,
-} from "./global";
+import { AllegroHeaders, getSingleAllegroHeaders } from "./global";
 import axios from "axios";
 import { getImageUrl, getImagesUrls } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
@@ -73,14 +68,26 @@ type AllegroIndividualOffer = {
   url: string;
   allegroCategoryId: string;
   images: string[];
-  channel: "AL1" | "AL2";
+  channel: "AL1";
   SKU: string;
   availableResponsibleProducers?: ResponsibleProducer[];
 };
 
+// Tymczasowo przyjmujemy też "AL2", bo wywołujący (sync, zamówienia) są zawężani
+// w innych zmianach. Runtime nigdy nie woła API konta AL2 (D-AL2-1).
+type AllegroOfferChannel = "AL1" | "AL2";
+
+function assertAllegroChannelOpen(
+  channel: AllegroOfferChannel,
+): asserts channel is "AL1" {
+  if (channel !== "AL1") {
+    throw new Error("Konto Allegro AL2 jest zamknięte.");
+  }
+}
+
 export const editAllegroOffer = async (
   id: string,
-  channel: "AL1" | "AL2",
+  channel: AllegroOfferChannel,
   data: Partial<AllegroOffer>,
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<void> => {
@@ -88,6 +95,8 @@ export const editAllegroOffer = async (
   if (!options?.userId && !options?.skipAuth) {
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
+
+  assertAllegroChannelOpen(channel);
 
   let accessToken: string;
   if (options?.userId) {
@@ -112,13 +121,15 @@ export const editAllegroOffer = async (
 
 export const getAllegroOffer = async (
   id: string,
-  channel: "AL1" | "AL2",
+  channel: AllegroOfferChannel,
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<AllegroOffer> => {
   // Pomiń weryfikację jeśli mamy userId (zadanie w tle) lub skipAuth
   if (!options?.userId && !options?.skipAuth) {
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
+
+  assertAllegroChannelOpen(channel);
 
   let accessToken: string;
   if (options?.userId) {
@@ -146,7 +157,7 @@ export const getAllegroOffer = async (
 
 export const postAllegroOffer = async (
   data: PostOfferBody,
-): Promise<{ AL1: Record<string, string>; AL2: Record<string, string> }> => {
+): Promise<{ AL1: Record<string, string> }> => {
   await requireUser(["ADMIN", "VERIFIED"]);
   const {
     offer,
@@ -163,25 +174,20 @@ export const postAllegroOffer = async (
     images.push(choosingSizeImageUrl as string);
   }
 
-  // Pobierz tokeny dla obu kont
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
-  const allegroHeaders = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  // Oferty wystawiamy tylko na koncie AL1 (AL2 jest zamknięte)
+  const AL1AccessToken = await getAllegroUserAccessToken("AL1");
+  const allegroHeaders = { AL1: getSingleAllegroHeaders(AL1AccessToken) };
 
   const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers`;
   const insoleLengths = sizingTable?.insoleLengths || [];
   const hasSizes = insoleLengths.length > 0;
 
-  const results = { AL1: {}, AL2: {} } as {
-    AL1: Record<string, string>;
-    AL2: Record<string, string>;
-  };
+  const results: { AL1: Record<string, string> } = { AL1: {} };
 
   const parametersNames = await getProductParametersNames(allegroCategoryId);
   const responsibleProducers = await getAllegroResponsibleProducers();
 
-  // Przetwórz oba konta równolegle
-  const channelPromises = (["AL1", "AL2"] as const).map(async (channel) => {
+  const channelPromises = (["AL1"] as const).map(async (channel) => {
     const allegroOfferData: Omit<
       AllegroOffer,
       "stock" | "description" | "productSet"
@@ -328,13 +334,14 @@ export async function postIndividualAllegroOffer(
     images.push(urlStr);
   }
 
-  const formattedProductParameters = await formatAllegroProductParametersInternal(
-    {
-      productParameters: product.parameters,
-      allegroCategoryId,
-    },
-    parametersNames,
-  );
+  const formattedProductParameters =
+    await formatAllegroProductParametersInternal(
+      {
+        productParameters: product.parameters,
+        allegroCategoryId,
+      },
+      parametersNames,
+    );
 
   const allegroProductParameters = addMissingAllegroParameters(
     formattedProductParameters,
@@ -460,7 +467,7 @@ export async function postIndividualAllegroOfferFromLegacy(params: {
   size: string;
   insoleLengthText: string;
   insoleLengthValue: number;
-  channel: "AL1" | "AL2";
+  channel: "AL1";
   allegroHeaders: Record<string, string>;
   url: string;
   allegroCategoryId: string;

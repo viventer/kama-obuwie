@@ -59,6 +59,6 @@ Lokalny QStash woła workery przez sieć Dockera (`INTERNAL_BASE_URL=http://app:
 ## Ograniczenia
 
 - Wszystkie środowiska piszą do jednej bazy Firestore w projekcie dev. Zmiany schematu, statystyk sprzedaży i synchronizacji mogą wpływać na inne środowiska. Gdy to problem, środowisko może dostać własną nazwaną bazę (`FIRESTORE_DATABASE_ID`); automatyzacja tego (`up --own-db`, seed, indeksy, relay OAuth Allegro) jest odłożona do pierwszej potrzeby.
-- AL2 nie jest skonfigurowane w dev. Akcje na AL2 kończą się błędem autoryzacji Allegro.
+- Allegro jest jednokontowe (AL1). Konto AL2 zostało usunięte z aplikacji; sandbox AL2 nie jest potrzebny.
 - Środowiska działają tylko, gdy ta maszyna jest włączona.
 - **Pamięć Dockera.** Docker Desktop na tej maszynie ma limit 7,5 GB (Settings → Resources), niezależnie od 31 GB RAM hosta. Kompilacja tras w `next dev` potrzebuje 1,5–2 GB; gdy limit jest zajęty przez inne stacki (np. yt-comments), kontener `app` ginie z OOM (`docker inspect ... --format '{{.State.OOMKilled}}'`). Podnieś limit albo zatrzymuj nieużywane stacki.

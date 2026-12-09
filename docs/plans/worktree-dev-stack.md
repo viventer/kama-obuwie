@@ -17,7 +17,7 @@ Każdy nowy wątek w T3 Code dostaje własny git worktree, własny stack Docker 
 ## Podjęte decyzje
 
 - Wspólne sandboxy Allegro i P24 dla wszystkich środowisk.
-- W środowiskach dev działa tylko jedno konto Allegro (AL1). Usunięcie AL2 z aplikacji to osobna zmiana, poza tym planem; do tego czasu kod AL2 w dev jest nieskonfigurowany i jego akcje kończą się jawnym błędem.
+- Allegro jest jednokontowe (AL1); konto AL2 zostało usunięte z aplikacji (2026-12-09, `docs/refactor/al2-removal.md`).
 - Stała domena przez Cloudflare Tunnel zamiast tymczasowego tunelu.
 - Geowidget InPost w trybie sandbox.
 
@@ -302,6 +302,5 @@ Brak blokujących. Przed Etapem 0 do sprawdzenia w konsolach: dane i token sandb
 
 ## Czego ten plan nie obejmuje
 
-- Usunięcia AL2 z aplikacji (osobna zmiana).
 - CI i testów automatycznych.
 - Środowisk preview w chmurze, niezależnych od tej maszyny.

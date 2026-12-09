@@ -22,8 +22,7 @@ function AllegroConnectContent() {
   const searchParams = useSearchParams();
   const [connectedAccounts, setConnectedAccounts] = useState<{
     AL1: boolean;
-    AL2: boolean;
-    configured?: { AL1: boolean; AL2: boolean };
+    configured?: { AL1: boolean };
   } | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
 
@@ -53,9 +52,9 @@ function AllegroConnectContent() {
           const data = response.data;
           setConnectedAccounts(data);
 
-          if (data.AL1 && data.AL2) {
+          if (data.AL1) {
             router.replace("/admin-panel");
-            showToast("Konta Allegro zostały już podłączone.");
+            showToast("Konto Allegro zostało już podłączone.");
           }
         }
       } catch (error) {
@@ -79,21 +78,15 @@ function AllegroConnectContent() {
       <CardHeader>
         <CardTitle className="text-text">Podłącz konto Allegro</CardTitle>
         <CardDescription>
-          Podłączenie kont Allegro jest wymagane, aby uzyskać dostęp do funkcji
+          Podłączenie konta Allegro jest wymagane, aby uzyskać dostęp do funkcji
           związanych z Allegro w panelu administracyjnym.
         </CardDescription>
       </CardHeader>
       <CardContent className="my-2 flex gap-4">
         {allegroSalesChannels
-          .filter(
-            (key) =>
-              connectedAccounts.configured?.[
-                key as "AL1" | "AL2"
-              ] !== false,
-          )
+          .filter((key) => connectedAccounts.configured?.[key] !== false)
           .map((key) => {
-            const isConnected =
-              connectedAccounts[key as "AL1" | "AL2"];
+            const isConnected = connectedAccounts[key];
             return (
               <button
                 key={key}

@@ -31,30 +31,14 @@ export type ResponsibleProducer = {
 
 export type ResponsibleProducersResponse = {
   AL1: ResponsibleProducer[];
-  // Zawsze nieobecne (konto AL2 zamknięte); opcjonalne tylko dla zgodności z
-  // offers.ts (A4), który indeksuje odpowiedź po kanale.
-  AL2?: ResponsibleProducer[];
 };
-
-// D-AL2-1: konto AL2 jest zamknięte. Typ szeroki dla zgodności z wywołującymi
-// spoza tego zadania (offers.ts); wartość AL2 kończy się błędem w runtime.
-type AllegroAccountParam = "AL1" | "AL2";
-
-function assertAL1Account(
-  channel: AllegroAccountParam,
-): asserts channel is "AL1" {
-  if (channel !== "AL1") {
-    throw new Error("Konto Allegro AL2 jest zamknięte");
-  }
-}
 
 export const DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME = "Wolka24Hurt.eu";
 
 export async function getAllegroResponsibleProducersForChannel(
-  channel: AllegroAccountParam,
+  channel: "AL1",
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer[]> {
-  assertAL1Account(channel);
   let accessToken: string;
   if (options?.userId) {
     const tokens = await getAllegroAccessTokensForBackgroundJob();
@@ -77,7 +61,7 @@ export async function getAllegroResponsibleProducersForChannel(
 
 export async function resolveAllegroResponsibleProducerName(
   producerName: string,
-  channel: AllegroAccountParam,
+  channel: "AL1",
   options?: {
     availableProducers?: ResponsibleProducer[];
     userId?: string;
@@ -125,13 +109,12 @@ export async function getAllegroResponsibleProducers(): Promise<
 
 export async function getAllegroResponsibleProducer(
   responsibleProducerId: string,
-  channel: AllegroAccountParam,
+  channel: "AL1",
   options?: { userId?: string; skipAuth?: boolean }
 ): Promise<ResponsibleProducer> {
   if (!responsibleProducerId) {
     throw new Error("Brak responsibleProducerId.");
   }
-  assertAL1Account(channel);
 
   if (!options?.userId && !options?.skipAuth) {
     await verifyUser(["ADMIN", "VERIFIED"]);

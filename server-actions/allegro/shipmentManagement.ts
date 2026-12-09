@@ -18,17 +18,6 @@ import { handleAllegroApiError } from "../errorHandlers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
-// D-AL2-1: konto AL2 jest zamknięte. Typ pozostaje szeroki do czasu, aż
-// wywołujący (route'y label/pickup, strona pickup) zawężą wartość po
-// sprawdzeniu `=== "AL1"`; zamówienie AL2 nigdy nie trafi do API AL1.
-type AllegroAccountParam = "AL1" | "AL2";
-
-function assertAL1Account(account: AllegroAccountParam): asserts account is "AL1" {
-  if (account !== "AL1") {
-    throw new Error("Konto Allegro AL2 jest zamknięte");
-  }
-}
-
 export type DeliveryServicesReturnType = {
   AL1: DeliveryService[];
 };
@@ -53,9 +42,8 @@ export async function getAllegroDeliveryServices(): Promise<
 
 export async function createAllegroShipment(
   data: CreateShipmentData,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<string | undefined> {
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands`;
@@ -70,9 +58,8 @@ export async function createAllegroShipment(
 
 export async function getShipmentStatus(
   commandId: string,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<ShipmentCreationCommandStatus | undefined> {
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands/${commandId}`;
@@ -90,9 +77,8 @@ export async function getShipmentStatus(
 
 export async function getShipmentLabel(
   shipmentId: string,
-  account: AllegroAccountParam
+  account: "AL1"
 ): Promise<Buffer | undefined> {
-  assertAL1Account(account);
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/label`;
@@ -123,9 +109,8 @@ export async function getShipmentLabel(
 
 export async function getShipmentDetails(
   shipmentId: string,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<ShipmentDetails | undefined> {
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/${shipmentId}`;
@@ -140,9 +125,8 @@ export async function getShipmentDetails(
 
 export async function getPickupProposals(
   shipmentId: string,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<PickupProposal[] | undefined> {
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickup-proposals`;
@@ -162,10 +146,9 @@ export async function getPickupProposals(
 export async function requestPickup(
   shipmentId: string,
   pickupDateProposalId: string,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<string | undefined> {
   await requireUser(["ADMIN", "VERIFIED"]);
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
@@ -189,10 +172,9 @@ export async function requestPickup(
 
 export async function getCreatePickupStatus(
   commandId: string,
-  salesChannel: AllegroAccountParam
+  salesChannel: "AL1"
 ): Promise<PickupCreationCommandStatus | undefined> {
   await requireUser(["ADMIN", "VERIFIED"]);
-  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;

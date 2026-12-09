@@ -290,7 +290,6 @@ const syncAl1SizesForSignature = async (params: {
             availability: availabilityForDb,
             SKU,
           },
-          "AL1",
         );
 
         existingOffer = await getOfferFromDBBySignature(signature);
@@ -778,7 +777,6 @@ export const syncAllegroOffers = async (
   // Sprawdź czy są kolejne batche
   const hasMoreInChannel = endIndex < allOffers.length;
   const nextBatch = hasMoreInChannel ? batch + 1 : 0;
-  const nextChannel = channel;
   // Ostatnia paczka AL1 kończy job (AL2 zostało usunięte).
   const hasMore = hasMoreInChannel;
 
@@ -798,7 +796,6 @@ export const syncAllegroOffers = async (
       totalOffers: number;
       hasMore: boolean;
       nextBatch: number;
-      nextChannel: string;
       AL1?: { success: true; offersCount: number };
     } = {
       success: true,
@@ -808,7 +805,6 @@ export const syncAllegroOffers = async (
       totalOffers: allOffers.length,
       hasMore,
       nextBatch,
-      nextChannel,
     };
 
     // Tylko dla ostatniego batcha zwróć pełne wyniki

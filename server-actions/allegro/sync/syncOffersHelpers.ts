@@ -252,8 +252,6 @@ export const updateOfferInDB = async (
     SKU?: string;
     availability?: string;
   },
-  // Zachowany dla kompatybilności wywołań; konto AL2 zostało usunięte.
-  _salesChannel: "AL1"
 ) => {
   const { size, allegroId, availability, SKU } = updateData;
 

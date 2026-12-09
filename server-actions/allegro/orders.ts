@@ -22,19 +22,8 @@ import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
-// Guard D-AL2-1: konto AL2 jest zamknięte, zamówienie AL2 nigdy nie trafia do API Allegro.
-function assertAllegroAccountAL1(account: string): asserts account is "AL1" {
-  if (account === "AL2") {
-    throw new Error("Konto Allegro AL2 jest zamknięte");
-  }
-  if (account !== "AL1") {
-    throw new Error("Nieprawidłowe konto Allegro.");
-  }
-}
-
 export type lastEventId = {
   AL1?: string;
-  AL2?: string;
 };
 
 export async function updateAllegroOrderStatus(
@@ -42,7 +31,6 @@ export async function updateAllegroOrderStatus(
   status: string,
   account: "AL1"
 ): Promise<void> {
-  assertAllegroAccountAL1(account);
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
 
@@ -113,7 +101,6 @@ export async function getAllegroOrderDetails(
   checkoutFormId: string,
   account: "AL1"
 ): Promise<AllegroOrder | undefined> {
-  assertAllegroAccountAL1(account);
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/order/checkout-forms/${checkoutFormId}`;

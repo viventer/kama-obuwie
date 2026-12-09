@@ -7,7 +7,7 @@ export const choosingSizeImageFilePath =
 
 export type SalesChannel = "AL1" | "AL2" | "POS" | "DTC";
 
-export type AllegroSalesChannel = "AL1" | "AL2";
+export type AllegroSalesChannel = "AL1";
 
 export const salesChannels: SalesChannel[] = [
   "AL1",
@@ -16,10 +16,7 @@ export const salesChannels: SalesChannel[] = [
   "DTC",
 ] as const;
 
-export const allegroSalesChannels: AllegroSalesChannel[] = [
-  "AL1",
-  "AL2",
-] as const;
+export const allegroSalesChannels: AllegroSalesChannel[] = ["AL1"] as const;
 
 export const availableProductFeatures = [
   "lekkie",

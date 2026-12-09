@@ -21,6 +21,13 @@ export async function GET(request: Request) {
     );
   }
 
+  if (account !== "AL1") {
+    return NextResponse.json(
+      { error: "Można podłączyć tylko konto Allegro AL1" },
+      { status: 400 }
+    );
+  }
+
   const key = `session:${state}`;
 
   // 1) Pobranie sesji z Redis jako hash
@@ -39,10 +46,9 @@ export async function GET(request: Request) {
       await exchangeCodeForTokens(
         code,
         `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/allegro/callback?account=${account}`,
-        account
       );
 
-    const isCorrectAccount = await checkAccountInfo(access_token, account);
+    const isCorrectAccount = await checkAccountInfo(access_token);
 
     if (!isCorrectAccount) {
       return NextResponse.redirect(

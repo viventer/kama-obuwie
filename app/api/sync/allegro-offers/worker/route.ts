@@ -76,7 +76,7 @@ async function handler(req: NextRequest) {
     await patchSyncJobState(ALLEGRO_SYNC_KEY, {
       lastChannel: channel,
       lastBatch: String(batch),
-      nextChannel: result.nextChannel ?? "",
+      nextChannel: channel,
       nextBatch:
         result.nextBatch !== null && result.nextBatch !== undefined
           ? String(result.nextBatch)
@@ -85,7 +85,7 @@ async function handler(req: NextRequest) {
 
     if (result.hasMore) {
       console.log(
-        `🔗 Queueing next batch: ${result.nextBatch} for ${result.nextChannel}`,
+        `🔗 Queueing next batch: ${result.nextBatch} for ${channel}`,
       );
 
       const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
@@ -94,7 +94,7 @@ async function handler(req: NextRequest) {
         body: {
           userId,
           batch: result.nextBatch,
-          channel: result.nextChannel,
+          channel,
         },
         retries: 2,
         timeout: "14m",

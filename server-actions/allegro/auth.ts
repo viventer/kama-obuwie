@@ -16,8 +16,6 @@ const ALLEGRO_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL!;
 const ALLEGRO_AUTH_KEY = "allegroAuthData";
 const REFRESH_BUFFER = 60;
 
-const ALLEGRO_ACCOUNTS = ["AL1", "AL2"] as const;
-
 // allegroAuthData/tokens is the source of truth shared by every instance and every
 // dev environment. Each refresh consumes the stored refresh token, so the refresh
 // runs in a transaction and the resulting access token is stored next to it.
@@ -48,17 +46,11 @@ async function persistAllegroAuthKeyOnce(): Promise<void> {
 }
 
 function getAccountCredentials(account: AllegroAccount) {
-  const clientId =
-    account === "AL1" ? process.env.AL1_CLIENT_ID : process.env.AL2_CLIENT_ID;
-  const clientSecret =
-    account === "AL1"
-      ? process.env.AL1_CLIENT_SECRET
-      : process.env.AL2_CLIENT_SECRET;
+  const clientId = process.env.AL1_CLIENT_ID;
+  const clientSecret = process.env.AL1_CLIENT_SECRET;
   return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
-// Dev environments connect only AL1. An account without credentials gets an empty
-// token, so its API calls fail with Allegro's 401 instead of breaking AL1.
 function isAccountConfigured(account: AllegroAccount): boolean {
   return getAccountCredentials(account) !== null;
 }
@@ -134,8 +126,8 @@ async function requestRefresh(
 // Admin SDK transactions lock the documents they read, so a second instance waits
 // here until the first one commits and then sees the fresh access token.
 //
-// Firestore retries the callback when the commit is aborted (e.g. AL1 and AL2 are
-// refreshed at the same time, both in this one document). Allegro has already
+// Firestore retries the callback when the commit is aborted (e.g. two instances
+// refresh at the same time and write this one document). Allegro has already
 // consumed the old refresh token by then, so a retry must save the tokens it got
 // instead of refreshing again, and they are saved outside the transaction if it
 // fails for good. Losing them would disconnect the account until re-authorization.
@@ -239,29 +231,22 @@ export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
 
   const cached = allegroTokenState.tokens;
   if (cached && now + REFRESH_BUFFER < cached.expiresAt) {
-    return { AL1: cached.AL1, AL2: cached.AL2 };
+    return { AL1: cached.AL1 };
   }
 
   const redisTokens =
     (await redis.hgetall<Record<string, string>>(ALLEGRO_AUTH_KEY)) ?? {};
 
-  const result: AllegroTokens = { AL1: "", AL2: "" };
-  const expiries: number[] = [];
-
-  for (const account of ALLEGRO_ACCOUNTS) {
-    if (!isAccountConfigured(account)) continue;
-    const token = await getAccountAccessToken(account, now, redisTokens);
-    result[account] = token.accessToken;
-    expiries.push(token.expiresAt);
+  if (!isAccountConfigured("AL1")) {
+    throw new Error("Konto Allegro AL1 nie jest skonfigurowane");
   }
 
-  if (expiries.length === 0) {
-    throw new Error("Żadne konto Allegro nie jest skonfigurowane");
-  }
+  const token = await getAccountAccessToken("AL1", now, redisTokens);
+  const result: AllegroTokens = { AL1: token.accessToken };
 
   allegroTokenState.tokens = {
     ...result,
-    expiresAt: Math.min(...expiries),
+    expiresAt: token.expiresAt,
   };
 
   return result;
@@ -283,7 +268,6 @@ export const getAllegroAccessTokensForBackgroundJob =
 export async function exchangeCodeForTokens(
   code: string,
   redirectUri: string,
-  account: string,
 ) {
   const tokenEndpoint = `${ALLEGRO_BASE_URL}/auth/oauth/token`;
 
@@ -292,13 +276,8 @@ export async function exchangeCodeForTokens(
   url.searchParams.set("code", code);
   url.searchParams.set("redirect_uri", redirectUri);
 
-  const clientId =
-    account === "AL1" ? process.env.AL1_CLIENT_ID! : process.env.AL2_CLIENT_ID!;
-
-  const clientSecret =
-    account === "AL1"
-      ? process.env.AL1_CLIENT_SECRET!
-      : process.env.AL2_CLIENT_SECRET!;
+  const clientId = process.env.AL1_CLIENT_ID!;
+  const clientSecret = process.env.AL1_CLIENT_SECRET!;
 
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
 
@@ -318,7 +297,6 @@ export async function exchangeCodeForTokens(
 
 export async function checkAccountInfo(
   accessToken: string,
-  correctAccount: string,
 ): Promise<boolean> {
   const headers = getSingleAllegroHeaders(accessToken);
 
@@ -330,13 +308,7 @@ export async function checkAccountInfo(
       },
     );
     const login = response.data.login;
-    if (correctAccount === "AL1") {
-      return login === process.env.AL1_LOGIN;
-    } else if (correctAccount === "AL2") {
-      return login === process.env.AL2_LOGIN;
-    } else {
-      return false;
-    }
+    return login === process.env.AL1_LOGIN;
   } catch (err) {
     console.log("Błąd podczas sprawdzania informacji o koncie Allegro:", err);
     return false;

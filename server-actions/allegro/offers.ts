@@ -73,21 +73,9 @@ type AllegroIndividualOffer = {
   availableResponsibleProducers?: ResponsibleProducer[];
 };
 
-// Tymczasowo przyjmujemy też "AL2", bo wywołujący (sync, zamówienia) są zawężani
-// w innych zmianach. Runtime nigdy nie woła API konta AL2 (D-AL2-1).
-type AllegroOfferChannel = "AL1" | "AL2";
-
-function assertAllegroChannelOpen(
-  channel: AllegroOfferChannel,
-): asserts channel is "AL1" {
-  if (channel !== "AL1") {
-    throw new Error("Konto Allegro AL2 jest zamknięte.");
-  }
-}
-
 export const editAllegroOffer = async (
   id: string,
-  channel: AllegroOfferChannel,
+  channel: "AL1",
   data: Partial<AllegroOffer>,
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<void> => {
@@ -96,7 +84,6 @@ export const editAllegroOffer = async (
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
 
-  assertAllegroChannelOpen(channel);
 
   let accessToken: string;
   if (options?.userId) {
@@ -121,7 +108,7 @@ export const editAllegroOffer = async (
 
 export const getAllegroOffer = async (
   id: string,
-  channel: AllegroOfferChannel,
+  channel: "AL1",
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<AllegroOffer> => {
   // Pomiń weryfikację jeśli mamy userId (zadanie w tle) lub skipAuth
@@ -129,7 +116,6 @@ export const getAllegroOffer = async (
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
 
-  assertAllegroChannelOpen(channel);
 
   let accessToken: string;
   if (options?.userId) {

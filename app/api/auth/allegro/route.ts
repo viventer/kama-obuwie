@@ -7,6 +7,13 @@ export async function GET(request: NextRequest) {
 
   const account = request.nextUrl.searchParams.get("account");
 
+  if (account !== "AL1") {
+    return NextResponse.json(
+      { error: "Można podłączyć tylko konto Allegro AL1" },
+      { status: 400 },
+    );
+  }
+
   const cookieHeader = request.headers.get("cookie") || "";
   const match = cookieHeader.match(/sessionId=([^;]+)/);
   const sessionId = match ? match[1] : null;
@@ -15,8 +22,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Brak sesji" }, { status: 401 });
   }
 
-  const clientId =
-    account === "AL1" ? process.env.AL1_CLIENT_ID! : process.env.AL2_CLIENT_ID!;
+  const clientId = process.env.AL1_CLIENT_ID!;
   const redirectUri = `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/allegro/callback?account=${account}`;
   const state = encodeURIComponent(sessionId);
 

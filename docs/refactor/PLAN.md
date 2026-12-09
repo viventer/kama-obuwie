@@ -156,7 +156,7 @@ Wszystko inne działa na prawdziwych implementacjach.
   - sesje (login → sesja w Redis → `requireUser`, wygasła sesja, zła rola),
   - **macierz autoryzacji:** dla *każdej* akcji i route'a admina wywołanie bez sesji ⇒ odrzucone. Generowana automatycznie z listy eksportów, żeby nowa akcja bez auth od razu „czerwieniła” CI.
 - **sandbox:**
-  - Allegro: OAuth i odświeżanie tokenu (AL1/AL2), kategorie i parametry, cykl oferty (draft → edycja → zakończenie), pobranie zdarzeń zamówień, etykieta w Shipment Management (jeśli sandbox na to pozwala; do zweryfikowania w Etapie 1),
+  - Allegro: OAuth i odświeżanie tokenu (AL1), kategorie i parametry, cykl oferty (draft → edycja → zakończenie), pobranie zdarzeń zamówień, etykieta w Shipment Management (jeśli sandbox na to pozwala; do zweryfikowania w Etapie 1),
   - P24: rejestracja transakcji i weryfikacja,
   - InPost: utworzenie przesyłki i pobranie etykiety PDF,
   - Resend: wysyłka szablonu,
@@ -198,7 +198,7 @@ Legenda: ‖ = części równoległe, → = kolejność. Rozmiar: S/M/L to rozmi
 
 0.3 ‖ **Środowiska** (Ty + supervisor, S), po D8:
 - ~~projekt Firebase staging + backend App Hosting~~ → dev-stack + własna nazwana baza (realizacja w 1.1),
-- klucze sandboxów: P24, InPost i Allegro AL1 są w `.env.dev`; **brakuje**: Allegro AL2 (sandbox), konto testowe GMC (`GOOGLE_MERCHANT_*`), `NEXT_PUBLIC_BASE_URL`, `INPOST_GEOWIDGET`,
+- klucze sandboxów: P24, InPost i Allegro AL1 są w `.env.dev`; **brakuje**: konto testowe GMC (`GOOGLE_MERCHANT_*`), `NEXT_PUBLIC_BASE_URL`, `INPOST_GEOWIDGET`,
 - `.env.test.example`,
 - sekrety w GitHub tylko dla L1 (emulatory nie potrzebują kluczy),
 - Docker lokalnie (Redis), Java (emulator).
@@ -256,7 +256,7 @@ Kolejność: 2.1 → (2.2 ‖ 2.3) → 2.4.
 ### Etap 4: Migracja do modułów i konsolidacja API
 
 **4A. Integracje** ‖ (każda to osobny agent, S–M):
-- `integrations/allegro` (klient HTTP, OAuth/tokeny AL1/AL2, typy),
+- `integrations/allegro` (klient HTTP, OAuth/tokeny AL1, typy),
 - `p24`, `inpost`, `gmc`, `resend`.
 
 Tylko przeniesienie i wyczyszczenie interfejsu, bez zmian zachowania. Bramka obejmuje `test:sandbox` danej integracji.

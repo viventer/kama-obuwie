@@ -18,7 +18,10 @@ export const AllegroAuthDataSchema = z.object({
   AL1: z.object({
     refreshToken: z.string(),
   }),
-  AL2: z.object({
-    refreshToken: z.string(),
-  }),
+  // Historyczne: konto AL2 zamknięte, dokument może jeszcze zawierać ten klucz.
+  AL2: z
+    .object({
+      refreshToken: z.string(),
+    })
+    .optional(),
 });

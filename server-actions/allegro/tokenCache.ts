@@ -3,11 +3,10 @@
 // wywoływana wewnętrznie (np. z handleAllegroApiError w workerach QStash bez sesji)
 // bez wystawiania jej jako publicznej server action.
 
-export type AllegroAccount = "AL1" | "AL2";
+export type AllegroAccount = "AL1";
 
 export type AllegroTokens = {
   AL1: string;
-  AL2: string;
 };
 
 export type TokenCache = AllegroTokens & {

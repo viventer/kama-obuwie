@@ -7,7 +7,7 @@ export async function GET() {
   if (denied) return denied;
 
   const data = await getAllegroReturnPolicies();
-  if (!data || !data.AL1 || !data.AL2) {
+  if (!data || !data.AL1) {
     return apiResponse("Nie znaleziono warunków zwrotów.", 204);
   }
 

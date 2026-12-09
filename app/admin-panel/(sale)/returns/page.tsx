@@ -19,7 +19,7 @@ export default async function ReturnsPage() {
     notFound();
   }
 
-  const allReturns = [...returnsResponse.AL1, ...returnsResponse.AL2];
+  const allReturns = returnsResponse.AL1;
 
   return (
     <>

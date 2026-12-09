@@ -4,7 +4,7 @@ import {
   getAllegroUserAccessToken,
   getAllegroUserAccessTokens,
 } from "./auth";
-import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
+import { getSingleAllegroHeaders } from "./global";
 import { redirect } from "next/navigation";
 import { verifyUser } from "../auth/auth";
 
@@ -31,15 +31,30 @@ export type ResponsibleProducer = {
 
 export type ResponsibleProducersResponse = {
   AL1: ResponsibleProducer[];
-  AL2: ResponsibleProducer[];
+  // Zawsze nieobecne (konto AL2 zamknięte); opcjonalne tylko dla zgodności z
+  // offers.ts (A4), który indeksuje odpowiedź po kanale.
+  AL2?: ResponsibleProducer[];
 };
+
+// D-AL2-1: konto AL2 jest zamknięte. Typ szeroki dla zgodności z wywołującymi
+// spoza tego zadania (offers.ts); wartość AL2 kończy się błędem w runtime.
+type AllegroAccountParam = "AL1" | "AL2";
+
+function assertAL1Account(
+  channel: AllegroAccountParam,
+): asserts channel is "AL1" {
+  if (channel !== "AL1") {
+    throw new Error("Konto Allegro AL2 jest zamknięte");
+  }
+}
 
 export const DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME = "Wolka24Hurt.eu";
 
 export async function getAllegroResponsibleProducersForChannel(
-  channel: "AL1" | "AL2",
+  channel: AllegroAccountParam,
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer[]> {
+  assertAL1Account(channel);
   let accessToken: string;
   if (options?.userId) {
     const tokens = await getAllegroAccessTokensForBackgroundJob();
@@ -62,7 +77,7 @@ export async function getAllegroResponsibleProducersForChannel(
 
 export async function resolveAllegroResponsibleProducerName(
   producerName: string,
-  channel: "AL1" | "AL2",
+  channel: AllegroAccountParam,
   options?: {
     availableProducers?: ResponsibleProducer[];
     userId?: string;
@@ -85,26 +100,23 @@ export async function resolveAllegroResponsibleProducerName(
   return DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
 }
 
-export async function getAllegroResponsibleProducers() {
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
+export async function getAllegroResponsibleProducers(): Promise<
+  ResponsibleProducersResponse | undefined
+> {
+  const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
 
-  if (!AL1AccessToken || !AL2AccessToken) {
+  if (!AL1AccessToken) {
     redirect("/admin-auth/allegro-connect");
   }
 
-  const headers = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  const headers = getSingleAllegroHeaders(AL1AccessToken);
   const url = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
 
   try {
-    const [AL1Response, AL2Response] = await Promise.all([
-      axios.get(url, { headers: headers.AL1 }),
-      axios.get(url, { headers: headers.AL2 }),
-    ]);
+    const AL1Response = await axios.get(url, { headers });
 
     return {
       AL1: AL1Response.data.responsibleProducers,
-      AL2: AL2Response.data.responsibleProducers,
     };
   } catch (error) {
     console.error(error);
@@ -113,12 +125,13 @@ export async function getAllegroResponsibleProducers() {
 
 export async function getAllegroResponsibleProducer(
   responsibleProducerId: string,
-  channel: "AL1" | "AL2",
+  channel: AllegroAccountParam,
   options?: { userId?: string; skipAuth?: boolean }
 ): Promise<ResponsibleProducer> {
   if (!responsibleProducerId) {
     throw new Error("Brak responsibleProducerId.");
   }
+  assertAL1Account(channel);
 
   if (!options?.userId && !options?.skipAuth) {
     await verifyUser(["ADMIN", "VERIFIED"]);

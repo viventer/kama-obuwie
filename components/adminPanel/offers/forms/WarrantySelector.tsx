@@ -7,7 +7,6 @@ import axios from "axios";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { allegroSalesChannels } from "@/lib/constants";
 import { redirect } from "next/navigation";
 
 export type Warranty = {
@@ -17,8 +16,10 @@ export type Warranty = {
 
 export type WarrantiesResponse = {
   AL1: Warranty[];
-  AL2: Warranty[];
 };
+
+// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
+const allegroChannels = ["AL1"] as const;
 
 export default function WarrantySelector() {
   const [availableWarranties, setAvailableWarranties] =
@@ -40,11 +41,10 @@ export default function WarrantySelector() {
   }, []);
 
   return availableWarranties &&
-    availableWarranties.AL1.length > 0 &&
-    availableWarranties.AL2.length > 0 ? (
+    availableWarranties.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Warunki gwarancji</h3>
-      {allegroSalesChannels.map((channel) => (
+      {allegroChannels.map((channel) => (
         <div key={channel} className="mt-2">
           <FormLabel className="text-sm opacity-85 font-normal">
             {channel}

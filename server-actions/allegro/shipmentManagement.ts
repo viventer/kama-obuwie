@@ -3,7 +3,7 @@
 import { requireUser } from "@/server-actions/auth/session";
 import axios, { AxiosError } from "axios";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
-import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
+import { getSingleAllegroHeaders } from "./global";
 import {
   CreateShipmentData,
   DeliveryService,
@@ -18,28 +18,33 @@ import { handleAllegroApiError } from "../errorHandlers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
+// D-AL2-1: konto AL2 jest zamknięte. Typ pozostaje szeroki do czasu, aż
+// wywołujący (route'y label/pickup, strona pickup) zawężą wartość po
+// sprawdzeniu `=== "AL1"`; zamówienie AL2 nigdy nie trafi do API AL1.
+type AllegroAccountParam = "AL1" | "AL2";
+
+function assertAL1Account(account: AllegroAccountParam): asserts account is "AL1" {
+  if (account !== "AL1") {
+    throw new Error("Konto Allegro AL2 jest zamknięte");
+  }
+}
+
 export type DeliveryServicesReturnType = {
   AL1: DeliveryService[];
-  AL2: DeliveryService[];
 };
 
 export async function getAllegroDeliveryServices(): Promise<
   DeliveryServicesReturnType | undefined
 > {
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
-  const headers = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
+  const headers = getSingleAllegroHeaders(AL1AccessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/delivery-services`;
 
   try {
-    const [AL1Response, AL2Response] = await Promise.all([
-      axios.get(url, { headers: headers.AL1 }),
-      axios.get(url, { headers: headers.AL2 }),
-    ]);
+    const AL1Response = await axios.get(url, { headers });
 
     return {
       AL1: AL1Response.data.services,
-      AL2: AL2Response.data.services,
     };
   } catch (error) {
     handleAllegroApiError(error, "Błąd podczas pobierania usług przewoźników");
@@ -48,8 +53,9 @@ export async function getAllegroDeliveryServices(): Promise<
 
 export async function createAllegroShipment(
   data: CreateShipmentData,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<string | undefined> {
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands`;
@@ -64,8 +70,9 @@ export async function createAllegroShipment(
 
 export async function getShipmentStatus(
   commandId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<ShipmentCreationCommandStatus | undefined> {
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands/${commandId}`;
@@ -83,8 +90,9 @@ export async function getShipmentStatus(
 
 export async function getShipmentLabel(
   shipmentId: string,
-  account: "AL1" | "AL2"
+  account: AllegroAccountParam
 ): Promise<Buffer | undefined> {
+  assertAL1Account(account);
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/label`;
@@ -115,8 +123,9 @@ export async function getShipmentLabel(
 
 export async function getShipmentDetails(
   shipmentId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<ShipmentDetails | undefined> {
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/${shipmentId}`;
@@ -131,8 +140,9 @@ export async function getShipmentDetails(
 
 export async function getPickupProposals(
   shipmentId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<PickupProposal[] | undefined> {
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickup-proposals`;
@@ -152,9 +162,10 @@ export async function getPickupProposals(
 export async function requestPickup(
   shipmentId: string,
   pickupDateProposalId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<string | undefined> {
   await requireUser(["ADMIN", "VERIFIED"]);
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
@@ -178,9 +189,10 @@ export async function requestPickup(
 
 export async function getCreatePickupStatus(
   commandId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: AllegroAccountParam
 ): Promise<PickupCreationCommandStatus | undefined> {
   await requireUser(["ADMIN", "VERIFIED"]);
+  assertAL1Account(salesChannel);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;

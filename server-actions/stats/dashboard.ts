@@ -223,10 +223,7 @@ export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResul
     }
 
     return {
-      buckets: countReturnBuckets([
-        ...response.AL1.map((item) => item.status),
-        ...response.AL2.map((item) => item.status),
-      ]),
+      buckets: countReturnBuckets(response.AL1.map((item) => item.status)),
       error: null,
     };
   } catch (error) {

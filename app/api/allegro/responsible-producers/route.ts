@@ -7,7 +7,7 @@ export async function GET() {
   if (denied) return denied;
 
   const data = await getAllegroResponsibleProducers();
-  if (!data || !data.AL1 || !data.AL2) {
+  if (!data || !data.AL1) {
     return apiResponse("Nie znaleziono producentów odpowiedzialnych.", 204);
   }
 

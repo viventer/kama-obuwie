@@ -136,10 +136,7 @@ function OrderRowActions({
                   redirect("/admin-auth/allegro-connect");
                 }
 
-                if (
-                  returnsForOrder.AL1.length > 0 ||
-                  returnsForOrder.AL2.length > 0
-                ) {
+                if (returnsForOrder.AL1.length > 0) {
                   openDialog({
                     title: "Zamówienie ma zwroty",
                     content: (

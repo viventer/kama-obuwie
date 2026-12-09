@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const allegroOrderId = searchParams.get("allegroOrderId");
 
   const data = await getAllegroReturns(allegroOrderId);
-  if (!data || !data.AL1 || !data.AL2) {
+  if (!data || !data.AL1) {
     return apiResponse("Nie znaleziono zwrotów.", 204);
   }
 

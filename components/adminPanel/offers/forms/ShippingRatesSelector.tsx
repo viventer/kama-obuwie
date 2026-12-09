@@ -7,7 +7,6 @@ import axios from "axios";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { allegroSalesChannels } from "@/lib/constants";
 import { redirect } from "next/navigation";
 
 export type ShippingRate = {
@@ -18,8 +17,10 @@ export type ShippingRate = {
 
 export type ShippingRatesResponse = {
   AL1: { shippingRates: ShippingRate[] };
-  AL2: { shippingRates: ShippingRate[] };
 };
+
+// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
+const allegroChannels = ["AL1"] as const;
 
 export default function ShippingRatesSelector() {
   const [availableShippingRates, setAvailableShippingRates] =
@@ -41,11 +42,10 @@ export default function ShippingRatesSelector() {
   }, []);
 
   return availableShippingRates &&
-    availableShippingRates.AL1?.shippingRates?.length > 0 &&
-    availableShippingRates.AL2?.shippingRates?.length > 0 ? (
+    availableShippingRates.AL1?.shippingRates?.length > 0 ? (
     <div>
       <h3 className="font-medium">Cenniki dostaw</h3>
-      {allegroSalesChannels.map((channel) => (
+      {allegroChannels.map((channel) => (
         <div key={channel} className="mt-2">
           <FormLabel className="text-sm opacity-85 font-normal">
             {channel}

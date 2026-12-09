@@ -30,6 +30,22 @@ export default defineConfig({
           setupFiles: ["tests/support/env/unit.ts"],
         },
       },
+      {
+        resolve: { alias },
+        oxc: { jsx: { runtime: "automatic" } },
+        test: {
+          name: "int",
+          environment: "node",
+          // gRPC Firestore w worker_threads bywa niestabilny; maxWorkers <= 8 (token SRH per worker).
+          pool: "forks",
+          maxWorkers: 4,
+          testTimeout: 20_000,
+          hookTimeout: 30_000,
+          retry: 0,
+          include: ["tests/int/**/*.test.ts"],
+          setupFiles: ["tests/support/env/int.ts"],
+        },
+      },
     ],
   },
 });

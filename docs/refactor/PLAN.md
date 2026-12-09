@@ -357,4 +357,4 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B19 | Oferty w bazie dev wskazują na ID ofert, których nie ma w sandboksie AL1 (sandbox pusty) — testy sandbox (1.5) muszą same tworzyć i sprzątać oferty | dane dev / sandbox | 1.5 |
 | B20 | P24: wyjątek przy weryfikacji transakcji (np. timeout) albo podrobione powiadomienie ze znanym `sessionId` oznacza transakcję FAILED na stałe; ponowione powiadomienie P24 dostaje 200 bez zmian → zapłacone zamówienie zostaje „nieopłacone” | `app/api/p24/status/route.ts` | hotfix po 1.3a (D11) |
 | B21 | `POST /api/p24/register` nie sprawdza typu płatności ani statusu zamówienia | `app/api/p24/register/route.ts` | hotfix razem z B20 |
-| B22 | E-mail konta serwisowego Firebase w zmiennej `NEXT_PUBLIC_*` (trafia do bundla klienta; sam klucz prywatny nie) | `firebase/firebaseAdmin.ts`, `apphosting.yaml` | Etap 3 (`env.ts`) |
+| B22 | E-mail konta serwisowego Firebase w zmiennej `NEXT_PUBLIC_*`: dziś używany tylko po stronie serwera, ale każde użycie w kodzie klienta wkleiłoby go do bundla (klucz prywatny ma poprawną nazwę) | `firebase/firebaseAdmin.ts`, `apphosting.yaml` | Etap 3 (`env.ts`) |

@@ -25,6 +25,19 @@ async function handler(req: NextRequest) {
       const batch = body.batch ?? 0;
       const channel = body.channel ?? "AL1";
 
+      if (channel !== "AL1") {
+        console.warn(
+          `[SYNC] ignoring queue request for removed channel ${channel}`,
+        );
+        return NextResponse.json({
+          success: true,
+          ignored: true,
+          message: `Channel ${channel} is no longer supported`,
+          channel,
+          batch,
+        });
+      }
+
       console.log(`👤 Queueing sync for channel: ${channel}, batch: ${batch}`);
 
       if (batch === 0 && channel === "AL1") {

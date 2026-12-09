@@ -24,6 +24,28 @@ async function handler(req: NextRequest) {
     `[SYNC] allegro-offers worker channel=${channel} batch=${batch}`,
   );
 
+  // Wiadomość w locie z czasów AL2 (lub nieznany kanał): odrzucamy czysto,
+  // bez kolejkowania kolejnych paczek (brak retry/pętli).
+  if (channel !== "AL1") {
+    console.warn(`[SYNC] ignoring message for removed channel ${channel}`);
+    // Taka wiadomość powstawała tylko po zakończeniu ostatniej paczki AL1,
+    // więc job, który wisi jako running/queued, można zamknąć jako zakończony.
+    const current = await getSyncJobState(ALLEGRO_SYNC_KEY);
+    if (current.status === "running" || current.status === "queued") {
+      await patchSyncJobState(ALLEGRO_SYNC_KEY, {
+        status: "completed",
+        completed: new Date().toISOString(),
+      });
+    }
+    return NextResponse.json({
+      success: true,
+      skipped: true,
+      ignored: true,
+      channel,
+      batch,
+    });
+  }
+
   const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
   if (isAllegroBatchAlreadyProcessed({ channel, batch }, state)) {
     console.log(
@@ -75,7 +97,7 @@ async function handler(req: NextRequest) {
         timeout: "14m",
       });
     } else {
-      const hasAnySuccess = result.AL1?.success || result.AL2?.success;
+      const hasAnySuccess = result.AL1?.success;
       await patchSyncJobState(ALLEGRO_SYNC_KEY, {
         status: hasAnySuccess ? "completed" : "error",
         completed: new Date().toISOString(),

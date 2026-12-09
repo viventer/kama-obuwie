@@ -81,6 +81,7 @@ export type AllegroSyncChannelResult = {
 
 export type AllegroSyncResults = {
   AL1?: AllegroSyncChannelResult;
+  /** Tylko stare stany (konto AL2 usunięte); nowy kod tego nie zapisuje. */
   AL2?: AllegroSyncChannelResult;
 };
 

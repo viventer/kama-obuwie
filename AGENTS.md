@@ -10,6 +10,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Online shoe store with its own CRM and integration with Allegro.
 
+New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` before working on it.
+
 ## Technical decisions
 
 - Next.js App Router

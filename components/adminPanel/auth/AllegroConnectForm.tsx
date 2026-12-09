@@ -23,6 +23,7 @@ function AllegroConnectContent() {
   const [connectedAccounts, setConnectedAccounts] = useState<{
     AL1: boolean;
     AL2: boolean;
+    configured?: { AL1: boolean; AL2: boolean };
   } | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
 
@@ -83,26 +84,35 @@ function AllegroConnectContent() {
         </CardDescription>
       </CardHeader>
       <CardContent className="my-2 flex gap-4">
-        {allegroSalesChannels.map((key) => {
-          const isConnected =
-            connectedAccounts[key as keyof typeof connectedAccounts];
-          return (
-            <button
-              key={key}
-              onClick={() => {
-                router.push(`/api/auth/allegro?account=${key}`);
-              }}
-              className={`text-l border-[0.1rem] border-solid border-${
-                isConnected ? "success" : "primary"
-              } flex items-center gap-2 px-3 py-2 rounded-md ${
-                isConnected ? "" : "hover:border-accent hover:cursor-pointer"
-              } ${isConnected ? "text-muted-foreground" : "text-text"}`}
-              disabled={isConnected}
-            >
-              {isConnected ? `Konto ${key} podłączone` : `Podłącz konto ${key}`}
-            </button>
-          );
-        })}
+        {allegroSalesChannels
+          .filter(
+            (key) =>
+              connectedAccounts.configured?.[
+                key as "AL1" | "AL2"
+              ] !== false,
+          )
+          .map((key) => {
+            const isConnected =
+              connectedAccounts[key as "AL1" | "AL2"];
+            return (
+              <button
+                key={key}
+                onClick={() => {
+                  router.push(`/api/auth/allegro?account=${key}`);
+                }}
+                className={`text-l border-[0.1rem] border-solid border-${
+                  isConnected ? "success" : "primary"
+                } flex items-center gap-2 px-3 py-2 rounded-md ${
+                  isConnected ? "" : "hover:border-accent hover:cursor-pointer"
+                } ${isConnected ? "text-muted-foreground" : "text-text"}`}
+                disabled={isConnected}
+              >
+                {isConnected
+                  ? `Konto ${key} podłączone`
+                  : `Podłącz konto ${key}`}
+              </button>
+            );
+          })}
       </CardContent>
     </Card>
   );

@@ -361,3 +361,4 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B23 | `removeDynamicSizeAndInsoleParameters` usuwa tylko parametr „rozmiar”; dziecięcy „Rozmiar (new)” zostaje (test unit przypina obecne zachowanie) | `helpers/allegroOffers.ts:25` | do decyzji, 4A |
 | B24 | `calculateShippingDays` nie traktuje niedzieli jako dnia wolnego przy liczeniu świąt: zamówienie 24.12 przed 13:00 dostaje datę wysyłki w niedzielę 27.12 | `helpers/store.ts` ~96–155 | do decyzji |
 | B25 | `getSign` P24 nieeksportowalny (plik `"use server"`, klucze czytane przy imporcie) — wymaga czystej funkcji `computeP24Sign` przed testem i przed hotfixem B4/B20 | `server-actions/p24.ts` | hotfix P24 |
+| B26 | Samo ustawienie `FIREBASE_AUTH_EMULATOR_HOST` przełącza Admin SDK w tryb emulatora (akceptuje tokeny `alg:none`); brak blokady startu w produkcji i w `devStackGuard` | `instrumentation.ts`, `lib/devStackGuard.ts` | **bezpieczeństwo (utwardzenie)**, Etap 3 (`env.ts`) |

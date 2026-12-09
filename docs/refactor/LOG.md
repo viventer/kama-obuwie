@@ -11,3 +11,5 @@
 | 2026-12-09 | 1.1 projekt infrastruktury testów | Opus (architekt) | `stage-1-test-infra.md`, decyzje T1–T13 | CI tylko lokalnie |
 | 2026-12-09 | 1.1a fundament Vitest (9a275a2) | Sonnet | typecheck 0, lint 0 błędów, unit 3/3 | guard Node 22 |
 | 2026-12-09 | 1.1b infrastruktura (f78619d) ‖ 1.2 unit (bbf49ea, c1065d8) ‖ S2 (cb867ec) | 3× Sonnet równolegle | scalone; typecheck 0, lint 0 błędów, unit 146/146, test:check OK | emulatory+Redis+SRH ok. 590 MiB; izolacja slot×worker potwierdzona; nowe B23–B25 |
+| 2026-12-09 | 1.1c wsparcie int (5b5b915) + S3 (5f094bf) | Sonnet, review Opus | 0 blokerów; poprawki review w f2a4339 (allowlista env, QStash lokalnie, blokada slotu na maszynę, test odświeżania sesji, revokeSession) | jedyny mock poza czasem: fetch do securetoken w teście odświeżania sesji (prawdziwe wywołanie niemożliwe przy projektach per worker). Nowe B26 |
+| 2026-12-09 | 1.1d fixtures + knownBug (156b233) | Sonnet | int 13→18 testów, B2 potwierdzony mechanizmem knownBug | knownBug bez `it.fails` (inny błąd niż asercja = czerwony) |

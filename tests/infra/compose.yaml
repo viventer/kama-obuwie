@@ -54,3 +54,23 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Only the sandbox layer publishes to QStash (offer sync chain). `docker compose up` without
+  # this profile leaves it stopped, so int runs do not pay for it. qstash dev calls back to
+  # serveRoutes on the host through host.docker.internal.
+  qstash:
+    profiles: ["qstash"]
+    image: public.ecr.aws/upstash/qstash:latest
+    command: ["qstash", "dev"]
+    ports:
+      - "127.0.0.1:20906:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 256m
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 3s

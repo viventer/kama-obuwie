@@ -47,6 +47,21 @@ export default defineConfig({
           setupFiles: ["tests/support/env/int.ts"],
         },
       },
+      ...["p24", "allegro", "inpost", "gmc"].map((area) => ({
+        resolve: { alias },
+        oxc: { jsx: { runtime: "automatic" as const } },
+        test: {
+          name: `sandbox:${area}`,
+          environment: "node" as const,
+          pool: "forks" as const,
+          maxWorkers: 1,
+          testTimeout: 30_000,
+          hookTimeout: 180_000,
+          retry: 1,
+          include: [`tests/sandbox/${area}/**/*.test.ts`],
+          setupFiles: ["tests/support/env/sandbox.ts"],
+        },
+      })),
     ],
   },
 });

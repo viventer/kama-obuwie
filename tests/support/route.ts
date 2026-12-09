@@ -1,3 +1,4 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { NextRequest } from "next/server";
 import { createRequestContext, getRequestContext, withRequest, type RequestContext } from "./shims/next/request-context";
 
@@ -75,4 +76,77 @@ export async function callRouteWithRequest(
     text: () => response.clone().text(),
     context,
   };
+}
+
+export interface ServedRoutes {
+  url: string;
+  close(): Promise<void>;
+}
+
+function headerMap(headers: IncomingMessage["headers"]): Record<string, string> {
+  const mapped: Record<string, string> = {};
+  for (const [name, value] of Object.entries(headers)) {
+    if (value !== undefined) mapped[name] = Array.isArray(value) ? value.join(", ") : value;
+  }
+  return mapped;
+}
+
+async function readBody(req: IncomingMessage): Promise<string | undefined> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(Buffer.from(chunk));
+  const raw = Buffer.concat(chunks);
+  return raw.length > 0 ? raw.toString("utf8") : undefined;
+}
+
+async function writeResponse(res: ServerResponse, result: RouteResult): Promise<void> {
+  const headers: Record<string, string> = {};
+  result.response.headers.forEach((value, name) => {
+    headers[name] = value;
+  });
+  res.writeHead(result.status, headers);
+  res.end(Buffer.from(await result.response.arrayBuffer()));
+}
+
+/**
+ * Efemeryczny serwer HTTP w procesie testu. Klucz mapy: `METHOD /ścieżka`.
+ * `qstash dev` (profil `qstash`) woła go przez `host.docker.internal`.
+ * Nie zmienia `callRoute`: każde żądanie przechodzi przez ten sam helper.
+ */
+export function serveRoutes(routes: Record<string, RouteHandler>): Promise<ServedRoutes> {
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
+      const method = req.method ?? "GET";
+      const handler = routes[`${method} ${url.pathname}`];
+      if (!handler) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      const result = await callRoute(handler, {
+        method,
+        path: `${url.pathname}${url.search}`,
+        headers: headerMap(req.headers),
+        body: await readBody(req),
+      });
+      await writeResponse(res, result);
+    } catch {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        reject(new Error("serveRoutes: brak portu"));
+        return;
+      }
+      resolve({
+        url: `http://127.0.0.1:${address.port}`,
+        close: () => new Promise((done, stop) => server.close((error) => (error ? stop(error) : done()))),
+      });
+    });
+  });
 }

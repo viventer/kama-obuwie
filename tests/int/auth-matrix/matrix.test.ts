@@ -143,6 +143,11 @@ describe("macierz tras", () => {
       registerQstashCases(route);
       continue;
     }
+    if (entry.access === "SESSION") {
+      if (route.id === "GET /api/auth/allegro/callback") registerAllegroCallbackCases(route);
+      else registerSessionRouteCases(route);
+      continue;
+    }
     registerRouteCases(route, entry);
   }
 });
@@ -164,6 +169,42 @@ function callHttp(route: RouteRef, role?: TestRole): Promise<number> {
     }).then((result) => result.status);
   // guardRoute czyta cookies() z kontekstu, więc sesja musi być w withRequest, nie tylko w nagłówku.
   return withRequest(role ? { cookies: cookiesOf(role) } : {}, run);
+}
+
+/** Dowolna rola z sesją. Bez ciasteczka 401. Rola nie daje 403. */
+function registerSessionRouteCases(route: RouteRef): void {
+  it(`${route.id}: brak sesji zwraca 401`, async () => {
+    const outcome = await invoke(() => callHttp(route));
+    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
+    expect(outcome.error).toBeUndefined();
+    expect(outcome.value).toBe(401);
+  }, 15_000);
+
+  for (const role of ["UNVERIFIED", "VERIFIED"] as const) {
+    it(`${route.id}: rola ${role} nie zwraca 401 ani 403`, async () => {
+      const outcome = await invoke(() => callHttp(route, role));
+      if (outcome.timedOut || outcome.error) return;
+      expect(outcome.value).not.toBe(401);
+      expect(outcome.value).not.toBe(403);
+    }, 15_000);
+  }
+}
+
+/** Query jest wymagane wcześniej niż sesja. Brak sesji przy kompletnym query musi być 401, nie wymiana kodu (502). */
+function registerAllegroCallbackCases(route: RouteRef): void {
+  it(`${route.id}: brak sesji zwraca 401 zanim wymieni kod`, async () => {
+    const outcome = await invoke(() =>
+      withRequest({}, () =>
+        callRoute(route.handler as RouteHandler, {
+          method: "GET",
+          path: "/api/auth/allegro/callback?code=test-code&state=missing-session&account=AL1",
+        }).then((result) => result.status),
+      ),
+    );
+    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
+    expect(outcome.error).toBeUndefined();
+    expect(outcome.value).toBe(401);
+  }, 15_000);
 }
 
 function registerRouteCases(route: RouteRef, entry: PolicyEntry): void {

@@ -6,7 +6,7 @@
  * ADMIN w inwentarzu (guardRoute bez listy ról) to tutaj ADMIN_OR_VERIFIED.
  * ADMIN (tylko rola ADMIN): invalidateAllegroTokenCache, reset GMC, GET /api/auth/allegro.
  */
-export type Access = "PUBLIC" | "ADMIN" | "ADMIN_OR_VERIFIED" | "QSTASH" | "OAUTH";
+export type Access = "PUBLIC" | "ADMIN" | "ADMIN_OR_VERIFIED" | "SESSION" | "QSTASH" | "OAUTH";
 
 export type PolicyBug = "B11" | "B15" | "B18" | "NEW-1.3b-2";
 
@@ -227,10 +227,13 @@ export const policy: Record<string, PolicyEntry> = {
   "POST /api/auth/login": pub("logowanie."),
   "POST /api/auth/logout": pub("wylogowanie."),
   "GET /api/auth/me": pub("brak sesji zwraca user: null, nie 401."),
-  "POST /api/auth/refresh/firebase-token": pub("odświeżenie tokenu Firebase powiązane z sesją, bez guardRoute."),
+  "POST /api/auth/refresh/firebase-token": {
+    access: "SESSION",
+    reason: "bez ciasteczka sesji 401; rola nie jest sprawdzana, niezgodny uid tokenu daje 403.",
+  },
   "GET /api/auth/allegro/callback": {
-    access: "OAUTH",
-    reason: "callback Allegro; autoryzacja przez state = sessionId (B6), nie przez guard sesji.",
+    access: "SESSION",
+    reason: "bez sesji w Redis 401, zanim wymieni kod. state = sessionId (B6).",
   },
   ...fill({ access: "QSTASH" }, [
     "POST /api/sync/allegro-offers",

@@ -466,3 +466,23 @@ Równoległość: po 1.1c można prowadzić równolegle 1.1d, 1.1e, 1.1f (różn
 8. PLAN §5 mówi o Resend `delivered@resend.dev`, a kod wysyła poza produkcją na zaszyty adres gmail. → S2/T13.
 9. `docs/plans/worktree-dev-stack.md` (wariant C) zakładał „osobny token Allegro dla każdego środowiska” i relay OAuth. Przy jednym redirect URI i rotacji refresh tokena to nie działa bez relay; dzierżawa (T4) go nie wymaga.
 10. Drobne: `docs/dev-stack.md` i komentarz w `dev-stack.sh` mówią o `dev.env`, a plik to `.env.dev`. `.env.dev` (kopiowany do `.env.local`) nadal zawiera klucze `AL2_*` i stary komentarz o AL2. Na hoście nie ma Javy, a PLAN 0.3 jej wymaga (tu zastąpione obrazem Dockera).
+
+---
+
+## Rozstrzygnięcia (2026-12-09)
+
+| # | Decyzja |
+|---|---|
+| T1 | a) shimy `next/headers` i `next/cache` (wyjątek od „mockujemy tylko czas”, zaakceptowany) |
+| T2 | a) sterowniki `tests/drivers/*` |
+| T3 | a) wspólna infrastruktura na maszynę, slot × worker |
+| T4 | B) dzierżawa access tokenu Allegro (bez refresh tokenu) |
+| T5 | a) konto serwisowe dev zarządza bazami `e2e-*`. Najpierw sprawdzić, czy obecne role SA wystarczą; jeśli nie, supervisor podaje właścicielowi dokładne komendy `gcloud` (z warunkiem IAM na `e2e-*`) |
+| T6 | `http://localhost:<APP_PORT>` |
+| T7 | `next dev` w Etapie 1 |
+| T8 | sandbox nightly jako lokalne zadanie cykliczne |
+| T9 | b) testy znanych błędów w 1.3a, potem osobny hotfix na `main`: najpierw B20 + B4 (P24), potem B7 |
+| T10 | kontrakty zaakceptowane: B3 → 400/409 z komunikatem; B9 → `{ id, number }` (1.3a potwierdza, czego używa klient) |
+| T11 / CI | **Bez GitHub Actions.** Bramka L1 tylko lokalnie: skrypt `npm run check` (typecheck → lint → test:check → test:unit → test:int → build). Krok 1.1h = skrypt `check`, nie workflow |
+| T12 | 1.3 dzielone na 1.3a i 1.3b |
+| T13 | szew S2 tak |

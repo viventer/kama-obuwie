@@ -328,6 +328,7 @@ Równolegle:
 | D8 (2026-12-09) | Zamiast projektu staging: dev-stack worktree + własna nazwana baza Firestore w projekcie dev |
 | D9 (2026-12-09) | Graf zależności (0.2c) odłożony do Etapu 3.1 |
 | D10 (2026-12-09) | Refaktor w worktree `refactor/stage-N`; merge lokalny do `main` bez PR; `main` nie wdraża |
+| D11 (2026-12-09) | Etap 1.1 według `stage-1-test-infra.md` z rozstrzygnięciami T1–T13: shimy Next w Vitest, sterowniki testów, CI tylko lokalnie (`npm run check`), konto serwisowe dev zarządza bazami `e2e-*`, P24/B7 jako znane błędy w 1.3a, potem hotfix |
 
 ## 10. Backlog problemów znalezionych przy hotfixie i baseline
 
@@ -354,3 +355,6 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B17 | `getAllegroUserAccessToken(account)` sprawdza konto tylko typem; runtime „AL2” z akcji bez guardu daje `Bearer undefined` i 401 z Allegro (bez wycieku tokenu) | `server-actions/allegro/auth.ts` | 4A `allegro` |
 | B18 | `/api/allegro/status` czyta tylko cache tokenów w Redis: na świeżym środowisku zwraca `AL1:false`, choć token jest w Firestore (sidebar może przekierować admina do łączenia konta) | `app/api/allegro/status/route.ts` | 4A `allegro` |
 | B19 | Oferty w bazie dev wskazują na ID ofert, których nie ma w sandboksie AL1 (sandbox pusty) — testy sandbox (1.5) muszą same tworzyć i sprzątać oferty | dane dev / sandbox | 1.5 |
+| B20 | P24: wyjątek przy weryfikacji transakcji (np. timeout) albo podrobione powiadomienie ze znanym `sessionId` oznacza transakcję FAILED na stałe; ponowione powiadomienie P24 dostaje 200 bez zmian → zapłacone zamówienie zostaje „nieopłacone” | `app/api/p24/status/route.ts` | hotfix po 1.3a (D11) |
+| B21 | `POST /api/p24/register` nie sprawdza typu płatności ani statusu zamówienia | `app/api/p24/register/route.ts` | hotfix razem z B20 |
+| B22 | E-mail konta serwisowego Firebase w zmiennej `NEXT_PUBLIC_*` (trafia do bundla klienta; sam klucz prywatny nie) | `firebase/firebaseAdmin.ts`, `apphosting.yaml` | Etap 3 (`env.ts`) |

@@ -22,7 +22,6 @@ import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useFullPageLoading } from "../../global/FullPageLoader";
 import { getOrderByAllegroId } from "@/server-actions/orders/orders";
 import { syncOffersAvailability } from "@/server-actions/offers/offers";
-import { AllegroSalesChannel } from "@/lib/constants";
 
 export const refundReasons = [
   { name: "zwrot produktu", value: "REFUND" },
@@ -101,7 +100,7 @@ export default function SendRefundForm({
 
     await syncOffersAvailability(
       returnedItemsFromOrder,
-      salesChannel as AllegroSalesChannel,
+      salesChannel,
       "return"
     );
     stopLoading();
@@ -161,6 +160,15 @@ export default function SendRefundForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    // D-AL2-1: konto AL2 jest zamknięte, nie zwracamy wpłaty ani nie zmieniamy statusu w Allegro.
+    if (salesChannel === "AL2") {
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+        "error"
+      );
+      return;
+    }
 
     const isValid = await form.trigger();
     if (!isValid) {
@@ -252,7 +260,7 @@ export default function SendRefundForm({
 
         await axios.patch(`/api/orders/${id}`, updateOrderData);
 
-        if (["AL1", "AL2"].includes(salesChannel) && allegroOrderId) {
+        if (salesChannel === "AL1" && allegroOrderId) {
           try {
             await axios.post(`/api/allegro/orders/refunds`, {
               refund: {

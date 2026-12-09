@@ -10,6 +10,7 @@ import { guardRoute } from "@/server-actions/auth/session";
 export type PickupRequestBody = {
   shipmentId: string;
   pickupDateProposalId: string;
+  // RequestPickupForm (poza zakresem A2) nadal wysyła AllegroSalesChannel; AL2 odrzuca guard poniżej.
   salesChannel: "AL1" | "AL2";
   orderId: string;
 };
@@ -20,12 +21,21 @@ export async function POST(request: NextRequest) {
 
   const body: PickupRequestBody = await request.json();
 
+  // Guard D-AL2-1: nigdy nie wysyłamy zamówienia AL2 do API Allegro.
+  const salesChannel: string = body.salesChannel;
+  if (salesChannel === "AL2") {
+    return apiErrorResponse("Konto Allegro AL2 jest zamknięte", 400);
+  }
+  if (salesChannel !== "AL1") {
+    return apiErrorResponse("Nieprawidłowe konto Allegro.", 400);
+  }
+
   let commandId: string | undefined;
   try {
     commandId = await requestPickup(
       body.shipmentId,
       body.pickupDateProposalId,
-      body.salesChannel
+      "AL1"
     );
     if (!commandId) {
       throw new Error("Nie otrzymano identyfikatora komendy z API Allegro");
@@ -64,7 +74,7 @@ export async function POST(request: NextRequest) {
     try {
       pickupStatusData = await getCreatePickupStatus(
         commandId,
-        body.salesChannel
+        "AL1"
       );
 
       if (!pickupStatusData) {

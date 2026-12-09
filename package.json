@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --configLoader runner --project unit",
     "test:int": "scripts/test/run.sh int",
+    "test:sandbox": "scripts/test/run.sh sandbox",
     "test:infra:up": "scripts/test/infra.sh ensure",
     "test:infra:down": "scripts/test/infra.sh stop",
     "test:infra:status": "scripts/test/infra.sh status",

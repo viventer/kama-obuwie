@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { generateOrderNumber } from "@/server-actions/helpers";
+import { generateOrderNumber, isValidSKU } from "@/server-actions/helpers";
 
 const CHANNEL_DIGIT = { AL1: "1", AL2: "2", POS: "3", DTC: "4" } as const;
 
@@ -30,5 +30,21 @@ describe("generateOrderNumber", () => {
       vi.restoreAllMocks();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("isValidSKU", () => {
+  it("akceptuje 4 znaki z alfabetu base32 (w tym 8 i 9)", () => {
+    expect(isValidSKU("AB3C")).toBe(true);
+    expect(isValidSKU("6GY9")).toBe(true);
+  });
+
+  it("odrzuca zły alfabet, długość i małe litery", () => {
+    expect(isValidSKU("AB0C")).toBe(false);
+    expect(isValidSKU("AB1C")).toBe(false);
+    expect(isValidSKU("ABOC")).toBe(false);
+    expect(isValidSKU("ABC")).toBe(false);
+    expect(isValidSKU("ABCDE")).toBe(false);
+    expect(isValidSKU("ab3c")).toBe(false);
   });
 });

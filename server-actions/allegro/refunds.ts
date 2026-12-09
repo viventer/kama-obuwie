@@ -9,17 +9,22 @@ import { getSingleAllegroHeaders } from "./global";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
 import axios from "axios";
-import { allegroSalesChannels } from "@/lib/constants";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export async function createAllegroRefund(
   allegroRefund: AllegroRefund,
-  account: "AL1" | "AL2"
+  account: "AL1"
 ) {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
-  if (!allegroSalesChannels.includes(account)) {
+  // Guard D-AL2-1: konto AL2 jest zamknięte, zwrot nigdy nie trafia do API Allegro.
+  // Walidacja w runtime, bo wartość pochodzi z żądania / zamówienia.
+  const requestedAccount: string = account;
+  if (requestedAccount === "AL2") {
+    throw new Error("Konto Allegro AL2 jest zamknięte");
+  }
+  if (requestedAccount !== "AL1") {
     throw new Error("Nieprawidłowy kanał sprzedaży Allegro.");
   }
 

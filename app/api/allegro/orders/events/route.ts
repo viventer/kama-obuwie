@@ -8,7 +8,7 @@ export async function GET() {
 
   try {
     const data = await getAllegroOrderEvents();
-    if (!data || !data.AL1 || !data.AL2) {
+    if (!data || !data.AL1) {
       return apiResponse("Nie znaleziono zdarzeń zamówień.", 204);
     }
 

@@ -18,12 +18,21 @@ export async function POST(request: NextRequest) {
   const denied = await guardRoute();
   if (denied) return denied;
 
-  const body: { data: CreateShipmentData; account: "AL1" | "AL2" } =
+  const body: { data: CreateShipmentData; account: "AL1" } =
     await request.json();
+
+  // Guard D-AL2-1: nigdy nie wysyłamy zamówienia AL2 do API Allegro.
+  const requestedAccount: string = body.account;
+  if (requestedAccount === "AL2") {
+    return apiErrorResponse("Konto Allegro AL2 jest zamknięte", 400);
+  }
+  if (requestedAccount !== "AL1") {
+    return apiErrorResponse("Nieprawidłowe konto Allegro.", 400);
+  }
 
   let commandId: string | undefined;
   try {
-    commandId = await createAllegroShipment(body.data, body.account);
+    commandId = await createAllegroShipment(body.data, "AL1");
     if (!commandId) {
       throw new Error("Nie otrzymano identyfikatora komendy z API Allegro");
     }
@@ -53,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      shipmentStatusData = await getShipmentStatus(commandId, body.account);
+      shipmentStatusData = await getShipmentStatus(commandId, "AL1");
 
       if (!shipmentStatusData) {
         throw new Error();
@@ -114,7 +123,7 @@ export async function POST(request: NextRequest) {
   try {
     shipmentDetails = await getShipmentDetails(
       shipmentStatusData.shipmentId,
-      body.account
+      "AL1"
     );
     if (!shipmentDetails) {
       throw new Error("Nie udało się pobrać szczegółów przesyłki.");
@@ -135,7 +144,7 @@ export async function POST(request: NextRequest) {
 
   let label: Buffer | undefined;
   try {
-    label = await getShipmentLabel(shipmentStatusData.shipmentId, body.account);
+    label = await getShipmentLabel(shipmentStatusData.shipmentId, "AL1");
     if (!label || label.length === 0) {
       throw new Error("Pusta etykieta");
     }

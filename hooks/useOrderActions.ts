@@ -43,6 +43,13 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   };
 
   const sendRefundRedirect = (order: OrderWithId) => {
+    if (order.salesChannel === "AL2") {
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+        "error"
+      );
+      return;
+    }
     if (
       !order.allegroPayment?.paidAmount ||
       !order.allegroPayment?.id ||
@@ -79,11 +86,17 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       const isFromAllegro =
         ["AL1", "AL2"].includes(salesChannel) && allegroOrderId;
 
-      if (isFromAllegro) {
+      if (salesChannel === "AL1" && allegroOrderId) {
         await axios.put(`/api/allegro/orders/status/${allegroOrderId}`, {
           status: newPhase.toUpperCase(),
           account: salesChannel,
         });
+      } else if (salesChannel === "AL2" && allegroOrderId) {
+        // D-AL2-1: zamówienia AL2 nie są wysyłane do API Allegro.
+        showToast(
+          "Konto Allegro AL2 jest zamknięte. Status zmieniono tylko w aplikacji.",
+          "error"
+        );
       }
       if (newPhase === "processing" && !order.data.shipment?.isCreated) {
         createLabelRedirect(isFromAllegro, id!);
@@ -101,6 +114,13 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     name: "Zwróć wpłatę",
     onClick: async (id) => {
       const { data } = await axios.get(`/api/orders/${id}`);
+      if (data.salesChannel === "AL2") {
+        showToast(
+          "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+          "error"
+        );
+        return;
+      }
       if (
         !data.allegroPayment?.paidAmount ||
         !data.allegroPayment?.id ||

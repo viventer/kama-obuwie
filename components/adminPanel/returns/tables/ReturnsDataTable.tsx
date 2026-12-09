@@ -87,6 +87,13 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
         return;
       }
       const order: OrderWithId = await getOrderByAllegroId(returnData.orderId);
+      if (order.salesChannel === "AL2") {
+        showToast(
+          "Konto Allegro AL2 jest zamknięte. Nie można obsłużyć zwrotu.",
+          "error"
+        );
+        return;
+      }
       const paidAmount = Number(order.allegroPayment?.paidAmount?.amount) || 0;
       const deliveryCost = Number(order.delivery?.cost?.amount) || 0;
       const refundAmount = Number(order.refund?.amount?.amount) || 0;
@@ -124,7 +131,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
 
             await syncOffersAvailability(
               returnedItemsFromOrder,
-              order.salesChannel as "AL1" | "AL2",
+              order.salesChannel,
               "return"
             );
 

@@ -28,10 +28,22 @@ export default async function RequestPickupPage(props: Props) {
     return notFound();
   }
 
-  const pickupProposals = await getPickupProposals(
-    shipmentId,
-    data.salesChannel as "AL1" | "AL2"
-  );
+  // D-AL2-1: konto AL2 jest zamknięte, zamówienie AL2 nigdy nie trafia do API Allegro.
+  if (data.salesChannel === "AL2") {
+    return (
+      <FormWrapper headingText="Zamów podjazd">
+        <p className="text-sm text-destructive">
+          Konto Allegro AL2 jest zamknięte. Nie można zamówić podjazdu dla tego
+          zamówienia.
+        </p>
+      </FormWrapper>
+    );
+  }
+  if (data.salesChannel !== "AL1") {
+    return notFound();
+  }
+
+  const pickupProposals = await getPickupProposals(shipmentId, "AL1");
 
   if (!pickupProposals || pickupProposals.length === 0) {
     redirect("/admin-panel/orders/processing");
@@ -50,7 +62,7 @@ export default async function RequestPickupPage(props: Props) {
         pickupProposals={pickupProposals}
         shipmentId={shipmentId}
         orderId={orderId}
-        salesChannel={data.salesChannel as "AL1" | "AL2"}
+        salesChannel="AL1"
       />
     </FormWrapper>
   );

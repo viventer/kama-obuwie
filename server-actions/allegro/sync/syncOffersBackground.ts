@@ -1,6 +1,7 @@
 "use server";
 
 import { Client } from "@upstash/qstash";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { getCurrentUserId } from "../../auth/auth";
 import { requireUser } from "../../auth/session";
 import {
@@ -41,7 +42,7 @@ export const triggerAllegroSync = async () => {
       queued: new Date().toISOString(),
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+    const baseUrl = getInternalBaseUrl();
     const url = `${
       baseUrl.startsWith("http") ? baseUrl : `https://${baseUrl}`
     }/api/sync/allegro-offers`;

@@ -1,0 +1,22 @@
+# Cloudflare Tunnel that brings https://<slug>-dev.kama-obuwie.pl to the shared
+# Traefik proxy. One tunnel serves every worktree; Traefik picks the stack by host.
+# The tunnel is locally managed: it has no ingress rules in the dashboard, and
+# --url sends every request to Traefik. Only hostnames whose DNS points at the
+# tunnel (the * CNAME) reach it. Cloudflare Access is configured in the dashboard.
+# The token lives in .env.tunnel of the main checkout (ignored by git);
+# scripts/dev-stack.sh passes its path as TUNNEL_ENV_FILE.
+name: dev-tunnel
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    command: ["tunnel", "--no-autoupdate", "run", "--url", "http://traefik:80"]
+    env_file:
+      - ${TUNNEL_ENV_FILE:?run this through scripts/dev-stack.sh}
+    networks:
+      - dev-proxy
+    restart: unless-stopped
+
+networks:
+  dev-proxy:
+    name: dev-proxy

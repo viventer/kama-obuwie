@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dev stacks are opened through https://<slug>-dev.kama-obuwie.pl (scripts/dev-stack.sh).
+  allowedDevOrigins: ["*.kama-obuwie.pl"],
   images: {
     unoptimized: true,
     formats: ["image/avif", "image/webp"],

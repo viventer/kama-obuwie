@@ -1,6 +1,7 @@
 import { syncAllegroOffers } from "@/server-actions/allegro/sync/syncOffers";
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
@@ -62,7 +63,7 @@ async function handler(req: NextRequest) {
         `🔗 Queueing next batch: ${result.nextBatch} for ${result.nextChannel}`,
       );
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/allegro-offers/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
       await qstashClient.publishJSON({
         url: workerUrl,
         body: {

@@ -68,6 +68,8 @@ export async function GET(request: Request) {
         {
           [account]: {
             refreshToken: refresh_token,
+            accessToken: access_token,
+            expiresAt: expiryTs,
           },
         },
         { merge: true }

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "worktree",
+  "scripts": [
+    {
+      "id": "stack-setup",
+      "name": "Prepare stack",
+      "command": "./scripts/dev-stack.sh setup",
+      "icon": "configure",
+      "runOnWorktreeCreate": true
+    },
+    {
+      "id": "stack-up",
+      "name": "Start stack",
+      "command": "./scripts/dev-stack.sh up",
+      "icon": "play",
+      "runOnWorktreeCreate": false,
+      "async": true
+    },
+    {
+      "id": "stack-info",
+      "name": "Stack info",
+      "command": "./scripts/dev-stack.sh info",
+      "icon": "debug",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "stack-down",
+      "name": "Stop stack",
+      "command": "./scripts/dev-stack.sh down",
+      "icon": "configure",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "stack-destroy",
+      "name": "Remove stack",
+      "command": "./scripts/dev-stack.sh destroy",
+      "icon": "build",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "stack-prune",
+      "name": "Prune stacks",
+      "command": "./scripts/dev-stack.sh prune",
+      "icon": "build",
+      "runOnWorktreeCreate": false
+    }
+  ]
+}

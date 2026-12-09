@@ -1,0 +1,24 @@
+FROM node:22-bookworm-slim
+
+# Chromium from Debian for Puppeteer (return forms and refund documents as PDF).
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends chromium fonts-dejavu-core ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV PUPPETEER_SKIP_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /app
+
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-audit --no-fund \
+  && cp package-lock.json node_modules/.package-lock-stamp
+
+COPY dev/docker-entrypoint.dev.sh /usr/local/bin/docker-entrypoint.dev.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.dev.sh
+
+EXPOSE 3000
+
+ENTRYPOINT ["docker-entrypoint.dev.sh"]
+CMD ["npx", "next", "dev", "--turbopack", "--hostname", "0.0.0.0", "--port", "3000"]

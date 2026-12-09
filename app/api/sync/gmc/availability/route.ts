@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { withRedisCommandLog } from "@/upstash/redis";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
@@ -35,7 +36,7 @@ async function handler(req: NextRequest) {
         }
       }
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/gmc/availability/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/gmc/availability/worker`;
 
       console.log(`📤 Publishing job to QStash: ${workerUrl}`);
 

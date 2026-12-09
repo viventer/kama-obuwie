@@ -30,7 +30,7 @@ import { guardRoute } from "@/server-actions/auth/session";
 export type PostIndividualAllegroOfferBody = {
   offerId: string;
   size?: string | null;
-  salesChannel: "AL1" | "AL2";
+  salesChannel: "AL1";
 };
 
 async function tryFindProductIdForOffer(
@@ -77,6 +77,15 @@ export async function POST(request: NextRequest) {
       return apiErrorResponse("Brak wymaganych danych.", 400, null, {
         step: "offer_creation",
       });
+    }
+
+    if (salesChannel !== "AL1") {
+      return apiErrorResponse(
+        "Oferty można tworzyć tylko na koncie AL1. Konto Allegro AL2 jest zamknięte.",
+        400,
+        null,
+        { step: "offer_creation" },
+      );
     }
 
     const { data: offer } = await getDocumentFromAdminDB<OfferWithId>(

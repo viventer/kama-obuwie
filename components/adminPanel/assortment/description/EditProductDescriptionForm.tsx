@@ -186,12 +186,9 @@ export const EditProductDescriptionForm = ({
         baseVariableValues.rozmiarówka = formattedSizingTable;
 
         const AL1Offers = offer.allegroOffersIds.AL1 || {};
-        const AL2Offers = offer.allegroOffersIds.AL2 || {};
 
-        const allSizes = new Set([
-          ...Object.keys(AL1Offers),
-          ...Object.keys(AL2Offers),
-        ]);
+        // Konto AL2 jest zamknięte - rozmiary tylko z ofert AL1
+        const allSizes = new Set(Object.keys(AL1Offers));
 
         for (const size of allSizes) {
           const insoleLength = sizingTable.insoleLengths.find(
@@ -231,15 +228,6 @@ export const EditProductDescriptionForm = ({
               axios.patch(`/api/allegro/offers/${AL1Offers[size]}`, {
                 offerPartial: updateData,
                 salesChannel: "AL1",
-              }),
-            );
-          }
-
-          if (AL2Offers[size]) {
-            editPromises.push(
-              axios.patch(`/api/allegro/offers/${AL2Offers[size]}`, {
-                offerPartial: updateData,
-                salesChannel: "AL2",
               }),
             );
           }

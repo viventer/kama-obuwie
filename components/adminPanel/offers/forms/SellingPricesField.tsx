@@ -18,27 +18,29 @@ export default function SellingPricesField() {
         name="sellingPrices"
         render={() => (
           <div className="flex gap-4 flex-wrap">
-            {salesChannels.map((channel) => (
-              <div key={channel} className="w-[100px]">
-                <FormLabel className="text-sm opacity-85 font-normal">
-                  {channel}
-                </FormLabel>
-                <FormField
-                  control={control}
-                  name={`sellingPrices.${channel}`}
-                  render={({ field: channelField }) => (
-                    <Input
-                      type="number"
-                      value={channelField.value || ""}
-                      onChange={channelField.onChange}
-                      min={1}
-                      max={10000}
-                      className="no-spinner"
-                    />
-                  )}
-                />
-              </div>
-            ))}
+            {salesChannels
+              .filter((channel) => channel !== "AL2")
+              .map((channel) => (
+                <div key={channel} className="w-[100px]">
+                  <FormLabel className="text-sm opacity-85 font-normal">
+                    {channel}
+                  </FormLabel>
+                  <FormField
+                    control={control}
+                    name={`sellingPrices.${channel}`}
+                    render={({ field: channelField }) => (
+                      <Input
+                        type="number"
+                        value={channelField.value || ""}
+                        onChange={channelField.onChange}
+                        min={1}
+                        max={10000}
+                        className="no-spinner"
+                      />
+                    )}
+                  />
+                </div>
+              ))}
           </div>
         )}
       />

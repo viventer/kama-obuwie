@@ -7,7 +7,7 @@ export async function GET() {
   if (denied) return denied;
 
   const data = await getAllegroImpliedWarranties();
-  if (!data || !data.AL1 || !data.AL2) {
+  if (!data || !data.AL1) {
     return apiResponse("Nie znaleziono warunków reklamacji.", 204);
   }
 

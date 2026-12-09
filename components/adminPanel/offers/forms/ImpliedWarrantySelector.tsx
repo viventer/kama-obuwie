@@ -7,7 +7,6 @@ import axios from "axios";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { allegroSalesChannels } from "@/lib/constants";
 import { redirect } from "next/navigation";
 
 export type ImpliedWarranty = {
@@ -17,8 +16,10 @@ export type ImpliedWarranty = {
 
 export type ImpliedWarrantiesResponse = {
   AL1: ImpliedWarranty[];
-  AL2: ImpliedWarranty[];
 };
+
+// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
+const allegroChannels = ["AL1"] as const;
 
 export default function ImpliedWarrantySelector() {
   const [availableImpliedWarranties, setAvailableImpliedWarranties] =
@@ -40,11 +41,10 @@ export default function ImpliedWarrantySelector() {
   }, []);
 
   return availableImpliedWarranties &&
-    availableImpliedWarranties.AL1.length > 0 &&
-    availableImpliedWarranties.AL2.length > 0 ? (
+    availableImpliedWarranties.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Warunki reklamacji</h3>
-      {allegroSalesChannels.map((channel) => (
+      {allegroChannels.map((channel) => (
         <div key={channel} className="mt-2">
           <FormLabel className="text-sm opacity-85 font-normal">
             {channel}

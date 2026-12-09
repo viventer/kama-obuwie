@@ -14,6 +14,18 @@ export function assertNodeVersion(version: string = process.versions.node): void
   }
 }
 
+/**
+ * Zmienne środowiska, które warstwa `int` zachowuje z powłoki (reszta jest usuwana w env/int.ts).
+ * Węzeł/Vitest/npm potrzebują NODE_*, VITEST*, npm_*; reszta to podstawy powłoki i lokalizacji.
+ */
+export const INT_ENV_ALLOWLIST: readonly (string | RegExp)[] = [
+  "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", /^LC_/, "TERM", "TMPDIR", "TZ", "PWD", "CI",
+  "TEST_SLOT", /^VITEST/, /^NODE_/, /^npm_/,
+];
+
+/** Zmienne integracji, które w int mogą istnieć tylko jako wartości testowe ustawione w env/int.ts. */
+const FORBIDDEN_PREFIXES = [/^GOOGLE_MERCHANT_/, /^AL1_/, /^ALLEGRO_/, /^P24_/];
+
 /** Hosty/domeny prawdziwych usług Google i Upstash: żadna zmienna środowiskowa warstwy int nie może na nie wskazywać. */
 const REAL_ENDPOINT = /(googleapis\.com|upstash\.io|firebaseio\.com)/i;
 
@@ -37,7 +49,12 @@ export function assertIntEnv(env: NodeJS.ProcessEnv = process.env): void {
   if (!env.UPSTASH_REDIS_URL?.startsWith("http://127.0.0.1:")) {
     problems.push(`UPSTASH_REDIS_URL musi być http://127.0.0.1:<port> (jest: ${env.UPSTASH_REDIS_URL ?? "brak"})`);
   }
+  if (!env.QSTASH_URL?.startsWith("http://127.0.0.1:")) {
+    problems.push(`QSTASH_URL musi być http://127.0.0.1:<port> (jest: ${env.QSTASH_URL ?? "brak"})`);
+  }
+  if (env.RESEND_API_KEY !== "re_test_dummy") problems.push("RESEND_API_KEY musi być wartością testową re_test_dummy");
   for (const [name, value] of Object.entries(env)) {
+    if (value && FORBIDDEN_PREFIXES.some((re) => re.test(name))) problems.push(`${name} nie może być ustawione w int`);
     if (value && REAL_ENDPOINT.test(value)) problems.push(`${name} wskazuje na prawdziwy endpoint (${REAL_ENDPOINT.exec(value)?.[0]})`);
   }
   if (problems.length > 0) {

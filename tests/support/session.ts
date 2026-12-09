@@ -50,3 +50,15 @@ export async function asRole<T>(role: TestRole, fn: (session: TestSession) => T 
 export function asAnonymous<T>(fn: () => T | Promise<T>): Promise<T> {
   return Promise.resolve(withRequest({}, fn));
 }
+
+/**
+ * Unieważnia sesję po stronie Firebase (revokeRefreshTokens). Token jest odrzucany, gdy auth_time < validSince, a obie
+ * wartości mają rozdzielczość sekundy (emulator ustawia też validSince = sekunda utworzenia użytkownika, więc nie
+ * da się mintować tokenu z auth_time wstecz). Dlatego czekamy do następnej pełnej sekundy PRZED unieważnieniem:
+ * token z `createSession` ma wtedy auth_time ściśle mniejszy niż validSince. Tokeny mintowane po powrocie
+ * z funkcji (ta sama sekunda co validSince) są już ważne.
+ */
+export async function revokeSession(session: Pick<TestSession, "uid">): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 1000 - (Date.now() % 1000) + 20));
+  await adminAuth.revokeRefreshTokens(session.uid);
+}

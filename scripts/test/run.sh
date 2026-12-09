@@ -2,7 +2,7 @@
 # Runs a test layer: Node 22 check, infrastructure, per-worktree lock, then the runner.
 #   run.sh int|sandbox [vitest args]     run.sh e2e [playwright args]
 #   run.sh exec <command...>             any command under the same guards (used to prove the infra)
-# Slot comes from TEST_SLOT, else DEV_SLOT in the worktree .env, else 0.
+# Slot comes from TEST_SLOT, else DEV_SLOT in the worktree .env; with neither the run is refused.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
@@ -15,14 +15,17 @@ node_major="$(node -p 'process.versions.node.split(".")[0]')"
 
 slot="${TEST_SLOT:-}"
 if [ -z "$slot" ] && [ -f .env ]; then slot="$(sed -n 's/^DEV_SLOT=//p' .env | head -1)"; fi
-slot="${slot:-0}"
+if [ -z "$slot" ]; then
+  echo "run.sh: this worktree has no DEV_SLOT in .env and TEST_SLOT is not set. Refusing to run: slot 0 would collide with other worktrees. Set TEST_SLOT=<0..15> explicitly." >&2
+  exit 1
+fi
 [[ "$slot" =~ ^([0-9]|1[0-5])$ ]] || { echo "run.sh: slot must be 0..15, got '$slot'" >&2; exit 1; }
 export TEST_SLOT="$slot"
 
 scripts/test/infra.sh ensure
 
-# Two runs in one worktree (implementer + Verifier) share worker namespaces, so they queue.
-lock="${TEST_LOCK_FILE:-$root/.test-$layer.lock}"
+# Worker namespaces (Auth project, Redis db) are per slot, and slots are shared across worktrees, so the lock is machine-wide per slot.
+lock="${TEST_LOCK_FILE:-${XDG_RUNTIME_DIR:-/tmp}/kama-test-slot-$slot.lock}"
 exec 8>"$lock"
 flock 8
 

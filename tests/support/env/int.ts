@@ -1,24 +1,24 @@
 import { generateKeyPairSync } from "node:crypto";
 import { afterAll, beforeAll } from "vitest";
-import { redisDb, srhToken } from "../../infra/srh-tokens.gen";
-import { assertIntEnv, assertNodeVersion } from "./guards";
+import { srhToken } from "../../infra/srh-tokens.gen";
+import { assertIntEnv, assertNodeVersion, INT_ENV_ALLOWLIST } from "./guards";
+import { testNamespace } from "./namespace";
 
 assertNodeVersion();
 
 /**
- * Env warstwy `int` (setupFile, przed importem kodu aplikacji). Przestrzeń nazw per (slot, worker):
- * projectId demo-kama-s<slot>-w<worker>, baza Redis slot*9+worker przez token SRH. Nie czytamy plików .env*.
+ * Env warstwy `int` (setupFile, przed importem kodu aplikacji). Nie czytamy plików .env*.
+ *
+ * Środowisko procesu jest najpierw ZAWĘŻANE do allowlisty (nic z powłoki, np. klucze produkcyjne, nie przecieka),
+ * potem ustawiane na wartości testowe, potem sprawdzane przez `assertIntEnv`.
+ *
+ * Dane: czyszczone RAZ NA PLIK testowy (beforeAll/afterAll), nie przed każdym testem. Testy w jednym pliku
+ * współdzielą dane: używaj unikalnych id albo wołaj `wipeAll()` we własnym beforeEach. Nie zakładaj
+ * rozmiarów kolekcji między testami.
  */
-const slot = Number(process.env.TEST_SLOT);
-const worker = Number(process.env.VITEST_POOL_ID);
-if (!Number.isInteger(slot) || slot < 0 || slot > 15) {
-  throw new Error("TEST_SLOT (0..15) nie ustawiony. Uruchamiaj przez `npm run test:int` (scripts/test/run.sh).");
-}
-if (!Number.isInteger(worker) || worker < 1 || worker > 8) {
-  throw new Error(`VITEST_POOL_ID musi być 1..8 (jest: ${process.env.VITEST_POOL_ID ?? "brak"}); maxWorkers <= 8.`);
-}
-
-const projectId = `demo-kama-s${slot}-w${worker}`;
+const slot = testNamespace.slot;
+const worker = testNamespace.worker;
+const projectId = testNamespace.projectId;
 const DEAD = "http://127.0.0.1:9";
 const { privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -26,9 +26,9 @@ const { privateKey } = generateKeyPairSync("rsa", {
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
 
-// Wartości odziedziczone z powłoki nie mogą przeciekać do testów.
-for (const name of ["FIRESTORE_DATABASE_ID", "QSTASH_URL", "GOOGLE_APPLICATION_CREDENTIALS", "FIREBASE_CONFIG"]) {
-  delete process.env[name];
+// Wartości odziedziczone z powłoki nie mogą przeciekać do testów: zostaje tylko allowlista.
+for (const name of Object.keys(process.env)) {
+  if (!INT_ENV_ALLOWLIST.some((rule) => (typeof rule === "string" ? rule === name : rule.test(name)))) delete process.env[name];
 }
 
 Object.assign(process.env, {
@@ -46,6 +46,8 @@ Object.assign(process.env, {
   UPSTASH_REDIS_URL: "http://127.0.0.1:20905",
   UPSTASH_REDIS_TOKEN: srhToken(slot, worker),
   // Klucze podpisu publicznego `qstash dev` (te same co w compose.yaml dev-stacku).
+  // Zamknięty port: bez tego @upstash/qstash wraca do https://qstash.upstash.io.
+  QSTASH_URL: DEAD,
   QSTASH_TOKEN: "int-dummy",
   QSTASH_CURRENT_SIGNING_KEY: "sig_7kYjw48mhY7kAjqNGcy6cr29RJ6r",
   QSTASH_NEXT_SIGNING_KEY: "sig_5ZB6DVzB1wjE8S6rZ7eenA8Pdnhs",
@@ -73,5 +75,3 @@ afterAll(async () => {
   const { wipeAll } = await import("../firebase");
   await wipeAll();
 });
-
-export const testNamespace = { slot, worker, projectId, redisDb: redisDb(slot, worker) };

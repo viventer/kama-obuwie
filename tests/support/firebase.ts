@@ -32,14 +32,19 @@ export async function wipeAuth(): Promise<void> {
 export async function wipeStorage(): Promise<void> {
   const base = emulator(process.env.FIREBASE_STORAGE_EMULATOR_HOST, "FIREBASE_STORAGE_EMULATOR_HOST");
   const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-  const list = await expectOk(await fetch(`${base}/storage/v1/b/${bucket}/o`), "list Storage");
-  const { items = [] } = (await list.json()) as { items?: { name: string }[] };
-  for (const { name } of items) {
-    await expectOk(
-      await fetch(`${base}/storage/v1/b/${bucket}/o/${encodeURIComponent(name)}`, { method: "DELETE" }),
-      `delete Storage ${name}`,
-    );
-  }
+  let pageToken: string | undefined;
+  do {
+    const query = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : "";
+    const list = await expectOk(await fetch(`${base}/storage/v1/b/${bucket}/o${query}`), "list Storage");
+    const { items = [], nextPageToken } = (await list.json()) as { items?: { name: string }[]; nextPageToken?: string };
+    for (const { name } of items) {
+      await expectOk(
+        await fetch(`${base}/storage/v1/b/${bucket}/o/${encodeURIComponent(name)}`, { method: "DELETE" }),
+        `delete Storage ${name}`,
+      );
+    }
+    pageToken = nextPageToken;
+  } while (pageToken);
 }
 
 /** Czyści wszystkie dane workera: Firestore, Auth, Storage, Redis. */
@@ -63,7 +68,7 @@ const b64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).to
  * (alg none) z `aud` = projectId workera; użytkownik musi istnieć w projekcie workera (np. `adminAuth.createUser`),
  * bo `verifyIdToken(token, true)` odpytuje o niego emulator.
  */
-export function mintEmulatorTokens(user: { uid: string; email: string }): EmulatorTokens {
+export function mintEmulatorTokens(user: { uid: string; email: string }, options: { expired?: boolean } = {}): EmulatorTokens {
   const project = projectId();
   const now = Math.floor(Date.now() / 1000);
   const idToken = [
@@ -75,9 +80,10 @@ export function mintEmulatorTokens(user: { uid: string; email: string }): Emulat
       user_id: user.uid,
       email: user.email,
       email_verified: false,
+      // Nie wstecz: emulator ustawia validSince użytkownika na sekundę jego utworzenia, więc auth_time < now odrzuca świeżego użytkownika (id-token-revoked). Unieważnianie: `revokeSession`.
       auth_time: now,
-      iat: now,
-      exp: now + 3600,
+      iat: options.expired ? now - 7200 : now,
+      exp: options.expired ? now - 3600 : now + 3600,
       firebase: { identities: { email: [user.email] }, sign_in_provider: "password" },
     }),
     "",

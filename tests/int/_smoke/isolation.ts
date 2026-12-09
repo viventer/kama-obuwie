@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { testNamespace } from "../../support/env/int";
+import { testNamespace } from "../../support/env/namespace";
 import { testRedis } from "../../support/redis";
 
 /**

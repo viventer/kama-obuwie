@@ -19,6 +19,7 @@ describe("refreshFirebaseIdToken przez emulator Auth", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: "Test-pass-1!", returnSecureToken: true }),
     });
+    if (!signUp.ok) throw new Error(`Emulator Auth odrzucił signUp: ${signUp.status} ${await signUp.text()} (emulator nie działa? scripts/test/infra.sh status)`);
     const user = (await signUp.json()) as { localId: string; idToken: string; refreshToken: string };
     try {
       const refreshed = await refreshFirebaseIdToken(user.refreshToken);

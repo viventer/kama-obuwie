@@ -337,17 +337,17 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | # | Problem | Gdzie | Propozycja etapu |
 |---|---|---|---|
 | B1 | Usunięcie zamówienia nie przywraca stanów magazynowych oferty (cofa tylko statystyki) | `deleteOrderReversingSale` | test w 1.3, naprawa po decyzji |
-| B2 | Błędny podpis QStash daje 500 zamiast 401 | `upstash/qstashRoute.ts` | 3.4 |
+| B2 | Zły podpis QStash nie daje 401. W 1.3b biblioteka zwraca 403 (wcześniejszy opis „500” był niedokładny). Brak nagłówka też daje 403 (B28) | `upstash/qstashRoute.ts` | 3.4 |
 | B3 | `POST /api/orders` połyka błędy bez logu, przy złych danych 500 | `app/api/orders/route.ts` | 4B `checkout` |
 | B4 | Webhook P24 nie weryfikuje pola `sign` | `app/api/p24/status` | **bezpieczeństwo**, osobny hotfix po decyzji |
 | B5 | Brak rate limitingu na publicznych endpointach (zamówienia, P24, wyszukiwarka) | `app/api/*` | po decyzji |
 | B6 | OAuth Allegro: `state` = `sessionId` | `app/api/auth/allegro*` | **bezpieczeństwo**, 4A `allegro` |
 | B7 | Ceny pozycji (`lineItems[].price`) przychodzą z koszyka klienta | checkout | **bezpieczeństwo**, osobny hotfix po decyzji |
 | B8 | Strony podziękowania i szczegółów zamówienia czytelne po samym ID | `app/(store)` | 4B `orders` |
-| B9 | `POST /api/orders` zwraca całe zamówienie z polami wewnętrznymi | `app/api/orders/route.ts` | 4B `checkout` |
+| B9 | `POST /api/orders` zwraca całe zamówienie (`{ id, order }`, nie `{ id, number }`). Checkout w przeglądarce bierze `id` i `order.summary.totalToPay`; numer dociąga strona podziękowania z Firestore. Kontrakt T10 `{ id, number }` odciąłby pole, którego klient dziś używa | `app/api/orders/route.ts` | 4B `checkout`; kształt odpowiedzi do decyzji przed zmianą |
 | B10 | Rola VERIFIED ma prawie pełne uprawnienia admina | auth | decyzja przy ADR auth (3.1) |
 | B11 | ~40 wywołań `verifyUser` poza ścieżkami klienta ignoruje wynik (nieosiągalne z klienta, ale mylące) | `server-actions/*` | 4B, zastąpienie przez `ctx` |
-| B12 | Oferty w bazie dev wskazują na nieistniejące produkty („brak danych dla produktu”) | dane / usuwanie produktu | sprawdzić w 1.4 |
+| B12 | `DELETE /api/products/[id]` kasuje tylko produkt. Oferta z tym `productId` zostaje. Potwierdzone testem 1.4, to ścieżka w kodzie, nie tylko brudne dane dev | `app/api/products/[id]` | naprawa po decyzji |
 | B13 | Brak env w dev: `NEXT_PUBLIC_BASE_URL`, `INPOST_GEOWIDGET`, `GOOGLE_MERCHANT_*` | `.env.dev` | 0.3 |
 | B14 | 4 ostrzeżenia lintu `<a>` zamiast `<Link>` | `info/*`, `Header.tsx` | 2.2 (Biome) |
 | B15 | Moduły `"use server"` eksportują funkcje bez auth: gettery tokenów Allegro i `exchangeCodeForTokens` (`server-actions/allegro/auth.ts`), `editAllegroOffer`/`getAllegroOffer` z obejściem `skipAuth`/`userId` (`offers.ts`), funkcje `shipmentManagement.ts`. Ich ID akcji nie trafiają do publicznych bundli (sprawdzone na buildzie 2026-12-09) i w Next 15 są losowe per build, więc dziś nie da się ich wywołać z zewnątrz, ale to jedna pomyłka od wycieku tokenu AL1 | `server-actions/allegro/*` | **bezpieczeństwo**, 4A `allegro` (przeniesienie do `server-only`) |
@@ -362,3 +362,6 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B24 | `calculateShippingDays` nie traktuje niedzieli jako dnia wolnego przy liczeniu świąt: zamówienie 24.12 przed 13:00 dostaje datę wysyłki w niedzielę 27.12 | `helpers/store.ts` ~96–155 | do decyzji |
 | B25 | `getSign` P24 nieeksportowalny (plik `"use server"`, klucze czytane przy imporcie) — wymaga czystej funkcji `computeP24Sign` przed testem i przed hotfixem B4/B20 | `server-actions/p24.ts` | hotfix P24 |
 | B26 | Samo ustawienie `FIREBASE_AUTH_EMULATOR_HOST` przełącza Admin SDK w tryb emulatora (akceptuje tokeny `alg:none`); brak blokady startu w produkcji i w `devStackGuard` | `instrumentation.ts`, `lib/devStackGuard.ts` | **bezpieczeństwo (utwardzenie)**, Etap 3 (`env.ts`) |
+| B27 | Checkout bez numeru mieszkania zapisuje `apartmentNumber: undefined`, Firestore odrzuca dokument i `POST /api/orders` zwraca 500. W teście: `NEW-1.3-1` | `transformFrontendOrderToOrder` | 4B `checkout` |
+| B28 | Brak nagłówka `Upstash-Signature` daje 403, nie 401. W teście: `NEW-1.3b-1` | `upstash/qstashRoute.ts` | razem z B2, etap 3.4 |
+| B29 | `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. W teście: `NEW-1.3b-2` | `server-actions/allegro/offers.ts` | 4A, razem z B15 |

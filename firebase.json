@@ -1,0 +1,10 @@
+{
+  "emulators": {
+    "singleProjectMode": false,
+    "firestore": { "host": "0.0.0.0", "port": 20901 },
+    "auth": { "host": "0.0.0.0", "port": 20902 },
+    "storage": { "host": "0.0.0.0", "port": 20903 },
+    "hub": { "host": "0.0.0.0", "port": 20904 },
+    "ui": { "enabled": false }
+  }
+}

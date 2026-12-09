@@ -14,6 +14,9 @@
     "rebuild-sales-daily": "node --env-file=.env.local --import tsx scripts/rebuild-sales-daily.ts",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --configLoader runner --project unit",
+    "test:infra:up": "scripts/test/infra.sh ensure",
+    "test:infra:down": "scripts/test/infra.sh stop",
+    "test:infra:status": "scripts/test/infra.sh status",
     "test:check": "scripts/test/check-no-skip.sh"
   },
   "dependencies": {

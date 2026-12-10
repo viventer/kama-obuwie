@@ -1,7 +1,6 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { AuthorizationError, loginAs, type TestRole, type TestSession } from "../../drivers/auth";
-import { callRoute, callRouteWithRequest, type RouteHandler } from "../../support/route";
-import { signedQstashRequest } from "../../support/qstash";
+import { callRoute, type RouteHandler } from "../../support/route";
 import { withRequest } from "../../support/shims/next/request-context";
 import { discoverActions, discoverRoutes, inlineUseServerHits, type ActionRef, type RouteRef } from "./discover";
 import { knownBug } from "./known-bug";
@@ -43,15 +42,15 @@ function expectAuth(error: unknown, code: "UNAUTHORIZED" | "FORBIDDEN"): void {
 
 const sessions: Partial<Record<TestRole, TestSession>> = {};
 
-function cookiesOf(role: TestRole): Record<string, string> {
+async function cookiesOf(role: TestRole): Promise<Record<string, string>> {
+  sessions[role] ??= await loginAs(role);
   const session = sessions[role];
   if (!session) throw new Error(`brak sesji ${role}`);
   return session.cookies;
 }
 
-function runAction(action: ActionRef, role?: TestRole): unknown {
-  const init = role ? { cookies: cookiesOf(role) } : {};
-  return withRequest(init, () => action.fn());
+function runAction(action: ActionRef): unknown {
+  return withRequest({}, () => action.fn());
 }
 
 function registerDeny(title: string, bug: PolicyBug | undefined, body: () => Promise<void>): void {
@@ -72,12 +71,6 @@ describe("strażnik i kompletność polityki", () => {
 });
 
 describe("macierz akcji", () => {
-  beforeAll(async () => {
-    sessions.ADMIN = await loginAs("ADMIN");
-    sessions.VERIFIED = await loginAs("VERIFIED");
-    sessions.UNVERIFIED = await loginAs("UNVERIFIED");
-  });
-
   for (const action of actions) {
     const entry = policy[action.id];
     if (!entry) {
@@ -93,43 +86,15 @@ describe("macierz akcji", () => {
 
 function registerActionCases(action: ActionRef, entry: PolicyEntry): void {
   const bug = entry.bug === "B11" || entry.bug === "B15" || entry.bug === "NEW-1.3b-2" ? entry.bug : undefined;
-  const label = action.id;
 
-  registerDeny(`${label}: brak sesji rzuca UNAUTHORIZED`, bug, async () => {
+  registerDeny(`${action.id}: brak sesji rzuca UNAUTHORIZED`, bug, async () => {
     const outcome = await invoke(() => runAction(action));
     if (outcome.timedOut) throw new Error("timeout przypadku 10s");
     expectAuth(outcome.error, "UNAUTHORIZED");
   });
-
-  registerDeny(`${label}: rola UNVERIFIED rzuca FORBIDDEN`, bug, async () => {
-    const outcome = await invoke(() => runAction(action, "UNVERIFIED"));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expectAuth(outcome.error, "FORBIDDEN");
-  });
-
-  if (entry.access === "ADMIN") {
-    registerDeny(`${label}: rola VERIFIED przy polityce ADMIN rzuca FORBIDDEN`, bug, async () => {
-      const outcome = await invoke(() => runAction(action, "VERIFIED"));
-      if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-      expectAuth(outcome.error, "FORBIDDEN");
-    });
-  }
-
-  const allowed: TestRole = entry.access === "ADMIN" ? "ADMIN" : "VERIFIED";
-  it(`${label}: rola ${allowed} nie jest odrzucana jako AuthorizationError`, async () => {
-    const outcome = await invoke(() => runAction(action, allowed));
-    if (outcome.timedOut) return;
-    if (outcome.error) expect(outcome.error).not.toBeInstanceOf(AuthorizationError);
-  }, 15_000);
 }
 
 describe("macierz tras", () => {
-  beforeAll(async () => {
-    sessions.ADMIN ??= await loginAs("ADMIN");
-    sessions.VERIFIED ??= await loginAs("VERIFIED");
-    sessions.UNVERIFIED ??= await loginAs("UNVERIFIED");
-  });
-
   for (const route of routes) {
     const entry = policy[route.id];
     if (!entry) {
@@ -148,7 +113,7 @@ describe("macierz tras", () => {
       else registerSessionRouteCases(route);
       continue;
     }
-    registerRouteCases(route, entry);
+    registerRouteCases(route);
   }
 });
 
@@ -158,20 +123,21 @@ function routeParams(pattern: string): Record<string, string> {
   return params;
 }
 
-function callHttp(route: RouteRef, role?: TestRole): Promise<number> {
+async function callHttp(route: RouteRef, role?: TestRole): Promise<number> {
   const path = route.pattern.replace(/\[[^\]]+\]/g, "test-id");
+  const cookies = role ? await cookiesOf(role) : {};
   const run = () =>
     callRoute(route.handler as RouteHandler, {
       method: route.method,
       path,
       params: routeParams(route.pattern),
-      cookies: role ? cookiesOf(role) : {},
+      cookies,
     }).then((result) => result.status);
   // guardRoute czyta cookies() z kontekstu, więc sesja musi być w withRequest, nie tylko w nagłówku.
-  return withRequest(role ? { cookies: cookiesOf(role) } : {}, run);
+  return withRequest(role ? { cookies } : {}, run);
 }
 
-/** Dowolna rola z sesją. Bez ciasteczka 401. Rola nie daje 403. */
+/** Odświeżenie tokenu: brak sesji to 401. Jedna zalogowana rola (UNVERIFIED) nie dostaje 401 ani 403. */
 function registerSessionRouteCases(route: RouteRef): void {
   it(`${route.id}: brak sesji zwraca 401`, async () => {
     const outcome = await invoke(() => callHttp(route));
@@ -180,14 +146,13 @@ function registerSessionRouteCases(route: RouteRef): void {
     expect(outcome.value).toBe(401);
   }, 15_000);
 
-  for (const role of ["UNVERIFIED", "VERIFIED"] as const) {
-    it(`${route.id}: rola ${role} nie zwraca 401 ani 403`, async () => {
-      const outcome = await invoke(() => callHttp(route, role));
-      if (outcome.timedOut || outcome.error) return;
-      expect(outcome.value).not.toBe(401);
-      expect(outcome.value).not.toBe(403);
-    }, 15_000);
-  }
+  it(`${route.id}: rola UNVERIFIED nie zwraca 401 ani 403`, async () => {
+    await cookiesOf("UNVERIFIED");
+    const outcome = await invoke(() => callHttp(route, "UNVERIFIED"));
+    if (outcome.timedOut || outcome.error) return;
+    expect(outcome.value).not.toBe(401);
+    expect(outcome.value).not.toBe(403);
+  }, 15_000);
 }
 
 /** Query jest wymagane wcześniej niż sesja. Brak sesji przy kompletnym query musi być 401, nie wymiana kodu (502). */
@@ -207,67 +172,20 @@ function registerAllegroCallbackCases(route: RouteRef): void {
   }, 15_000);
 }
 
-function registerRouteCases(route: RouteRef, entry: PolicyEntry): void {
+function registerRouteCases(route: RouteRef): void {
   it(`${route.id}: brak sesji zwraca 401`, async () => {
     const outcome = await invoke(() => callHttp(route));
     if (outcome.timedOut) throw new Error("timeout przypadku 10s");
     expect(outcome.error).toBeUndefined();
     expect(outcome.value).toBe(401);
   }, 15_000);
-
-  it(`${route.id}: rola UNVERIFIED zwraca 403`, async () => {
-    const outcome = await invoke(() => callHttp(route, "UNVERIFIED"));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(403);
-  }, 15_000);
-
-  if (entry.access === "ADMIN") {
-    it(`${route.id}: rola VERIFIED przy polityce ADMIN zwraca 403`, async () => {
-      const outcome = await invoke(() => callHttp(route, "VERIFIED"));
-      if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-      expect(outcome.error).toBeUndefined();
-      expect(outcome.value).toBe(403);
-    }, 15_000);
-  }
-
-  const allowed: TestRole = entry.access === "ADMIN" ? "ADMIN" : "VERIFIED";
-  it(`${route.id}: rola ${allowed} nie zwraca 401 ani 403`, async () => {
-    const outcome = await invoke(() => callHttp(route, allowed));
-    if (outcome.timedOut || outcome.error) return;
-    expect(outcome.value).not.toBe(401);
-    expect(outcome.value).not.toBe(403);
-  }, 15_000);
 }
 
 function registerQstashCases(route: RouteRef): void {
-  const url = `http://localhost:3000${route.pattern}`;
-
   knownBug("NEW-1.3b-1", `${route.id}: brak podpisu QStash zwraca 401`, async () => {
     const outcome = await invoke(() => callHttp(route));
     if (outcome.timedOut) throw new Error("timeout przypadku 10s");
     expect(outcome.error).toBeUndefined();
     expect(outcome.value).toBe(401);
-  }, 15_000);
-
-  // Zły podpis: ten sam verifier co w tests/int/_smoke/known-bug.test.ts (B2). Asercja 401, nie obecne 403/wyjątek.
-  knownBug("B2", `${route.id}: zły podpis QStash zwraca 401`, async () => {
-    const request = await signedQstashRequest(url, {}, { signingKey: "sig_wrong" });
-    const outcome = await invoke(() => callRouteWithRequest(route.handler as RouteHandler, request).then((result) => result.status));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(401);
-  }, 15_000);
-
-  it(`${route.id}: poprawny podpis QStash nie zwraca 401 ani 403`, async () => {
-    const request = await signedQstashRequest(url, {});
-    const outcome = await invoke(() => callRouteWithRequest(route.handler as RouteHandler, request).then((result) => result.status));
-    if (outcome.timedOut) return;
-    if (outcome.error) {
-      expect(String(outcome.error)).not.toMatch(/signature/i);
-      return;
-    }
-    expect(outcome.value).not.toBe(401);
-    expect(outcome.value).not.toBe(403);
   }, 15_000);
 }

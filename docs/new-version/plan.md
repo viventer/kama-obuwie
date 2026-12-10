@@ -1,6 +1,6 @@
 # kama-obuwie: nowa wersja
 
-Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno zmienić, ale każdą zmianę zatwierdza użytkownik (§9, [AGENTS.md](AGENTS.md) §1).
+Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno zmienić, ale każdą zmianę zatwierdza użytkownik (§9, [AGENTS.md](AGENTS.md) §1). Aktualny stan prac: [HANDOFF.md](HANDOFF.md).
 
 ## 1. Cele
 
@@ -9,7 +9,7 @@ Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno
 3. **Wiele osób naraz**, każda przy swoim etapie, bez nadpisywania sobie pracy.
 4. **Fundament pod kolejne automatyzacje Allegro** (wyróżnienia, zestawy wielowariantowe) bez przebudowy.
 
-Bez zmian: sklep od strony klienta. Panel działa na komputerze, nie musi działać na telefonie.
+Bez zmian: sklep od strony klienta (jedyny wyjątek: strona produktu nie otwiera domyślnie koloru z samymi zerami). Panel działa na komputerze, nie musi działać na telefonie.
 
 ## 2. Zasady produktowe
 
@@ -22,8 +22,8 @@ Bez zmian: sklep od strony klienta. Panel działa na komputerze, nie musi dział
 ## 3. Pojęcia
 
 ```
-Model (np. "Sneakersy X")          opis, tytuł bazowy, parametry wspólne, kategoria
- └─ Wariant kolorystyczny          kolor, zdjęcia (surowe → wycięte → ręczna podmiana → AI), produkt w katalogu Allegro
+Model (marka + kod producenta)     opis, parametry wspólne, kategoria, tabela rozmiarów
+ └─ Wariant kolorystyczny          kolor, tytuł, zdjęcia (surowe → wycięte → ręczna podmiana → AI), produkt w katalogu Allegro
      └─ Oferta (rozmiar)           rozmiar, cena, stan, EAN
 ```
 
@@ -47,13 +47,16 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 - Widzę, kto edytuje dany etap, i nie nadpisuję jego pracy.
 - Po publikacji karta się zamyka, a model ma utworzone produkty w katalogu Allegro i oferty.
 
-**Przepływ:**
-1. Import zdjęć.
-2. Grupowanie po czasie wykonania (bez AI).
-3. Grupy (warianty kolorystyczne) łączone w modele.
-4. Utworzenie wersji roboczych i uruchomienie usuwania tła w tle.
+**Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
+1. Import zdjęć przez przeciągnięcie lub wybór plików. Usuwanie tła startuje od razu.
+2. Grupowanie po czasie wykonania (bez AI), na surowych zdjęciach.
+3. Grupy (warianty kolorystyczne) łączone w modele: marka i kod producenta dla modelu, kolor dla grupy.
+4. Utworzenie wersji roboczych.
 5. Lista wersji roboczych.
-6. Karta modelu z etapami: Zdjęcia, Dane i parametry, Tytuł, Opis, Rozmiary i ceny, Publikacja.
+6. Karta modelu z etapami: Zdjęcia, Dane podstawowe, Parametry, Tytuł, Opis, Wystawienie. Pierwsze pięć kończy przycisk „Gotowe”.
+7. Publikacja wszystkich kolorów i kanałów naraz.
+
+Tylko obuwie. Akcesoria poza tą wersją.
 
 **Szkic implementacji:**
 - Moduł wersji roboczych w `src/modules/*`, wersje robocze w Firestore.
@@ -94,13 +97,13 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 ### F3. Tytuły z AI
 
 - **Story:** AI proponuje kilka tytułów i słowa kluczowe na podstawie podobnych ofert. Wybieram lub poprawiam.
-- **Implementacja:** tytuł bazowy per model, wariant dokłada kolor, limit długości tytułu Allegro walidowany w kodzie.
+- **Implementacja:** tytuł per wariant, kopiowany do pozostałych wariantów z podmianą nazwy koloru, limit długości tytułu Allegro walidowany w kodzie.
 
 ### F4. Opisy z AI
 
-- **Story:** wybieram schemat opisu (domyślny lub inny) i generuję cały opis albo pojedyncze sekcje. Każdą sekcję akceptuję, poprawiam promptem lub generuję ponownie.
+- **Story:** generuję cały opis albo pojedyncze sekcje, z gotowego polecenia (opis sprzedażowy, specyfikacja, zalety) albo z własnego. Opis mogę też zaimportować z innego modelu. Każdą sekcję akceptuję, poprawiam promptem lub generuję ponownie.
 - **Implementacja:**
-  - schematy opisów w Firestore z edytorem,
+  - gotowe polecenia w kodzie, bez ekranu edycji i bez schematów opisu,
   - wynik w obecnej strukturze `DescriptionRow` ze zmienną `kolor`,
   - kontekst z opisów podobnych ofert.
 
@@ -150,3 +153,7 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | Data | Zmiana | Powód | Zatwierdził |
 |---|---|---|---|
 | 2026-12-09 | Pierwsza wersja planu | — | użytkownik |
+| 2026-12-10 | F1: usuwanie tła od razu po wgraniu, marka, kod i kolor przy łączeniu w modele, nowy układ etapów (osobne „Dane podstawowe”, ceny w „Wystawieniu”), ręczne „Gotowe”, tylko obuwie | Projekt przepływu F1 | użytkownik |
+| 2026-12-10 | F1: stan 0 przy wystawianiu bez oferty na Allegro, tworzenie oferty po zwiększeniu stanu, poprawki trzech ekranów edycji i jeden wyjątek w sklepie (domyślny kolor) | Brak rozmiaru w dostawie nie może wymuszać fikcyjnego stanu | użytkownik |
+| 2026-12-10 | F1, F4, F5: opis układany z gotowych rodzajów sekcji, specyfikacja jako zwykła sekcja (rozmiar, długość wkładki i kolor wpisane od razu, resztę uzupełnia AI), import opisu z innego modelu, zdjęcia AI tylko jako miniaturka i zdjęcie w użyciu | Wybór makiety D dla F1 | użytkownik |
+| 2026-12-10 | F4: bez edytora schematów, gotowe polecenia AI w kodzie. F1: logika tworzenia i wystawiania ofert oraz kontrakty API zostają, przed implementacją przegląd luk i oddzielenie od interfejsu | Nowa wersja zmienia przepływ użytkownika, nie integrację | użytkownik |

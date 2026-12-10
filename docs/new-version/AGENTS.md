@@ -1,6 +1,6 @@
 # Zasady dla agentów: nowa wersja
 
-Czytaj przed każdą pracą nad nową wersją. Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: `docs/refactor/PLAN.md` §2 i główny `AGENTS.md`.
+Czytaj przed każdą pracą nad nową wersją. Aktualny stan i następne kroki: [HANDOFF.md](HANDOFF.md). Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: `docs/refactor/PLAN.md` §2 i główny `AGENTS.md`.
 
 ## 1. Decyzje należą do użytkownika
 

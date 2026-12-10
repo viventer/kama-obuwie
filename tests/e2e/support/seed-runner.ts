@@ -3,7 +3,15 @@ import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
 import { seedCategory, seedOffer, seedProduct, seedSizingTable, seedUser } from "../../fixtures/seed";
 import { buildUser } from "../../fixtures/user";
-import { ADMIN_EMAIL, ADMIN_UID, DATABASE_ID, PRODUCT_BRAND, PROJECT_ID, STORAGE_OBJECT } from "./constants";
+import {
+  ADMIN_EMAIL,
+  ADMIN_UID,
+  DATABASE_ID,
+  PRODUCT_BRAND,
+  PRODUCT_ID,
+  PROJECT_ID,
+  STORAGE_OBJECT,
+} from "./constants";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -47,12 +55,12 @@ export async function wipeAndSeed(): Promise<void> {
   const sizingTableId = await seedSizingTable(buildSizingTable());
 
   const rows = [
-    { color: "czarny", code: "MC-E2E-1" },
-    { color: "brązowy", code: "MC-E2E-2" },
+    { color: "czarny", code: "MC-E2E-1", productId: PRODUCT_ID },
+    { color: "brązowy", code: "MC-E2E-2", productId: "e2e-product-MC-E2E-2" },
   ] as const;
 
   for (const row of rows) {
-    const productId = `e2e-product-${row.code}`;
+    const productId = row.productId;
     const offerId = `e2e-offer-${row.code}`;
     await seedOffer(
       buildOffer({
@@ -74,6 +82,7 @@ export async function wipeAndSeed(): Promise<void> {
         rootCategory: "obuwie męskie",
         colorVariants: [{ color: row.color }],
         offersIds: { [row.color]: offerId },
+        editedPhotos: [{ colorVariantName: row.color, filePath: STORAGE_OBJECT }],
       }),
     );
   }

@@ -16,7 +16,7 @@ async function assertAppUp(): Promise<void> {
 async function main(): Promise<void> {
   applyE2eEnv();
   await assertAppUp();
-  flushStackRedis();
+  await flushStackRedis();
   const { wipeAndSeed } = await import("./seed-runner");
   await wipeAndSeed();
   console.log("seed ok");

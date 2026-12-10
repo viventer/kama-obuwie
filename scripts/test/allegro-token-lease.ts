@@ -318,7 +318,19 @@ function invokedDirectly(): boolean {
   return import.meta.url === pathToFileURL(resolve(entry)).href;
 }
 
+function rerunAsServer(): void {
+  if (process.execArgv.includes("--conditions=react-server")) return;
+  const child = spawnSync(
+    process.execPath,
+    ["--conditions=react-server", ...process.execArgv, process.argv[1], ...process.argv.slice(2)],
+    { stdio: "inherit", env: process.env },
+  );
+  process.exit(child.status ?? 1);
+}
+
 if (invokedDirectly()) {
+  // Odświeżenie importuje akcje z "server-only". Bez tego warunku Node traktuje je jak Client Component.
+  rerunAsServer();
   const args = parseArgs(process.argv.slice(2));
   const run = args.apply ? applyLease(args.target, args.database) : lease(args.target, args.database);
   run.catch((error: unknown) => fail(safeMessage(error)));

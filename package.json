@@ -20,7 +20,7 @@
     "test:infra:down": "scripts/test/infra.sh stop",
     "test:infra:status": "scripts/test/infra.sh status",
     "test:check": "scripts/test/check-no-skip.sh",
-    "test:e2e": "playwright test"
+    "test:e2e": "scripts/test/e2e.sh"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

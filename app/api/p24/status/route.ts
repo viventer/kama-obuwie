@@ -2,6 +2,11 @@ import { TransactionNotificationData } from "@/firebase/schemas/p24Schemas";
 import { NextRequest, NextResponse } from "next/server";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import {
+  computeP24Sign,
+  p24NotificationSignParams,
+  p24SignsEqual,
+} from "@/helpers/p24Sign";
 import { verifyTransaction } from "@/server-actions/p24";
 import { updateOrder } from "@/server-actions/orders/orders";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
@@ -10,6 +15,38 @@ import {
   transformOrderToEmailOrderData,
 } from "@/helpers/orders";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
+
+function hasValidNotificationSign(
+  notification: TransactionNotificationData,
+): boolean {
+  if (
+    !notification.sign ||
+    !notification.sessionId ||
+    notification.amount == null ||
+    notification.orderId == null
+  ) {
+    return false;
+  }
+
+  const expected = computeP24Sign(
+    p24NotificationSignParams(
+      {
+        merchantId: notification.merchantId,
+        posId: notification.posId,
+        sessionId: notification.sessionId,
+        amount: notification.amount,
+        originAmount: notification.originAmount,
+        currency: notification.currency,
+        orderId: notification.orderId,
+        methodId: notification.methodId,
+        statement: notification.statement,
+      },
+      process.env.P24_CRC ?? "",
+    ),
+  );
+
+  return p24SignsEqual(notification.sign, expected);
+}
 
 export async function POST(request: NextRequest) {
   console.log("P24 status GET received");
@@ -21,6 +58,10 @@ export async function POST(request: NextRequest) {
       !notification.amount ||
       !notification.orderId
     ) {
+      return new NextResponse(null, { status: 400 });
+    }
+
+    if (!hasValidNotificationSign(notification)) {
       return new NextResponse(null, { status: 400 });
     }
 
@@ -112,14 +153,10 @@ export async function POST(request: NextRequest) {
         });
       }
     } catch (verificationError) {
-      await updateOrder(order.id, {
-        P24Transactions: order.P24Transactions!.map((t) =>
-          t.sessionId === notification.sessionId
-            ? { ...t, status: "FAILED", isRedundant }
-            : t
-        ),
-        updatedAt: getCurrentDateTimeInPoland(),
-      });
+      // P24 nie odpowiedział albo weryfikacja rzuciła. Zostawiamy INITIATED i
+      // zwracamy błąd, żeby Przelewy24 ponowiły powiadomienie.
+      console.error("P24 verification unavailable:", verificationError);
+      return new NextResponse(null, { status: 503 });
     }
 
     return new NextResponse(null, { status: 200 });

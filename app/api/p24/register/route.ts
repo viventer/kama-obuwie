@@ -52,6 +52,17 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  if (order.paymentType !== "P24") {
+    return apiErrorResponse(
+      "To zamówienie nie jest opłacane przez Przelewy24.",
+      409,
+    );
+  }
+
+  if (order.fulfillment?.status !== "UNPAID") {
+    return apiErrorResponse("Zamówienie nie oczekuje na płatność.", 409);
+  }
+
   const transactionData: Pick<
     RegisterTransactionData,
     "amount" | "email" | "channel"

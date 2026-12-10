@@ -164,7 +164,8 @@ export const transformFrontendOrderToOrder = async function (
         throw new Error("Oferta nie ma przypisanej ceny sprzedaży DTC.");
       }
 
-      totalPrice += parseFloat(data.sellingPrices.DTC) * item.quantity;
+      const unitPrice = parseFloat(data.sellingPrices.DTC);
+      totalPrice += unitPrice * item.quantity;
 
       const isValidQuantity =
         Number(data.availability[item.size].value) >= item.quantity;
@@ -191,7 +192,7 @@ export const transformFrontendOrderToOrder = async function (
         },
         quantity: item.quantity,
         price: {
-          amount: item.price.toFixed(2),
+          amount: unitPrice.toFixed(2),
           currency: "PLN",
         },
         reconcilation: null,

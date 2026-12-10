@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
+import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
 import { vi } from "vitest";
 import { callRoute, type RouteHandler, type RouteResult } from "../support/route";
 
@@ -18,23 +18,13 @@ export interface P24Notification {
 }
 
 /**
- * Suma kontrolna powiadomienia P24 (sha384, kolejność pól z opisu TransactionNotificationDataSchema).
- * W warstwie int zmienne P24_* są zakazane, więc crc jest pusty, gdy proces go nie ma.
+ * Suma kontrolna powiadomienia P24. W warstwie int zmienne P24_* są zakazane,
+ * więc crc jest pusty, gdy proces go nie ma.
  */
 export function notificationSign(input: Omit<P24Notification, "sign">): string {
-  const params = {
-    merchantId: input.merchantId ?? 0,
-    posId: input.posId ?? 0,
-    sessionId: input.sessionId,
-    amount: input.amount,
-    originAmount: input.originAmount ?? input.amount,
-    currency: input.currency ?? "PLN",
-    orderId: input.orderId,
-    methodId: input.methodId ?? 1,
-    statement: input.statement ?? "",
-    crc: process.env.P24_CRC ?? "",
-  };
-  return createHash("sha384").update(JSON.stringify(params)).digest("hex");
+  return computeP24Sign(
+    p24NotificationSignParams(input, process.env.P24_CRC ?? ""),
+  );
 }
 
 export function postP24Status(body: P24Notification): Promise<RouteResult> {

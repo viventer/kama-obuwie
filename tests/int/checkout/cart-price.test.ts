@@ -1,16 +1,14 @@
-import { describe, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { placeOrder } from "../../drivers/checkout";
 import { orderSalesDay, readOrder, seedDtcOffer } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
-import { knownBug } from "../../support/known-bug";
 import { asAnonymous } from "../../support/session";
 import { codFrontendOrder, isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
 describe("cena pozycji zamówienia", () => {
-  knownBug(
-    "B7",
+  it(
     "cena pozycji i przychód dnia biorą się z ceny DTC oferty, a nie z ceny wpisanej w koszyku",
     async () => {
       const { id: offerId } = await seedDtcOffer();

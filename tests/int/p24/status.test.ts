@@ -1,9 +1,8 @@
-import { describe, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
 import { notificationSign, postP24Status, postP24StatusWatchingVerify, type P24Notification } from "../../drivers/p24";
 import { readOrder } from "../../drivers/orders";
-import { knownBug } from "../../support/known-bug";
 import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
@@ -35,8 +34,7 @@ function notification(sessionId: string, amount: number, sign: string): P24Notif
 }
 
 describe("powiadomienie P24", () => {
-  knownBug(
-    "B4",
+  it(
     "powiadomienie ze złym podpisem jest odrzucane, transakcja zostaje INITIATED, a weryfikacja w P24 nie jest wołana",
     async () => {
       const { id, sessionId, amount } = await seedInitiatedP24();
@@ -56,8 +54,7 @@ describe("powiadomienie P24", () => {
 
   // Drugie, już poprawne powiadomienie, które potwierdza płatność, jest w sandboksie (1.5):
   // w int P24 to 127.0.0.1:9, więc weryfikacja nie może się udać.
-  knownBug(
-    "B20",
+  it(
     "niedostępność weryfikacji P24 nie oznacza transakcji jako FAILED i nie odpowiada 2xx",
     async () => {
       const { id, sessionId, amount } = await seedInitiatedP24();

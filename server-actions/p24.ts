@@ -8,6 +8,7 @@ import {
   SignParamsForVerificationSchema,
   VerifyTransactionData,
 } from "@/firebase/schemas/p24Schemas";
+import { computeP24Sign } from "@/helpers/p24Sign";
 import axios from "axios";
 import crypto from "crypto";
 import { handleP24ApiError } from "./errorHandlers";
@@ -58,9 +59,7 @@ function getSign(
     throw new Error("Invalid parameters for sign generation");
   }
 
-  const combinedString = JSON.stringify(params);
-  const hash = crypto.createHash("sha384").update(combinedString).digest("hex");
-  return hash;
+  return computeP24Sign(params);
 }
 
 export async function registerTransaction(

@@ -47,7 +47,7 @@ export default defineConfig({
           setupFiles: ["tests/support/env/int.ts"],
         },
       },
-      ...["p24", "allegro", "inpost", "gmc"].map((area) => ({
+      ...["p24", "allegro", "inpost", "gmc", "resend"].map((area) => ({
         resolve: { alias },
         oxc: { jsx: { runtime: "automatic" as const } },
         test: {

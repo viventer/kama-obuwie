@@ -1,4 +1,5 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { fake } from "../../drivers/fakeServices";
 import {
   changeStatusAsAdmin,
   connectFakeAllegro,
@@ -12,15 +13,7 @@ import { isolateTests } from "./_fixtures";
 
 isolateTests();
 
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(() => {
-  fake.reset();
   vi.restoreAllMocks();
 });
 

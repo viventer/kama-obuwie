@@ -1,4 +1,5 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { fake } from "../../drivers/fakeServices";
 import { orderSalesDay, readOrder } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
@@ -6,14 +7,6 @@ import { seedOrder } from "../../fixtures/seed";
 import { isolateTests } from "./_fixtures";
 
 isolateTests();
-
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 
 const panelUser = { kind: "user", userId: "u1", role: "VERIFIED" } as const;
 

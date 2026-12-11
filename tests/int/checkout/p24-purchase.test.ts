@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { placeOrder } from "../../drivers/checkout";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder, seedDtcOffer } from "../../drivers/orders";
 import {
   notification,
@@ -11,15 +12,6 @@ import { asAnonymous } from "../../support/session";
 import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
-
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 
 it("a P24 purchase below the free-delivery threshold pays for delivery, is registered and verified for the same amount and becomes NEW", async () => {
   const { id: offerId } = await seedDtcOffer({

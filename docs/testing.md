@@ -20,7 +20,7 @@ Mało testów, tylko kluczowe zachowania: pieniądze, zamówienia, stany, uprawn
 ```
 tests/
   unit/ int/ sandbox/ e2e/   # testy
-  drivers/                   # wspólne kroki kilku testów i lokalny zamiennik usług
+  drivers/                   # wspólne kroki kilku testów i fakeServices.ts, zamiennik usług
   fixtures/                  # dane testowe, sprawdzane schematami Zod aplikacji
   support/                   # emulatory, Redis, sesje, shimy Next
   infra/                     # Compose i obraz emulatorów
@@ -35,7 +35,7 @@ Test woła akcję, serwis albo route wprost. Sterownik powstaje dopiero, gdy kil
 - Przypadki jednej reguły trafiają do tabeli w jednym teście, nie do `it.each`.
 - Cały kod po angielsku: tytuły testów, komentarze, komunikaty, logi. Tytuł opisuje zachowanie: `it("restores offer stock when an order is deleted")`. Po polsku zostają tylko dane domenowe (teksty sklepu, parametry Allegro, frazy wyszukiwania).
 - Nowy test ma się zaczerwienić, gdy zepsuje się zachowanie, którego pilnuje. Sprawdzamy to celowym zepsuciem kodu.
-- Bez mocków poza trzema wyjątkami: czas, shimy `next/headers` i `next/cache` (aplikacja nie działa bez nich poza serwerem Next) oraz lokalny serwer zastępujący P24, Resend, InPost i Allegro w testach int: prawdziwe wywołania kosztują, wymagają zapłaty w przeglądarce albo nie dają się powtórzyć. Prawdziwe API sprawdzają testy sandbox.
+- Bez mocków poza trzema wyjątkami: czas, shimy `next/headers` i `next/cache` (aplikacja nie działa bez nich poza serwerem Next) oraz `tests/drivers/fakeServices.ts`, jeden lokalny serwer zastępujący P24, Resend, InPost i Allegro w testach int: prawdziwe wywołania kosztują, wymagają zapłaty w przeglądarce albo nie dają się powtórzyć. Plik startowy int uruchamia go i zeruje przed każdym testem, a test importuje `fake`. Prawdziwe API sprawdzają testy sandbox.
 
 ## 4. Infrastruktura i izolacja
 

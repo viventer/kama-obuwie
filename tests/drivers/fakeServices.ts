@@ -2,51 +2,74 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend, InPost shipments and the Allegro orders and refunds, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend, InPost shipments and the Allegro orders, offers and refunds, the one approved
+ * exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
+ * RESEND_BASE_URL when its module loads) and resets it before every test.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
- * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
- * (inside vi.hoisted).
  */
-export interface P24Fake {
-  url: string;
-  calls: { verify: number; lookup: number; register: number; emails: number };
-  /** Every request the fake received, in order. */
-  requests: { method: string; url: string; body: Record<string, unknown> }[];
-  /** Subjects of the e-mails sent. */
-  subjects: string[];
-  /** HTML of the e-mails sent, in the same order. */
-  emailBodies: string[];
-  /** Order statuses Allegro accepted, by its order id. */
-  allegroStatuses: Map<string, string>;
-  /** InPost shipments created: ids 1001, 1002, ... with parcel numbers TRACK1001, TRACK1002, ... */
-  inpostShipments: number;
-  /** How many status reads of each InPost shipment still answer "offers_prepared" without a parcel number. */
-  inpostPendingReads: number;
-  /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
-  allegroOrders: Map<string, AllegroOrder>;
-  /** Allegro offers by id, with every PATCH merged in. A PATCH of another id gets 404. */
-  allegroOffers: Map<string, Record<string, unknown>>;
-  /** Ids (PATCH) and product names (POST) that Allegro refuses with 422. */
-  refusedOffers: Set<string>;
-  /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
-  allegroRefunds: Map<string, Record<string, unknown>>;
-  sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
-  mode: {
-    /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
-    verify: "ok" | "lost" | "reject" | "unexpected" | "down";
-    lookup: "ok" | "down";
-    emails: "ok" | "down";
-    allegro: "ok" | "down";
-    /** ok refunds; lost refunds and drops the response; reject refuses. */
-    allegroRefund: "ok" | "lost" | "reject";
-    inpostLabel: "ok" | "down";
+interface Mode {
+  /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
+  verify: "ok" | "lost" | "reject" | "unexpected" | "down";
+  lookup: "ok" | "down";
+  emails: "ok" | "down";
+  allegro: "ok" | "down";
+  /** ok refunds; lost refunds and drops the response; reject refuses. */
+  allegroRefund: "ok" | "lost" | "reject";
+  inpostLabel: "ok" | "down";
+}
+
+/** What a test can read and set; `reset` brings it back to this. */
+function initialState() {
+  return {
+    calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
+    /** Every request the fake received, in order. */
+    requests: [] as {
+      method: string;
+      url: string;
+      body: Record<string, unknown>;
+    }[],
+    /** Subjects of the e-mails sent. */
+    subjects: [] as string[],
+    /** HTML of the e-mails sent, in the same order. */
+    emailBodies: [] as string[],
+    /** Order statuses Allegro accepted, by its order id. */
+    allegroStatuses: new Map<string, string>(),
+    /** InPost shipments created: ids 1001, 1002, ... with parcel numbers TRACK1001, TRACK1002, ... */
+    inpostShipments: 0,
+    /** How many status reads of each InPost shipment still answer "offers_prepared" without a parcel number. */
+    inpostPendingReads: 0,
+    inpostStatusReads: new Map<string, number>(),
+    /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
+    allegroOrders: new Map<string, AllegroOrder>(),
+    /** Allegro offers by id, with every PATCH merged in. A PATCH of another id gets 404. */
+    allegroOffers: new Map<string, Record<string, unknown>>(),
+    /** Ids (PATCH) and product names (POST) that Allegro refuses with 422. */
+    refusedOffers: new Set<string>(),
+    /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
+    allegroRefunds: new Map<string, Record<string, unknown>>(),
+    sessions: new Map<
+      string,
+      { status: 0 | 1 | 2; amount: number; orderId: number }
+    >(),
+    mode: {
+      verify: "ok",
+      lookup: "ok",
+      emails: "ok",
+      allegro: "ok",
+      allegroRefund: "ok",
+      inpostLabel: "ok",
+    } as Mode,
+    /** When set, /transaction/register answers only after the gate resolves. */
+    registerGate: null as Promise<void> | null,
   };
-  /** When set, /transaction/register answers only after the gate resolves. */
-  registerGate: Promise<void> | null;
+}
+
+export type FakeServices = ReturnType<typeof initialState> & {
+  url: string;
   reset(): void;
   close(): Promise<void>;
-}
+};
 
 async function readJson(
   req: IncomingMessage,
@@ -60,58 +83,13 @@ async function readJson(
     : {};
 }
 
-export async function startP24Fake(): Promise<P24Fake> {
-  const fake: P24Fake = {
+async function startFakeServices(): Promise<FakeServices> {
+  const fake: FakeServices = {
+    ...initialState(),
     url: "",
-    calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
-    requests: [],
-    subjects: [],
-    emailBodies: [],
-    allegroStatuses: new Map(),
-    inpostShipments: 0,
-    inpostPendingReads: 0,
-    allegroOrders: new Map(),
-    allegroOffers: new Map(),
-    refusedOffers: new Set(),
-    allegroRefunds: new Map(),
-    sessions: new Map(),
-    mode: {
-      verify: "ok",
-      lookup: "ok",
-      emails: "ok",
-      allegro: "ok",
-      allegroRefund: "ok",
-      inpostLabel: "ok",
-    },
-    registerGate: null,
-    reset() {
-      fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
-      fake.requests = [];
-      fake.subjects = [];
-      fake.emailBodies = [];
-      fake.allegroStatuses.clear();
-      fake.inpostShipments = 0;
-      fake.inpostPendingReads = 0;
-      statusReads.clear();
-      fake.allegroOrders.clear();
-      fake.allegroOffers.clear();
-      fake.refusedOffers.clear();
-      fake.allegroRefunds.clear();
-      fake.sessions.clear();
-      fake.mode = {
-        verify: "ok",
-        lookup: "ok",
-        emails: "ok",
-        allegro: "ok",
-        allegroRefund: "ok",
-        inpostLabel: "ok",
-      };
-      fake.registerGate = null;
-    },
+    reset: () => Object.assign(fake, initialState()),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
-
-  const statusReads = new Map<string, number>();
 
   const server = createServer(async (req, res) => {
     const body = await readJson(req);
@@ -242,8 +220,8 @@ export async function startP24Fake(): Promise<P24Fake> {
     if (req.method === "GET" && inpostShipment) {
       const [, id, label] = inpostShipment;
       if (!label) {
-        const reads = (statusReads.get(id) ?? 0) + 1;
-        statusReads.set(id, reads);
+        const reads = (fake.inpostStatusReads.get(id) ?? 0) + 1;
+        fake.inpostStatusReads.set(id, reads);
         if (reads <= fake.inpostPendingReads)
           return send(200, {
             id: Number(id),
@@ -271,7 +249,7 @@ export async function startP24Fake(): Promise<P24Fake> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   if (!address || typeof address === "string")
-    throw new Error("fake P24: no port");
+    throw new Error("fake services: no port");
   fake.url = `http://127.0.0.1:${address.port}`;
   process.env.RESEND_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;
@@ -283,3 +261,5 @@ export async function startP24Fake(): Promise<P24Fake> {
   process.env.INPOST_GEOWIDGET = "fixture-geowidget";
   return fake;
 }
+
+export const fake = await startFakeServices();

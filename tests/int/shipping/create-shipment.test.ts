@@ -1,9 +1,10 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
 import {
   createInpostShipmentAction,
   getLabelUrlAction,
 } from "@/modules/shipping/actions";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder } from "../../drivers/orders";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
@@ -12,15 +13,7 @@ import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
-// The InPost client reads its base URL when it is first used, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(() => {
-  fake.reset();
   vi.restoreAllMocks();
 });
 

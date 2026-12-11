@@ -1,17 +1,10 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeP24Sign,
   p24NotificationSignParams,
 } from "@/integrations/p24/sign";
 import { salesDayFromCreatedAt } from "@/modules/stats/sales";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder } from "../../drivers/orders";
 import {
   notification,
@@ -28,14 +21,6 @@ import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 afterEach(() => vi.restoreAllMocks());
 
 async function seedInitiatedP24(): Promise<{

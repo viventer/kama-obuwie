@@ -10,10 +10,10 @@ import type {
   SavedWithWarnings,
   SetAvailability,
 } from "../action-schemas";
-import { convertOfferPartialToAllegroOfferPartial } from "../allegroOffers";
 import { validateAvailability } from "../availability";
 import type { Offer, OfferWithId } from "../schemas";
 import { patchAllegroOffer } from "./allegro/offers";
+import { buildSaleTerms } from "./allegro/saleTerms";
 import { type FailedSize, updateSizeOffers } from "./allegro/sizeOffers";
 import { getStockPatch } from "./availability";
 import { reportFailure } from "./failure";
@@ -29,7 +29,7 @@ export async function editOffer(
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
   const offer = await requireOffer(offerId);
-  const allegroPatch = convertOfferPartialToAllegroOfferPartial(values, "AL1");
+  const terms = buildSaleTerms(values);
 
   await patchOffer(offerId, {
     ...values,
@@ -43,7 +43,7 @@ export async function editOffer(
   const warnings =
     publicEnv.nodeEnv === "production" ? await updateGmc(offer) : [];
   const failed = await updateSizeOffers(offer, (size) => ({
-    ...allegroPatch,
+    ...terms,
     name: size === "null" ? values.title : `${values.title} ${size}`.trim(),
   }));
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };

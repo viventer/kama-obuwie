@@ -27,6 +27,7 @@ import {
   type ResponsibleProducer,
   resolveResponsibleProducerName,
 } from "./responsibleProducers";
+import { buildSaleTerms } from "./saleTerms";
 
 /** What all the sizes of one color variant share. */
 export type VariantSource = {
@@ -57,6 +58,7 @@ export async function buildProductOffer(
     );
   }
 
+  const { delivery, ...terms } = buildSaleTerms(offer);
   const images = await withChoosingSizeImage(source.images);
   const colorVariantName = getColorVariantName(colorVariant);
   const aiImages = (
@@ -64,19 +66,9 @@ export async function buildProductOffer(
   ).filter(({ url }) => images.includes(url));
 
   return {
-    sellingMode: {
-      price: { amount: offer.sellingPrices.AL1 as string, currency: "PLN" },
-    },
-    delivery: {
-      handlingTime: "PT24H",
-      shippingRates: { id: offer.shippingRates.AL1?.allegroId as string },
-    },
+    ...terms,
+    delivery: { handlingTime: "PT24H", ...delivery },
     images,
-    afterSalesServices: {
-      returnPolicy: { id: offer.returnPolicy?.AL1 as string },
-      impliedWarranty: { id: offer.impliedWarranty?.AL1 as string },
-      ...(offer.warranty?.AL1 ? { warranty: { id: offer.warranty.AL1 } } : {}),
-    },
     ...(sizingTable.allegroId
       ? { sizeTable: { id: sizingTable.allegroId } }
       : {}),

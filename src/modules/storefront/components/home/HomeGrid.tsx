@@ -1,7 +1,7 @@
 "use client";
 
 import { logEvent } from "firebase/analytics";
-import { ArrowRight, PackageIcon, StarIcon } from "lucide-react";
+import { ArrowRight, PackageIcon } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";

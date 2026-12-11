@@ -13,12 +13,7 @@ import { useToast } from "@/hooks/useToast";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
-import {
-  CategoryWithId,
-  ColorVariant,
-  ProductParameters,
-  SizingTableWithId,
-} from "@/modules/catalog/schemas";
+import { CategoryWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
@@ -33,7 +28,6 @@ import type {
   StoreProductDataForStore,
 } from "@/modules/storefront/schemas";
 import AdvantagesBox from "./AdvantagesBox";
-import MobileProductPageShopAdvantages from "./MobileProductPageShopAdvantages";
 import ProductImagesSlider from "./ProductImagesSlider";
 import ProductInfo from "./ProductInfo";
 import ProductPageSizeSelector from "./ProductPageSizeSelector";
@@ -238,8 +232,8 @@ export default function ProductPage({
 
   const priceStr =
     currentOffer?.sellingPrices?.DTC ||
-    (currentOffer?.sellingPrices as any)?.AL1 ||
-    (currentOffer?.sellingPrices as any)?.AL2 ||
+    currentOffer?.sellingPrices?.AL1 ||
+    currentOffer?.sellingPrices?.AL2 ||
     "0";
   const price = Number(priceStr) as number;
 

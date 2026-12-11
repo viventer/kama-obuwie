@@ -1,7 +1,7 @@
 "use client";
 
 import { logEvent } from "firebase/analytics";
-import { ArrowRightIcon, Ghost } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import { Button } from "@/components/ui/button";

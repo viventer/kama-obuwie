@@ -7,11 +7,7 @@ import {
   type SearchProductsResult,
 } from "../schemas";
 import { getSearchBundle } from "../search/indexCache";
-import {
-  extractSearchIntent,
-  type RankedSearchHit,
-  rerankSearchResults,
-} from "../search/ranking";
+import { extractSearchIntent, rerankSearchResults } from "../search/ranking";
 import { expandQueryWithSynonyms } from "../search/synonyms";
 import { isShoeRootCategory, SHOE_ROOT_CATEGORIES } from "../search/types";
 

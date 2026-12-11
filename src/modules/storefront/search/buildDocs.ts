@@ -9,7 +9,6 @@ import {
   ParamValueSchema,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { OfferWithId } from "@/modules/offers/schemas";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import {
   chunkArray,

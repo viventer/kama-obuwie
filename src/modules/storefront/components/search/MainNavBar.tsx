@@ -1,6 +1,4 @@
-"use client";
-
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /** Main navigation strip under the header. */
 export default function MainNavBar({ children }: { children: ReactNode }) {

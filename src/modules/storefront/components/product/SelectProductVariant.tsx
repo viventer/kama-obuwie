@@ -2,8 +2,6 @@
 
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
-import { ColorVariant } from "@/modules/catalog/schemas";
 import { VariantToChoose } from "./ProductPage";
 
 interface SelectProductVariantProps {

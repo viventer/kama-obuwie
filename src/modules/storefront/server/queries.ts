@@ -60,7 +60,10 @@ export async function getCategoriesByRoot(): Promise<
 
   const categoriesByRoot: Record<string, CategoryWithId[]> = {};
   for (const category of categories) {
-    (categoriesByRoot[category.rootCategory] ??= []).push(category);
+    categoriesByRoot[category.rootCategory] = [
+      ...(categoriesByRoot[category.rootCategory] ?? []),
+      category,
+    ];
   }
   return categoriesByRoot;
 }
@@ -76,7 +79,9 @@ export async function getHomePageData() {
   const productSeriesCategories: ProductSeriesCategory[] = Object.entries(
     products,
   ).map(([categoryId, categoryProducts]) => {
-    const category = categories.find((candidate) => candidate.id == categoryId);
+    const category = categories.find(
+      (candidate) => candidate.id === categoryId,
+    );
     const sortedProducts = categoryProducts.sort((a, b) =>
       orderByProductAvailability(a, b),
     );

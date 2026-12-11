@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
   // import.meta.url + readFileSync(wasm) path breaks when rewritten. `puppeteer` is
   // already on Next's built-in list of external packages, so it needs no entry.
   serverExternalPackages: ["multilingual-stemmer"],
+  // helpers/text.ts imports the stemmer in a way the bundler cannot see, so the standalone build (App Hosting) would leave it out.
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/multilingual-stemmer/**/*"],
+  },
   experimental: {
     agentUpgrade: false,
     serverActions: {

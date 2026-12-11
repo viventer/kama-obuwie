@@ -19,12 +19,11 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Nadpłaty P24** (2026-12-11): musi działać automatyczny zwrot albo mail do właściciela o wpłacie do zwrotu. Adres maila poda właściciel. Szczegóły: „Płatności i zwroty” niżej.
 - **Sekrety** (2026-12-11): bez `P24_CRC` webhook P24 odpowiada 503, a bez `QSTASH_CURRENT_SIGNING_KEY` i `QSTASH_NEXT_SIGNING_KEY` synchronizacje są odrzucane. Sprawdź, czy są ustawione na produkcji.
 - **Logowanie przez Google do panelu** (2026-12-11): testy go nie obejmują, sprawdź ręcznie.
-- **Próbne wdrożenie na backend dev** (2026-12-09): dev-stack nie sprawdza Cloud Run, sekretów ani wielu instancji.
-- **Firebase App Hosting nie ma Next 16 na liście wspieranych wersji** (2026-12-11, 15.5 też na niej nie ma). Build przez adapter 14.0.22 przechodzi lokalnie, prawdziwego wdrożenia nie było. Sprawdź najpierw na backendzie dev.
+- **Next 16 na App Hosting działa na backendzie dev** (2026-12-11, sprawdzone: sklep, listing, produkt, wyszukiwarka, odmowa dostępu bez sesji), choć nie ma go na liście wspieranych wersji. Niesprawdzone tam: logowanie do panelu, zakup, synchronizacje, kilka instancji.
 - **Backend dev App Hosting działa** (2026-12-11, sprawdzony): `kama-obuwie-dev` w projekcie `kama-obuwie-ap`, wdraża automatycznie tylko z gałęzi `dev-testing` (wypchnięta 2026-12-11). Sekrety Redis mają tam stare nazwy `UPSTASH_REDIS_REST_URL` i `UPSTASH_REDIS_REST_TOKEN`, a backend nie ma dostępu do `ALLEGRO_USER_AGENT`. Gałąź `dev-testing` obchodzi to w swoim `apphosting.yaml`.
 - **Repo na GitHubie jest publiczne** (2026-12-11): nie wypychaj `main`, dopóki produkcja nie ma poprawki uprawnień albo repo nie jest prywatne. Dokumenty refaktoru opisują niezałatane luki produkcji.
 - **Pamięć Cloud Run** (2026-12-11, apphosting-adapters#690): strony ISR (`/product/[id]`, `/listing/[categoryId]`) zapisują się na dysku w pamięci i mogą ją z czasem zapełnić. Po wdrożeniu obserwuj pamięć. Obejście ze zgłoszenia: `experimental.isrFlushToDisk: false`.
-- **Odmiana słów w wyszukiwarce** (2026-12-11): paczka z adaptera może nie zawierać `multilingual-stemmer`, a wyszukiwarka wtedy po cichu działa gorzej. Po wdrożeniu `?q=sandalami` ma dać wyniki, a w logu nie może być `multilingual-stemmer failed to load`.
+- **Odmiana słów w wyszukiwarce** (2026-12-11): na App Hosting brakowało paczki `multilingual-stemmer`. Poprawka jest w `next.config.ts`, sprawdzona na lokalnym buildzie standalone. Po wdrożeniu w logu nie może być `multilingual-stemmer failed to load`.
 - **Zod 4 sprawdzony tylko na danych dev** (2026-12-11): na dev wszystkie dokumenty przyjęte przez Zod 3 przyjmuje też Zod 4 z tym samym wynikiem. Dev nie ma pełnej historii, więc przed wdrożeniem sparsuj schematami dokumenty z produkcji (tylko odczyt, za zgodą właściciela). Liczby `z.number().int()` powyżej 2^53 są teraz odrzucane.
 
 ## Płatności i zwroty

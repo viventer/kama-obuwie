@@ -352,5 +352,6 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B27 | **Zamknięte 2026-12-11: nie dotyczy klientów.** Formularz wysyła pusty numer mieszkania jako `""`, więc zamówienie się zapisuje (potwierdzone zakupem P24 i E2E). Błąd 500 wychodzi tylko przy bezpośrednim wywołaniu API bez tego pola | `transformFrontendOrderToOrder` | przy okazji 4B `checkout` |
 | B28 | **Zamknięte (D4): żądanie jest odrzucane, zostaje bez zmian.** Brak nagłówka `Upstash-Signature` daje 403, nie 401. | `upstash/qstashRoute.ts` | razem z B2, etap 3.4 |
 | B29 | `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. | `server-actions/allegro/offers.ts` | 4A, razem z B15 |
+| B30 | Błąd zapytania do Allegro wypisuje do logu cały obiekt axios razem z nagłówkiem `Authorization: Bearer`. Widziane w logach backendu dev 2026-12-11. | `server-actions/allegro/*` | 4A-1 `integrations/allegro` |
 
 Sprawy wykraczające poza refaktor (wdrożenie, płatności i zwroty, środowisko) są w `docs/NOTES.md`.

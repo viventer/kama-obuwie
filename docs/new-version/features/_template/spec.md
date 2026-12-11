@@ -13,6 +13,8 @@ Makieta: wariant <A/B/…> (`mockup/<plik>.html`); odrzucone: <lista z krótkim 
 
 Pusty, ładowanie, błąd, brak uprawnień lub limitu AI, częściowa porażka.
 
+**Akcje grupowe** ([AGENTS.md](../../AGENTS.md) §6), dla każdej: operacja na jednym elemencie, jak sprawdzić, czy już się wykonała, których błędów nie powtarzać. Gdy ich nie ma, wpisz „brak”.
+
 ## 5. Dane
 
 Co gdzie jest zapisywane (Firestore, Redis, Storage), kontrakty Zod.

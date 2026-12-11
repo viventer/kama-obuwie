@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
 import {
@@ -70,20 +69,6 @@ export function postP24Status(body: P24Notification): Promise<RouteResult> {
     path: "/api/p24/status",
     body,
   });
-}
-
-/** Like postP24Status, plus the number of verifyTransaction calls made by this request. */
-export async function postP24StatusWatchingVerify(
-  body: P24Notification,
-): Promise<{ result: RouteResult; verifyCalls: number }> {
-  const p24 = await import("@/integrations/p24/client");
-  const spy = vi.spyOn(p24, "verifyTransaction");
-  try {
-    const result = await postP24Status(body);
-    return { result, verifyCalls: spy.mock.calls.length };
-  } finally {
-    spy.mockRestore();
-  }
 }
 
 export function postP24Register(body: {

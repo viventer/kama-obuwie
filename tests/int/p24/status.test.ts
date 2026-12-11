@@ -12,7 +12,6 @@ import {
   P24_ORDER_ID,
   type P24Notification,
   postP24Status,
-  postP24StatusWatchingVerify,
 } from "../../drivers/p24";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
@@ -58,22 +57,19 @@ describe("P24 status notification", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { id, sessionId, amount } = await seedInitiatedP24();
 
-    const forged = await postP24StatusWatchingVerify(
+    const forged = await postP24Status(
       notification(sessionId, amount, "forged-sign-value"),
     );
-    const wrongAmount = await postP24StatusWatchingVerify(
+    const wrongAmount = await postP24Status(
       notification(sessionId, amount - 100),
     );
-    const malformed = await postP24StatusWatchingVerify({
+    const malformed = await postP24Status({
       ...notification(sessionId, amount),
       sign: 12345,
     } as unknown as P24Notification);
 
-    expect(
-      [forged, wrongAmount, malformed].map((r) => r.result.status),
-    ).toEqual([400, 400, 400]);
-    expect([forged, wrongAmount, malformed].map((r) => r.verifyCalls)).toEqual([
-      0, 0, 0,
+    expect([forged, wrongAmount, malformed].map((r) => r.status)).toEqual([
+      400, 400, 400,
     ]);
     expect(fake.calls.verify).toBe(0);
     expect((await transactionOf(id, sessionId)).status).toBe("INITIATED");

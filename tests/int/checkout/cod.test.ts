@@ -14,7 +14,7 @@ import { codFrontendOrder, isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
-it("a cash-on-delivery order is created, reduces the offer's availability, lowers the stock at Allegro and counts in the day's sales", async () => {
+it("a cash-on-delivery order is created at the offer's price, not the price sent in the cart, reduces the offer's availability, lowers the stock at Allegro and counts in the day's sales", async () => {
   await connectFakeAllegro();
   fake.allegroOffers.set("al1-38", {});
   const { id: offerId } = await seedDtcOffer({
@@ -22,7 +22,9 @@ it("a cash-on-delivery order is created, reduces the offer's availability, lower
   });
   expect(await offerSizeAvailability(offerId, "38")).toBe("2");
 
-  const res = await asAnonymous(() => placeOrder(codFrontendOrder(offerId)));
+  const res = await asAnonymous(() =>
+    placeOrder(codFrontendOrder(offerId, { price: 0.01 })),
+  );
   expect(res.status).toBe(201);
   const body = await res.json<{ id: string }>();
   const order = await readOrder(body.id);
@@ -37,6 +39,7 @@ it("a cash-on-delivery order is created, reduces the offer's availability, lower
   expect(order?.paymentType).toBe("COD");
   expect(order?.fulfillment?.status).toBe("NEW");
   expect(order?.summary.totalToPay.amount).toBe("199.00");
+  expect(order?.lineItems[0]?.price.amount).toBe("199.00");
   expect(await offerSizeAvailability(offerId, "38")).toBe("1");
   expect(fake.requests.filter((r) => r.url.includes("/sale/"))).toEqual([
     {

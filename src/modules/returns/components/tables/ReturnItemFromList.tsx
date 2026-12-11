@@ -2,9 +2,9 @@
 
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import { reasonTranslations } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { extractSizeFromTitle } from "@/modules/catalog/titles";
+import { reasonTranslations } from "@/modules/returns/constants";
 import { AllegroReturn } from "@/modules/returns/schemas";
 
 interface ReturnItemFromListProps {

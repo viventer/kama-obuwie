@@ -6,13 +6,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import IconButton from "@/components/admin/IconButton";
 import { useToast } from "@/hooks/useToast";
-import { getNewFileName } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
   getImageUrl,
   uploadImageToStorage,
 } from "@/modules/catalog/actions";
+import { getNewFileName } from "@/modules/catalog/files";
 
 interface ImageUploaderProps {
   setFilePath: (filePath: string) => void;

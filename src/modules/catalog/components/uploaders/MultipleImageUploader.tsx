@@ -16,13 +16,13 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useToast } from "@/hooks/useToast";
-import { getNewFileName } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
   getImagesUrls,
   uploadImageToStorage,
 } from "@/modules/catalog/actions";
+import { getNewFileName } from "@/modules/catalog/files";
 import SortableImage from "./SortableImage";
 
 interface MultipleImageUploaderProps {

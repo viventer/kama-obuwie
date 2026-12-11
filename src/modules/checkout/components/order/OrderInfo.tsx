@@ -1,7 +1,7 @@
 import { InfoIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { orderStatusTranslations } from "@/lib/constants";
 import { getShippingInfo } from "@/lib/shipping-date";
+import { orderStatusTranslations } from "@/modules/orders/constants";
 import { OrderWithId } from "@/modules/orders/schemas";
 
 export default function OrderInfo({ orderData }: { orderData: OrderWithId }) {

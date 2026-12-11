@@ -4,8 +4,6 @@ import { logEvent } from "firebase/analytics";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import ShippingInfo from "@/components/store/ShippingInfo";
-import TrustmateWidget from "@/components/store/TrustmateWidget";
 import { Button } from "@/components/ui/button";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useToast } from "@/hooks/useToast";
@@ -22,6 +20,8 @@ import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart
 import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
+import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
+import TrustmateWidget from "@/modules/storefront/components/layout/TrustmateWidget";
 import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
 import type {
   connectedOfferData,

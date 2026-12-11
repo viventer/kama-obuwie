@@ -1,4 +1,4 @@
-import CookieSettingsTrigger from "@/components/store/cookie-consent/CookieSettingsTrigger";
+import CookieSettingsTrigger from "@/modules/storefront/components/layout/cookie-consent/CookieSettingsTrigger";
 import CompanyInfo from "./CompanyInfo";
 import DesktopHelpLinks, { type NavOption } from "./DesktopHelpLinks";
 import FooterDeliveryAndPaymentMethods from "./FooterDeliveryAndPaymentMethods";

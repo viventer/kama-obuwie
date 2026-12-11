@@ -1,7 +1,6 @@
 import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
-import { getFormattedSizingTable } from "@/lib/utils";
 import type {
   ColorVariant,
   Description,
@@ -11,6 +10,7 @@ import type {
 } from "@/modules/catalog/schemas";
 import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
 import type { AllegroOffer } from "@/modules/offers/schemas";
+import { getFormattedSizingTable } from "@/modules/offers/sizingTableHtml";
 import { getImageUrl } from "@/server/storage-urls";
 
 export type InsoleLength = SizingTable["insoleLengths"][number];

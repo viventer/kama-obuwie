@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
-import ImageUploader from "@/components/admin/uploaders/ImageUploader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
-import { availableProductFeatures } from "@/lib/constants";
+import MultipleSearchSelect from "@/modules/catalog/components/form/MultipleSearchSelect";
+import ImageUploader from "@/modules/catalog/components/uploaders/ImageUploader";
+import { availableProductFeatures } from "@/modules/catalog/constants";
 import type {
   Product,
   ProductWithId,

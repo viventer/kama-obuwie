@@ -1,4 +1,4 @@
-import SingleSearchSelect from "@/components/admin/form/SingleSearchSelect";
+import SingleSearchSelect from "@/modules/catalog/components/form/SingleSearchSelect";
 import { useCatalogList } from "../CatalogListsProvider";
 
 export default function SizingTableSelector({

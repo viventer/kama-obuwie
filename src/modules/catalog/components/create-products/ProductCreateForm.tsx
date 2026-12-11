@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import FormWrapper from "@/components/admin/form/FormWrapper";
-import ImageUploader from "@/components/admin/uploaders/ImageUploader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,7 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/modules/catalog/actions";
+import ImageUploader from "@/modules/catalog/components/uploaders/ImageUploader";
 import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import AddColorVariants from "../AddColorVariants";
 import { useProductTypeContext } from "../ProductsTypeContext";

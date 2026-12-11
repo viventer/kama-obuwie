@@ -8,9 +8,9 @@ import SingleSelect from "@/components/admin/form/SingleSelect";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
-import { bankAccountData } from "@/lib/constants";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { createAllegroShipmentAction } from "@/modules/shipping/actions";
+import { bankAccountData } from "@/modules/shipping/constants";
 import {
   availableInpostSendingMethods,
   CreateShipmentData,

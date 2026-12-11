@@ -1,6 +1,5 @@
 import "server-only";
 
-import { safetyInformation } from "@/lib/constants";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   AllegroOfferParameters,
@@ -9,6 +8,7 @@ import type {
   Product,
   SizingTable,
 } from "@/modules/catalog/schemas";
+import { safetyInformation } from "@/modules/offers/constants";
 import { buildExternalId } from "@/modules/offers/externalId";
 import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
 import { getAllegroEnv } from "@/server/env";

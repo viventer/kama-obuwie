@@ -39,11 +39,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/useToast";
-import { returnStatusTranslations } from "@/lib/constants";
 import {
   createReturnFormAction,
   recordTransferRefundAction,
 } from "@/modules/returns/actions";
+import { returnStatusTranslations } from "@/modules/returns/constants";
 import { useRefundResult } from "@/modules/returns/hooks/useRefundResult";
 import { REFUND_REFUSALS } from "@/modules/returns/refund-method";
 import type { ReturnWithOrder } from "@/modules/returns/schemas";

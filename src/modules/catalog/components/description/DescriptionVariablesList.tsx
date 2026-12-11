@@ -13,6 +13,7 @@ export default function DescriptionVariablesList() {
         {DescriptionVariables.map((variable) => (
           <li key={variable}>
             <button
+              type="button"
               className="font-medium hover:text-accent hover:cursor-pointer active:text-accent/85"
               onClick={() => {
                 navigator.clipboard.writeText(`{${variable}}`);

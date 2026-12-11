@@ -61,12 +61,6 @@ export const MerchantCenterMoneySchema = z.object({
     .regex(/^[A-Z]{3}$/),
 });
 
-export const MerchantCenterShippingSchema = z.object({
-  country: CountryCodeSchema,
-  service: NonEmptyTrimmedString.optional(),
-  price: MerchantCenterMoneySchema.optional(),
-});
-
 const identifierRefiner = (
   data: {
     brand?: string;
@@ -136,18 +130,6 @@ export const MerchantCenterProductAttributesBaseObjectSchema = z.object({
       unit: z.enum(["kg", "g", "lb", "oz"]),
     })
     .optional(),
-});
-
-export const MerchantCenterProductAttributesBaseSchema =
-  MerchantCenterProductAttributesBaseObjectSchema.superRefine(
-    identifierRefiner,
-  );
-
-export const MerchantCenterProductInputBaseSchema = z.object({
-  offerId: NonEmptyTrimmedString.max(50),
-  contentLanguage: LanguageCodeSchema,
-  feedLabel: CountryCodeSchema,
-  productAttributes: MerchantCenterProductAttributesBaseSchema,
 });
 
 const MerchantCenterFootwearProductAttributesSchema =

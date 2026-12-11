@@ -7,8 +7,9 @@ import {
   Link,
   Text,
 } from "@react-email/components";
-import { orderStatusTranslations } from "@/lib/constants";
+import { formatZloty } from "@/lib/money";
 import { publicEnv } from "@/lib/public-env";
+import { orderStatusTranslations } from "@/modules/orders/constants";
 
 export type UnappliedPaymentReason =
   | "second payment"
@@ -31,9 +32,6 @@ const panelLists: Record<string, string> = {
   SENT: "sent",
   CANCELLED: "cancelled",
 };
-
-const formatAmount = (grosze: number) =>
-  `${(grosze / 100).toFixed(2).replace(".", ",")} zł`;
 
 /** An e-mail to the shop, not to the customer. */
 export default function UnappliedPayment({
@@ -59,8 +57,8 @@ export default function UnappliedPayment({
   const facts = [
     ["Zamówienie", `#${orderNumber}`],
     ["Status zamówienia", orderStatusTranslations[orderStatus] ?? "brak"],
-    ["Kwota otrzymana", formatAmount(amountReceived)],
-    ["Kwota do zapłaty za zamówienie", formatAmount(amountDue)],
+    ["Kwota otrzymana", formatZloty(amountReceived / 100)],
+    ["Kwota do zapłaty za zamówienie", formatZloty(amountDue / 100)],
     ["Numer transakcji Przelewy24", String(p24OrderId)],
   ];
 

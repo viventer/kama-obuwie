@@ -1,8 +1,8 @@
-import TrustmateWidget, {
-  TRUSTMATE_REVIEWS_WIDGET_ID,
-} from "@/components/store/TrustmateWidget";
 import HomeSlider from "@/modules/storefront/components/home/HomeSlider";
 import ProductSeriesSection from "@/modules/storefront/components/home/product-series/ProductSeriesSection";
+import TrustmateWidget, {
+  TRUSTMATE_REVIEWS_WIDGET_ID,
+} from "@/modules/storefront/components/layout/TrustmateWidget";
 import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
 import { getHomePageData } from "@/modules/storefront/server/queries";
 

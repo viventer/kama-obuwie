@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type Actor, authorize } from "@/server/auth/permissions";
+import { AppError } from "@/server/errors";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -17,6 +18,7 @@ import {
   type OfferOptions,
   OfferSchema,
   type OfferWithId,
+  type PublicOffer,
 } from "../schemas";
 import { getOfferOptions } from "./allegro/offerOptions";
 import { getResponsibleProducers } from "./allegro/responsibleProducers";
@@ -34,20 +36,19 @@ export async function getOffer(
 /** All offers, without any order. */
 export async function getOffers(actor: Actor): Promise<OfferWithId[]> {
   authorize(actor, "panel.access");
-  return (await getDocumentsFromAdminDB<OfferWithId>("offers")) ?? [];
+  return getDocumentsFromAdminDB<OfferWithId>("offers");
 }
 
 /** Offers synced from Allegro, which have no product. Only they can be connected as variants. */
 export async function getLegacyOffers(actor: Actor): Promise<OfferWithId[]> {
   authorize(actor, "panel.access");
-  const offers = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
+  return getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
     ref.where("legacyProductId", ">", ""),
   );
-  return offers ?? [];
 }
 
 /** What the shop and the cart need to refresh: stock and prices. Public, so it returns nothing else. */
-export async function getPublicOffer(id: string) {
+export async function getPublicOffer(id: string): Promise<PublicOffer | null> {
   const { data } = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   if (!data) return null;
   const { SKU, signature, availability, sellingPrices } = data;
@@ -57,6 +58,12 @@ export async function getPublicOffer(id: string) {
 /** For the services of this module: the caller authorizes. */
 export async function readOffer(id: string): Promise<OfferWithId | null> {
   return readDocument<OfferWithId>("offers", id, OfferSchema.partial());
+}
+
+export async function requireOffer(id: string): Promise<OfferWithId> {
+  const offer = await readOffer(id);
+  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
+  return offer;
 }
 
 /** Price lists and after-sales conditions for the offer forms. Throws when the Allegro account is not connected. */

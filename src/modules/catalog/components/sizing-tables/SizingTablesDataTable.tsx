@@ -28,7 +28,7 @@ export default function SizingTablesDataTable({
 }) {
   const filteredData = data?.filter((table) => table.name !== "");
 
-  const columnNames: ColumnName<SizingTableWithId>[] = [
+  const columnNames: ColumnName[] = [
     { attributeName: "name", displayName: "Nazwa" },
   ];
 

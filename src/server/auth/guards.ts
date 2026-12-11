@@ -1,6 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { toErrorResponse } from "@/server/api-response";
 import { getActor } from "@/server/auth/actor";
 import {
   type Actor,
@@ -8,7 +9,6 @@ import {
   type Permission,
 } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { apiErrorResponse } from "@/server/helpers";
 
 /** For server actions and services. Throws AppError, never redirects. */
 export async function requireUser(
@@ -27,14 +27,7 @@ export async function guardRoute(
     await requireUser(permission);
     return null;
   } catch (error) {
-    if (error instanceof AppError) {
-      return apiErrorResponse(
-        error.message,
-        error.code === "UNAUTHORIZED" ? 401 : 403,
-      );
-    }
-    console.error("guardRoute error:", error);
-    return apiErrorResponse("Błąd weryfikacji sesji", 500);
+    return toErrorResponse(error, "auth.guardRoute", "Błąd weryfikacji sesji");
   }
 }
 

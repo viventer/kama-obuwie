@@ -1,13 +1,17 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BestsellersRootCategory } from "@/modules/storefront/bestsellers";
+import {
+  SHOE_ROOT_CATEGORIES,
+  SHOE_ROOT_LABELS,
+  type ShoeRootCategory,
+} from "@/modules/catalog/schemas";
 
 export default function ProductSeriesRootCategorySelector({
   selectedRootCategory,
   setSelectedRootCategory,
   className,
 }: {
-  selectedRootCategory: BestsellersRootCategory;
-  setSelectedRootCategory: (rootCategory: BestsellersRootCategory) => void;
+  selectedRootCategory: ShoeRootCategory;
+  setSelectedRootCategory: (rootCategory: ShoeRootCategory) => void;
   className?: string;
 }) {
   return (
@@ -15,20 +19,16 @@ export default function ProductSeriesRootCategorySelector({
       defaultValue={selectedRootCategory}
       value={selectedRootCategory}
       onValueChange={(value) =>
-        setSelectedRootCategory(value as BestsellersRootCategory)
+        setSelectedRootCategory(value as ShoeRootCategory)
       }
       className={className}
     >
       <TabsList>
-        <TabsTrigger value="obuwie męskie">
-          <p className="text-base">Męskie</p>
-        </TabsTrigger>
-        <TabsTrigger value="obuwie damskie">
-          <p className="text-base">Damskie</p>
-        </TabsTrigger>
-        <TabsTrigger value="obuwie dziecięce">
-          <p className="text-base">Dziecięce</p>
-        </TabsTrigger>
+        {SHOE_ROOT_CATEGORIES.map((root) => (
+          <TabsTrigger key={root} value={root}>
+            <p className="text-base">{SHOE_ROOT_LABELS[root]}</p>
+          </TabsTrigger>
+        ))}
       </TabsList>
     </Tabs>
   );

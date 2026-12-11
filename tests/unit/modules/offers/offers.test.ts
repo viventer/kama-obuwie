@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertOfferPartialToAllegroOfferPartial } from "@/modules/offers/allegroOffers";
+import { buildSaleTerms } from "@/modules/offers/server/allegro/saleTerms";
 
 const full = {
   sellingPrices: { AL1: "149.99" },
@@ -8,9 +8,9 @@ const full = {
   impliedWarranty: { AL1: "warr-1" },
 } as never;
 
-describe("convertOfferPartialToAllegroOfferPartial", () => {
+describe("buildSaleTerms", () => {
   it("maps price, shipping rates and after-sales services of the AL1 channel", () => {
-    const result = convertOfferPartialToAllegroOfferPartial(full, "AL1");
+    const result = buildSaleTerms(full);
     expect(result.sellingMode).toEqual({
       price: { amount: "149.99", currency: "PLN" },
     });
@@ -25,7 +25,7 @@ describe("convertOfferPartialToAllegroOfferPartial", () => {
     const messageWithout = (key: string) => {
       const partial = { ...(full as object), [key]: undefined } as never;
       try {
-        convertOfferPartialToAllegroOfferPartial(partial, "AL1");
+        buildSaleTerms(partial);
         return null;
       } catch (error) {
         return error instanceof Error ? error.message : String(error);

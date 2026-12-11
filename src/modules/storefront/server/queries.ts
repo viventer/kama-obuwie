@@ -1,7 +1,12 @@
 import "server-only";
 
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import type { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
+import {
+  type CategoryWithId,
+  isShoeRootCategory,
+  type ProductWithId,
+  type ShoeRootCategory,
+} from "@/modules/catalog/schemas";
 import { orderByProductAvailability } from "@/modules/offers/availability";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import {
@@ -12,12 +17,8 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import {
-  type BestsellersRootCategory,
-  getBestsellersData,
-} from "../bestsellers";
+import { getBestsellersData } from "../bestsellers";
 import type { ProductSeriesCategory } from "../components/home/product-series/ProductSeriesCategoriesList";
-import { isShoeRootCategory } from "../search/types";
 import { getProductsListingData } from "./listing";
 
 export { getStoreProductPageData } from "./productPage";
@@ -25,7 +26,7 @@ export { searchProducts } from "./searchProducts";
 
 /** Every category, for `generateStaticParams` and the listing shell. */
 async function readCategories(): Promise<CategoryWithId[]> {
-  return (await getDocumentsFromAdminDB<CategoryWithId>("categories")) ?? [];
+  return getDocumentsFromAdminDB<CategoryWithId>("categories");
 }
 
 export async function listCategoryIds(): Promise<string[]> {
@@ -36,15 +37,15 @@ export async function listCategoryIds(): Promise<string[]> {
 
 /** Ids of the product pages built at build time: products with offers and legacy offers. */
 export async function listProductPageIds(): Promise<string[]> {
-  const productsWithOffers =
-    (await getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-      ref.where("offersIds", "!=", null),
-    )) ?? [];
+  const productsWithOffers = await getDocumentsFromAdminDB<ProductWithId>(
+    "products",
+    (ref) => ref.where("offersIds", "!=", null),
+  );
 
-  const legacyOffers =
-    (await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
-      ref.where("legacyProductId", ">", ""),
-    )) ?? [];
+  const legacyOffers = await getDocumentsFromAdminDB<OfferWithId>(
+    "offers",
+    (ref) => ref.where("legacyProductId", ">", ""),
+  );
 
   return [...productsWithOffers, ...legacyOffers]
     .filter((entity) => Boolean(entity.id))
@@ -88,7 +89,7 @@ export async function getHomePageData() {
 
     return {
       name: category!.name,
-      rootCategory: category!.rootCategory as BestsellersRootCategory,
+      rootCategory: category!.rootCategory as ShoeRootCategory,
       id: category!.id,
       thumbnailUrl: sortedProducts[0].thumbnailUrl,
     };

@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 import type { AllegroOrder } from "@/modules/orders/schemas";
+import { fake } from "../../drivers/fakeServices";
 import {
   connectFakeAllegro,
   importAllegroOrders,
@@ -7,19 +8,12 @@ import {
   ordersByAllegroId,
   seedDtcOffer,
 } from "../../drivers/orders";
+import { isolateTests } from "../../support/intTests";
 import { testRedis } from "../../support/redis";
-import { isolateTests } from "./_fixtures";
 
 isolateTests();
 
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(async () => {
-  fake.reset();
   await testRedis().del(
     "allegro:lastEventId",
     `allegro:orderImport:${ALLEGRO_ID}`,

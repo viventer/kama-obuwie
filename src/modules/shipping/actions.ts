@@ -1,11 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { OrderIdSchema } from "@/modules/orders/schemas";
 import { createAction } from "@/server/action";
 import {
   CreateAllegroShipmentInputSchema,
   CreateInpostShipmentInputSchema,
-  GetLabelUrlSchema,
   RequestPickupInputSchema,
 } from "./schemas";
 import {
@@ -47,6 +47,6 @@ export const requestPickupAction = createAction(
 
 export const getLabelUrlAction = createAction(
   "shipping.getLabelUrl",
-  GetLabelUrlSchema,
+  OrderIdSchema,
   (actor, { orderId }) => getLabelUrl(actor, orderId),
 );

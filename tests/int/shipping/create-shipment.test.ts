@@ -1,49 +1,24 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
-import type { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
   createInpostShipmentAction,
   getLabelUrlAction,
 } from "@/modules/shipping/actions";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder } from "../../drivers/orders";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
+import { buildShipmentForm } from "../../fixtures/shipment";
+import { isolateTests } from "../../support/intTests";
 import { asRole } from "../../support/session";
-import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
-// The InPost client reads its base URL when it is first used, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(() => {
-  fake.reset();
   vi.restoreAllMocks();
 });
 
-const lockerShipment: CreateInpostShipmentData = {
-  receiver: {
-    email: "jan@test.local",
-    phone: "600100200",
-    first_name: "Jan",
-    last_name: "Kowalski",
-  },
-  parcels: [{ template: "small" }],
-  custom_attributes: {
-    target_point: "WAW01A",
-    sending_method: "dispatch_order",
-  },
-  service: "inpost_locker_standard",
-  reference: "ZAM-TEST",
-};
-
 const create = (orderId: string) =>
-  asRole("ADMIN", () =>
-    createInpostShipmentAction({ orderId, data: lockerShipment }),
-  );
+  asRole("ADMIN", () => createInpostShipmentAction(buildShipmentForm(orderId)));
 
 it("a failed label after a paid shipment still saves the shipment on the order and the label can be fetched later", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -54,7 +29,12 @@ it("a failed label after a paid shipment still saves the shipment on the order a
 
   expect(result).toMatchObject({
     ok: true,
-    data: { parcelNumber: "TRACK1001", labelUrl: null, warnings: ["label"] },
+    data: {
+      parcelNumber: "TRACK1001",
+      labelUrl: null,
+      isSaved: true,
+      warnings: [expect.stringContaining("nie udało się pobrać etykiety")],
+    },
   });
   expect(fake.inpostShipments).toBe(1);
   const saved = (await readOrder(orderId))?.shipment;
@@ -91,4 +71,77 @@ it("a second shipment on an order adds its parcel and keeps the first, also when
   expect(saved?.parcelNumbers).toEqual(["TRACK1001", "TRACK1002"]);
   expect(saved?.shipmentIds).toEqual({ TRACK1001: "1001", TRACK1002: "1002" });
   expect(saved?.labelFilePath).toMatch(/^labels\/1002_\d+\.pdf$/);
+});
+
+const sentShipment = () =>
+  fake.requests.find(
+    ({ method, url }) => method === "POST" && url.endsWith("/shipments"),
+  )?.body;
+
+it("a cash-on-delivery courier parcel collects the whole order and is insured for the same amount", async () => {
+  const orderId = await seedOrder(
+    buildOrder("COD", {
+      summary: { totalToPay: { amount: "208.99", currency: "PLN" } },
+    }),
+  );
+
+  expect(await create(orderId)).toMatchObject({ ok: true });
+
+  const total = { amount: 208.99, currency: "PLN" };
+  expect(sentShipment()).toMatchObject({
+    service: "inpost_courier_standard",
+    receiver: {
+      phone: "600100200",
+      address: { building_number: "1 / 2", post_code: "00-001" },
+    },
+    parcels: [
+      {
+        dimensions: { length: 640, width: 380, height: 190, unit: "mm" },
+        weight: { amount: 1.5, unit: "kg" },
+      },
+    ],
+    cod: total,
+    insurance: total,
+  });
+});
+
+it("a paid parcel for a locker collects nothing and is insured for the goods that were not refunded", async () => {
+  const { delivery } = buildOrder();
+  const orderId = await seedOrder(
+    buildOrder("P24", {
+      summary: { totalToPay: { amount: "309.99", currency: "PLN" } },
+      delivery: delivery && {
+        ...delivery,
+        method: "parcelLocker",
+        cost: { amount: "9.99", currency: "PLN" },
+        pickupPoint: {
+          id: "WAW01A",
+          name: "WAW01A",
+          description: null,
+          address: {
+            street: "Testowa 1",
+            city: "Warszawa",
+            zipCode: "00-001",
+            countryCode: "PL",
+          },
+        },
+      },
+      refund: {
+        type: "PARTIAL",
+        amount: { amount: "100.00", currency: "PLN" },
+      },
+    }),
+  );
+
+  expect(await create(orderId)).toMatchObject({ ok: true });
+
+  const sent = sentShipment();
+  expect(sent).toMatchObject({
+    service: "inpost_locker_standard",
+    parcels: [{ template: "small" }],
+    custom_attributes: { target_point: "WAW01A" },
+    insurance: { amount: 200, currency: "PLN" },
+  });
+  expect(sent).not.toHaveProperty("cod");
+  expect(sent?.receiver).not.toHaveProperty("address");
 });

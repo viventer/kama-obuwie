@@ -5,8 +5,8 @@ import {
   saveUserTokens,
 } from "@/integrations/allegro/auth";
 import { publicEnv } from "@/lib/public-env";
+import { toErrorResponse } from "@/server/api-response";
 import { consumeOAuthState } from "@/server/auth/oauthState";
-import { logError } from "@/server/errors";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -16,20 +16,20 @@ export async function GET(request: NextRequest) {
 
   if (!code || !state || !account) {
     return NextResponse.json(
-      { error: "Brak code, state lub account" },
+      { message: "Brak code, state lub account" },
       { status: 400 },
     );
   }
   if (account !== "AL1") {
     return NextResponse.json(
-      { error: "Można podłączyć tylko konto Allegro AL1" },
+      { message: "Można podłączyć tylko konto Allegro AL1" },
       { status: 400 },
     );
   }
   if (!(await consumeOAuthState(state))) {
     return NextResponse.json(
       {
-        error:
+        message:
           "Łączenie konta wygasło lub zostało już użyte. Zacznij od nowa w panelu.",
       },
       { status: 401 },
@@ -49,10 +49,11 @@ export async function GET(request: NextRequest) {
     await saveUserTokens(account, tokens);
     return NextResponse.redirect(`${publicEnv.baseUrl}/admin-panel`);
   } catch (error) {
-    logError("allegro.connect", error);
-    return NextResponse.json(
-      { error: "Błąd podczas wymiany tokenów Allegro" },
-      { status: 502 },
+    return toErrorResponse(
+      error,
+      "allegro.connect",
+      "Błąd podczas wymiany tokenów Allegro",
+      502,
     );
   }
 }

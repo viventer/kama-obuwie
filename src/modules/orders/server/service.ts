@@ -3,25 +3,29 @@ import "server-only";
 import { allegroRequest } from "@/integrations/allegro/client";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
-import { adminDB } from "@/server/firebase";
-import { readDocument } from "@/server/read-document";
-import { transformOrderToEmailOrderData } from "../emailData";
 import {
   type ChangeOrderStatus,
   type ChangeOrderStatusResult,
   type FulfillmentStatus,
-  type Order,
-  OrderSchema,
   type OrderShipment,
   type Refund,
   type StoredOrder,
 } from "../schemas";
-import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
+import { requireOrder } from "./queries";
 import { updateOrder } from "./updateOrder";
 
+export { syncAllegroOrders } from "./allegroOrders";
 export { createOrder } from "./createOrder";
 export { sendOrderEmail } from "./orderEmails";
+export { syncOrderSaleStats } from "./saleStats";
+
+/** What the user reads when a step after the saved status fails. */
+const STATUS_WARNINGS = {
+  email: "Status został zapisany, ale e-mail do klienta nie został wysłany.",
+  allegro:
+    "Status został zapisany, ale Allegro nie dostało nowego statusu. Zmień go w panelu Allegro.",
+};
 
 /**
  * Saves the status, then tells the customer and Allegro. The saved status stays when one of those two fails
@@ -33,21 +37,11 @@ export async function changeOrderStatus(
 ): Promise<ChangeOrderStatusResult> {
   authorize(actor, "panel.access");
 
-  const before = await requireOrder(orderId);
-
-  const patch: Partial<Order> = { fulfillment: { status } };
-  if (before.fulfillment?.status !== status) {
-    patch.statusChangedAt = new Date().toISOString();
-  }
-  await adminDB.collection("orders").doc(orderId).update(patch);
-  await syncOrderSaleStats(orderId);
-
-  // The e-mail shows the new status.
-  const order: StoredOrder = { ...before, ...patch };
-  const warnings: ChangeOrderStatusResult["warnings"] = [];
-  const warn = (step: (typeof warnings)[number]) => (error: unknown) => {
+  const order = await updateOrder(actor, orderId, { fulfillment: { status } });
+  const warnings: string[] = [];
+  const warn = (step: keyof typeof STATUS_WARNINGS) => (error: unknown) => {
     logError(`orders.changeStatus.${step}`, error, orderId);
-    warnings.push(step);
+    warnings.push(STATUS_WARNINGS[step]);
   };
 
   if (status === "SENT" || status === "CANCELLED") {
@@ -73,11 +67,11 @@ export async function markMessageRead(
   orderId: string,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { messageToSeller } = await requireOrder(orderId);
+  const { messageToSeller } = await requireOrder(actor, orderId);
   if (!messageToSeller) {
     throw new AppError("INVALID", "Zamówienie nie ma wiadomości.");
   }
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     messageToSeller: { ...messageToSeller, isRead: true },
   });
 }
@@ -87,11 +81,11 @@ export async function markInvoiceAdded(
   orderId: string,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { invoice } = await requireOrder(orderId);
+  const { invoice } = await requireOrder(actor, orderId);
   if (!invoice) {
     throw new AppError("INVALID", "Zamówienie nie wymaga faktury.");
   }
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     invoice: { ...invoice, sendingMethod: "inBox", isAdded: true },
   });
 }
@@ -103,7 +97,7 @@ export async function saveShipment(
   shipment: OrderShipment,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await updateOrder(orderId, { shipment });
+  await updateOrder(actor, orderId, { shipment });
 }
 
 /**
@@ -117,7 +111,7 @@ export async function saveRefund(
   { cancelOrder = false }: { cancelOrder?: boolean } = {},
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     refund,
     ...(cancelOrder && { fulfillment: { status: "CANCELLED" } }),
   });
@@ -138,12 +132,6 @@ export async function updateAllegroOrderStatus(
   });
 }
 
-async function requireOrder(orderId: string): Promise<StoredOrder> {
-  const order = await readDocument<StoredOrder>("orders", orderId, OrderSchema);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  return order;
-}
-
 async function sendStatusEmail(
   order: StoredOrder,
   status: "SENT" | "CANCELLED",
@@ -152,14 +140,9 @@ async function sendStatusEmail(
   if (!number || !paymentType) {
     throw new Error("The order has no number or paymentType.");
   }
-  await sendOrderEmail({
-    templateName: status === "SENT" ? "orderSent" : "orderCancelled",
-    to: order.buyer.email,
-    subject: `Twoje zamówienie #${number} zostało ${status === "SENT" ? "wysłane" : "anulowane"}`,
-    emailOrderData: transformOrderToEmailOrderData({
-      ...order,
-      number,
-      paymentType,
-    }),
+  await sendOrderEmail(status === "SENT" ? "orderSent" : "orderCancelled", {
+    ...order,
+    number,
+    paymentType,
   });
 }

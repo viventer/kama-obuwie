@@ -52,7 +52,6 @@ export function DataTable<T extends { id: string }>({
   searchPlaceholder = "Szukaj",
   hasImages = false,
   imageAttribute,
-  imageFolderPath,
   isReadyAttribute,
   onRowClick,
   maxSelectable,
@@ -66,14 +65,13 @@ export function DataTable<T extends { id: string }>({
   onColumnFiltersChange,
 }: {
   data: T[];
-  columnNames: ColumnName<T>[];
+  columnNames: ColumnName[];
   actions?: TableAction[];
   searchColumns: (keyof T)[];
   renderRowSubComponent?: (row: T) => React.ReactNode;
   searchPlaceholder?: string;
   hasImages?: boolean;
   imageAttribute?: keyof T;
-  imageFolderPath?: string;
   isReadyAttribute?: keyof T;
   onRowClick?: (row: T) => void;
   maxSelectable?: number;
@@ -107,7 +105,7 @@ export function DataTable<T extends { id: string }>({
 
   const globalFilterFn = (
     row: Row<T>,
-    columnId: string,
+    _columnId: string,
     filterValue: string,
   ) => {
     return searchColumns.some((colKey) => {
@@ -287,7 +285,6 @@ export function DataTable<T extends { id: string }>({
                     <DataTableRowWithImage<T>
                       row={row}
                       imageAttribute={imageAttribute}
-                      imageFolderPath={imageFolderPath}
                       isReadyAttribute={isReadyAttribute}
                       onRowClick={() => onRowClick?.(row.original)}
                       additionalContent={additionalContent}

@@ -8,7 +8,7 @@ Stan na 2026-12-11: plan i makiety zaakceptowane, kodu brak. Refaktor w trakcie 
 
 1. zachowanie: [spec.md](spec.md),
 2. wygląd i układ: makiety `mockup/klient-d.html` i `mockup/panel-a.html` oraz [mockup-plan.md](mockup-plan.md) §6 i §7,
-3. struktura kodu: `docs/refactor/stage-3-architecture.md` i kod w `main`, nie ścieżki ze spec §9,
+3. struktura kodu: `docs/architecture.md` i kod w `main`, nie ścieżki ze spec §9,
 4. podział pracy: ten plik.
 
 `plan-b.md`, `plan-c.md` i makiety `klient-a`, `klient-b`, `klient-c`, `panel-b`, `panel-c` to odrzucone warianty. Nie wzoruj się na nich.
@@ -19,7 +19,7 @@ Koordynator sprawdza je, zanim uruchomi pierwszego agenta. Niespełniony warunek
 
 | # | Warunek | Jak sprawdzić |
 |---|---|---|
-| 1 | Etap 4 refaktoru jest w `main`, razem z modułami `returns`, `orders`, `checkout` i `shipping`. Etapy 5 i 6 nie są potrzebne | `docs/refactor/LOG.md` w `main`, katalogi `src/modules/*` i `src/integrations/*` |
+| 1 | Etap 4 refaktoru jest w `main`, razem z modułami `returns`, `orders`, `checkout` i `shipping`. Etapy 5 i 6 nie są potrzebne | `docs/architecture.md` w `main`, katalogi `src/modules/*` i `src/integrations/*` |
 | 2 | `npm run check` przechodzi na czystym `main` | uruchomić |
 | 3 | Dokumenty F8 są dostępne | jeśli nie ma ich w `main`, scalić gałąź `t3/inpost-returns-plan` do gałęzi F8 |
 | 4 | Nikt inny nie zmienia `returns`, `orders` ani integracji P24 i InPost | `git worktree list`, świeże gałęzie |

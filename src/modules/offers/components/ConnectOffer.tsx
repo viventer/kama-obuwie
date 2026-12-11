@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { connectOffersAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
-import { useSaveAction } from "./useSaveAction";
 
 export default function ConnectOffer({
   offerId,
@@ -16,7 +16,7 @@ export default function ConnectOffer({
 }) {
   const [offerToConnectId, setOfferToConnectId] = useState("");
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useRunAction({ loading: true });
 
   const connectOffer = async () => {
     const saved = await runAction(
@@ -26,16 +26,14 @@ export default function ConnectOffer({
   };
 
   return (
-    <>
-      <SelectOfferDialog
-        triggerText="Połącz ofertę"
-        title="Połącz ofertę"
-        availableOffers={availableOffers}
-        setSelectedOfferId={setOfferToConnectId}
-        selectedOfferId={offerToConnectId}
-        onConfirm={connectOffer}
-        actionText="Połącz"
-      />
-    </>
+    <SelectOfferDialog
+      triggerText="Połącz ofertę"
+      title="Połącz ofertę"
+      availableOffers={availableOffers}
+      setSelectedOfferId={setOfferToConnectId}
+      selectedOfferId={offerToConnectId}
+      onConfirm={connectOffer}
+      actionText="Połącz"
+    />
   );
 }

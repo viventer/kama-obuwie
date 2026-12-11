@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import LinkText from "@/components/admin/LinkText";
 import SubpageHeading from "@/components/admin/SubpageHeading";
-import ShippingInfo from "@/components/store/ShippingInfo";
-import TrustmateWidget from "@/components/store/TrustmateWidget";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +19,8 @@ import {
 } from "@/modules/checkout/checkCartAvailability";
 import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import { OfferWithId } from "@/modules/offers/schemas";
+import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
+import TrustmateWidget from "@/modules/storefront/components/layout/TrustmateWidget";
 import ShoppingCartPageSkeleton from "@/modules/storefront/components/loading/ShoppingCartPageSkeleton";
 import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
 import ShoppingCartItem from "./ShoppingCartItem";

@@ -1,10 +1,10 @@
 import "server-only";
 
 import type { z } from "zod";
-import { reasonTranslations } from "@/lib/constants";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import { formatDate } from "@/lib/utils";
 import type { RefundDocumentItemSchema } from "@/modules/orders/schemas";
+import { reasonTranslations } from "@/modules/returns/constants";
 import type { ReturnFormItem } from "../schemas";
 
 export type RefundDocumentItem = z.infer<typeof RefundDocumentItemSchema>;

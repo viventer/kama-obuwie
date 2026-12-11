@@ -2,14 +2,17 @@ import "server-only";
 
 import type { LegacyProduct } from "@/modules/catalog/legacy-schemas";
 import type {
+  AllegroOfferDescription,
   CategoryWithId,
   ProductParameters,
 } from "@/modules/catalog/schemas";
-import { createSizingTable } from "@/modules/catalog/server/service";
+import {
+  createSizingTable,
+  getAllegroSizingTable,
+} from "@/modules/catalog/server/service";
 import { normalizeAllegroParamName } from "@/modules/offers/allegroOffers";
 import type {
   AllegroOffer,
-  AllegroOfferDescription,
   AllegroOfferFromListing,
   Offer,
 } from "@/modules/offers/schemas";
@@ -21,7 +24,6 @@ import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 import { getAllegroOffer } from "../allegro/offers";
 import { getResponsibleProducerName } from "../allegro/responsibleProducers";
-import { getAllegroSizingTable } from "../allegro/sizingTables";
 import { patchOffer } from "../store";
 import { transformAllegroSizingTableToSizingTable } from "./sizingTableSyncHelpers";
 import { getOfferFromDBBySignature } from "./syncOffersHelpers";

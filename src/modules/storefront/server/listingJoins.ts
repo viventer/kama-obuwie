@@ -1,6 +1,6 @@
 import "server-only";
 
-import { FieldPath } from "firebase-admin/firestore";
+import { getImageUrl } from "@/lib/image-url";
 import { isValidUrl } from "@/lib/utils";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
@@ -9,82 +9,14 @@ import {
   ProductWithId,
   RootCategory,
 } from "@/modules/catalog/schemas";
+import { isSizeAvailable } from "@/modules/offers/availability";
 import {
   getDiscountInfo,
   getLowestPrice30dReference,
 } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
-import { adminDB } from "@/server/firebase";
-import { getDocumentsFromAdminDB } from "@/server/firestore";
-import { getImageUrl } from "@/server/storage-urls";
 import { extractListingFilterAttributes } from "../listingFilters/extractAttributes";
-
-export const toUniqueNonEmptyStrings = (values: string[]): string[] =>
-  Array.from(
-    new Set(values.filter((id) => typeof id === "string" && id.trim())),
-  );
-
-export const chunkArray = <T>(values: T[], chunkSize: number): T[][] => {
-  if (chunkSize <= 0) return [values];
-  const chunks: T[][] = [];
-  for (let i = 0; i < values.length; i += chunkSize) {
-    chunks.push(values.slice(i, i + chunkSize));
-  }
-  return chunks;
-};
-
-export const getOffersByDocumentIds = async (
-  offerIds: string[],
-): Promise<OfferWithId[]> => {
-  const uniqueIds = toUniqueNonEmptyStrings(offerIds);
-  if (uniqueIds.length === 0) return [];
-
-  const chunks = chunkArray(uniqueIds, 10);
-
-  const snapshots = await Promise.all(
-    chunks.map((batch) =>
-      adminDB
-        .collection("offers")
-        .where(FieldPath.documentId(), "in", batch)
-        .get(),
-    ),
-  );
-
-  return snapshots.flatMap((snap) =>
-    snap.docs.map(
-      (doc) =>
-        ({
-          id: doc.id,
-          ...(doc.data() as Omit<OfferWithId, "id">),
-        }) as OfferWithId,
-    ),
-  );
-};
-
-export const buildProductsByCategoryId = (
-  products: ProductWithId[],
-): Record<string, ProductWithId[]> =>
-  products.reduce<Record<string, ProductWithId[]>>((acc, product) => {
-    if (!product.categoryId) return acc;
-    (acc[product.categoryId] ||= []).push(product);
-    return acc;
-  }, {});
-
-export const collectOfferIdsFromProducts = (
-  products: ProductWithId[],
-): string[] => {
-  const ids: string[] = [];
-  for (const product of products) {
-    if (!product.offersIds) continue;
-    for (const offerId of Object.values(product.offersIds)) {
-      if (typeof offerId === "string" && offerId.trim()) {
-        ids.push(offerId);
-      }
-    }
-  }
-  return ids;
-};
 
 const resolveThumbnail = async (
   offer: OfferWithId,
@@ -98,7 +30,7 @@ const resolveThumbnail = async (
   if (offer.thumbnail) {
     if (isValidUrl(offer.thumbnail)) {
       for (const photo of editedPhotosForVariant) {
-        const url = await getImageUrl(photo.filePath);
+        const url = getImageUrl(photo.filePath);
         if (url === offer.thumbnail) {
           return {
             url: offer.thumbnail,
@@ -113,7 +45,7 @@ const resolveThumbnail = async (
       (photo) => photo.filePath === offer.thumbnail,
     );
     return {
-      url: (await getImageUrl(offer.thumbnail)) || "",
+      url: getImageUrl(offer.thumbnail),
       isAiCoCreated: matchingPhoto?.isAiCoCreated === true,
     };
   }
@@ -121,7 +53,7 @@ const resolveThumbnail = async (
   const editedPhotoForVariant = editedPhotosForVariant[0];
   if (editedPhotoForVariant) {
     return {
-      url: (await getImageUrl(editedPhotoForVariant.filePath)) || "",
+      url: getImageUrl(editedPhotoForVariant.filePath),
       isAiCoCreated: editedPhotoForVariant.isAiCoCreated === true,
     };
   }
@@ -143,7 +75,7 @@ const getListingDiscountFields = (
   };
 };
 
-export const transformProductToProductListingData = async (
+const transformProductToProductListingData = async (
   product: ProductWithId,
   offerById: Map<string, OfferWithId>,
 ): Promise<ProductListingData[]> => {
@@ -161,12 +93,7 @@ export const transformProductToProductListingData = async (
     const offer = offerById.get(offerId);
     if (!offer) continue;
 
-    const isActive = Object.values(offer.availability).some(
-      (availability) =>
-        availability.value &&
-        availability.value !== "" &&
-        availability.value !== "0",
-    );
+    const isActive = Object.values(offer.availability).some(isSizeAvailable);
 
     const { url: thumbnailUrl, isAiCoCreated: isThumbnailAiCoCreated } =
       await resolveThumbnail(offer, product, colorVariantName);
@@ -189,7 +116,7 @@ export const transformProductToProductListingData = async (
       availability: Object.fromEntries(
         Object.entries(offer.availability).map(([size, avail]) => [
           size,
-          parseInt(avail.value || "0"),
+          parseInt(avail.value || "0", 10),
         ]),
       ),
       filters: extractListingFilterAttributes({
@@ -204,68 +131,7 @@ export const transformProductToProductListingData = async (
   return productListingDataArray;
 };
 
-export const getLegacyProductsByCategoryIds = async (
-  categoryIds: string[],
-): Promise<LegacyProductWithId[]> => {
-  const chunks = chunkArray(categoryIds, 10);
-  const legacyProductsAll = (
-    await Promise.all(
-      chunks.map((chunk) =>
-        getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts", (ref) =>
-          ref.where("categoryId", "in", chunk),
-        ),
-      ),
-    )
-  )
-    .flat()
-    .filter(Boolean) as LegacyProductWithId[];
-
-  return legacyProductsAll;
-};
-
-export const getLegacyOffersByLegacyProductIds = async (
-  legacyProductIds: string[],
-): Promise<OfferWithId[]> => {
-  const uniqueLegacyIds = toUniqueNonEmptyStrings(legacyProductIds);
-  if (uniqueLegacyIds.length === 0) return [];
-
-  const chunks = chunkArray(uniqueLegacyIds, 10);
-  const snapshots = await Promise.all(
-    chunks.map((batch) =>
-      adminDB.collection("offers").where("legacyProductId", "in", batch).get(),
-    ),
-  );
-
-  return snapshots.flatMap((snap) =>
-    snap.docs.map(
-      (doc) =>
-        ({
-          id: doc.id,
-          ...(doc.data() as Omit<OfferWithId, "id">),
-        }) as OfferWithId,
-    ),
-  );
-};
-
-export const groupLegacyOffersByCategoryId = (
-  legacyOffers: OfferWithId[],
-  legacyById: Map<string, LegacyProductWithId>,
-): Record<string, OfferWithId[]> => {
-  const grouped: Record<string, OfferWithId[]> = {};
-
-  for (const offer of legacyOffers) {
-    const legacyProductId = offer.legacyProductId;
-    if (!legacyProductId) continue;
-    const legacy = legacyById.get(legacyProductId);
-    const categoryId = legacy?.categoryId;
-    if (!categoryId) continue;
-    (grouped[categoryId] ||= []).push(offer);
-  }
-
-  return grouped;
-};
-
-export const transformLegacyOfferToListingData = (
+const transformLegacyOfferToListingData = (
   offer: OfferWithId,
   legacy: LegacyProductWithId | null,
 ): ProductListingData | null => {
@@ -279,10 +145,7 @@ export const transformLegacyOfferToListingData = (
   if (!colorVariantName) return null;
 
   const isActive = Object.values(offer.availability || {}).some(
-    (availability) =>
-      availability.value &&
-      availability.value !== "" &&
-      availability.value !== "0",
+    isSizeAvailable,
   );
 
   const legacyImages = legacy?.imagesUrls || {};
@@ -314,7 +177,7 @@ export const transformLegacyOfferToListingData = (
     availability: Object.fromEntries(
       Object.entries(offer.availability || {}).map(([size, avail]) => [
         size,
-        parseInt(avail.value || "0"),
+        parseInt(avail.value || "0", 10),
       ]),
     ),
     filters: extractListingFilterAttributes({

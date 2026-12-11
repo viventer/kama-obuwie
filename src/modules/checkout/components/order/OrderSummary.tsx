@@ -2,14 +2,19 @@
 
 import { useEffect } from "react";
 import { UseFormReturn } from "react-hook-form";
-import ShippingInfo from "@/components/store/ShippingInfo";
 import { Button } from "@/components/ui/button";
+import { formatZloty } from "@/lib/money";
+import {
+  FREE_DELIVERY_FROM,
+  getDeliveryCost,
+} from "@/modules/checkout/delivery";
 import { useShoppingCart } from "@/modules/checkout/hooks/useShoppingCart";
 import {
   CheckoutData,
   CheckoutDataForPickupPointSchema,
   CheckoutDataSchema,
 } from "@/modules/checkout/schemas";
+import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
 import ShoppingCartItemsAccordion from "../ShoppingCartItemsAccordion";
 
 export default function OrderSummary({
@@ -25,13 +30,11 @@ export default function OrderSummary({
     return sum + cartItem.item.price * cartItem.item.quantity;
   }, 0);
 
-  const freeDelivery = totalPrice >= 55;
+  const deliveryCost = getDeliveryCost(totalPrice);
+  const freeDelivery = deliveryCost === 0;
 
   useEffect(() => {
-    form.setValue(
-      "totalToPay",
-      (totalPrice + (freeDelivery ? 0 : 9.99)).toFixed(2),
-    );
+    form.setValue("totalToPay", (totalPrice + deliveryCost).toFixed(2));
   }, []);
 
   const formValues = form.watch();
@@ -44,7 +47,7 @@ export default function OrderSummary({
       } else {
         CheckoutDataSchema.parse(formValues);
       }
-    } catch (err) {
+    } catch {
       return false;
     }
 
@@ -80,7 +83,7 @@ export default function OrderSummary({
       <ShoppingCartItemsAccordion cart={cart} />
       <section className="text-lg border-t-2 pt-4 mb-4">
         <p className={`${freeDelivery ? "underline decoration-success" : ""} `}>
-          Koszty wysyłki: {freeDelivery ? "0,00 zł" : "9,99 zł"}
+          Koszty wysyłki: {formatZloty(deliveryCost)}
         </p>
         {!freeDelivery && (
           <p>
@@ -89,7 +92,7 @@ export default function OrderSummary({
               style: "currency",
               currency: "PLN",
               minimumFractionDigits: 2,
-            }).format(55 - totalPrice)}
+            }).format(FREE_DELIVERY_FROM - totalPrice)}
           </p>
         )}
         <p className="font-medium">
@@ -98,7 +101,7 @@ export default function OrderSummary({
             style: "currency",
             currency: "PLN",
             minimumFractionDigits: 2,
-          }).format(totalPrice + (freeDelivery ? 0 : 9.99))}
+          }).format(totalPrice + deliveryCost)}
         </p>
       </section>
       <Button

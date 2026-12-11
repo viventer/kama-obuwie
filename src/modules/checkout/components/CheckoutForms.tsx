@@ -264,7 +264,7 @@ export default function CheckoutForms() {
         </TabsContent>
         <div
           className={`${
-            activeTab != "secondStep" ? "hidden" : ""
+            activeTab !== "secondStep" ? "hidden" : ""
           } flex flex-col gap-8 justify-between xl:flex-row`}
         >
           <div className="space-y-8 flex-1">

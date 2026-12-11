@@ -12,13 +12,12 @@ const BATCH_SIZE = 50;
 export async function syncGmcBatch(actor: Actor, batch: number) {
   authorize(actor, "panel.access");
 
-  const offers =
-    (await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
-      ref
-        .where("isAddedToMerchantCenter", "==", true)
-        .limit(BATCH_SIZE)
-        .offset(batch * BATCH_SIZE),
-    )) ?? [];
+  const offers = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
+    ref
+      .where("isAddedToMerchantCenter", "==", true)
+      .limit(BATCH_SIZE)
+      .offset(batch * BATCH_SIZE),
+  );
   const hasMore = offers.length === BATCH_SIZE;
 
   for (const offer of offers) {

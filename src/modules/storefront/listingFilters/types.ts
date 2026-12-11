@@ -1,4 +1,8 @@
-import { RootCategory } from "@/modules/catalog/schemas";
+import {
+  type RootCategory,
+  SHOE_ROOT_CATEGORIES,
+  type ShoeRootCategory,
+} from "@/modules/catalog/schemas";
 import { PriceRange } from "@/modules/offers/prices";
 
 export type ListingSort = "default" | "priceAsc" | "priceDesc";
@@ -55,26 +59,13 @@ export const SORT_OPTIONS: { value: ListingSort; label: string }[] = [
   { value: "priceDesc", label: "Najwyższa cena" },
 ];
 
-export const ROOT_CATEGORY_URL_VALUES: Record<
-  "obuwie męskie" | "obuwie damskie" | "obuwie dziecięce",
-  string
-> = {
+export const ROOT_CATEGORY_URL_VALUES: Record<ShoeRootCategory, string> = {
   "obuwie męskie": "meskie",
   "obuwie damskie": "damskie",
   "obuwie dziecięce": "dzieciece",
 };
 
-export const ROOT_CATEGORY_FROM_URL: Record<string, RootCategory> = {
-  meskie: "obuwie męskie",
-  damskie: "obuwie damskie",
-  dzieciece: "obuwie dziecięce",
-};
-
-export const ROOT_CATEGORY_LABELS: Record<
-  "obuwie męskie" | "obuwie damskie" | "obuwie dziecięce",
-  string
-> = {
-  "obuwie męskie": "Męskie",
-  "obuwie damskie": "Damskie",
-  "obuwie dziecięce": "Dziecięce",
-};
+export const ROOT_CATEGORY_FROM_URL: Record<string, ShoeRootCategory> =
+  Object.fromEntries(
+    SHOE_ROOT_CATEGORIES.map((root) => [ROOT_CATEGORY_URL_VALUES[root], root]),
+  );

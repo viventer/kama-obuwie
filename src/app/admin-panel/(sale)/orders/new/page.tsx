@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import OrdersDataTable from "@/modules/orders/components/tables/OrdersDataTable";
-import { syncAllegroOrders } from "@/modules/orders/server/allegroOrders";
 import { getOrdersByStatus } from "@/modules/orders/server/queries";
+import { syncAllegroOrders } from "@/modules/orders/server/service";
 import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;

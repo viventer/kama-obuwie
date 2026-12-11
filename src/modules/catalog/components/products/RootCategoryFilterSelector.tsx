@@ -9,17 +9,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ProductType, RootCategory } from "@/modules/catalog/schemas";
+import {
+  ProductType,
+  RootCategory,
+  SHOE_ROOT_CATEGORIES,
+  SHOE_ROOT_LABELS,
+} from "@/modules/catalog/schemas";
 
 const rootCategoryOptionsByProductType: Record<
   ProductType,
   { label: string; value: RootCategory }[]
 > = {
-  obuwie: [
-    { label: "Męskie", value: "obuwie męskie" },
-    { label: "Damskie", value: "obuwie damskie" },
-    { label: "Dziecięce", value: "obuwie dziecięce" },
-  ],
+  obuwie: SHOE_ROOT_CATEGORIES.map((root) => ({
+    label: SHOE_ROOT_LABELS[root],
+    value: root,
+  })),
   akcesoria: [
     { label: "Akcesoria", value: "akcesoria" },
     { label: "Akcesoria dziecięce", value: "akcesoria dziecięce" },

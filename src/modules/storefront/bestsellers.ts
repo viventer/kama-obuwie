@@ -1,20 +1,14 @@
 import { shuffleArray } from "@/lib/utils";
-import type {
-  ProductListingData,
-  RootCategory,
+import {
+  isShoeRootCategory,
+  type ProductListingData,
+  type RootCategory,
+  SHOE_ROOT_CATEGORIES,
+  type ShoeRootCategory,
 } from "@/modules/catalog/schemas";
 import { orderByProductAvailability } from "@/modules/offers/availability";
 
-export const bestsellersRootCategories = [
-  "obuwie damskie",
-  "obuwie męskie",
-  "obuwie dziecięce",
-] as const;
-
-export type BestsellersRootCategory =
-  (typeof bestsellersRootCategories)[number];
-
-export type Bestsellers = Record<BestsellersRootCategory, ProductListingData[]>;
+export type Bestsellers = Record<ShoeRootCategory, ProductListingData[]>;
 
 type BestsellersCategoryWithId = {
   rootCategory: RootCategory;
@@ -28,30 +22,25 @@ export const getBestsellersData = (
   productsByCategoryId: Record<string, ProductListingData[]>,
   bestsellersCategoriesWithCategoryIds: BestsellersCategoryWithId[],
 ): Bestsellers => {
-  const allowedRootCategories = new Set<string>(bestsellersRootCategories);
-  const categoryIdsByRootCategory: Partial<
-    Record<BestsellersRootCategory, string[]>
-  > = {};
+  const categoryIdsByRootCategory: Partial<Record<ShoeRootCategory, string[]>> =
+    {};
 
   for (const category of bestsellersCategoriesWithCategoryIds) {
     if (!category.id) continue;
-    if (!allowedRootCategories.has(category.rootCategory)) continue;
-    const rootCategory = category.rootCategory as BestsellersRootCategory;
-    const ids = (categoryIdsByRootCategory[rootCategory] ||= []);
+    if (!isShoeRootCategory(category.rootCategory)) continue;
+    const ids = categoryIdsByRootCategory[category.rootCategory] ?? [];
     ids.push(category.id);
+    categoryIdsByRootCategory[category.rootCategory] = ids;
   }
 
-  const bestsellersData = bestsellersRootCategories.reduce(
-    (acc, rootCategory) => {
-      acc[rootCategory] = [];
-      return acc;
-    },
-    {} as Bestsellers,
-  );
+  const bestsellersData = SHOE_ROOT_CATEGORIES.reduce((acc, rootCategory) => {
+    acc[rootCategory] = [];
+    return acc;
+  }, {} as Bestsellers);
 
   for (const [rootCategory, categoryIds] of Object.entries(
     categoryIdsByRootCategory,
-  ) as Array<[BestsellersRootCategory, string[]]>) {
+  ) as Array<[ShoeRootCategory, string[]]>) {
     const picked: ProductListingData[] = [];
     const seen = new Set<string>();
 

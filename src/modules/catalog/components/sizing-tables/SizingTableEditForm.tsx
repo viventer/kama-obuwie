@@ -71,7 +71,7 @@ export default function SizingTableEditForm({
     const values = form.getValues("insoleLengths");
     const lastRow = values[values.length - 1];
     const lastSize = lastRow ? String(lastRow.size) : "0";
-    let newSize;
+    let newSize: string;
     if (lastSize.includes("-")) {
       const lastSizeNumbers = lastSize.split("-").map(Number);
       newSize = `${lastSizeNumbers[0] + 2}-${lastSizeNumbers[1] + 2}`;
@@ -126,11 +126,9 @@ export default function SizingTableEditForm({
       "Błąd aktualizacji tabeli rozmiarów",
     );
     if (!result) return;
-    if (result.data.warnings.includes("allegro")) {
-      showToast(
-        "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
-        "error",
-      );
+    const { warnings } = result.data;
+    if (warnings.length > 0) {
+      showToast(warnings.join("; "), "error");
     } else {
       showToast("Tabela rozmiarów została zaktualizowana.", "success");
     }

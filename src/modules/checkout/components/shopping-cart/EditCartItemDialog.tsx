@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
+import { isSizeAvailable } from "@/modules/offers/availability";
 import { Availability } from "@/modules/offers/schemas";
 import ProductPageSizeSelector from "@/modules/storefront/components/product/ProductPageSizeSelector";
 
@@ -44,15 +45,9 @@ export default function EditCartItemDialog({
   }, [open]);
 
   const getMaxQuantity = (size: string): number => {
-    const sizeAvailability = availability[size];
-    if (
-      !sizeAvailability ||
-      sizeAvailability.value === "0" ||
-      sizeAvailability.value === ""
-    ) {
-      return 0;
-    }
-    return parseInt(sizeAvailability.value) || 0;
+    const stock = availability[size];
+    if (!stock || !isSizeAvailable(stock)) return 0;
+    return parseInt(stock.value, 10) || 0;
   };
 
   const maxQuantity = getMaxQuantity(selectedSize);
@@ -129,7 +124,7 @@ export default function EditCartItemDialog({
             `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
             "success",
           );
-        } catch (error) {
+        } catch {
           showToast("Wystąpił błąd podczas aktualizacji produktu", "error");
           return;
         }
@@ -181,7 +176,7 @@ export default function EditCartItemDialog({
                 max={maxQuantity}
                 value={quantity}
                 onChange={(e) =>
-                  handleQuantityChange(parseInt(e.target.value) || 1)
+                  handleQuantityChange(parseInt(e.target.value, 10) || 1)
                 }
                 className="w-16 text-center no-spinner"
               />

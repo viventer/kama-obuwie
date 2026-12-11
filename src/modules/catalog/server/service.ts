@@ -1,10 +1,6 @@
 import "server-only";
 
 import type { z } from "zod";
-import {
-  createAllegroSizingTable,
-  updateAllegroSizingTable,
-} from "@/modules/offers/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -21,10 +17,16 @@ import {
   SizingTableUpdateDataSchema,
 } from "../schemas";
 
+import {
+  createAllegroSizingTable,
+  updateAllegroSizingTable,
+} from "./allegroSizingTables";
+
+export { getAllegroSizingTable } from "./allegroSizingTables";
 export { deleteUnusedPhotos } from "./files";
 export { generateUniqueSKU } from "./skuInternal";
 
-/** Only checks the shape. Documents are written as they came, so Zod defaults and stripped keys never reach them. */
+/** For callers other than the actions, e.g. the offer sync: `createAction` has already parsed what it passes. */
 function assertValid(schema: z.ZodType, data: unknown, what: string): void {
   if (!schema.safeParse(data).success) {
     throw new AppError("INVALID", `Nieprawidłowe dane: ${what}.`);
@@ -172,7 +174,7 @@ export async function saveSizingTable(
   actor: Actor,
   id: string,
   data: SizingTable,
-): Promise<{ warnings: "allegro"[] }> {
+): Promise<{ warnings: string[] }> {
   authorize(actor, "panel.access");
 
   const { allegroId } =
@@ -199,7 +201,11 @@ export async function saveSizingTable(
     }
   } catch (error) {
     logError("catalog.saveSizingTable.allegro", error, id);
-    return { warnings: ["allegro"] };
+    return {
+      warnings: [
+        "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
+      ],
+    };
   }
   return { warnings: [] };
 }

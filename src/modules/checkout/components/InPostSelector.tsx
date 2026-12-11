@@ -13,7 +13,6 @@ import { CheckoutData } from "../schemas";
 
 interface InPostSelectorProps {
   form: UseFormReturn<CheckoutData>;
-  onPointSelect?: (point: any) => void;
 }
 
 interface PickupPoint {
@@ -35,10 +34,7 @@ interface PickupPoint {
   opening_hours: string;
 }
 
-export default function InPostSelector({
-  form,
-  onPointSelect,
-}: InPostSelectorProps) {
+export default function InPostSelector({ form }: InPostSelectorProps) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +75,7 @@ export default function InPostSelector({
         if (response.ok) {
           setToken(data.token);
         } else {
-          setError(data.error || "Błąd podczas ładowania tokena InPost");
+          setError(data.message || "Błąd podczas ładowania tokena InPost");
         }
       } catch (err) {
         setError("Błąd podczas ładowania tokena InPost");
@@ -108,10 +104,6 @@ export default function InPostSelector({
     setSelectedPickupPoint(point);
 
     setShowWidget(false);
-
-    if (onPointSelect) {
-      onPointSelect(point);
-    }
   };
 
   const handleChangePoint = () => {
@@ -131,7 +123,7 @@ export default function InPostSelector({
   return (
     <div
       className={`space-y-4 w-full ${
-        deliveryMethod == "courier" ? "hidden" : ""
+        deliveryMethod === "courier" ? "hidden" : ""
       }`}
       ref={widgetRef}
     >
@@ -163,9 +155,7 @@ export default function InPostSelector({
           <div className="absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]">
             <Loader />
           </div>
-          {isLoading ? (
-            <></>
-          ) : error ? (
+          {isLoading ? null : error ? (
             <p className="text-destructive">{error}</p>
           ) : !token ? (
             <p className="text-destructive">

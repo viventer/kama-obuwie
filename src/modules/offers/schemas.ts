@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { SalesChannelSchema } from "@/lib/other-schemas";
-import { ParamValueSchema } from "@/modules/catalog/schemas";
+import {
+  AllegroOfferDescriptionSchema,
+  AllegroOfferParametersSchema,
+} from "@/modules/catalog/schemas";
 
 export const shippingRateSchema = z.object({
   name: z.string().min(3).max(64),
@@ -95,28 +98,6 @@ export const OfferSchema = z.object({
     .optional(),
   connectedOffers: z.array(z.string()).optional(), // array of offer ids that are variants of the same model
 });
-
-export const AllegroDescriptionItemSchema = z.object({
-  type: z.enum(["TEXT", "IMAGE"]),
-  content: z.string().optional(),
-  url: z.url().optional(),
-});
-
-export const AllegroDescriptionSectionSchema = z.object({
-  items: z.array(AllegroDescriptionItemSchema).min(1),
-});
-
-export const AllegroOfferDescriptionSchema = z.object({
-  sections: z.array(AllegroDescriptionSectionSchema).min(1),
-});
-
-export const AllegroOfferParametersSchema = z.array(
-  z.object({
-    name: z.string(),
-    values: z.array(ParamValueSchema),
-    valuesIds: z.array(z.string()).optional(),
-  }),
-);
 
 export const AllegroOfferSchema = z.object({
   productSet: z.array(
@@ -341,8 +322,6 @@ export type OfferOptions = Record<
 /** The "Wystaw ofertę" form: one offer per color variant, the same prices and stock for all of them. */
 export type PostOfferFormValues = z.infer<typeof PostOfferFormSchema>;
 
-export type ShippingRate = z.infer<typeof shippingRateSchema>;
-export type ShippingRates = z.infer<typeof ShippingRatesSchema>;
 export type Availability = z.infer<typeof AvailabilitySchema>;
 export type PriceHistoryEntry = z.infer<typeof PriceHistoryEntrySchema>;
 export type PriceHistory = z.infer<typeof PriceHistorySchema>;
@@ -351,14 +330,11 @@ export type AllegroOffer = z.infer<typeof AllegroOfferSchema>;
 export type AllegroOfferFromListing = z.infer<
   typeof AllegroOfferFromListingSchema
 >;
-export type AllegroDescriptionSection = z.infer<
-  typeof AllegroDescriptionSectionSchema
->;
-export type AllegroOfferDescription = z.infer<
-  typeof AllegroOfferDescriptionSchema
->;
-export type AllegroOfferParameters = z.infer<
-  typeof AllegroOfferParametersSchema
->;
 
 export type OfferWithId = Omit<Offer, "id"> & { id: string };
+
+/** What `GET /api/offers/<id>` returns: stock and prices only. */
+export type PublicOffer = Pick<
+  OfferWithId,
+  "id" | "SKU" | "signature" | "availability" | "sellingPrices"
+>;

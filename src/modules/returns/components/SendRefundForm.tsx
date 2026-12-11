@@ -95,7 +95,7 @@ export default function SendRefundForm({
       message: `Czy na pewno chcesz zwrócić ${total.toFixed(2)} zł?`,
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        const isRefunded = await handleRefund(() =>
+        const isRefunded = await handleRefund(
           refundAllegroPaymentAction({
             orderId,
             reason,

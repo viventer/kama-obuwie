@@ -2,7 +2,7 @@ import "server-only";
 
 import { FieldPath } from "firebase-admin/firestore";
 import { AllegroError } from "@/integrations/allegro/client";
-import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import { getVariant, getVariantImages } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
   CategoryWithId,
@@ -18,8 +18,8 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
 import { reportFailure } from "../failure";
+import { requireOffer } from "../queries";
 import { patchOffer } from "../store";
 import { buildLegacyOffer } from "./legacyOffer";
 import {
@@ -68,11 +68,7 @@ export async function updateSizeOffers(
 
 /** Creates the Allegro offer of one size and saves its id. */
 async function createSizeOffer(offerId: string, size: string): Promise<string> {
-  const { data: offer } = await getDocumentFromAdminDB<OfferWithId>(
-    "offers",
-    offerId,
-  );
-  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
+  const offer = await requireOffer(offerId);
   if (!offer.SKU) refuse("Brak SKU w ofercie.");
   if (!offer.availability[size]) {
     refuse(`Rozmiar ${size} nie istnieje w dostępności oferty.`);
@@ -108,20 +104,14 @@ async function fromProduct(
   if (!insoleLength) {
     refuse(`Rozmiar ${size} nie istnieje w tabeli rozmiarów.`);
   }
-  const colorVariant = product.colorVariants?.find(
-    (variant) => getColorVariantName(variant) === offer.colorVariantName,
-  );
+  const colorVariant = getVariant(product, offer.colorVariantName);
   if (!colorVariant) {
     refuse(
       `Nie znaleziono wariantu kolorystycznego '${offer.colorVariantName ?? ""}' w produkcie.`,
     );
   }
-  const images = await getImagesUrls(
-    (product.editedPhotos ?? [])
-      .filter((photo) => photo.colorVariantName === offer.colorVariantName)
-      .map((photo) => photo.filePath),
-  );
-  if (!images?.length) refuse("Brak zdjęć produktu dla danego wariantu.");
+  const images = getVariantImages(product.editedPhotos, offer.colorVariantName);
+  if (images.length === 0) refuse("Brak zdjęć produktu dla danego wariantu.");
 
   return buildProductOffer(
     {
@@ -199,10 +189,8 @@ async function findProductId(offer: OfferWithId): Promise<string | null> {
     "products",
     (ref) => ref.where("manufacturerCode", "==", manufacturerCode),
   );
-  const matching = (products ?? []).filter((product) =>
-    product.colorVariants?.some(
-      (variant) => getColorVariantName(variant) === colorVariantName,
-    ),
+  const matching = products.filter((product) =>
+    getVariant(product, colorVariantName),
   );
   return matching.length === 1 ? matching[0].id : null;
 }

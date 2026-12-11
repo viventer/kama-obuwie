@@ -7,7 +7,7 @@ export default function RootCategorySelector({
   defaultValue,
   disabled = false,
 }: {
-  onChange: (...event: any[]) => void;
+  onChange: (value: string) => void;
   value: RootCategory | undefined;
   defaultValue?: RootCategory;
   disabled?: boolean;

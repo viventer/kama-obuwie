@@ -3,12 +3,12 @@ import { useForm } from "react-hook-form";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { setAvailabilityAction } from "../actions";
 import { validateAvailability } from "../availability";
 import { OfferWithId } from "../schemas";
 import AvailabilityField from "./forms/AvailabilityField";
-import { useSaveAction } from "./useSaveAction";
 
 export default function ChangeAvailabilityDialogContent({
   offerId,

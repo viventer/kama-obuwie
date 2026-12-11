@@ -31,7 +31,7 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 ## 4. Sposób pracy
 
-1. **Faza A: refaktor i projekt równolegle.** Refaktor kończy się według `docs/refactor/PLAN.md`. W tym czasie powstają specyfikacje (`features/<ID>/spec.md`) i makiety UX (HTML/CSS/JS, warianty A/B/C/D, podgląd na `http://localhost:4200`, zobacz [mockups.md](mockups.md)). Kod aplikacji nie jest ruszany.
+1. **Faza A: refaktor i projekt równolegle.** Refaktor zakończony 2026-12-11 (etapy 1–5), wynik opisują `docs/architecture.md` i `docs/testing.md`. W tym czasie powstają specyfikacje (`features/<ID>/spec.md`) i makiety UX (HTML/CSS/JS, warianty A/B/C/D, podgląd na `http://localhost:4200`, zobacz [mockups.md](mockups.md)). Kod aplikacji nie jest ruszany.
 2. **Faza B: implementacja** ze specyfikacji i wybranego wariantu makiety. Worktree per funkcja. Agenci implementują, testują i weryfikują się nawzajem według [AGENTS.md](AGENTS.md). Użytkownik akceptuje wynik.
 3. **Wydania:** co poniedziałek trafia to, co zostało zamknięte i zweryfikowane w danym tygodniu.
 

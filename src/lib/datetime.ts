@@ -59,9 +59,6 @@ export function getCurrentDateTimeInPoland(): string {
 }
 
 /**
- * Zwraca offset strefy czasowej dla Europe/Warsaw w formacie +HH:MM lub -HH:MM
- */
-/**
  * Data kalendarzowa w Europe/Warsaw jako YYYY-MM-DD.
  * en-CA zwraca ten format niezależnie od locale procesu.
  */
@@ -82,6 +79,7 @@ export function addCalendarDays(isoDate: string, days: number): string {
   return shifted.toISOString().slice(0, 10);
 }
 
+/** The offset of Europe/Warsaw at `date`, as `+HH:MM` or `-HH:MM`. */
 function getTimezoneOffset(date: Date): string {
   // Stwórz dwie daty - jedną w UTC, drugą w polskiej strefie
   const utcDate = new Date(date.toLocaleString("en-US", { timeZone: "UTC" }));

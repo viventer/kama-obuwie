@@ -4,7 +4,6 @@ import {
   FieldPath,
   type QueryDocumentSnapshot,
 } from "firebase-admin/firestore";
-import { z } from "zod";
 import {
   addCalendarDays,
   getCurrentDateTimeInPoland,
@@ -12,7 +11,7 @@ import {
 } from "@/lib/datetime";
 import type { Order } from "@/modules/orders/schemas";
 import { getAllegroReturns } from "@/modules/returns/server/queries";
-import { requireUser } from "@/server/auth/guards";
+import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
@@ -28,7 +27,10 @@ import {
   type SalesDailyPoint,
 } from "../sales";
 
-const salesWindowSchema = z.union([z.literal(7), z.literal(30)]);
+const SALES_WINDOW_DAYS = 30;
+
+/** Shown instead of the database error, which is only logged. */
+const DATA_ERROR = "Nie udało się pobrać danych.";
 
 export type SalesDailyResult = {
   today: string;
@@ -55,19 +57,11 @@ function normalizeChannel(value: unknown): SalesChannelTotals {
   };
 }
 
-function firestoreErrorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return "Nie udało się pobrać danych.";
-}
+export async function getSalesDaily(actor: Actor): Promise<SalesDailyResult> {
+  authorize(actor, "panel.access");
 
-export async function getSalesDaily(
-  days: 7 | 30 = 30,
-): Promise<SalesDailyResult> {
-  await requireUser();
-
-  const windowDays = salesWindowSchema.parse(days);
   const today = getPolandDateString();
-  const from = addCalendarDays(today, -windowDays);
+  const from = addCalendarDays(today, -SALES_WINDOW_DAYS);
 
   const snapshot = await adminDB
     .collection("salesDaily")
@@ -87,7 +81,7 @@ export async function getSalesDaily(
   }
 
   const points: SalesDailyPoint[] = [];
-  for (let offset = windowDays; offset >= 0; offset -= 1) {
+  for (let offset = SALES_WINDOW_DAYS; offset >= 0; offset -= 1) {
     const date = addCalendarDays(today, -offset);
     points.push(
       byDate.get(date) ?? {
@@ -119,8 +113,10 @@ async function countOrders(
   return snapshot.data().count;
 }
 
-export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
-  await requireUser();
+export async function getOrderStatusCounts(
+  actor: Actor,
+): Promise<OrderStatusCountsResult> {
+  authorize(actor, "panel.access");
 
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
@@ -199,13 +195,15 @@ export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
         dtc: 0,
         allegro: 0,
       })),
-      error: firestoreErrorMessage(error),
+      error: DATA_ERROR,
     };
   }
 }
 
-export async function getProductStageCounts(): Promise<ProductStageCount[]> {
-  await requireUser();
+export async function getProductStageCounts(
+  actor: Actor,
+): Promise<ProductStageCount[]> {
+  authorize(actor, "panel.access");
 
   return Promise.all(
     PRODUCT_STAGE_WIDGETS.map(async (widget) => {
@@ -224,8 +222,10 @@ export async function getProductStageCounts(): Promise<ProductStageCount[]> {
   );
 }
 
-export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResult> {
-  const actor = await requireUser();
+export async function getReturnsStatusCounts(
+  actor: Actor,
+): Promise<ReturnsStatusCountsResult> {
+  authorize(actor, "panel.access");
 
   try {
     const returns = await getAllegroReturns(actor);
@@ -237,7 +237,7 @@ export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResul
     logError("stats.getReturnsStatusCounts", error);
     return {
       buckets: emptyReturnBuckets(),
-      error: firestoreErrorMessage(error),
+      error: DATA_ERROR,
     };
   }
 }
@@ -295,8 +295,8 @@ function mapOrderToRow(data: OrderCustomerFields): AllegroCustomerRow | null {
   };
 }
 
-export async function getAllegroCustomersCsv() {
-  await requireUser();
+export async function getAllegroCustomersCsv(actor: Actor) {
+  authorize(actor, "panel.access");
 
   const seenEmails = new Set<string>();
   const customers: AllegroCustomerRow[] = [];

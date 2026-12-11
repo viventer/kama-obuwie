@@ -21,6 +21,7 @@ import {
   type ResponsibleProducer,
   resolveResponsibleProducerName,
 } from "./responsibleProducers";
+import { buildSaleTerms } from "./saleTerms";
 
 function refuse(reason: string): never {
   throw new AppError("CONFLICT", reason);
@@ -44,7 +45,7 @@ export async function buildLegacyOffer({
   parameterNames: string[];
   producers: ResponsibleProducer[];
 }): Promise<AllegroOffer> {
-  const { SKU, signature, sellingPrices, shippingRates } = offer;
+  const { SKU, signature } = offer;
   if (!SKU) refuse("Brak SKU w ofercie.");
   if (!signature) refuse("Brak signature w ofercie.");
   if (!legacy.allegroDescription) {
@@ -53,23 +54,14 @@ export async function buildLegacyOffer({
   if (!legacy.responsibleProducer) {
     refuse("Brak responsibleProducer w legacyProduct.");
   }
-  if (!sellingPrices?.AL1) refuse("Brak ceny sprzedaży dla kanału AL1.");
-  if (!shippingRates?.AL1?.allegroId) {
-    refuse("Brak stawek wysyłki dla kanału AL1.");
-  }
-  if (!offer.impliedWarranty?.AL1) {
-    refuse("Brak warunków reklamacji dla kanału AL1.");
-  }
-  if (!offer.returnPolicy?.AL1) {
-    refuse("Brak polityki zwrotów dla kanału AL1.");
-  }
+  const { delivery, ...terms } = buildSaleTerms(offer);
   const insole = findInsoleLength(sizingTable, size);
   if (!insole) {
     refuse(
       `Rozmiar ${size} nie istnieje w tabeli rozmiarów legacyProduct (nie można uzupełnić opisu).`,
     );
   }
-  const images = await withChoosingSizeImage(getLegacyImages(offer, legacy));
+  const images = withChoosingSizeImage(getLegacyImages(offer, legacy));
 
   return {
     description: replaceVariablesInAllegroOfferDescription({
@@ -106,17 +98,9 @@ export async function buildLegacyOffer({
         ),
       }),
     ],
-    sellingMode: { price: { amount: sellingPrices.AL1, currency: "PLN" } },
-    delivery: {
-      handlingTime: "PT24H",
-      shippingRates: { id: shippingRates.AL1.allegroId },
-    },
+    ...terms,
+    delivery: { handlingTime: "PT24H", ...delivery },
     images,
-    afterSalesServices: {
-      impliedWarranty: { id: offer.impliedWarranty.AL1 },
-      returnPolicy: { id: offer.returnPolicy.AL1 },
-      ...(offer.warranty?.AL1 ? { warranty: { id: offer.warranty.AL1 } } : {}),
-    },
     stock: {
       available: Number(offer.availability[size]?.value || "0"),
       unit: "PAIR",

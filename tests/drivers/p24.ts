@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
 import {
@@ -38,26 +37,38 @@ export function notificationSign(input: Omit<P24Notification, "sign">): string {
   return computeP24Sign(p24NotificationSignParams(input, TEST_P24_CRC));
 }
 
+export const P24_ORDER_ID = 424242;
+
+export function notificationFields(sessionId: string, amount: number) {
+  return {
+    merchantId: 1,
+    posId: 1,
+    sessionId,
+    amount,
+    originAmount: amount,
+    currency: "PLN",
+    orderId: P24_ORDER_ID,
+    methodId: 1,
+    statement: "test",
+  };
+}
+
+/** A notification as P24 sends it, signed with the test CRC unless `sign` is given. */
+export function notification(
+  sessionId: string,
+  amount: number,
+  sign?: string,
+): P24Notification {
+  const fields = notificationFields(sessionId, amount);
+  return { ...fields, sign: sign ?? notificationSign(fields) };
+}
+
 export function postP24Status(body: P24Notification): Promise<RouteResult> {
   return callRoute(statusPost as RouteHandler, {
     method: "POST",
     path: "/api/p24/status",
     body,
   });
-}
-
-/** Like postP24Status, plus the number of verifyTransaction calls made by this request. */
-export async function postP24StatusWatchingVerify(
-  body: P24Notification,
-): Promise<{ result: RouteResult; verifyCalls: number }> {
-  const p24 = await import("@/integrations/p24/client");
-  const spy = vi.spyOn(p24, "verifyTransaction");
-  try {
-    const result = await postP24Status(body);
-    return { result, verifyCalls: spy.mock.calls.length };
-  } finally {
-    spy.mockRestore();
-  }
 }
 
 export function postP24Register(body: {

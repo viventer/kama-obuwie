@@ -1,7 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +10,7 @@ import {
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { ColorVariant } from "@/modules/catalog/schemas";
 
-export type ColumnName<T> = {
+export type ColumnName = {
   attributeName: string;
   displayName: string;
 };
@@ -21,34 +20,7 @@ export type TableAction = {
   onClick: (id?: string) => void;
 };
 
-function getSelectAllColumn<T extends { id: string }>(): ColumnDef<T, unknown> {
-  return {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Wybierz wszystkie wiersze"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Wybierz wiersz"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  };
-}
-
-function getDataColumns<T>(
-  columnNames: ColumnName<T>[],
-): ColumnDef<T, unknown>[] {
+function getDataColumns<T>(columnNames: ColumnName[]): ColumnDef<T, unknown>[] {
   return columnNames.map(({ attributeName, displayName }) => ({
     accessorKey: attributeName,
     header: displayName,
@@ -68,7 +40,7 @@ function getDataColumns<T>(
 }
 
 export function getDataTableColumns<T extends { id: string }>(
-  columnNames: ColumnName<T>[],
+  columnNames: ColumnName[],
   tableActions?: TableAction[],
 ): ColumnDef<T, unknown>[] {
   const dataColumns = getDataColumns<T>(columnNames);

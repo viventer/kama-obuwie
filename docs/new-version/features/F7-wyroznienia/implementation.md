@@ -8,8 +8,8 @@ Stan na 2026-12-11: spec, punktacja i makieta D zaakceptowane, kodu brak. Refakt
 
 1. zachowanie i zasady doboru: [spec.md](spec.md),
 2. wygląd, teksty i układ: [makieta D](mockup/wyroznienia-d.html) i [plan-d.md](plan-d.md),
-3. akcje w tle: [AGENTS.md](../../AGENTS.md) §6. Jest nowsze niż `stage-3-architecture.md` §3.5 i §8, które odradzały postęp na element i ponowienia,
-4. struktura kodu: `docs/refactor/stage-3-architecture.md`, `stage-4.md` i kod w `main`,
+3. akcje w tle: [AGENTS.md](../../AGENTS.md) §6. Ma pierwszeństwo przed `docs/architecture.md`,
+4. struktura kodu: `docs/architecture.md` i kod w `main`,
 5. podział pracy: ten plik.
 
 Warianty A, B i C są odrzucone, nie wzoruj się na nich. Ekran „Akcje w tle” z makiety D to nieaktualny szkic: **nie implementuj go**. Wspólny moduł i zakładkę daje [F9](../F9-akcje-w-tle/spec.md), które powstaje przed F7.
@@ -20,7 +20,7 @@ Koordynator sprawdza je przed uruchomieniem pierwszego agenta. Niespełniony war
 
 | # | Warunek | Jak sprawdzić |
 |---|---|---|
-| 1 | Etap 4 refaktoru jest w `main`. Etapy 5 i 6 nie są potrzebne | `docs/refactor/LOG.md` w `main`, jest `src/integrations/allegro/client.ts` i nie ma `src/server-actions` |
+| 1 | Etap 4 refaktoru jest w `main`. Etapy 5 i 6 nie są potrzebne | jest `docs/architecture.md`, jest `src/integrations/allegro/client.ts` i nie ma `src/server-actions` |
 | 2 | `npm run check` przechodzi na czystym `main` | uruchomić |
 | 3 | Nikt inny nie zmienia `modules/offers`, `integrations/allegro` ani menu panelu | `git worktree list`, świeże gałęzie |
 | 4 | Wspólny moduł i zakładka akcji w tle (F9) są w `main` | `src/server/background-actions` i `src/modules/background-actions`, kontrakt w [F9](../F9-akcje-w-tle/implementation.md) §6 |
@@ -158,7 +158,7 @@ Odmowa Allegro (4xx) nie jest powtarzana i pokazuje powód z `AllegroError`.
 
 ### Brief dla każdego agenta
 
-Agent nie zna rozmowy. Brief zawiera: cel i zakres z tabel, pliki dozwolone i zakazane, lekturę (główny `AGENTS.md`, `docs/new-version/AGENTS.md`, `docs/refactor/stage-3-architecture.md` §2–§4, właściwe sekcje `docs/NOTES.md`, `spec.md`, ten plik, a U1 i U2 także `plan-d.md` i makietę D z CSS i JS), swoje kryteria z §6, polecenia z §4, zakazy z §9, obowiązek zgłoszenia sprzeczności zamiast zgadywania. Odpowiedź, do 25 linii: gałąź i SHA, co zrobione, wyniki testów, odstępstwa, pytania.
+Agent nie zna rozmowy. Brief zawiera: cel i zakres z tabel, pliki dozwolone i zakazane, lekturę (główny `AGENTS.md`, `docs/new-version/AGENTS.md`, `docs/architecture.md`, właściwe sekcje `docs/NOTES.md`, `spec.md`, ten plik, a U1 i U2 także `plan-d.md` i makietę D z CSS i JS), swoje kryteria z §6, polecenia z §4, zakazy z §9, obowiązek zgłoszenia sprzeczności zamiast zgadywania. Odpowiedź, do 25 linii: gałąź i SHA, co zrobione, wyniki testów, odstępstwa, pytania.
 
 ## 6. Kontrakty
 

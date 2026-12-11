@@ -4,11 +4,11 @@ import { cubicBezier, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import AiImageBadge from "@/components/store/AiImageBadge";
 import { Card } from "@/components/ui/card";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { buildProductPagePath } from "@/modules/catalog/productUrl";
 import { ProductListingData } from "@/modules/catalog/schemas";
-import { buildProductPagePath } from "@/modules/storefront/productUrl";
+import AiImageBadge from "@/modules/storefront/components/layout/AiImageBadge";
 import ProductPrice from "../product/ProductPrice";
 import ProductFromListHoverDetails from "./ProductFromListHoverDetails";
 
@@ -91,7 +91,7 @@ export default function ProductFromList({
 
         <Link href={ownHref} className="block">
           <p className="text-base xs:text-lg capitalize">
-            {product.brand && product.brand != "bez marki"
+            {product.brand && product.brand !== "bez marki"
               ? product.brand
               : "\u00A0"}
           </p>

@@ -1,6 +1,7 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
+import { fake } from "../../drivers/fakeServices";
 import {
   changePricesAsAdmin,
   getPublicOffer,
@@ -20,15 +21,8 @@ import {
 } from "../../fixtures/seed";
 import { wipeAll } from "../../support/firebase";
 
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(async () => {
   await wipeAll();
-  fake.reset();
   vi.restoreAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   await connectFakeAllegro();

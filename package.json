@@ -10,7 +10,7 @@
     "build": "NODE_OPTIONS=--max-old-space-size=6144 next build",
     "start": "next start",
     "lint": "biome check",
-    "email": "email dev --dir ./components/store/emails",
+    "email": "email dev --dir ./src/components/store/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --import tsx scripts/rebuild-sales-daily.ts",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --configLoader runner --project unit",

@@ -8,7 +8,7 @@
  */
 import { cert } from "firebase-admin/app";
 import { z } from "zod";
-import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
+import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
 
 const DEV_HOST_PATTERN = /^[a-z0-9-]+-dev\.kama-obuwie\.pl$/;
 

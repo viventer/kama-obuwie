@@ -20,7 +20,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { z } from "zod";
-import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
+import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
 
 const DATABASE_ID = /^e2e-[a-z0-9-]+$/;
 const INDEXES_PATH = resolve(

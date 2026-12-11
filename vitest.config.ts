@@ -8,7 +8,7 @@ assertNodeVersion();
 const root = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 const alias = {
-  "@": root("./"),
+  "@": root("./src"),
   "server-only": root("./tests/support/shims/empty.ts"),
   "next/headers": root("./tests/support/shims/next/headers.ts"),
   "next/cache": root("./tests/support/shims/next/cache.ts"),

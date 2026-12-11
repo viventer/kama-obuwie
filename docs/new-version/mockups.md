@@ -26,8 +26,8 @@ Jeden serwer dla wszystkich worktree: **http://localhost:4200**
 ```text
 docs/new-version/
   shared/
-    tokens.css     kopia tokenów z app/globals.css, nie edytować ręcznie kolorów
-    base.css       klasy 1:1 z components/ui (button, card, tabs, dialog, sheet, table…)
+    tokens.css     kopia tokenów z src/app/globals.css, nie edytować ręcznie kolorów
+    base.css       klasy 1:1 z src/components/ui (button, card, tabs, dialog, sheet, table…)
     mockup.js      pasek (warianty, ekrany, motyw) i przełączniki w treści (stany, zakładki, dialogi)
     icons.svg      ikony lucide
   features/<ID>-<nazwa>/mockup/
@@ -66,7 +66,7 @@ Szablon pliku (`features/<ID>-<nazwa>/mockup/import-a.html`):
 - Tylko HTML, CSS i trochę JS do przełączania ekranów i stanów. Bez builda i frameworków.
 - Dane fikcyjne, ale realistyczne: prawdziwe nazwy kategorii i parametrów Allegro, polskie teksty interfejsu.
 - Każda akcja AI pokazana we wszystkich stanach wzorca „propozycja AI” z F0 (brak, generowanie, propozycja, poprawka, zaakceptowane, błąd, limit).
-- Komponent spoza `components/ui` to nowość: zgłoś ją użytkownikowi. Dotyczy to już `.badge`: w `components/ui` nie ma Badge.
+- Komponent spoza `src/components/ui` to nowość: zgłoś ją użytkownikowi. Dotyczy to już `.badge`: w `src/components/ui` nie ma Badge.
 - Panel działa tylko na komputerze. Makiety projektujesz na szerokość laptopa, bez wersji mobilnej.
 
 ## Przed oddaniem

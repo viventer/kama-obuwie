@@ -1,7 +1,6 @@
 import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
-import type { AllegroAccount } from "@/integrations/allegro/tokenCache";
 import { AppError } from "@/server/errors";
 import { type AllegroSizingTable, AllegroSizingTableSchema } from "../schemas";
 
@@ -12,13 +11,11 @@ const SHOES_TEMPLATE_NAME = "Obuwie - wkładka";
 
 export async function getAllegroSizingTable(
   id: string,
-  account: AllegroAccount = "AL1",
 ): Promise<AllegroSizingTable> {
   if (!id.trim()) throw new AppError("INVALID", "Brak id tabeli rozmiarów.");
   return AllegroSizingTableSchema.parse(
     await allegroRequest({
       path: `${PATH}/${id}`,
-      account,
       errorMessage: "Błąd podczas pobierania tabeli rozmiarów z Allegro",
     }),
   );

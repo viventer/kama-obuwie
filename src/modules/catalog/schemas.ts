@@ -149,12 +149,12 @@ export const ProductSchema = z.object({
   manufacturerCode: z.string().max(32),
   productType: z.enum(["obuwie", "akcesoria"]),
   samplePhoto: z.string().optional(),
-  // Zod 3 never applied `.default()` under `.optional()`. Zod 4 would add the default to every product, so there is none.
+  // No `.default()`: it would add the field to every product that is saved without it.
   rawPhotos: z.array(RawPhotoSchema).optional(),
   editedPhotos: z.array(EditedPhotoSchema).optional(),
   colorVariants: z.array(ColorVariantSchema).optional(),
   warrantyPeriod: z.number().max(240).optional(),
-  // `prefault` parses the fallback, so its own defaults apply as they did in Zod 3. `default({})` would skip them.
+  // `prefault` parses the fallback, so its own defaults apply. `default({})` would skip them.
   parameters: ProductParametersSchema.prefault({}),
   matchingCategoriesIds: z.array(z.string()).optional(),
   rangeSizes: z.array(rangeSizeSchema).optional(),
@@ -176,8 +176,8 @@ export const ProductSchema = z.object({
   SKU: z.record(z.string(), z.string()).optional(), // {"red": "AF12"}
 });
 
-// Zod 4 applies the default of a key made optional by `.partial()`, so a partial payload would gain fields.
-// The partial schemas below put these keys back as plain optionals, as Zod 3 treated them.
+// `.partial()` keeps the defaults, so a partial payload would gain fields. The partial schemas below make these keys
+// plain optionals.
 export const ProductPartialSchema = ProductSchema.partial().extend({
   parameters: ProductParametersSchema.optional(),
 });

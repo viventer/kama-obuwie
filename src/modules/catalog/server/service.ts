@@ -26,7 +26,7 @@ export { getAllegroSizingTable } from "./allegroSizingTables";
 export { deleteUnusedPhotos } from "./files";
 export { generateUniqueSKU } from "./skuInternal";
 
-/** Only checks the shape. Documents are written as they came, so Zod defaults and stripped keys never reach them. */
+/** For callers other than the actions, e.g. the offer sync: `createAction` has already parsed what it passes. */
 function assertValid(schema: z.ZodType, data: unknown, what: string): void {
   if (!schema.safeParse(data).success) {
     throw new AppError("INVALID", `Nieprawidłowe dane: ${what}.`);

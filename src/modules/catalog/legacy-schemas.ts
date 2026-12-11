@@ -18,7 +18,7 @@ export const LegacyProductSchema = z.object({
   brand: z.string().optional(),
   colorVariantName: z.string().optional(),
 
-  // Zod 3 never applied `.default()` under `.optional()`; Zod 4 would, so the defaults are dropped.
+  // No `.default()`: it would add the fields to every product that is saved without them.
   colorVariants: z.array(ColorVariantSchema).optional(),
   parameters: ProductParametersSchema.optional(),
 

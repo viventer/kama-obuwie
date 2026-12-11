@@ -3,18 +3,15 @@ import "server-only";
 import { allegroRequest } from "@/integrations/allegro/client";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
-import { adminDB } from "@/server/firebase";
 import { transformOrderToEmailOrderData } from "../emailData";
 import {
   type ChangeOrderStatus,
   type ChangeOrderStatusResult,
   type FulfillmentStatus,
-  type Order,
   type OrderShipment,
   type Refund,
   type StoredOrder,
 } from "../schemas";
-import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
 import { requireOrder } from "./queries";
 import { updateOrder } from "./updateOrder";
@@ -22,6 +19,7 @@ import { updateOrder } from "./updateOrder";
 export { syncAllegroOrders } from "./allegroOrders";
 export { createOrder } from "./createOrder";
 export { sendOrderEmail } from "./orderEmails";
+export { syncOrderSaleStats } from "./saleStats";
 
 /** What the user reads when a step after the saved status fails. */
 const STATUS_WARNINGS = {
@@ -40,17 +38,7 @@ export async function changeOrderStatus(
 ): Promise<ChangeOrderStatusResult> {
   authorize(actor, "panel.access");
 
-  const before = await requireOrder(actor, orderId);
-
-  const patch: Partial<Order> = { fulfillment: { status } };
-  if (before.fulfillment?.status !== status) {
-    patch.statusChangedAt = new Date().toISOString();
-  }
-  await adminDB.collection("orders").doc(orderId).update(patch);
-  await syncOrderSaleStats(orderId);
-
-  // The e-mail shows the new status.
-  const order: StoredOrder = { ...before, ...patch };
+  const order = await updateOrder(actor, orderId, { fulfillment: { status } });
   const warnings: string[] = [];
   const warn = (step: keyof typeof STATUS_WARNINGS) => (error: unknown) => {
     logError(`orders.changeStatus.${step}`, error, orderId);
@@ -84,7 +72,7 @@ export async function markMessageRead(
   if (!messageToSeller) {
     throw new AppError("INVALID", "Zamówienie nie ma wiadomości.");
   }
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     messageToSeller: { ...messageToSeller, isRead: true },
   });
 }
@@ -98,7 +86,7 @@ export async function markInvoiceAdded(
   if (!invoice) {
     throw new AppError("INVALID", "Zamówienie nie wymaga faktury.");
   }
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     invoice: { ...invoice, sendingMethod: "inBox", isAdded: true },
   });
 }
@@ -110,7 +98,7 @@ export async function saveShipment(
   shipment: OrderShipment,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await updateOrder(orderId, { shipment });
+  await updateOrder(actor, orderId, { shipment });
 }
 
 /**
@@ -124,7 +112,7 @@ export async function saveRefund(
   { cancelOrder = false }: { cancelOrder?: boolean } = {},
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await updateOrder(orderId, {
+  await updateOrder(actor, orderId, {
     refund,
     ...(cancelOrder && { fulfillment: { status: "CANCELLED" } }),
   });

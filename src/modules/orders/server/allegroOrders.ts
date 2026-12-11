@@ -89,7 +89,7 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
       allegroIds.slice(i, i + 5).map((allegroId) => {
         const existing = existingOrders.get(allegroId);
         return existing
-          ? updateExistingOrder(allegroId, existing)
+          ? updateExistingOrder(actor, allegroId, existing)
           : createNewOrder(allegroId);
       }),
     );
@@ -123,12 +123,14 @@ async function createNewOrder(checkoutFormId: string) {
 }
 
 async function updateExistingOrder(
+  actor: Actor,
   checkoutFormId: string,
   existingOrder: StoredOrder,
 ) {
   try {
     const allegroOrder = await getAllegroOrderDetails(checkoutFormId);
     await updateOrder(
+      actor,
       existingOrder.id,
       transformAllegroToOrderUpdate(allegroOrder, existingOrder),
     );

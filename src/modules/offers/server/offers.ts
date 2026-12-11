@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { PostOfferBody } from "@/app/api/allegro/offers/route";
 import { SalesChannel } from "@/lib/constants";
 import {
   CategoryWithId,
@@ -13,7 +12,7 @@ import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCac
 import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { PostOfferFormValues } from "../components/forms/PostOfferForm";
+import type { PostOfferBody, PostOfferFormValues } from "../post-offer";
 import {
   appendPriceHistoryForChangedChannels,
   buildInitialPriceHistory,

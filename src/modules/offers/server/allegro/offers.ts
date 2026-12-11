@@ -1,7 +1,6 @@
 "use server";
 
 import axios from "axios";
-import { PostOfferBody } from "@/app/api/allegro/offers/route";
 import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { handleAllegroApiError } from "@/integrations/allegro/errorHandlers";
 import {
@@ -34,6 +33,7 @@ import {
 } from "../../allegroOffers";
 import { resolveSingleAvailabilityKey } from "../../availability";
 import { buildExternalId } from "../../externalId";
+import type { PostOfferBody } from "../../post-offer";
 import {
   AllegroOffer,
   AllegroOfferParameters,

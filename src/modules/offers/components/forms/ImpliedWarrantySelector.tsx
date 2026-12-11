@@ -7,7 +7,7 @@ import { useFormContext } from "react-hook-form";
 import SingleSelect from "@/components/admin/form/SingleSelect";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { FormField, FormLabel } from "@/components/ui/form";
-import { PostOfferFormValues } from "./PostOfferForm";
+import type { PostOfferFormValues } from "../../post-offer";
 
 export type ImpliedWarranty = {
   id: string;

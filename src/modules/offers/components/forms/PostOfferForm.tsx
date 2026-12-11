@@ -5,7 +5,6 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import type { PostOfferBody } from "@/app/api/allegro/offers/route";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
@@ -21,6 +20,7 @@ import {
 } from "@/modules/catalog/schemas";
 import { getImagesUrls } from "@/modules/catalog/server/files";
 import { generateUniqueSKU } from "@/modules/catalog/server/SKU";
+import type { PostOfferBody, PostOfferFormValues } from "../../post-offer";
 import { Offer, OfferWithId, PostOfferFormSchema } from "../../schemas";
 import { getPostOfferBody } from "../../server/offers";
 import { validateOfferForm } from "../helpers/validation";
@@ -33,21 +33,6 @@ import SellingPricesField from "./SellingPricesField";
 import ShippingRatesSelector from "./ShippingRatesSelector";
 import TitlesField from "./TitlesField";
 import WarrantySelector from "./WarrantySelector";
-
-export type PostOfferFormValues = Pick<
-  Offer,
-  | "sellingPrices"
-  | "shippingRates"
-  | "availability"
-  | "returnPolicy"
-  | "warranty"
-  | "impliedWarranty"
-> & {
-  title: Record<string, string>; // { colorVariantName: title }
-  EAN?: Record<string, Record<string, string | undefined>>; // { colorVariantName: { size: EAN } }
-  addToMerchantCenter: boolean;
-  merchantCenterTitle?: Record<string, string>;
-};
 
 export default function PostOfferForm({
   oldOfferData,

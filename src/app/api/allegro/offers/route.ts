@@ -1,19 +1,8 @@
 import { NextRequest } from "next/server";
-import { ColorVariant, Product, SizingTable } from "@/modules/catalog/schemas";
-import { Offer } from "@/modules/offers/schemas";
+import type { PostOfferBody } from "@/modules/offers/post-offer";
 import { postAllegroOffer } from "@/modules/offers/server/allegro/offers";
 import { guardRoute } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server/helpers";
-
-export type PostOfferBody = {
-  offer: Offer;
-  product: Product;
-  images: string[];
-  allegroCategoryId: string;
-  sizingTable: SizingTable;
-  colorVariant: ColorVariant;
-  SKU: string;
-};
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

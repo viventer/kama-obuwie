@@ -157,8 +157,6 @@ export const policy: Record<string, PolicyEntry> = {
     "DELETE /api/offers/[id]",
     "POST /api/offers",
     "GET /api/offers",
-    "PATCH /api/orders/[id]",
-    "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
   "GET /api/allegro/status": panel(),

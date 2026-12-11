@@ -220,10 +220,6 @@ export const RequestPickupInputSchema = z.object({
 });
 export type RequestPickupInput = z.infer<typeof RequestPickupInputSchema>;
 
-export const GetLabelUrlSchema = z.object({ orderId: z.string().min(1) });
-
-export type ShipmentWarning = "label" | "order";
-
 export type ShipmentResult = {
   shipmentId: string;
   parcelNumber: string;
@@ -231,11 +227,13 @@ export type ShipmentResult = {
   labelUrl: string | null;
   labelPath: string | null;
   isPickupAvailable: boolean;
-  /** Steps that failed after the shipment was created and paid for. */
-  warnings: ShipmentWarning[];
+  /** False when the shipment exists, but was not saved on the order. */
+  isSaved: boolean;
+  /** In Polish: what failed after the shipment was created and paid for. */
+  warnings: string[];
 };
 
 export type RequestPickupResult = {
-  /** `pending`: Allegro had not confirmed the pickup yet. `order`: the pickup was not saved on the order. */
-  warnings: ("pending" | "order")[];
+  /** In Polish: the pickup is not confirmed by Allegro yet, or was not saved on the order. */
+  warnings: string[];
 };

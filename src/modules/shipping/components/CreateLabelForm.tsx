@@ -3,16 +3,15 @@
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
 import { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { createInpostShipmentAction } from "../actions";
+import { useCreateShipment } from "../hooks/useCreateShipment";
 import PackageDataFormSection from "./PackageDataFormSection";
 import ReceiverAddressField from "./ReceiverAddressField";
-import { NO_RESPONSE, reportShipment } from "./reportShipment";
 
 export default function CreateLabelForm({
   orderData,
@@ -30,7 +29,7 @@ export default function CreateLabelForm({
 
   const router = useRouter();
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const createShipment = useCreateShipment();
 
   const isCourier = orderDeliveryData.method === "courier";
 
@@ -79,7 +78,6 @@ export default function CreateLabelForm({
           ],
       reference: orderNumber,
       service: isCourier ? "inpost_courier_standard" : "inpost_locker_standard",
-      // additional_services: ["sms", "email"],
     },
   });
 
@@ -92,8 +90,6 @@ export default function CreateLabelForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-
-    startLoading();
 
     const deliveryPrice = Number(orderDeliveryData?.cost?.amount) || 0;
     const refundAmount = Number(orderData.refund?.amount?.amount) || 0;
@@ -163,22 +159,10 @@ export default function CreateLabelForm({
       };
     }
 
-    const result = await createInpostShipmentAction({
-      orderId: orderData.id,
-      data,
-    }).catch(() => null);
-    stopLoading();
-    if (!result) {
-      showToast(NO_RESPONSE, "error");
-      return;
-    }
-    if (!result.ok) {
-      showToast(result.error.message, "error");
-      return;
-    }
-
-    reportShipment(result.data, showToast);
-    router.back();
+    const shipment = await createShipment(
+      createInpostShipmentAction({ orderId: orderData.id, data }),
+    );
+    if (shipment) router.back();
   };
 
   return (

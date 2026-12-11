@@ -2,9 +2,10 @@ import "server-only";
 
 import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { AllegroError } from "@/integrations/allegro/client";
+import { pln, toGrosze } from "@/lib/money";
 import { changeAvailability } from "@/modules/offers/server/service";
 import type { Refund, StoredOrder } from "@/modules/orders/schemas";
-import { getOrder } from "@/modules/orders/server/queries";
+import { requireOrder } from "@/modules/orders/server/queries";
 import {
   saveRefund,
   updateAllegroOrderStatus,
@@ -28,11 +29,15 @@ import {
   unlockRefundAttempt,
 } from "./refund-attempt";
 
-const pln = (grosze: number) => ({
-  amount: (grosze / 100).toFixed(2),
-  currency: "PLN" as const,
-});
-const toGrosze = (amount: string) => Math.round(Number(amount) * 100);
+/** What the user reads when a step after the saved refund fails. */
+const WARNINGS = {
+  allegroStatus:
+    "Zwrot został zapisany, ale Allegro nie dostało statusu „anulowane”. Zmień go w panelu Allegro.",
+  stock:
+    "Zwrot został zapisany, ale stan magazynowy nie zmienił się wszędzie (sklep, Allegro lub Google). Sprawdź go w ofercie.",
+  document:
+    "Zwrot został zapisany, ale potwierdzenie nie powstało. Pobierz je z menu zamówienia („Potwierdzenie zwrotu wpłaty”).",
+};
 
 /**
  * Sends the money back through Allegro and records it: reserve the refund, send the money, save the refund (and cancel
@@ -84,7 +89,7 @@ export async function refundAllegroPayment(
     await updateAllegroOrderStatus(actor, allegroOrderId, "CANCELLED").catch(
       (error) => {
         logError("returns.refund.allegroStatus", error, order.id);
-        warnings.push("allegroStatus");
+        warnings.push(WARNINGS.allegroStatus);
       },
     );
   }
@@ -196,12 +201,6 @@ export async function createReturnForm(
   return (await createPdf("return-forms", html, { margin })).url;
 }
 
-async function requireOrder(actor: Actor, id: string): Promise<StoredOrder> {
-  const order = await getOrder(actor, id);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  return order;
-}
-
 const sumGrosze = (lineItems: NonNullable<Refund["lineItems"]>): number =>
   lineItems.reduce((sum, { value }) => sum + toGrosze(value?.amount ?? "0"), 0);
 
@@ -306,12 +305,6 @@ async function finishRefund(
   refund: Refund,
   warnings: RefundResult["warnings"],
 ): Promise<RefundResult> {
-  const warn = (step: (typeof warnings)[number]) => (error: unknown) => {
-    logError(`returns.refund.${step}`, error, order.id);
-    warnings.push(step);
-    return null;
-  };
-
   const returned = order.lineItems.flatMap((item) => {
     const quantity = refund.lineItems?.find(
       ({ id }) => id === item.id,
@@ -324,10 +317,14 @@ async function finishRefund(
     salesChannel: order.salesChannel,
     eventType: "return",
   });
-  if (stock.warnings.length > 0) warnings.push("stock");
+  if (stock.warnings.length > 0) warnings.push(WARNINGS.stock);
 
   const documentUrl = await createRefundDocument(actor, order, refund).catch(
-    warn("document"),
+    (error) => {
+      logError("returns.refund.document", error, order.id);
+      warnings.push(WARNINGS.document);
+      return null;
+    },
   );
   return { warnings, documentUrl };
 }

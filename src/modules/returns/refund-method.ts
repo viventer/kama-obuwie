@@ -8,14 +8,26 @@ export type RefundMethod =
   | "REFUNDED"
   | "NO_PAYMENT";
 
-export function getRefundMethod(order: StoredOrder): RefundMethod {
+type RefundableOrder = Pick<
+  StoredOrder,
+  "salesChannel" | "allegroId" | "allegroPayment" | "refund"
+>;
+
+/** An order with a payment opens the refund form. The form can still be refused, see `getRefundMethod`. */
+export function hasAllegroPayment({
+  allegroPayment,
+}: Pick<StoredOrder, "allegroPayment">): boolean {
+  return Boolean(allegroPayment?.paidAmount && allegroPayment.id);
+}
+
+export function getRefundMethod(order: RefundableOrder): RefundMethod {
   // D-AL2-1: the AL2 account is closed, nothing is sent to it.
   if (order.salesChannel === "AL2") return "CLOSED_ACCOUNT";
   if (order.refund && order.refund.type !== "NONE") return "REFUNDED";
   if (order.salesChannel !== "AL1" || !order.allegroId) return "NO_PAYMENT";
   if (order.allegroPayment?.type === "CASH_ON_DELIVERY") return "TRANSFER";
-  return Number(order.allegroPayment?.paidAmount?.amount) > 0 &&
-    order.allegroPayment?.id
+  return hasAllegroPayment(order) &&
+    Number(order.allegroPayment?.paidAmount?.amount) > 0
     ? "ALLEGRO"
     : "NO_PAYMENT";
 }

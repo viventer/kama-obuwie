@@ -1,14 +1,5 @@
 import { z } from "zod";
-
-// Typy błędów z Allegro API
-export interface AllegroError {
-  code: string;
-  details: string;
-  message: string;
-  path: string | null;
-  userMessage: string;
-  metadata?: Record<string, any>;
-}
+import { CreateInpostShipmentDataSchema } from "@/integrations/inpost/schemas";
 
 export interface AllegroAuthError {
   error: string;
@@ -89,13 +80,14 @@ export const DeliveryServiceSchema = z.object({
   features: z.record(z.string(), z.string()).optional(),
 });
 
+// The form inputs hand back text once the user edits them.
 const DimensionValueSchema = z.object({
-  value: z.number(),
+  value: z.coerce.number(),
   unit: z.literal("CENTIMETER").nullable(),
 });
 
 const WeightValueSchema = z.object({
-  value: z.number(),
+  value: z.coerce.number(),
   unit: z.literal("KILOGRAMS").nullable(),
 });
 
@@ -210,36 +202,14 @@ export const LabelMetadataSchema = z.object({
   account: z.enum(["AL1", "AL2"]),
 });
 
-// Schema dla szczegółów przesyłki
-const ShipmentPackageSchema = z.object({
-  waybill: z.string().optional(),
-  type: z.enum(["DOX", "PACKAGE", "PALLET", "OTHER"]),
-  length: DimensionValueSchema,
-  width: DimensionValueSchema,
-  height: DimensionValueSchema,
-  weight: WeightValueSchema,
-  textOnLabel: z.string().optional(),
-});
-
-export const ShipmentDetailsSchema = z.object({
-  id: z.string(),
-  deliveryMethodId: z.string(),
-  credentialsId: z.string().optional(),
-  sender: SenderAddressSchema,
-  receiver: ReceiverAddressSchema,
-  referenceNumber: z.string().optional(),
-  packages: z.array(ShipmentPackageSchema),
-  insurance: InsuranceSchema.optional(),
-  cashOnDelivery: CashOnDeliverySchema.optional(),
-  createdDate: z.string().optional(),
-  canceledDate: z.string().optional(),
-  carrier: z.string().optional(),
-  labelFormat: z.enum(["PDF", "ZPL", "EPL"]).optional(),
-  additionalServices: z.array(z.string()).optional(),
-  additionalProperties: z.record(z.string(), z.string()).optional(),
-  transport: z.array(z.string()).optional(),
+/** The fields of a created Allegro shipment that the order needs. */
+export const CreatedShipmentSchema = z.object({
+  id: z.string().min(1),
+  packages: z.array(z.object({ waybill: z.string().min(1) })).min(1),
   pickupAvailable: z.boolean().optional(),
 });
+
+export type CreatedShipment = z.infer<typeof CreatedShipmentSchema>;
 
 export const PickupProposalSchema = z.object({
   id: z.string(),
@@ -247,9 +217,55 @@ export const PickupProposalSchema = z.object({
   description: z.string().optional(),
 });
 
-export type ShipmentDetails = z.infer<typeof ShipmentDetailsSchema>;
 export type CreateShipmentData = z.infer<typeof CreateShipmentDataSchema>;
 export type DeliveryService = z.infer<typeof DeliveryServiceSchema>;
 export type PackageData = z.infer<typeof PackageRequestSchema>;
 export type LabelMetadata = z.infer<typeof LabelMetadataSchema>;
 export type PickupProposal = z.infer<typeof PickupProposalSchema>;
+
+export const CreateInpostShipmentInputSchema = z.object({
+  orderId: z.string().min(1),
+  data: CreateInpostShipmentDataSchema,
+});
+export type CreateInpostShipmentInput = z.infer<
+  typeof CreateInpostShipmentInputSchema
+>;
+
+export const CreateAllegroShipmentInputSchema = z.object({
+  orderId: z.string().min(1),
+  /** Allegro `carrierId` of the delivery service, e.g. `INPOST`. */
+  carrierId: z.string().optional(),
+  data: CreateShipmentDataSchema,
+});
+export type CreateAllegroShipmentInput = z.infer<
+  typeof CreateAllegroShipmentInputSchema
+>;
+
+export const RequestPickupInputSchema = z.object({
+  orderId: z.string().min(1),
+  shipmentId: z.string().min(1),
+  pickupDateProposalId: z.string().min(1),
+  /** The name of the chosen proposal, saved on the order. */
+  pickupDate: z.string().optional(),
+});
+export type RequestPickupInput = z.infer<typeof RequestPickupInputSchema>;
+
+export const GetLabelUrlSchema = z.object({ orderId: z.string().min(1) });
+
+export type ShipmentWarning = "label" | "order";
+
+export type ShipmentResult = {
+  shipmentId: string;
+  parcelNumber: string;
+  /** Link to the PDF, null when the label could not be fetched or stored. */
+  labelUrl: string | null;
+  labelPath: string | null;
+  isPickupAvailable: boolean;
+  /** Steps that failed after the shipment was created and paid for. */
+  warnings: ShipmentWarning[];
+};
+
+export type RequestPickupResult = {
+  /** `pending`: Allegro had not confirmed the pickup yet. `order`: the pickup was not saved on the order. */
+  warnings: ("pending" | "order")[];
+};

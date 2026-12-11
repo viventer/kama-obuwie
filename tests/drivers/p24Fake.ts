@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend and the Allegro orders and refunds, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend, InPost shipments and the Allegro orders and refunds, the one approved exception to the no-mocks rule.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
  * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
@@ -17,6 +17,10 @@ export interface P24Fake {
   emailBodies: string[];
   /** Order statuses Allegro accepted, by its order id. */
   allegroStatuses: Map<string, string>;
+  /** InPost shipments created: ids 1001, 1002, ... with parcel numbers TRACK1001, TRACK1002, ... */
+  inpostShipments: number;
+  /** How many status reads of each InPost shipment still answer "offers_prepared" without a parcel number. */
+  inpostPendingReads: number;
   /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
   allegroOrders: Map<string, AllegroOrder>;
   /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
@@ -30,6 +34,7 @@ export interface P24Fake {
     allegro: "ok" | "down";
     /** ok refunds; lost refunds and drops the response; reject refuses. */
     allegroRefund: "ok" | "lost" | "reject";
+    inpostLabel: "ok" | "down";
   };
   /** When set, /transaction/register answers only after the gate resolves. */
   registerGate: Promise<void> | null;
@@ -53,6 +58,8 @@ export async function startP24Fake(): Promise<P24Fake> {
     subjects: [],
     emailBodies: [],
     allegroStatuses: new Map(),
+    inpostShipments: 0,
+    inpostPendingReads: 0,
     allegroOrders: new Map(),
     allegroRefunds: new Map(),
     sessions: new Map(),
@@ -62,6 +69,7 @@ export async function startP24Fake(): Promise<P24Fake> {
       emails: "ok",
       allegro: "ok",
       allegroRefund: "ok",
+      inpostLabel: "ok",
     },
     registerGate: null,
     reset() {
@@ -69,6 +77,9 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.subjects = [];
       fake.emailBodies = [];
       fake.allegroStatuses.clear();
+      fake.inpostShipments = 0;
+      fake.inpostPendingReads = 0;
+      statusReads.clear();
       fake.allegroOrders.clear();
       fake.allegroRefunds.clear();
       fake.sessions.clear();
@@ -78,11 +89,14 @@ export async function startP24Fake(): Promise<P24Fake> {
         emails: "ok",
         allegro: "ok",
         allegroRefund: "ok",
+        inpostLabel: "ok",
       };
       fake.registerGate = null;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
+
+  const statusReads = new Map<string, number>();
 
   const server = createServer(async (req, res) => {
     const body = await readJson(req);
@@ -171,6 +185,44 @@ export async function startP24Fake(): Promise<P24Fake> {
     }
     if (req.method === "GET" && url.startsWith("/payments/refunds?"))
       return send(200, { refunds: [] });
+    if (
+      req.method === "POST" &&
+      /^\/v1\/organizations\/[^/]+\/shipments$/.test(url)
+    ) {
+      fake.inpostShipments += 1;
+      return send(201, {
+        id: 1000 + fake.inpostShipments,
+        status: "created",
+        tracking_number: null,
+      });
+    }
+    const inpostShipment = /^\/v1\/shipments\/(\d+)(\/label)?$/.exec(url);
+    if (req.method === "GET" && inpostShipment) {
+      const [, id, label] = inpostShipment;
+      if (!label) {
+        const reads = (statusReads.get(id) ?? 0) + 1;
+        statusReads.set(id, reads);
+        if (reads <= fake.inpostPendingReads)
+          return send(200, {
+            id: Number(id),
+            status: "offers_prepared",
+            tracking_number: null,
+          });
+        return send(200, {
+          id: Number(id),
+          status: "confirmed",
+          tracking_number: `TRACK${id}`,
+        });
+      }
+      if (fake.mode.inpostLabel === "down")
+        return send(500, {
+          status: 500,
+          error: "label_generation_failed",
+          description: "inpost-response-body",
+        });
+      res.setHeader("content-type", "application/pdf");
+      return void res.end("%PDF-1.4 fake label");
+    }
     return send(404, {});
   });
 
@@ -182,5 +234,9 @@ export async function startP24Fake(): Promise<P24Fake> {
   process.env.RESEND_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL = fake.url;
+  process.env.NEXT_PUBLIC_INPOST_API_BASE_URL = fake.url;
+  process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID = "1";
+  process.env.INPOST_API_SHIPX = "fixture-inpost-token";
+  process.env.INPOST_GEOWIDGET = "fixture-geowidget";
   return fake;
 }

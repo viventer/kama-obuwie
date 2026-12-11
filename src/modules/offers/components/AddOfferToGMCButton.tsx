@@ -1,8 +1,6 @@
 "use client";
 
-import axios from "axios";
 import { useState } from "react";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,8 +14,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
+import { addToMerchantCenterAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
+import { useRunAction } from "./useRunAction";
 
 export default function AddOfferToGMCButton({
   offers,
@@ -28,7 +28,7 @@ export default function AddOfferToGMCButton({
   const [titleDialogOpen, setTitleDialogOpen] = useState(false);
   const [gmcTitle, setGmcTitle] = useState("");
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const runAction = useRunAction();
 
   const openTitleDialog = () => {
     const selectedOffer = offers.find((offer) => offer.id === selectedOfferId);
@@ -46,27 +46,12 @@ export default function AddOfferToGMCButton({
       return;
     }
 
-    try {
-      startLoading();
-      await axios.post(`/api/merchant-center/offer/${selectedOfferId}`, {
-        title,
-      });
-      stopLoading();
-      setTitleDialogOpen(false);
-      showToast("Oferta dodana do Google Merchant Center", "success");
-    } catch (err) {
-      stopLoading();
-      console.error("Error adding offer to GMC:", err);
-      const apiMessage =
-        axios.isAxiosError(err) &&
-        typeof err.response?.data?.message === "string"
-          ? err.response.data.message
-          : null;
-      showToast(
-        apiMessage || "Błąd podczas dodawania oferty do GMC (brakujące dane).",
-        "error",
-      );
-    }
+    const added = await runAction(
+      addToMerchantCenterAction({ offerId: selectedOfferId, title }),
+    );
+    if (!added) return;
+    setTitleDialogOpen(false);
+    showToast("Oferta dodana do Google Merchant Center", "success");
   };
 
   return (

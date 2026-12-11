@@ -18,7 +18,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { syncOffersAvailability } from "@/modules/offers/server/offers";
+import { changeAvailabilityAction } from "@/modules/offers/actions";
 import { Order, Refund } from "@/modules/orders/schemas";
 import { getOrderByAllegroId } from "@/modules/orders/server/orders";
 import ItemsToRefundList from "./ItemsToRefundList";
@@ -98,11 +98,12 @@ export default function SendRefundForm({
       })
       .filter((item) => item !== undefined);
 
-    await syncOffersAvailability(
-      returnedItemsFromOrder,
+    const synced = await changeAvailabilityAction({
+      items: returnedItemsFromOrder,
       salesChannel,
-      "return",
-    );
+      eventType: "return",
+    });
+    if (!synced.ok) throw new Error(synced.error.message);
     stopLoading();
   };
 

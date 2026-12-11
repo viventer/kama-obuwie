@@ -42,7 +42,7 @@ import {
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
 import { returnStatusTranslations } from "@/lib/constants";
-import { syncOffersAvailability } from "@/modules/offers/server/offers";
+import { changeAvailabilityAction } from "@/modules/offers/actions";
 import { OrderWithId } from "@/modules/orders/schemas";
 import { getOrderByAllegroId } from "@/modules/orders/server/orders";
 import {
@@ -129,11 +129,12 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
               })
               .filter((item) => item !== undefined);
 
-            await syncOffersAvailability(
-              returnedItemsFromOrder,
-              order.salesChannel,
-              "return",
-            );
+            const synced = await changeAvailabilityAction({
+              items: returnedItemsFromOrder,
+              salesChannel: order.salesChannel,
+              eventType: "return",
+            });
+            if (!synced.ok) throw new Error(synced.error.message);
 
             const itemsForRefundDocument = returnedItemsFromOrder.map(
               (item) => ({

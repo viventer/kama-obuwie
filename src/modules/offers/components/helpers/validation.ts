@@ -1,16 +1,18 @@
-import { UseFormReturn } from "react-hook-form";
+import type { FieldValues, UseFormReturn } from "react-hook-form";
+import { validateAvailability } from "../../availability";
 import { OfferWithId } from "../../schemas";
 
-export const validateOfferForm = async (
-  form: UseFormReturn,
+export const validateOfferForm = async <T extends FieldValues>(
+  typedForm: UseFormReturn<T>,
   mode: "edit" | "create",
 ): Promise<{ message: string; isValid: boolean }> => {
+  // The offer forms share these fields, but not the type of the form.
+  const form = typedForm as unknown as UseFormReturn;
   // Sprawdź walidację pól formularza
   const isValid = await form.trigger();
 
   if (!isValid) {
     const errors = form.formState.errors;
-    console.log("Błędy walidacji:", errors);
 
     // Znajdź pierwszy błąd i zwróć jego komunikat
     const firstError = Object.values(errors).find((error) => error?.message);
@@ -156,37 +158,12 @@ export const validateOfferForm = async (
   return { message: "Formularz jest poprawny", isValid: true };
 };
 
-export const isValidUrl = (value: any): value is string => {
+export const isValidUrl = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
   try {
     new URL(value);
     return true;
   } catch {
     return false;
-  }
-};
-
-export const validateAvailability = (
-  availability: OfferWithId["availability"],
-  mode: "edit" | "create" = "create",
-) => {
-  if (!availability || Object.keys(availability).length === 0) {
-    return {
-      message: "Brak dostępności produktu",
-      isValid: false,
-    };
-  }
-
-  for (const [size, sizeAvailability] of Object.entries(availability)) {
-    if (
-      !sizeAvailability?.value ||
-      sizeAvailability.value === "" ||
-      (sizeAvailability.value === "0" && mode === "create")
-    ) {
-      return {
-        message: `Minimalna dostępność dla rozmiaru ${size} wynosi 1.`,
-        isValid: false,
-      };
-    }
   }
 };

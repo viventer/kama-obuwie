@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { Offer } from "@/modules/offers/schemas";
+import { createOfferDraftAction } from "@/modules/offers/actions";
+import { useRunAction } from "@/modules/offers/components/useRunAction";
 import { Product, ProductWithId } from "../../schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
@@ -55,35 +56,14 @@ export default function CreateProductsPostOfferDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const runAction = useRunAction();
 
   const handleCreateOffer = async (productId: string) => {
-    try {
-      const getOfferResponse = await axios.get(
-        "/api/offers?productId=" + productId,
-      );
-      const data: Offer = Object.values(getOfferResponse.data)[0] as Offer;
-      const offerId = data?.id;
-      if (offerId) {
-        router.push("/admin-panel/offers/create/" + offerId);
-        return;
-      }
-      const createOfferResponse = await axios.post("/api/offers", {
-        productId: productId,
-      });
-      if (createOfferResponse.status === 201) {
-        const newOfferId = createOfferResponse.data.id;
-        router.push("/admin-panel/offers/create/" + newOfferId);
-        showToast("Szkic oferty został utworzony.", "success");
-      } else {
-        showToast(
-          `Nie można utworzyć szkicu oferty. Błąd: ${createOfferResponse.data}`,
-          "error",
-        );
-        return;
-      }
-    } catch (err) {
-      showToast(`Nie można wystawić oferty: ${err}`, "error");
-      return;
+    const draft = await runAction(createOfferDraftAction({ productId }));
+    if (!draft) return;
+    router.push(`/admin-panel/offers/create/${draft.data.offerId}`);
+    if (draft.data.isNew) {
+      showToast("Szkic oferty został utworzony.", "success");
     }
   };
 

@@ -1,7 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import EditProductParametersForm from "@/modules/catalog/components/parameters/EditProductParametersForm";
-import { ProductWithId } from "@/modules/catalog/schemas";
+import { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
+import { getAllegroResponsibleProducers } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 
@@ -17,7 +18,7 @@ export async function generateMetadata() {
 }
 
 export default async function ProductParametersEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
@@ -26,9 +27,23 @@ export default async function ProductParametersEditPage(props: Props) {
     notFound();
   }
 
+  const { data: category } = data.categoryId
+    ? await getDocumentFromAdminDB<CategoryWithId>(
+        "categories",
+        data.categoryId,
+      )
+    : { data: null };
+  const responsibleProducers = await getAllegroResponsibleProducers(
+    actor,
+  ).catch(() => redirect("/admin-auth/allegro-connect"));
+
   return (
     <FormWrapper headingText="Edytuj parametry produktu">
-      <EditProductParametersForm oldData={data} />
+      <EditProductParametersForm
+        oldData={data}
+        initialAllegroCategoryId={category?.allegroCategoryId}
+        responsibleProducers={responsibleProducers}
+      />
     </FormWrapper>
   );
 }

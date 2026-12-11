@@ -62,8 +62,6 @@ export default function OffersDataTable({
             <ChangeAvailabilityDialogContent
               offerId={id!}
               availability={offer.availability!}
-              allegroOffersIds={offer.allegroOffersIds}
-              isAddedToMerchantCenter={offer?.isAddedToMerchantCenter || false}
             />
           ),
           hasCancelButton: false,

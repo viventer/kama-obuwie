@@ -1,58 +1,30 @@
 "use client";
 
-import axios from "axios";
 import { TrashIcon } from "lucide-react";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
+import { disconnectOfferAction } from "../actions";
+import { useRunAction } from "./useRunAction";
 
 export default function DisconnectOffer({
   offerId,
-  oldConnectedOfferIds,
   offerToDisconnectId,
 }: {
   offerId: string;
-  oldConnectedOfferIds: string[];
   offerToDisconnectId: string;
 }) {
-  const { startLoading, stopLoading } = useFullPageLoading();
   const { showToast } = useToast();
+  const runAction = useRunAction();
 
   const disconnect = async () => {
-    startLoading();
-
-    const newConnectedOffers = [...oldConnectedOfferIds].filter(
-      (id) => id !== offerToDisconnectId,
+    const saved = await runAction(
+      disconnectOfferAction({ offerId, otherOfferId: offerToDisconnectId }),
     );
-
-    const updateData = {
-      connectedOffers: newConnectedOffers,
-    };
-
-    try {
-      axios.patch(`/api/offers/${offerId}`, updateData);
-
-      for (const connectedOfferId of newConnectedOffers) {
-        await axios.patch(`/api/offers/${connectedOfferId}`, {
-          connectedOffers: [...newConnectedOffers, offerId].filter(
-            (id) => id !== connectedOfferId,
-          ),
-        });
-      }
-
-      axios.patch(`/api/offers/${offerToDisconnectId}`, {
-        connectedOffers: [],
-      });
-    } catch (err) {
-      showToast("Błąd aktualizacji oferty", "error");
-    }
-
-    showToast("Oferta została odłączona");
-    stopLoading();
+    if (saved) showToast("Oferta została odłączona");
   };
 
   return (
-    <Button variant={"ghost"} onClick={async () => await disconnect()}>
+    <Button variant="ghost" onClick={disconnect}>
       <TrashIcon className="text-destructive size-5" />
     </Button>
   );

@@ -55,11 +55,7 @@ export default async function ProductEditPage(props: Props) {
           <p className="font-bold">{data.manufacturerCode}</p>
         </section>
       )}
-      <CreateProductsPhotosForm
-        productData={data}
-        creationStage="done"
-        sizingTable={sizingTable.data}
-      />
+      <CreateProductsPhotosForm productData={data} creationStage="done" />
     </FormWrapper>
   );
 }

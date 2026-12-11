@@ -1,55 +1,28 @@
 "use client";
 
-import axios from "axios";
 import { useState } from "react";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { useToast } from "@/hooks/useToast";
+import { connectOffersAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
+import { useRunAction } from "./useRunAction";
 
 export default function ConnectOffer({
   offerId,
   availableOffers,
-  connectedOffersIds,
 }: {
   offerId: string;
   availableOffers: OfferWithId[];
-  connectedOffersIds: string[];
 }) {
   const [offerToConnectId, setOfferToConnectId] = useState("");
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const runAction = useRunAction();
 
   const connectOffer = async () => {
-    startLoading();
-
-    const updateData = {
-      connectedOffers: [...connectedOffersIds, offerToConnectId],
-    };
-
-    try {
-      await axios.patch(`/api/offers/${offerId}`, updateData);
-
-      for (const connectedOfferId of [
-        ...connectedOffersIds,
-        offerToConnectId,
-      ]) {
-        const updatedConnectedOffers = [
-          ...connectedOffersIds,
-          offerId,
-          offerToConnectId,
-        ].filter((id) => id !== connectedOfferId);
-
-        await axios.patch(`/api/offers/${connectedOfferId}`, {
-          connectedOffers: updatedConnectedOffers,
-        });
-      }
-    } catch (err) {
-      showToast("Nie udało się połączyć oferty", "error");
-    }
-
-    stopLoading();
-    showToast("Oferta została połączona", "success");
+    const saved = await runAction(
+      connectOffersAction({ offerId, otherOfferId: offerToConnectId }),
+    );
+    if (saved) showToast("Oferta została połączona", "success");
   };
 
   return (
@@ -60,7 +33,7 @@ export default function ConnectOffer({
         availableOffers={availableOffers}
         setSelectedOfferId={setOfferToConnectId}
         selectedOfferId={offerToConnectId}
-        onConfirm={async () => await connectOffer()}
+        onConfirm={connectOffer}
         actionText="Połącz"
       />
     </>

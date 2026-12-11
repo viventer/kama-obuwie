@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import type { PostOfferFormValues } from "../../post-offer";
+import type { PostOfferFormValues } from "../../schemas";
 
 export default function MerchantCenterField({
   colorVariants,

@@ -1,14 +1,9 @@
 "use client";
 
 import { MoveRightIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
-import { useToast } from "@/hooks/useToast";
 import { allegroSalesChannels } from "@/lib/constants";
-import { TableAction } from "@/lib/dataTableColumns";
 import { OfferWithId } from "../../schemas";
-import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
 
 export default function OffersInGMCDataTable({
   data,

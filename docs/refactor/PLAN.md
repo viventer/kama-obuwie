@@ -269,6 +269,8 @@ Każdy krok to osobny commit z L1. Pliki współdzielone (np. typy zamówień u�
 
 ### Etap 5: Domknięcie
 
+Na początek przegląd jakości kodu i samej refaktoryzacji (życzenie właściciela, 2026-12-11): zgodność modułów z `stage-3-architecture.md`, powtórzenia, czytelność, nazwy, zbędne warstwy, jakość testów. `stage-4-review.md` dotyczy głównie błędów i tego nie zastępuje.
+
 Równolegle:
 - `knip` → usunięcie martwego kodu,
 - `any` = 0 globalnie,

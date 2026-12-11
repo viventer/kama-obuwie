@@ -1,6 +1,6 @@
 # Przegląd kodu po etapie 4 (2026-12-11): propozycje zmian
 
-**Nic z tej listy nie jest zatwierdzone. Wprowadzaj tylko punkty, na które właściciel się zgodzi, i usuwaj je stąd po naprawie.** Prowadzący potwierdził w kodzie punkty 2, 3, 4, 5, 6, 7, 8, 10, 11, 12 i 13; resztę sprawdź przed zmianą. Znane wcześniej błędy są w `docs/NOTES.md`.
+**Właściciel odłożył całą listę (2026-12-11), nic nie jest zatwierdzone. Wprowadzaj tylko punkty, na które właściciel się zgodzi, i usuwaj je stąd po naprawie.** Prowadzący potwierdził w kodzie punkty 2, 3, 4, 5, 6, 7, 8, 10, 11, 12 i 13; resztę sprawdź przed zmianą. Znane wcześniej błędy są w `docs/NOTES.md`.
 
 Tylko czytanie, repo bez zmian. Ścieżki są względem `src/`. Wnioski są z czytania kodu, nic nie było uruchamiane. Pominąłem wszystko, co jest już w `docs/NOTES.md`, także to, co doszło tam w trakcie przeglądu (anulowanie nie przywraca stanu, dwa zamówienia na ostatnią parę).
 

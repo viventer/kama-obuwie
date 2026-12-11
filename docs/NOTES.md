@@ -43,7 +43,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Błędy do naprawy (odłożone przez właściciela 2026-12-11)
 
-Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Dalsze propozycje z przeglądu kodu, też niezatwierdzone: `docs/refactor/stage-4-review.md`. Numery B odsyłają do `docs/refactor/PLAN.md` §10.
+Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Dalsze propozycje z przeglądu kodu, też odłożone przez właściciela (2026-12-11): `docs/refactor/stage-4-review.md`. Numery B odsyłają do `docs/refactor/PLAN.md` §10.
 
 ### Zamówienia i koszyk
 
@@ -57,8 +57,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 ### Zwroty
 
-- **VAT na potwierdzeniu zwrotu: nie zmieniaj wzoru bez potwierdzenia.** `refundDocumentHtml` w `src/modules/returns/server/documents.ts` liczy VAT jako 23% kwoty brutto: dla 123 zł brutto wychodzi VAT 28,29 zł i netto 94,71 zł. Przy kwocie brutto zwykle liczy się 23/123, czyli VAT 23,00 zł i netto 100,00 zł. Z dokumentu pochodzi „Zmniejszenie kwoty podatku PTU”.
-  Właściciel napisał (2026-12-11): „Powinno być tak, jak jest, poprawnie”. Można to rozumieć jako „obecne wyliczenie jest poprawne” albo „ma być policzone poprawnie”. Zapytaj właściciela lub księgową; jeśli wzór był zły, trzeba też ustalić, co z wystawionymi dokumentami.
+- **VAT na potwierdzeniu zwrotu jest liczony źle.** `refundDocumentHtml` w `src/modules/returns/server/documents.ts` liczy VAT jako 23% kwoty brutto: dla 123 zł brutto wychodzi VAT 28,29 zł i netto 94,71 zł. Powinno być 23/123, czyli VAT 23,00 zł i netto 100,00 zł. Właściciel potwierdził błąd (2026-12-11), naprawa odłożona razem z resztą. Z dokumentu pochodzi „Zmniejszenie kwoty podatku PTU”, więc przy naprawie ustal z księgową, co z już wystawionymi dokumentami.
 - **„Razem” w oświadczeniu o odstąpieniu pomija liczbę sztuk.** `returnFormHtml` w tym samym pliku sumuje `price.amount` bez mnożenia przez `quantity`, więc 2 pary po 100 zł dają „Razem 100,00 PLN”. Propozycja: mnożyć. Najpierw potwierdź w dokumentacji Allegro, że cena pozycji zwrotu jest za sztukę (lista zwrotów w panelu tak ją pokazuje).
 - **Jedno zamówienie, jeden zwrot wpłaty.** Po częściowym zwrocie `getRefundMethod` (`src/modules/returns/refund-method.ts`) odmawia następnego, a kolejny robi się w panelu Allegro. Propozycja: zostawić. Zmiana wymaga listy zwrotów zamiast jednego pola `refund` i innego ID w `refundAttempts`.
 

@@ -338,8 +338,8 @@ Właściciele plików: 3.3b ma `server/auth` i `server-actions/auth`; 3.4 ma `se
 | A4 | Błąd e-maila nie wstrzymuje statusu w Allegro; panel pokazuje ostrzeżenie |
 | A5 | **Brak dowolnego wymaganego klucza: aplikacja nie startuje.** Dotyczy też integracji |
 | A6 | Nie w refaktorze. Naprawa synchronizacji w osobnym wątku, więc **krok 3.4 (`defineJob`) wypada z etapu 3** |
-| A7 | Bez decyzji, właściciel poprosił o wyjaśnienie |
-| A8 | Bez decyzji, właściciel poprosił o listę danych |
+| A7 | Bez raportu |
+| A8 | Pominięte na razie, strony zamówienia zostają bez zmian |
 | A9 | **Bez limitu żądań** |
 | A10 | Endpoint usuwania zamówienia do skasowania |
 

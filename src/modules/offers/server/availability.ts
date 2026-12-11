@@ -1,160 +1,122 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
-import { SalesChannel } from "@/lib/constants";
+import { FieldPath } from "firebase-admin/firestore";
+import type { SalesChannel } from "@/lib/constants";
 import { publicEnv } from "@/lib/public-env";
-import { Order } from "@/modules/orders/schemas";
 import { adminDB } from "@/server/firebase";
-import { Offer } from "../schemas";
-import { editAllegroOfferInternal } from "./allegro/offersInternal";
-import { changeIndividualSizeMerchantCenterAvailability } from "./merchantCenter/availabilityInternal";
+import type { Offer } from "../schemas";
+import { patchAllegroOffer } from "./allegro/offers";
+import { reportFailure } from "./failure";
+import { syncGmcSizeAvailability } from "./gmc/sync";
+import { revalidateProductPage } from "./store";
 
-// Wewnętrzna wersja (bez sprawdzania sesji) - wywoływana m.in. z createOrder
-// (checkout/webhook/sync Allegro). Wersja dla klienta: syncOffersAvailability w offers.ts.
+/** Sold or returned items, e.g. `lineItems` of an order. */
+export type StockItem = {
+  quantity: string | number;
+  offer: {
+    SKU?: string | null;
+    size?: string | null;
+    /** Id of the Allegro offer the item was bought from. */
+    allegroId?: string | null;
+  };
+};
 
-export const syncOffersAvailabilityInternal = async (
-  orderItems: Order["lineItems"],
+/**
+ * Changes the stock of the items and passes it to Google and to Allegro. One failed item or side effect does not stop
+ * the others: it is logged and returned as a warning. No access check: a guest order changes stock too. Panel code
+ * uses `changeAvailability` from the service.
+ */
+export async function syncOffersAvailabilityInternal(
+  items: StockItem[],
   salesChannel: SalesChannel,
   eventType: "order" | "return",
-) => {
-  // Konto AL2 jest zamknięte: nigdy nie wołamy jego API. Dla AL1 nie ma innych
-  // kont do synchronizacji; dla AL2 (historyczne zamówienia) i POS/DTC
-  // synchronizujemy tylko AL1.
-  const otherChannels: "AL1"[] = salesChannel === "AL1" ? [] : ["AL1"];
-
-  for (const item of orderItems) {
-    const { SKU, size, allegroId: mainChannelOfferId } = item.offer;
-
+): Promise<{ warnings: string[] }> {
+  const warnings: string[] = [];
+  for (const item of items) {
+    const { SKU, size } = item.offer;
     if (!SKU || !size) {
-      console.warn(`Brak SKU lub rozmiaru dla produktu ${item.offer.id}`);
+      console.warn("A line item without SKU or size does not change stock");
       continue;
     }
+    const label = `${SKU}, rozmiar ${size}`;
+    const warn = (target: string) => (error: unknown) => {
+      const reason = reportFailure("offers.changeAvailability", error, label);
+      warnings.push(`${label} (${target}): ${reason}`);
+    };
 
-    try {
-      // Pobierz ofertę z bazy danych na podstawie SKU
-      const offersQuery = await adminDB
-        .collection("offers")
-        .where("SKU", "==", SKU)
-        .limit(1)
-        .get();
-
-      if (offersQuery.empty) {
-        console.warn(`Nie znaleziono oferty dla SKU: ${SKU}`);
-        continue;
-      }
-
-      const offerDoc = offersQuery.docs[0];
-      const offer = offerDoc.data() as Offer;
-      const offerId = offerDoc.id;
-
-      // Sprawdź czy rozmiar istnieje w dostępności
-      if (!offer.availability?.[size]) {
-        console.warn(`Rozmiar ${size} nie istnieje w ofercie ${SKU}`);
-        continue;
-      }
-
-      const currentAvailability = parseInt(offer.availability[size].value);
-      const newAvailability =
-        eventType === "order"
-          ? Math.max(0, currentAvailability - Number(item.quantity))
-          : currentAvailability + Number(item.quantity);
-
-      // Zaktualizuj dostępność w bazie danych
-      await adminDB
-        .collection("offers")
-        .doc(offerId)
-        .update({
-          [`availability.${size}.value`]: newAvailability.toString(),
-        });
-
-      const productId =
-        typeof offer.productId === "string" && offer.productId.trim()
-          ? offer.productId
-          : null;
-
-      if (productId) {
-        revalidatePath(`/product/${productId}`);
-      } else {
-        revalidatePath(`/product/${offerId}`);
-      }
-
-      // Zaktualizuj dostępność w Google Merchant Center
-      if (
-        offer?.isAddedToMerchantCenter &&
-        offer.SKU &&
-        publicEnv.nodeEnv === "production"
-      ) {
-        const isAvailable = newAvailability > 0 ? true : false;
-        try {
-          await changeIndividualSizeMerchantCenterAvailability(
-            offer.SKU,
-            size,
-            isAvailable,
-          );
-        } catch (err) {
-          console.error(
-            `Błąd podczas aktualizacji dostępności w Google Merchant Center dla SKU: ${offer.SKU}, rozmiar: ${size}:`,
-            err,
-          );
-        }
-      }
-
-      // Zaktualizuj dostępność na wszystkich przeciwnych kanałach Allegro
-      const updateOfferData = {
-        stock: {
-          available: newAvailability,
-          unit: "PAIR" as const,
-        },
-        publication: {
-          status: newAvailability > 0 ? "ACTIVE" : "ENDED",
-        },
-      };
-
-      for (const channel of otherChannels) {
-        const channelOfferId = offer.allegroOffersIds?.[channel]?.[size];
-
-        if (channelOfferId) {
-          try {
-            await editAllegroOfferInternal(
-              channelOfferId,
-              channel,
-              updateOfferData,
-            );
-          } catch (error) {
-            console.error(
-              `Błąd podczas aktualizacji oferty Allegro ${channelOfferId} na kanale ${channel}:`,
-              error,
-            );
-            // Nie przerywamy wykonywania funkcji, tylko logujemy błąd
-          }
-        } else {
-          console.warn(
-            `Brak ID oferty Allegro dla SKU: ${SKU}, rozmiar: ${size}, kanał: ${channel}`,
-          );
-        }
-      }
-
-      // W przypadku zwrotu, zaktualizuj również główny kanał (tylko jeśli to kanał Allegro)
-      if (
-        eventType === "return" &&
-        mainChannelOfferId &&
-        salesChannel === "AL1"
-      ) {
-        try {
-          await editAllegroOfferInternal(
-            mainChannelOfferId,
-            salesChannel,
-            updateOfferData,
-          );
-        } catch (error) {
-          console.error(
-            `Błąd podczas aktualizacji oferty Allegro ${mainChannelOfferId} na głównym kanale ${salesChannel}:`,
-            error,
-          );
-        }
-      }
-    } catch (error) {
-      console.error(`Błąd podczas przetwarzania produktu ${SKU}:`, error);
-    }
+    await changeItemStock(item, SKU, size, salesChannel, eventType, warn).catch(
+      warn("baza danych"),
+    );
   }
-};
+  return { warnings };
+}
+
+async function changeItemStock(
+  item: StockItem,
+  SKU: string,
+  size: string,
+  salesChannel: SalesChannel,
+  eventType: "order" | "return",
+  warn: (target: string) => (error: unknown) => void,
+): Promise<void> {
+  const saved = await saveStock(
+    SKU,
+    size,
+    Number(item.quantity) * (eventType === "order" ? -1 : 1),
+  );
+  if (!saved) return;
+  const { offerId, offer, available } = saved;
+  revalidateProductPage(offerId, offer.productId);
+
+  if (offer.isAddedToMerchantCenter && publicEnv.nodeEnv === "production") {
+    await syncGmcSizeAvailability(SKU, size, String(available)).catch(
+      warn("Google Merchant Center"),
+    );
+  }
+
+  // Allegro already lowered the stock of an offer sold there, but it does not raise it after a return.
+  // The AL2 account is closed, so an old AL2 order changes only the AL1 offer.
+  const allegroOfferId =
+    salesChannel !== "AL1"
+      ? offer.allegroOffersIds?.AL1?.[size]
+      : eventType === "return"
+        ? item.offer.allegroId
+        : undefined;
+  if (!allegroOfferId) return;
+  await patchAllegroOffer(allegroOfferId, getStockPatch(available)).catch(
+    warn("Allegro"),
+  );
+}
+
+/** An offer without stock is ended on Allegro and activated again when the stock is back. */
+export function getStockPatch(available: number) {
+  return {
+    stock: { available, unit: "PAIR" as const },
+    publication: {
+      status: available > 0 ? ("ACTIVE" as const) : ("ENDED" as const),
+    },
+  };
+}
+
+/** Returns null when there is no offer with this SKU or the offer does not have the size. */
+async function saveStock(SKU: string, size: string, change: number) {
+  const query = adminDB.collection("offers").where("SKU", "==", SKU).limit(1);
+
+  // Two orders at once must not read the same stock.
+  return adminDB.runTransaction(async (transaction) => {
+    const doc = (await transaction.get(query)).docs[0];
+    const offer = doc?.data() as Offer | undefined;
+    const current = offer?.availability?.[size];
+    if (!offer || !current) {
+      console.warn(`No offer with SKU ${SKU} and size ${size}`);
+      return null;
+    }
+    const available = Math.max(0, parseInt(current.value) + change);
+    transaction.update(
+      doc.ref,
+      new FieldPath("availability", size, "value"),
+      String(available),
+    );
+    return { offerId: doc.id, offer, available };
+  });
+}

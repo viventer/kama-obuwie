@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncGMCAvailability } from "@/modules/offers/server/sync/syncGMCAvailability";
+import { syncGmcBatch } from "@/modules/offers/server/sync/syncGmc";
+import { requireUser } from "@/server/auth/guards";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import { getQstashClient } from "@/server/jobs/qstash";
 import { qstashPostHandler } from "@/server/jobs/qstashRoute";
@@ -35,7 +36,7 @@ async function handler(req: NextRequest) {
   }
 
   try {
-    const result = await syncGMCAvailability(batch);
+    const result = await syncGmcBatch(await requireUser(), batch);
 
     await patchSyncJobState(GMC_SYNC_KEY, {
       lastBatch: String(batch),

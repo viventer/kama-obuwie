@@ -1,0 +1,59 @@
+import "server-only";
+
+import {
+  insertGmcProduct,
+  patchGmcAvailability,
+} from "@/integrations/gmc/client";
+import { MerchantCenterFootwearProductSchema } from "@/integrations/gmc/schemas";
+import { mapWithConcurrency } from "@/lib/other";
+import { AppError } from "@/server/errors";
+import type { Offer, OfferWithId } from "../../schemas";
+import { patchOffer } from "../store";
+import { getGmcSizeAvailability } from "./footwearProduct";
+import { buildGmcProducts } from "./offerProducts";
+
+const CONCURRENCY = 10;
+
+/** Adds every size of the offer, then marks the offer as added. */
+export async function addOfferToGmc(offer: OfferWithId): Promise<void> {
+  const products = await buildGmcProducts(offer);
+  if (products.length === 0) {
+    throw new AppError(
+      "CONFLICT",
+      `Oferta (ID: ${offer.id}) nie wygenerowała żadnych produktów Merchant Center.`,
+    );
+  }
+  // All sizes are checked before the first one is sent.
+  for (const product of products) {
+    const parsed = MerchantCenterFootwearProductSchema.safeParse(product);
+    if (parsed.success) continue;
+    const issues = parsed.error.issues.map(
+      (issue) => `${issue.path.join(".") || "payload"}: ${issue.message}`,
+    );
+    throw new AppError(
+      "CONFLICT",
+      `Nieprawidłowy payload produktu Merchant Center (offerId: ${product.offerId}): ${issues.join("; ")}`,
+    );
+  }
+  await mapWithConcurrency(products, CONCURRENCY, insertGmcProduct);
+  await patchOffer(offer.id, { isAddedToMerchantCenter: true });
+}
+
+export async function syncGmcAvailability(
+  SKU: string,
+  availability: Offer["availability"] | undefined,
+): Promise<void> {
+  await mapWithConcurrency(
+    Object.entries(availability ?? {}),
+    CONCURRENCY,
+    ([size, { value }]) => syncGmcSizeAvailability(SKU, size, value),
+  );
+}
+
+export async function syncGmcSizeAvailability(
+  SKU: string,
+  size: string,
+  value: string,
+): Promise<void> {
+  await patchGmcAvailability(`${SKU}r${size}`, getGmcSizeAvailability(value));
+}

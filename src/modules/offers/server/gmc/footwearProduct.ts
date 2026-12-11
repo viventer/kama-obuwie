@@ -1,6 +1,6 @@
-import { google } from "googleapis";
-import { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
-import { toBase64UrlNoPadding } from "@/lib/encoding";
+import "server-only";
+
+import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { publicEnv } from "@/lib/public-env";
 import { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
@@ -9,7 +9,7 @@ import {
   ProductWithId,
 } from "@/modules/catalog/schemas";
 import { buildProductPagePath } from "@/modules/storefront/productUrl";
-import { getGmcEnv } from "@/server/env";
+import { AppError } from "@/server/errors";
 import { getOfferPriceForDTC, moneyValueToMicros } from "../../prices";
 import { OfferWithId } from "../../schemas";
 
@@ -25,18 +25,6 @@ export function normalizeMerchantCenterBrand(
   return trimmed;
 }
 
-export function getMerchantCenterProductId({
-  contentLanguage,
-  feedLabel,
-  offerId,
-}: {
-  contentLanguage: MerchantCenterFootwearProduct["contentLanguage"];
-  feedLabel: MerchantCenterFootwearProduct["feedLabel"];
-  offerId: MerchantCenterFootwearProduct["offerId"];
-}): string {
-  return `${contentLanguage}~${feedLabel}~${offerId}`;
-}
-
 export function getMerchantCenterItemGroupId({
   brand,
   manufacturerCode,
@@ -50,11 +38,10 @@ export function getMerchantCenterItemGroupId({
   return manufacturerCode;
 }
 
-export function getMerchantCenterProductAvaiability(
-  availability: OfferWithId["availability"],
-  size: string,
-): MerchantCenterFootwearProduct["productAttributes"]["availability"] {
-  return Number(availability[size].value) > 0 ? "in_stock" : "out_of_stock";
+export function getGmcSizeAvailability(
+  value: string,
+): "in_stock" | "out_of_stock" {
+  return Number(value) > 0 ? "in_stock" : "out_of_stock";
 }
 
 export function getMerchantCenterProductGender(
@@ -120,21 +107,24 @@ export function getMerchantCenterFootwearProduct(
   const { offerData, productData, category, thumbnailUrl, size } = payload;
 
   if (!offerData.SKU) {
-    throw new Error(
+    throw new AppError(
+      "CONFLICT",
       `Brak SKU dla oferty o ID: ${offerData.id}. Nie można utworzyć produktu Merchant Center.`,
     );
   }
 
   const price = getOfferPriceForDTC(offerData.sellingPrices);
   if (!price) {
-    throw new Error(
+    throw new AppError(
+      "CONFLICT",
       `Brak ceny DTC dla oferty o ID: ${offerData.id} i SKU: ${offerData.SKU}`,
     );
   }
 
   const gender = getMerchantCenterProductGender(category.rootCategory);
   if (!gender) {
-    throw new Error(
+    throw new AppError(
+      "CONFLICT",
       `Nie można wyznaczyć gender dla rootCategory='${category.rootCategory}' (oferta ID: ${offerData.id}).`,
     );
   }
@@ -166,10 +156,7 @@ export function getMerchantCenterFootwearProduct(
       })}`,
       imageLink: thumbnailUrl,
       ...(additionalImageLinks.length > 0 ? { additionalImageLinks } : {}),
-      availability: getMerchantCenterProductAvaiability(
-        offerData.availability,
-        size,
-      ),
+      availability: getGmcSizeAvailability(offerData.availability[size].value),
       condition: "new",
       price: {
         amountMicros: moneyValueToMicros(price),
@@ -210,40 +197,4 @@ export function getMerchantCenterFootwearProduct(
   }
 
   return merchantProduct;
-}
-
-export function getMerchantCenterProductInputResourceName({
-  merchantId,
-  contentLanguage,
-  feedLabel,
-  offerId,
-}: {
-  merchantId: string;
-  contentLanguage: MerchantCenterFootwearProduct["contentLanguage"];
-  feedLabel: MerchantCenterFootwearProduct["feedLabel"];
-  offerId: MerchantCenterFootwearProduct["offerId"];
-}): string {
-  const rawId = `${contentLanguage}~${feedLabel}~${offerId}`;
-  const encodedId = toBase64UrlNoPadding(rawId);
-  return `accounts/${merchantId}/productInputs/${encodedId}`;
-}
-
-export function createGoogleMerchantServiceAccountAuth() {
-  const {
-    GOOGLE_MERCHANT_CLIENT_EMAIL: clientEmail,
-    GOOGLE_MERCHANT_PRIVATE_KEY,
-  } = getGmcEnv();
-  const privateKey = GOOGLE_MERCHANT_PRIVATE_KEY.replace(/\\n/g, "\n");
-
-  return new google.auth.JWT({
-    email: clientEmail,
-    key: privateKey,
-    scopes: ["https://www.googleapis.com/auth/content"],
-  });
-}
-
-export function getMerchantApiDataSourceName(merchantId: string): string {
-  const dataSource = getGmcEnv().GOOGLE_MERCHANT_DATASOURCE;
-  if (dataSource.includes("/")) return dataSource;
-  return `accounts/${merchantId}/dataSources/${dataSource}`;
 }

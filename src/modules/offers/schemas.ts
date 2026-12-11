@@ -330,6 +330,17 @@ export const AllegroOfferFromListingSchema = z.object({
     .optional(),
 });
 
+/** A price list, return policy or warranty of the Allegro account. */
+export type OfferOption = { id: string; name: string };
+
+export type OfferOptions = Record<
+  "shippingRates" | "returnPolicies" | "impliedWarranties" | "warranties",
+  OfferOption[]
+>;
+
+/** The "Wystaw ofertę" form: one offer per color variant, the same prices and stock for all of them. */
+export type PostOfferFormValues = z.infer<typeof PostOfferFormSchema>;
+
 export type ShippingRate = z.infer<typeof shippingRateSchema>;
 export type ShippingRates = z.infer<typeof ShippingRatesSchema>;
 export type Availability = z.infer<typeof AvailabilitySchema>;

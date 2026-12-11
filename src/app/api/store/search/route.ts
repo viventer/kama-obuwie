@@ -5,7 +5,7 @@ import {
   SEARCH_LISTING_LIMIT,
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/modules/storefront/search/constants";
-import { searchProducts } from "@/modules/storefront/server/searchProducts";
+import { searchProducts } from "@/modules/storefront/server/queries";
 
 export const dynamic = "force-dynamic";
 

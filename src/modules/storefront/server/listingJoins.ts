@@ -1,3 +1,5 @@
+import "server-only";
+
 import { FieldPath } from "firebase-admin/firestore";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";

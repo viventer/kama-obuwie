@@ -2,7 +2,6 @@
 
 import Autoplay from "embla-carousel-autoplay";
 import {
-  BanknoteIcon,
   ClockIcon,
   CreditCardIcon,
   HouseIcon,

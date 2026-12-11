@@ -1,4 +1,4 @@
-import { getProductStageCounts } from "../../server/dashboard";
+import { getProductStageCounts } from "@/modules/stats/server/queries";
 import ProductStagesWidget from "./ProductStagesWidget";
 
 export default async function ProductStagesSection() {

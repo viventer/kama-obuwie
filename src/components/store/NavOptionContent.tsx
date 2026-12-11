@@ -1,7 +1,6 @@
 "use client";
 
 import { logEvent } from "firebase/analytics";
-import React from "react";
 import LinkText from "@/components/admin/LinkText";
 import { NavigationMenuLink } from "@/components/ui/navigation-menu";
 import { analytics } from "@/lib/firebase-client";

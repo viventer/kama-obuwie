@@ -1,3 +1,5 @@
+import "server-only";
+
 import MiniSearch from "minisearch";
 import {
   ensureSearchStemmer,
@@ -5,13 +7,15 @@ import {
   processTerm,
 } from "@/lib/text";
 import { redis } from "@/server/redis";
+import {
+  getSearchIndexVersion,
+  SEARCH_INDEX_KEYS,
+} from "@/server/storefront-cache";
 import { buildFacetLexicon, buildSearchDocs } from "./buildDocs";
 import { SEARCH_FIELDS, SEARCH_STORE_FIELDS } from "./constants";
 import { FacetLexicon, SearchDoc } from "./types";
 
-const REDIS_INDEX_KEY = "search:minisearch:v5";
-const REDIS_DOCS_KEY = "search:docs:v5";
-const CACHE_TTL_SECONDS = 24 * 60 * 60; // 24h — invalidate on product/offer writes
+const CACHE_TTL_SECONDS = 24 * 60 * 60; // 24h; product and offer writes invalidate it earlier
 
 type CachedBundle = {
   index: MiniSearch<SearchDoc>;
@@ -22,6 +26,7 @@ type CachedBundle = {
 };
 
 let memoryCache: CachedBundle | null = null;
+let memoryVersion = 0;
 
 export const createEmptyMiniSearch = (): MiniSearch<SearchDoc> =>
   new MiniSearch<SearchDoc>({
@@ -76,11 +81,11 @@ const persistBundle = async (bundle: CachedBundle): Promise<void> => {
   try {
     const docs = Array.from(bundle.docsById.values());
     await Promise.all([
-      redis.set(REDIS_INDEX_KEY, bundle.index.toJSON(), {
+      redis.set(SEARCH_INDEX_KEYS.index, bundle.index.toJSON(), {
         ex: CACHE_TTL_SECONDS,
       }),
       redis.set(
-        REDIS_DOCS_KEY,
+        SEARCH_INDEX_KEYS.docs,
         {
           docs,
           lexicon: serializeLexicon(bundle.lexicon),
@@ -98,8 +103,8 @@ const loadBundleFromRedis = async (): Promise<CachedBundle | null> => {
   try {
     await ensureSearchStemmer();
     const [indexJson, docsPayload] = await Promise.all([
-      redis.get(REDIS_INDEX_KEY),
-      redis.get(REDIS_DOCS_KEY),
+      redis.get(SEARCH_INDEX_KEYS.index),
+      redis.get(SEARCH_INDEX_KEYS.docs),
     ]);
 
     if (!indexJson || !docsPayload) return null;
@@ -146,9 +151,11 @@ const loadBundleFromRedis = async (): Promise<CachedBundle | null> => {
 
 export const getSearchBundle = async (): Promise<CachedBundle> => {
   await ensureSearchStemmer();
+  const version = getSearchIndexVersion();
 
   if (
     memoryCache &&
+    memoryVersion === version &&
     memoryCache.docsById.size > 0 &&
     memoryCache.stemmed === isSearchStemmerReady()
   ) {
@@ -158,20 +165,15 @@ export const getSearchBundle = async (): Promise<CachedBundle> => {
   const fromRedis = await loadBundleFromRedis();
   if (fromRedis) {
     memoryCache = fromRedis;
+    memoryVersion = version;
     return fromRedis;
   }
 
   const bundle = await buildBundle();
   memoryCache = bundle;
+  memoryVersion = version;
   await persistBundle(bundle);
   return bundle;
 };
 
-export const invalidateSearchIndexCache = async (): Promise<void> => {
-  memoryCache = null;
-  try {
-    await Promise.all([redis.del(REDIS_INDEX_KEY), redis.del(REDIS_DOCS_KEY)]);
-  } catch (error) {
-    console.error("Failed to invalidate search index cache:", error);
-  }
-};
+export { invalidateSearchIndex as invalidateSearchIndexCache } from "@/server/storefront-cache";

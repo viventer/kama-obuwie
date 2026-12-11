@@ -71,7 +71,7 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/sync/syncOffersBackground.ts#triggerAllegroSync",
     "modules/offers/server/sync/syncOffersBackground.ts#getAllegroSyncStatus",
     "modules/offers/server/offers.ts#syncOffersAvailability",
-    "modules/stats/server/allegroCustomers.ts#generateAllegroCustomersCsv",
+    "modules/stats/actions.ts#downloadAllegroCustomersAction",
     "modules/offers/server/merchantCenter/manageProducts.ts#resetLegacyOffersMerchantCenterFlags",
     "modules/returns/actions.ts#refundAllegroPaymentAction",
     "modules/returns/actions.ts#recordTransferRefundAction",
@@ -87,10 +87,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/shipping/server/inpostShipments.ts#getInpostShipmentLabel",
     "modules/offers/server/offers.ts#createOffer",
     "modules/offers/server/offers.ts#updateOffer",
-    "modules/stats/server/dashboard.ts#getSalesDaily",
-    "modules/stats/server/dashboard.ts#getOrderStatusCounts",
-    "modules/stats/server/dashboard.ts#getProductStageCounts",
-    "modules/stats/server/dashboard.ts#getReturnsStatusCounts",
     "modules/offers/server/offers.ts#getPostOfferBody",
     "modules/offers/server/merchantCenter/manageProducts.ts#syncOffersWithGoogleMerchantCenter",
     "modules/offers/server/merchantCenter/manageProducts.ts#syncAllOffersWithGoogleMerchantCenter",
@@ -123,10 +119,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "modules/offers/server/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "modules/storefront/server/getStoreProductPageData.ts#getStoreProductPageData":
-    pub("Storefront product page."),
-  "modules/storefront/server/searchProducts.ts#searchProducts":
-    pub("Storefront search."),
 
   ...fill(panel(), [
     "GET /api/categories/[id]",

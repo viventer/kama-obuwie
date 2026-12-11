@@ -1,4 +1,4 @@
-import { getOrderStatusCounts } from "../../server/dashboard";
+import { getOrderStatusCounts } from "@/modules/stats/server/queries";
 import OrdersStatusWidget from "./OrdersStatusWidget";
 
 export default async function OrdersStatusSection() {

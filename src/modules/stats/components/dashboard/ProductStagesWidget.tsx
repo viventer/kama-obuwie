@@ -2,7 +2,7 @@
 
 import { PolarGrid, RadialBar, RadialBarChart } from "recharts";
 import { ChartConfig, ChartContainer } from "@/components/ui/chart";
-import { ProductStageCount } from "../../sales";
+import { ProductStageCount } from "@/modules/stats/sales";
 import DashboardCard from "./DashboardCard";
 
 const chartConfig = {

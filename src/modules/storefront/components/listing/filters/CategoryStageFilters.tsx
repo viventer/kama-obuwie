@@ -1,7 +1,7 @@
 "use client";
 
 import { RootCategory } from "@/modules/catalog/schemas";
-import { ROOT_CATEGORY_LABELS } from "../../../listingFilters/types";
+import { ROOT_CATEGORY_LABELS } from "@/modules/storefront/listingFilters/types";
 import FilterChipGroup from "./FilterChipGroup";
 import { useListingFilters } from "./ListingFiltersContext";
 

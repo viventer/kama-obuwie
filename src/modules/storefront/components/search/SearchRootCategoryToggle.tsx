@@ -3,7 +3,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { RootCategory } from "@/modules/catalog/schemas";
-import { ROOT_CATEGORY_LABELS } from "../../listingFilters/types";
+import { ROOT_CATEGORY_LABELS } from "@/modules/storefront/listingFilters/types";
 import { useStoreSearch } from "./StoreSearchContext";
 
 const OPTIONS: { value: RootCategory; label: string }[] = [

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type {
   Bestsellers,
   BestsellersRootCategory,
-} from "../../../bestsellers";
+} from "@/modules/storefront/bestsellers";
 import BestsellersSection from "./BestsellersSection";
 import ProductSeriesCategoriesList from "./ProductSeriesCategoriesList";
 import ProductSeriesRootCategorySelector from "./ProductSeriesRootCategorySelector";

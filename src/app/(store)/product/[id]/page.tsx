@@ -1,30 +1,18 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ProductWithId } from "@/modules/catalog/schemas";
-import { OfferWithId } from "@/modules/offers/schemas";
 import ProductPageSkeleton from "@/modules/storefront/components/loading/ProductPageSkeleton";
 import ProductPage from "@/modules/storefront/components/product/ProductPage";
-import { getStoreProductPageData } from "@/modules/storefront/server/getStoreProductPageData";
-import { getDocumentsFromAdminDB } from "@/server/firestore";
+import {
+  getStoreProductPageData,
+  listProductPageIds,
+} from "@/modules/storefront/server/queries";
 
 export const revalidate = 86400; // 24h (ISR)
 
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  const productsWithOffers =
-    (await getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-      ref.where("offersIds", "!=", null),
-    )) ?? [];
-
-  const legacyOffers =
-    (await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
-      ref.where("legacyProductId", ">", ""),
-    )) ?? [];
-
-  return [...productsWithOffers, ...legacyOffers]
-    .filter((entity) => Boolean(entity.id))
-    .map((entity) => ({ id: entity.id }));
+  return (await listProductPageIds()).map((id) => ({ id }));
 }
 
 type Props = {

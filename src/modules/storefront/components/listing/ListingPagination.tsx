@@ -10,7 +10,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { PAGE_URL_KEY } from "../../listingFilters/url";
+import { PAGE_URL_KEY } from "@/modules/storefront/listingFilters/url";
 import { useListingFilters } from "./filters/ListingFiltersContext";
 
 type PageItem = number | "ellipsis";

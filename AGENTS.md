@@ -1,6 +1,6 @@
 # Next.js version
 
-The app runs on Next.js 16.5 (App Router, Turbopack for `next dev` and `next build`) with React 19.2. Check APIs against the docs shipped with the installed version in `node_modules/next/dist/docs` rather than assuming another version. `next lint` is gone and ESLint was replaced by Biome: `npm run lint` runs `biome check` (lint, format and import order, no writes), `npm run format` formats. Fix findings with `npx biome check --write`. The format commit is listed in `.git-blame-ignore-revs`.
+The app runs on Next.js 16.5 (App Router, Turbopack for `next dev` and `next build`) with React 19.2. Check APIs against the docs shipped with the installed version in `node_modules/next/dist/docs` rather than assuming another version. `next lint` is gone and ESLint was replaced by Biome: `npm run lint` runs `biome check` (lint, format and import order, no writes; a warning fails it too), `npm run format` formats. Fix findings with `npx biome check --write`. The format commit is listed in `.git-blame-ignore-revs`.
 
 # kama-obuwie.pl
 

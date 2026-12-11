@@ -2,13 +2,13 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-11: spec i makieta D zaakceptowane, kodu brak. W `main` jest etap 4 refaktoru, a etap 5 trwa na gałęzi `refactor/stage-5`. Ścieżki niżej sprawdzono na etapie 4. Jeśli etap 5 coś przeniósł, obowiązuje nowe miejsce.
+Stan na 2026-12-11: spec i makieta D zaakceptowane, kodu brak. Refaktor (etapy 1–5) jest w lokalnym `main`. Ścieżki niżej sprawdzono na etapie 4. Jeśli etap 5 coś przeniósł, obowiązuje nowe miejsce.
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 
 1. zachowanie: [spec.md](spec.md),
 2. wygląd, teksty i układ: [makieta D](mockup/akcje-d.html) i [plan-d.md](plan-d.md),
-3. struktura kodu: `docs/architecture.md` i `docs/testing.md` (powstają w etapie 5), potem kod w `main`. Starsze dokumenty refaktoru odradzały postęp na element i własne ponowienia. **F9 je zastępuje** decyzją użytkownika,
+3. struktura kodu: `docs/architecture.md` i `docs/testing.md`, potem kod w `main`. Starsze dokumenty refaktoru odradzały postęp na element i własne ponowienia. **F9 je zastępuje** decyzją użytkownika,
 4. podział pracy: ten plik.
 
 Warianty A, B i C są odrzucone, nie wzoruj się na nich. Szkic układu w spec §3.3 nie jest projektem.

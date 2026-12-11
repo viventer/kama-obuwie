@@ -14,7 +14,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Przed najbliższym wdrożeniem na produkcję
 
-- **Hotfix uprawnień czeka na wdrożenie** (2026-12-09): produkcja nadal ma akcje i route'y admina bez autoryzacji, poprawka jest tylko na `main`. Szczegóły: `docs/refactor/PLAN.md` §8. Właściciel odkłada wdrożenie (2026-12-11), sklep ma mały ruch. Wdraża on albo na jego wyraźne polecenie.
+- **Hotfix uprawnień czeka na wdrożenie** (2026-12-09): produkcja nadal ma akcje i route'y admina bez autoryzacji, poprawka jest tylko na `main`. Otwarte są: usuwanie i edycja zamówień i ofert, wysyłka maili, płatność P24 dowolną kwotą. Refaktor ma tę poprawkę, ale zamknie dziurę dopiero po wdrożeniu. Właściciel odkłada wdrożenie (2026-12-11), sklep ma mały ruch. Wdraża on albo na jego wyraźne polecenie.
 - **Strony panelu wysyłają dane przed sprawdzeniem dostępu** (2026-12-11): poprawka jest w refaktorze i na lokalnej gałęzi `hotfix/auth` (`47dec5c`), niewdrożona. Na kodzie produkcyjnym uruchomionym lokalnie wyciek jest potwierdzony.
 - **Mail o wpłacie do zwrotu** (2026-12-11, gotowy w refaktorze): idzie na kontakt@kama-obuwie.pl. Po wdrożeniu sprawdź pierwszą wiadomość: czy doszła i nie trafiła do spamu. Gdy wysyłka się nie uda, zostaje tylko log `P24 PAYMENT NOT APPLIED`.
 - **Pole `order` w odpowiedzi `POST /api/orders`** (2026-12-11): jest tylko dla kart otwartych przed wdrożeniem refaktoru, bez niego stary klient nie przechodzi do płatności. Usuń je z `src/app/api/orders/route.ts` i testu `cod.test.ts` ok. tydzień po wdrożeniu.
@@ -30,7 +30,6 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Pamięć Cloud Run** (2026-12-11, apphosting-adapters#690): strony ISR (`/product/[id]`, `/listing/[categoryId]`) zapisują się na dysku w pamięci i mogą ją z czasem zapełnić. Po wdrożeniu obserwuj pamięć. Obejście ze zgłoszenia: `experimental.isrFlushToDisk: false`.
 - **Odmiana słów w wyszukiwarce działa tylko częściowo** (2026-12-11, sprawdzone na żywym sklepie i dev): `sandalami` znajduje 50 wariantów, `sandałach` i `butami` zero, bo na App Hosting brakuje paczki `multilingual-stemmer`. Poprawka jest w `next.config.ts`. Po wdrożeniu sprawdź te dwa słowa.
 - **Zod 4 sprawdzony tylko na danych dev** (2026-12-11): na dev wszystkie dokumenty przyjęte przez Zod 3 przyjmuje też Zod 4 z tym samym wynikiem. Dev nie ma pełnej historii, więc przed wdrożeniem sparsuj schematami dokumenty z produkcji (tylko odczyt, za zgodą właściciela). Liczby `z.number().int()` powyżej 2^53 są teraz odrzucane.
-
 - **Produkcja nie tworzy etykiet Allegro od 2026-10-01** (odczytane z kodu 2026-12-11, nie sprawdzane na produkcji): Allegro odrzuca numer telefonu bez prefiksu kraju (https://github.com/allegro/allegro-api/issues/13890), a gałąź `production` ma numer nadawcy `664097737` (`lib/constants.ts:57`). Refaktor wysyła `+48664097737` (`src/modules/shipping/server/payloads.ts`).
 
 ## Płatności i zwroty
@@ -45,7 +44,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Błędy do naprawy (odłożone przez właściciela 2026-12-11)
 
-Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Dalsze propozycje z przeglądu kodu, też odłożone przez właściciela (2026-12-11): `docs/refactor/stage-4-review.md`. Numery B odsyłają do `docs/refactor/PLAN.md` §10.
+Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Dalsze propozycje z przeglądu kodu, też odłożone przez właściciela (2026-12-11): `docs/code-review-proposals.md`. Numery B to dawna lista błędów, w kodzie zostały po niej komentarze.
 
 ### Zamówienia i koszyk
 
@@ -78,13 +77,15 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Usunięcie produktu zostawia jego ofertę (B12).** `deleteProduct` w `src/modules/catalog/server/service.ts` kasuje tylko produkt. Panel pozwala usuwać jedynie produkty na etapie „nowe”, które zwykle nie mają oferty, więc ryzyko jest małe. Propozycja: odmówić, gdy istnieje oferta z tym `productId`.
 - **Dziecięcy „Rozmiar (new)” zostaje w odtwarzanej ofercie (B23).** Dotyczy tylko starych produktów (`buildLegacyOffer` w `server/allegro/legacyOffer.ts`): `removeDynamicSizeAndInsoleParameters` usuwa samo „Rozmiar”, a kod dopisuje „Rozmiar” także butom dziecięcym. Nowe produkty wysyłają dla nich „Rozmiar (new)”. Najpierw sprawdź na sandboxie, co Allegro przyjmuje; żaden test nie sprawdza tego przypadku.
 - **Synchronizacja zeruje stan ofert nieaktywnych.** `syncAl1SizesForSignature` w `server/sync/syncSizes.ts`: oferta `INACTIVE` albo `ENDED` ze stanem powyżej 0 dostaje 0 w sklepie i na Allegro, także gdy jej publikacja jeszcze trwa. Do poprawy w osobnym wątku o synchronizacji. Ustal, które statusy mają zerować stan.
-- **Synchronizacja ofert i GMC może stanąć po awarii.** Worker zapisuje paczkę jako wykonaną przed publikacją następnej, a stan `running` blokuje nową synchronizację do 7 dni. Ten sam osobny wątek, projekt: `docs/refactor/stage-3-architecture.md` punkt 8. Podsumowanie w logu zawsze podaje 0 błędów, bo `errorCount` w `server/sync/syncOffers.ts` nigdy nie rośnie.
+- **Synchronizacja ofert i GMC może stanąć po awarii.** Worker zapisuje paczkę jako wykonaną przed publikacją następnej, a stan `running` blokuje nową synchronizację do 7 dni. Ten sam osobny wątek. Kierunek: wykonaj paczkę, opublikuj następną z `deduplicationId`, dopiero potem zapisz; brak aktywności przez 30 minut zwalnia blokadę; paczka musi znosić dwukrotne wykonanie. Przy okazji: `runAsSystem` zastąpić aktorem przekazanym w parametrze, wyrzucić logi z emoji i powtórzony kod obu workerów. Podsumowanie w logu zawsze podaje 0 błędów, bo `errorCount` w `server/sync/syncOffers.ts` nigdy nie rośnie.
 - **Panel nie wie o nieudanej aktywacji oferty.** Allegro odpowiada 202 na zlecenie publikacji, a wyniku nikt nie odczytuje (`server/allegro/offers.ts`), więc rozmiar może nie być w sprzedaży bez ostrzeżenia. Propozycja: sprawdzać status po chwili w zadaniu w tle i pokazać błąd (pasuje do widoku akcji w tle, F9).
 - **Treść trafia na Allegro przed zapisem produktu.** Zdjęcia, opis i parametry (`src/modules/offers/server/product-content.ts`) idą najpierw do ofert, więc gdy zapis w Firestore padnie, sklep i Allegro się różnią. Propozycja: najpierw zapis, potem Allegro z ostrzeżeniami, jak w `edit-offer.ts`. Uwaga na `updatePublished`, które czyta stary produkt.
 - **Wystawianie wielu wariantów to jedno długie żądanie.** `postOffer` (`server/post-offer.ts`) idzie wariant po wariancie, po 4 rozmiary naraz, a ID ofert zapisuje dopiero po całym wariancie. Przerwanie żądania gubi ID wystawionych ofert i ponowienie może je zdublować (z czytania kodu). Propozycja: zapisywać ID od razu, docelowo zadanie w tle. Limitu czasu na App Hosting nie sprawdzono.
 - **Allegro może nie znać koloru `brak`.** Dla wariantu bez drugiego koloru aplikacja wysyła „Kolor dodatkowy: brak” (`addMissingAllegroParameters` w `src/modules/catalog/components/helpers/allegroParameters.ts`). Sandbox odrzuca tę wartość, produkcja niesprawdzona. W testach na sandboxie podaj drugi kolor. Propozycja: pomijać parametr, ale dopiero po sprawdzeniu słownika produkcyjnego.
 
 ### Mniejsze
+- **Złe godziny zamówień w panelu** (sprawdzone 2026-12-11): `OrderInfoDisplay.tsx` nie podaje strefy, więc serwer drukuje godzinę UTC. Na stronie etykiety zostaje zła (o godzinę lub dwie), a na listach zamówień jest błąd hydracji i poprawka w przeglądarce. Wystarczy `timeZone: "Europe/Warsaw"`.
+- **Błąd hydracji na listach ze zdjęciami w panelu** (sprawdzone 2026-12-11): `DataTableRowWithImage.tsx` wkłada `div` z komórkami prosto do wiersza tabeli, więc React odrzuca HTML z serwera i rysuje listę od nowa. Widać to tylko w konsoli i jako dłuższe ładowanie.
 - **Klikane `div` bez klawiatury**: kategorie na stronie głównej (`ProductSeriesCategoriesList.tsx`, powinien być link) i zdjęcie otwierające galerię (`ImagesSliderContent.tsx`, powinien być przycisk). Ostrzeżenia Biome są tam wyciszone z odesłaniem tutaj.
 - **Okno „Wybierz rozmiar” ignoruje pierwsze kliknięcie** (z czytania kodu). `isInitialMount` w `src/modules/storefront/components/product/SelectSizeDialogContent.tsx` odrzuca pierwsze `onSizeChange`, a lista rozmiarów nie woła go przy montowaniu, więc przepada pierwszy wybór klienta przed dodaniem do koszyka. Propozycja: usunąć ten ref, najpierw potwierdzić klikiem.
 - **Panel nie ma strony błędu.** Jedyny plik to `src/app/(store)/error.tsx`, więc błąd odczytu w panelu pokazuje goły ekran Next. Propozycja: `src/app/admin-panel/error.tsx` z „Spróbuj ponownie” i `src/app/global-error.tsx`.
@@ -93,6 +94,15 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 - **Sprzedaż nie odświeża indeksu wyszukiwarki.** `saveStock` nie woła `invalidateSearchIndex`, więc wyniki mogą traktować wyprzedany but jako dostępny do następnej zmiany oferty lub produktu, najdłużej 24 godziny. Propozycja: unieważniać tylko, gdy stan schodzi do 0 albo wraca, żeby nie budować indeksu po każdym zamówieniu.
 - **Dwie zwykłe funkcje w `src/modules/catalog/actions.ts`** (`uploadImageToStorage`, `deleteImageFromStorage`) sprawdzają sesję, ale nie wejście, i rzucają błąd zamiast zwracać wynik. Propozycja: przenieść do `createAction` razem z formularzami, które je wołają. To porządki, nie błąd widoczny dla użytkownika.
+
+## Ustalenia i porządki na później
+
+- **Role** (właściciel, 2026-12-11): VERIFIED ma te same uprawnienia co ADMIN. Wyjątkiem będzie dopiero przyszła konfiguracja w panelu, tylko dla ADMIN.
+- **Bez limitu żądań** na publicznych endpointach, a strony zamówienia zostają dostępne po samym ID (właściciel, 2026-12-11).
+- **React Compiler** (etap 6 refaktoru) właściciel odłożył na czas po wdrożeniu. Reguły kompilatora dawały w etapie 2 32 błędy.
+- **Powiązanie produktu z ofertą jest zapisane w kilku miejscach**: `offer.productId`, `product.offersIds`, `product.SKU`, sygnatura. Sklep łączy przez `offersIds`, a `updatePublished` w `product-content.ts` szuka po `SKU`, więc przy rozjeździe edycja produktu nie zmieni pokazywanej oferty. Jedno źródło to zmiana danych: decyzja właściciela przed F6.
+- **Kasa**: drugi koszyk, cztery kopie obiektu analityki i podwójna walidacja w `OrderSummary.tsx`. Ruszać tylko razem z poprawkami kasy z `docs/code-review-proposals.md`.
+- **Formularze produktu** powtarzają pola (`ProductCreateForm`, `EditProductParametersForm`), a `rules` w pierwszym nigdy nie działają. Scalić przy najbliższej zmianie formularza.
 
 ## Środowisko i testy
 
@@ -103,3 +113,4 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/integrations/resend/client.ts`.
 - **Sandbox Allegro: aktywacja ofert wisi** (2026-12-11): wystawione oferty zostają `INACTIVE` („Previous status changes have not been finished yet”), choć żądanie jest przyjęte. Testy nie mogą czekać na `ACTIVE`.
 - **Etykieta Allegro w sandboxie wymaga świeżego, opłaconego zamówienia** (2026-12-11): adres e-mail odbiorcy musi być maskowanym adresem z zamówienia młodszego niż 180 dni, inaczej `ORDER_NOT_FOUND`. Bez niego sprawdzono tylko, że Allegro przyjmuje całe żądanie. InPost z kolei odrzuca adresy `.local` dopiero po utworzeniu przesyłki (zostaje `offer_selected`).
+- **Kurier InPost nie działa na koncie testowym** (2026-12-11): sandbox odpowiada `missing_trucker_id`, konto nie ma usługi kurierskiej. Na sandboxie sprawdzisz tylko Paczkomat.

@@ -1,4 +1,6 @@
-# Przegląd kodu po etapie 4 (2026-12-11): propozycje zmian
+# Odłożone propozycje z przeglądu kodu (2026-12-11)
+
+Ścieżki i nazwy pochodzą sprzed etapu 5 refaktoru: część kodu jest już prostsza albo w innym pliku.
 
 **Właściciel odłożył całą listę (2026-12-11), nic nie jest zatwierdzone. Wprowadzaj tylko punkty, na które właściciel się zgodzi, i usuwaj je stąd po naprawie.** Prowadzący potwierdził w kodzie punkty 2, 3, 4, 5, 6, 7, 8, 10, 11, 12 i 13; resztę sprawdź przed zmianą. Znane wcześniej błędy są w `docs/NOTES.md`.
 

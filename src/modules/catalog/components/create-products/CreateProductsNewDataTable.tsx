@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { Button } from "@/components/ui/button";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
@@ -12,7 +13,6 @@ import {
   moveProductStageAction,
 } from "@/modules/catalog/actions";
 import { ProductWithId, ProductWithStatus } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsNewDataTable({
@@ -74,6 +74,7 @@ export default function CreateProductsNewDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
   const { showDialog } = useConfirmDialog();
 
   const handleDeleteProduct = async (id: string) => {
@@ -81,14 +82,13 @@ export default function CreateProductsNewDataTable({
       message: "Czy na pewno chcesz usunąć ten produkt?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        const result = await callAction(deleteProductAction({ id }));
-        if (result.ok) {
+        if (
+          await run(
+            deleteProductAction({ id }),
+            "Nie udało się usunąć produktu",
+          )
+        ) {
           showToast("Produkt został usunięty", "success");
-        } else {
-          showToast(
-            `Nie udało się usunąć produktu: ${result.error.message}`,
-            "error",
-          );
         }
       },
     });
@@ -110,16 +110,11 @@ export default function CreateProductsNewDataTable({
             return;
           }
 
-          const moved = await callAction(
+          const moved = await run(
             moveProductStageAction({ id: id ?? "", stage: "photos" }),
+            "Nie można przenieść produktu",
           );
-          if (!moved.ok) {
-            showToast(
-              `Nie można przenieść produktu: ${moved.error.message}`,
-              "error",
-            );
-            return;
-          }
+          if (!moved) return;
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
             "success",

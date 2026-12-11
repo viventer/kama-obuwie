@@ -20,13 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import {
   getAllegroCategoriesAction,
   updateCategoryAction,
 } from "@/modules/catalog/actions";
 import { CategoryWithId } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 import RootCategorySelector from "./RootCategorySelector";
 
 export default function CategoryEditForm({
@@ -49,19 +49,17 @@ export default function CategoryEditForm({
 
   const selectedRootCategory = form.watch("rootCategory");
   const { showToast } = useToast();
+  const run = useRunAction();
 
   useEffect(() => {
     (async () => {
-      const result = await callAction(
+      const result = await run(
         getAllegroCategoriesAction({
           rootCategory: selectedRootCategory || "obuwie męskie",
         }),
+        "Nie udało się pobrać kategorii Allegro",
       );
-      if (result.ok) {
-        setAllegroCategories(result.data);
-      } else {
-        showToast(result.error.message, "error");
-      }
+      if (result) setAllegroCategories(result.data);
     })();
   }, [selectedRootCategory]);
 
@@ -73,14 +71,11 @@ export default function CategoryEditForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const data = form.getValues();
-    const result = await callAction(updateCategoryAction({ id, data }));
-    if (!result.ok) {
-      showToast(
-        `Błąd aktualizacji kategorii: ${result.error.message}`,
-        "error",
-      );
-      return;
-    }
+    const result = await run(
+      updateCategoryAction({ id, data }),
+      "Błąd aktualizacji kategorii",
+    );
+    if (!result) return;
     showToast("Kategoria została zaktualizowana.", "success");
     router.push("/admin-panel/categories");
   };

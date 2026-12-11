@@ -2,11 +2,11 @@
 
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
+import { useRunAction } from "@/hooks/useRunAction";
 import { getProductDownloadName, getProductFolderPath } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { createPhotosArchiveAction } from "@/modules/catalog/actions";
 import { ProductWithId } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 
 export default function PhotosDownloadButton({
   className,
@@ -29,6 +29,8 @@ export default function PhotosDownloadButton({
     imagesType,
   });
 
+  const run = useRunAction();
+
   const downloadName = getProductDownloadName({
     manufacturerCode,
     imagesType,
@@ -37,14 +39,11 @@ export default function PhotosDownloadButton({
   const downloadPhotos = async () => {
     startLoading();
     try {
-      const result = await callAction(
+      const result = await run(
         createPhotosArchiveAction({ folderPath, downloadName }),
+        "Nie udało się pobrać zdjęć",
       );
-      if (result.ok) {
-        window.location.href = result.data.downloadUrl;
-      } else {
-        console.error("Błąd podczas pobierania zdjęć:", result.error.message);
-      }
+      if (result) window.location.href = result.data.downloadUrl;
     } finally {
       stopLoading();
     }

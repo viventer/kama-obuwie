@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
@@ -19,7 +20,6 @@ import {
   deleteSizingTableAction,
 } from "@/modules/catalog/actions";
 import { SizingTable, SizingTableWithId } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 
 export default function SizingTablesDataTable({
   data,
@@ -34,6 +34,7 @@ export default function SizingTablesDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -61,11 +62,13 @@ export default function SizingTablesDataTable({
       message: "Czy na pewno chcesz usunąć tę tabelę rozmiarów?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        const result = await callAction(deleteSizingTableAction({ id }));
-        if (result.ok) {
+        if (
+          await run(
+            deleteSizingTableAction({ id }),
+            "Nie udało się usunąć tabeli rozmiarów",
+          )
+        ) {
           showToast("Tabela rozmiarów została usunięta", "success");
-        } else {
-          showToast(result.error.message, "error");
         }
       },
     });
@@ -99,14 +102,11 @@ export default function SizingTablesDataTable({
       sizingAccuracy: "normalna",
     };
 
-    const result = await callAction(createSizingTableAction(newSizingTable));
-    if (!result.ok) {
-      showToast(
-        `Nie udało się utworzyć tabeli rozmiarów: ${result.error.message}`,
-        "error",
-      );
-      return;
-    }
+    const result = await run(
+      createSizingTableAction(newSizingTable),
+      "Nie udało się utworzyć tabeli rozmiarów",
+    );
+    if (!result) return;
     router.push(`/admin-panel/sizing-tables/${result.data.id}`);
   };
 

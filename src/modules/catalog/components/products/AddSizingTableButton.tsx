@@ -4,11 +4,11 @@ import { useForm } from "react-hook-form";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { updateLegacyProductAction } from "@/modules/catalog/actions";
 import type { SizingTableWithId } from "@/modules/catalog/schemas";
 import { CatalogListsProvider } from "../CatalogListsProvider";
-import { callAction } from "../helpers/callAction";
 import SizingTableSelector from "../sizing-tables/SizingTableSelector";
 
 export default function AddSizingTableButton({
@@ -20,6 +20,7 @@ export default function AddSizingTableButton({
 }) {
   const { openDialog } = useDialogWindow();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const form = useForm({
     defaultValues: {
@@ -52,14 +53,11 @@ export default function AddSizingTableButton({
         const data = form.getValues();
         const sizingTableId = data.sizingTableId;
 
-        const result = await callAction(
+        const result = await run(
           updateLegacyProductAction({ id: productId, data: { sizingTableId } }),
+          "Nie udało się dodać tabeli rozmiarów",
         );
-        if (result.ok) {
-          showToast("Tabela rozmiarów została dodana.", "success");
-        } else {
-          showToast("Nie udało się dodać tabeli rozmiarów.", "error");
-        }
+        if (result) showToast("Tabela rozmiarów została dodana.", "success");
       },
     });
   };

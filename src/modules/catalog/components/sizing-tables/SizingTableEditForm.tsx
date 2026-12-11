@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { saveSizingTableAction } from "@/modules/catalog/actions";
 import {
@@ -29,7 +30,6 @@ import {
   sizingAccuracyType,
   sizingAccuracyValues,
 } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 
 type FormValues = {
   name: string;
@@ -48,6 +48,7 @@ export default function SizingTableEditForm({
   const { id } = useParams() as { id: string };
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const form = useForm<FormValues>({
     defaultValues: {
@@ -120,16 +121,11 @@ export default function SizingTableEditForm({
       sizingAccuracy: data.sizingAccuracy as sizingAccuracyType,
     };
 
-    const result = await callAction(
+    const result = await run(
       saveSizingTableAction({ id, data: payload }),
+      "Błąd aktualizacji tabeli rozmiarów",
     );
-    if (!result.ok) {
-      showToast(
-        `Błąd aktualizacji tabeli rozmiarów: ${result.error.message}`,
-        "error",
-      );
-      return;
-    }
+    if (!result) return;
     if (result.data.warnings.includes("allegro")) {
       showToast(
         "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",

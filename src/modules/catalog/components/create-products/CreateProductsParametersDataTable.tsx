@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import { moveProductStageAction } from "@/modules/catalog/actions";
 import { ProductWithId, ProductWithStatus } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsParametersDataTable({
@@ -75,6 +75,7 @@ export default function CreateProductsParametersDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -91,16 +92,11 @@ export default function CreateProductsParametersDataTable({
             );
             return;
           }
-          const moved = await callAction(
+          const moved = await run(
             moveProductStageAction({ id: id ?? "", stage: "description" }),
+            "Nie można przenieść produktu",
           );
-          if (!moved.ok) {
-            showToast(
-              `Nie można przenieść produktu: ${moved.error.message}`,
-              "error",
-            );
-            return;
-          }
+          if (!moved) return;
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
             "success",
@@ -120,16 +116,11 @@ export default function CreateProductsParametersDataTable({
       name: "Cofnij do poprzedniego etapu",
       onClick: async (id) => {
         try {
-          const moved = await callAction(
+          const moved = await run(
             moveProductStageAction({ id: id ?? "", stage: "photosEdit" }),
+            "Nie można przenieść produktu",
           );
-          if (!moved.ok) {
-            showToast(
-              `Nie można przenieść produktu: ${moved.error.message}`,
-              "error",
-            );
-            return;
-          }
+          if (!moved) return;
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
             "success",

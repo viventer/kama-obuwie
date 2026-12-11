@@ -16,6 +16,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import {
   createProductAction,
@@ -23,7 +24,6 @@ import {
 } from "@/modules/catalog/actions";
 import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import AddColorVariants from "../AddColorVariants";
-import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function ProductCreateForm({
@@ -33,6 +33,7 @@ export default function ProductCreateForm({
 }) {
   const { productType, setProductType } = useProductTypeContext();
   const { showToast } = useToast();
+  const run = useRunAction();
   const router = useRouter();
 
   const form = useForm<ProductWithId>({
@@ -61,16 +62,11 @@ export default function ProductCreateForm({
     data.purchasePrice = Number(data.purchasePrice);
     data.suggestedPrice = Number(data.suggestedPrice);
     data.productType = productType;
+    const failure = "Wystąpił błąd podczas tworzenia produktu";
     const result = oldData
-      ? await callAction(updateProductAction({ id: oldData.id, data }))
-      : await callAction(createProductAction(data));
-    if (!result.ok) {
-      showToast(
-        `Wystąpił błąd podczas tworzenia produktu: ${result.error.message}`,
-        "error",
-      );
-      return;
-    }
+      ? await run(updateProductAction({ id: oldData.id, data }), failure)
+      : await run(createProductAction(data), failure);
+    if (!result) return;
     showToast("Produkt został pomyślnie utworzony.", "success");
     router.push("/admin-panel/create-products/new");
   };

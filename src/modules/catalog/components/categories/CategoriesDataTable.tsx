@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { Button } from "@/components/ui/button";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
@@ -14,7 +15,6 @@ import {
   Category,
   CategoryWithAllegroCategoryName,
 } from "@/modules/catalog/schemas";
-import { callAction } from "../helpers/callAction";
 
 export default function CategoriesDataTable({
   data,
@@ -28,6 +28,7 @@ export default function CategoriesDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -55,11 +56,13 @@ export default function CategoriesDataTable({
       message: "Czy na pewno chcesz usunąć tę kategorię?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        const result = await callAction(deleteCategoryAction({ id }));
-        if (result.ok) {
+        if (
+          await run(
+            deleteCategoryAction({ id }),
+            "Nie udało się usunąć kategorii",
+          )
+        ) {
           showToast("Kategoria została usunięta", "success");
-        } else {
-          showToast(result.error.message, "error");
         }
       },
     });
@@ -88,14 +91,11 @@ export default function CategoriesDataTable({
       rootCategory: "obuwie męskie",
     };
 
-    const result = await callAction(createCategoryAction(newCategory));
-    if (!result.ok) {
-      showToast(
-        `Nie udało się utworzyć kategorii: ${result.error.message}`,
-        "error",
-      );
-      return;
-    }
+    const result = await run(
+      createCategoryAction(newCategory),
+      "Nie udało się utworzyć kategorii",
+    );
+    if (!result) return;
     router.push(`/admin-panel/categories/${result.data.id}`);
     showToast("Kategoria została utworzona", "success");
   };

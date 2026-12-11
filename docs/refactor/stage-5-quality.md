@@ -45,3 +45,10 @@ Właściciel odłożył okno „Wybierz rozmiar” (S1), stronę błędu panelu 
 - Bez dev-stacku, E2E, sandboxów, bazy dev i produkcji, chyba że zadanie mówi inaczej. Kluczy nie wypisujesz. Bez push i PR.
 - Osobny commit na każdy punkt, opis po angielsku. Przed oddaniem: `git merge refactor/stage-5`, konflikty rozwiązane, `npm run check` zielony.
 - Pracujesz sam, bez podagentów. Raport po polsku, najwyżej 25 linii: gałąź i SHA, wynik `check`, zrobione i pominięte punkty z powodem, bilans linii, ryzykowne miejsca do sprawdzenia w review.
+
+## Krok 2: ustalenia prowadzącego
+- Widoczne teksty i zachowanie zostają też tam, gdzie raport proponuje zmianę: kod błędu w komunikacie zamówień, brak loadera przy zmianie statusu, teksty odmowy zwrotu.
+- Ostrzeżenia po zapisie to gotowe polskie zdania z serwera. Treść bez zmian względem tego, co użytkownik widzi dziś.
+- Wspólne pliki: `src/hooks` należy do agenta zamówień; `src/server`, `src/components/providers` i odpowiedzi API do agenta sklepu; `storage-urls.ts` do agenta ofert; całe `tests/` (poza poprawkami importów) do agenta testów.
+- `next build` wymaga kluczy dev, których agent nie ma. Agent uruchamia typy, lint, `test:check`, unit i int, a build robi prowadzący.
+- Pliki przeniesione w kroku 1: `git log --stat -M` na `refactor/stage-5`. Ścieżki w raportach mogą być stare.

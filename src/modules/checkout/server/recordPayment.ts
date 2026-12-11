@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
-import { transformOrderToEmailOrderData } from "@/modules/orders/emailData";
 import type { Order, OrderWithId } from "@/modules/orders/schemas";
 import {
   sendOrderEmail,
@@ -108,12 +107,7 @@ async function afterPaymentConfirmed(order: OrderWithId): Promise<void> {
   await syncOrderSaleStats(order.id);
 
   try {
-    await sendOrderEmail({
-      templateName: "orderPaymentConfirmation",
-      to: order.buyer.email,
-      subject: `Potwierdzenie płatności za zamówienie #${order.number}`,
-      emailOrderData: transformOrderToEmailOrderData(order),
-    });
+    await sendOrderEmail("orderPaymentConfirmation", order);
   } catch (error) {
     logError("checkout.paymentEmail", error, order.id);
   }

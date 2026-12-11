@@ -6,10 +6,7 @@ import {
   verifyTransaction,
 } from "@/integrations/p24/client";
 import type { TransactionNotificationData } from "@/integrations/p24/schemas";
-import {
-  getOrderAmountInGrosze,
-  transformOrderToEmailOrderData,
-} from "@/modules/orders/emailData";
+import { getOrderAmountInGrosze } from "@/modules/orders/emailData";
 import type {
   Order,
   OrderWithId,
@@ -40,12 +37,7 @@ export async function placeOrder(input: PlaceOrder): Promise<PlacedOrder> {
   let timer: NodeJS.Timeout | undefined;
   try {
     await Promise.race([
-      sendOrderEmail({
-        templateName: "orderCreated",
-        to: order.buyer.email,
-        subject: "Potwierdzenie złożenia zamówienia",
-        emailOrderData: transformOrderToEmailOrderData({ ...order, id }),
-      }),
+      sendOrderEmail("orderCreated", { ...order, id }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("The e-mail timed out.")),

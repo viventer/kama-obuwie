@@ -3,7 +3,6 @@ import "server-only";
 import { allegroRequest } from "@/integrations/allegro/client";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
-import { transformOrderToEmailOrderData } from "../emailData";
 import {
   type ChangeOrderStatus,
   type ChangeOrderStatusResult,
@@ -141,14 +140,9 @@ async function sendStatusEmail(
   if (!number || !paymentType) {
     throw new Error("The order has no number or paymentType.");
   }
-  await sendOrderEmail({
-    templateName: status === "SENT" ? "orderSent" : "orderCancelled",
-    to: order.buyer.email,
-    subject: `Twoje zamówienie #${number} zostało ${status === "SENT" ? "wysłane" : "anulowane"}`,
-    emailOrderData: transformOrderToEmailOrderData({
-      ...order,
-      number,
-      paymentType,
-    }),
+  await sendOrderEmail(status === "SENT" ? "orderSent" : "orderCancelled", {
+    ...order,
+    number,
+    paymentType,
   });
 }

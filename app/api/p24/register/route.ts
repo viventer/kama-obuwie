@@ -3,6 +3,7 @@ import {
   OrderWithId,
   P24Transaction,
 } from "@/firebase/schemas/ordersSchemas";
+import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   RegisterTransactionData,
   RegisterTransactionDataSchema,
@@ -10,12 +11,11 @@ import {
 import { getOrderAmountInGrosze } from "@/helpers/orders";
 import { z } from "zod";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { updateOrder } from "@/server-actions/orders/orders";
 import { registerTransaction } from "@/server-actions/p24";
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 
-// Kwota i email są ustalane po stronie serwera na podstawie zamówienia - nie ufamy klientowi.
+// Amount and e-mail are taken from the order on the server; the client is not trusted.
 const RegisterRequestSchema = z.object({
   orderId: z.string().min(1),
   channel: RegisterTransactionDataSchema.shape.channel,
@@ -44,9 +44,9 @@ export async function POST(request: NextRequest) {
     );
     order = data;
     if (!order) {
-      throw new Error("Zamówienie nie istnieje");
+      throw new Error("Order not found");
     }
-  } catch (err) {
+  } catch {
     return apiErrorResponse("Zamówienie o podanym id nie istnieje", 400, null, {
       step: "get_order",
     });
@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
       orderId,
       order.number
     );
-  } catch (err: any) {
+  } catch (err) {
+    console.error(`P24 register: registration failed for order ${orderId}:`, err);
     return apiErrorResponse(
       "Nie udało się zarejestrować transakcji",
       500,
@@ -93,28 +94,33 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const newTransaction: P24Transaction = {
+    sessionId: p24Response.sessionId,
+    amount: transactionData.amount,
+    status: "INITIATED",
+  };
+
+  // The order may have changed during the call to P24, so it is re-read here
+  // and only this one transaction is appended.
+  const orderRef = adminDB.collection("orders").doc(orderId);
   try {
-    const newTransaction: P24Transaction = {
-      sessionId: p24Response.sessionId,
-      amount: transactionData.amount,
-      status: "INITIATED",
-    };
-
-    const updatedTransactions = [
-      ...(order.P24Transactions || []),
-      newTransaction,
-    ];
-
-    const updatedSessionIds = [
-      ...(order.P24SessionIds || []),
-      p24Response.sessionId,
-    ];
-
-    await updateOrder(orderId, {
-      P24Transactions: updatedTransactions,
-      P24SessionIds: updatedSessionIds,
+    const stillUnpaid = await adminDB.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(orderRef);
+      const current = snapshot.data() as Order | undefined;
+      if (current?.fulfillment?.status !== "UNPAID") {
+        return false;
+      }
+      transaction.update(orderRef, {
+        P24Transactions: [...(current.P24Transactions || []), newTransaction],
+        P24SessionIds: [...(current.P24SessionIds || []), newTransaction.sessionId],
+      });
+      return true;
     });
+    if (!stillUnpaid) {
+      return apiErrorResponse("Zamówienie nie oczekuje na płatność.", 409);
+    }
   } catch (err) {
+    console.error(`P24 register: order update failed for order ${orderId}:`, err);
     return apiErrorResponse(
       "Nie udało się zaktualizować zamówienia o dane transakcji",
       500,

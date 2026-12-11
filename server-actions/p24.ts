@@ -13,14 +13,20 @@ import axios from "axios";
 import crypto from "crypto";
 import { handleP24ApiError } from "./errorHandlers";
 
-const P24_MERCHANT_ID = process.env.P24_MERCHANT_ID!;
-const P24_CRC = process.env.P24_CRC!;
-const P24_BASE_URL = process.env.NEXT_PUBLIC_P24_API_BASE_URL!;
-const P24_API_KEY = process.env.P24_API_KEY!;
-const APP_BASE_URL = process.env.NEXT_PUBLIC_BASE_URL!;
+// Read per call, so the int tests can point the module at a local server and set their own CRC.
+function getP24Env() {
+  return {
+    merchantId: process.env.P24_MERCHANT_ID!,
+    crc: process.env.P24_CRC!,
+    baseUrl: process.env.NEXT_PUBLIC_P24_API_BASE_URL!,
+    apiKey: process.env.P24_API_KEY!,
+    appBaseUrl: process.env.NEXT_PUBLIC_BASE_URL!,
+  };
+}
 
 function getP24Headers() {
-  const credentials = Buffer.from(`${P24_MERCHANT_ID}:${P24_API_KEY}`).toString(
+  const { merchantId, apiKey } = getP24Env();
+  const credentials = Buffer.from(`${merchantId}:${apiKey}`).toString(
     "base64"
   );
 
@@ -36,6 +42,7 @@ function getSign(
   amount: number,
   orderId?: number
 ): string {
+  const { merchantId, crc } = getP24Env();
   let params: SignParamsForRegistration | SignParamsForVerification;
   if (type === "verification" && orderId) {
     params = {
@@ -43,16 +50,16 @@ function getSign(
       orderId: orderId,
       amount: amount,
       currency: "PLN",
-      crc: P24_CRC,
+      crc,
     };
     SignParamsForVerificationSchema.parse(params);
   } else if (type === "registration") {
     params = {
       sessionId,
-      merchantId: Number(P24_MERCHANT_ID),
+      merchantId: Number(merchantId),
       amount: amount,
       currency: "PLN",
-      crc: P24_CRC,
+      crc,
     };
     SignParamsForRegistrationSchema.parse(params);
   } else {
@@ -73,12 +80,13 @@ export async function registerTransaction(
   token: string;
   sessionId: string;
 }> {
+  const { merchantId, appBaseUrl, baseUrl } = getP24Env();
   const sessionId = crypto.randomBytes(16).toString("hex");
   const sign = getSign("registration", sessionId, transactionData.amount);
 
   const requestBody: RegisterTransactionData = {
-    merchantId: Number(P24_MERCHANT_ID),
-    posId: Number(P24_MERCHANT_ID),
+    merchantId: Number(merchantId),
+    posId: Number(merchantId),
     sessionId,
     amount: transactionData.amount,
     currency: "PLN",
@@ -86,15 +94,15 @@ export async function registerTransaction(
     email: transactionData.email,
     country: "PL",
     language: "pl",
-    urlReturn: `${APP_BASE_URL}/order/thank-you/${orderId}`,
-    urlStatus: `${APP_BASE_URL}/api/p24/status`,
+    urlReturn: `${appBaseUrl}/order/thank-you/${orderId}`,
+    urlStatus: `${appBaseUrl}/api/p24/status`,
     waitForResult: false,
     sign,
   };
 
   try {
     const response = await axios.post(
-      `${P24_BASE_URL}/transaction/register`,
+      `${baseUrl}/transaction/register`,
       requestBody,
       {
         headers: getP24Headers(),
@@ -106,7 +114,7 @@ export async function registerTransaction(
       sessionId,
     };
   } catch (err) {
-    handleP24ApiError(err, "Błąd podczas rejestracji transakcji w Przelewy24.");
+    handleP24ApiError(err, "Error while registering the transaction in Przelewy24.");
   }
 }
 
@@ -126,9 +134,10 @@ export async function verifyTransaction(
     transactionData.orderId
   );
 
+  const { merchantId, baseUrl } = getP24Env();
   const requestBody: VerifyTransactionData = {
-    merchantId: Number(P24_MERCHANT_ID),
-    posId: Number(P24_MERCHANT_ID),
+    merchantId: Number(merchantId),
+    posId: Number(merchantId),
     sessionId: transactionData.sessionId,
     amount: transactionData.amount,
     currency: "PLN",
@@ -138,7 +147,7 @@ export async function verifyTransaction(
 
   try {
     const response = await axios.put(
-      `${P24_BASE_URL}/transaction/verify`,
+      `${baseUrl}/transaction/verify`,
       requestBody,
       {
         headers: getP24Headers(),
@@ -150,6 +159,6 @@ export async function verifyTransaction(
       status: response.data.data.status,
     };
   } catch (err) {
-    handleP24ApiError(err, "Błąd podczas weryfikacji transakcji w Przelewy24.");
+    handleP24ApiError(err, "Error while verifying the transaction in Przelewy24.");
   }
 }

@@ -7,8 +7,8 @@ import {
   OrderWithId,
 } from "@/modules/orders/schemas";
 import { createOrder } from "@/modules/orders/server/createOrder";
+import { transformFrontendOrderToOrder } from "@/modules/orders/server/frontendOrder";
 import { sendOrderEmail } from "@/modules/orders/server/orderEmails";
-import { transformFrontendOrderToOrder } from "@/modules/orders/server/orders";
 import { apiResponse } from "@/server/helpers";
 
 const EMAIL_TIMEOUT_MS = 5000;

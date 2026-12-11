@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { CreateEmailResponseSuccess, Resend } from "resend";
 import { publicEnv } from "@/lib/public-env";

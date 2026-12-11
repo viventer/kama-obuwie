@@ -1,19 +1,17 @@
 import { notFound } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
-import { getExistingGcpRegistration } from "@/integrations/gmc/auth";
 import AddOfferToGMCButton from "@/modules/offers/components/AddOfferToGMCButton";
 import ResetLegacyGMCFlagsButton from "@/modules/offers/components/ResetLegacyGMCFlagsButton";
 import OffersInGMCDataTable from "@/modules/offers/components/tables/OffersInGMCDataTable";
-import { OfferWithId } from "@/modules/offers/schemas";
+import { getOffers } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export default async function GoogleMerchantCenterPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const offers = await getDocumentsFromAdminDB<OfferWithId>("offers");
+  const offers = await getOffers(actor);
 
-  if (!offers) {
+  if (offers.length === 0) {
     return notFound();
   }
 
@@ -21,8 +19,6 @@ export default async function GoogleMerchantCenterPage() {
   const offersNotAdded = offers.filter(
     (offer) => !offer.isAddedToMerchantCenter,
   );
-
-  getExistingGcpRegistration();
 
   return (
     <section>

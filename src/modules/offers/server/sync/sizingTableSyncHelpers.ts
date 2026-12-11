@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { LegacyProduct } from "@/modules/catalog/legacy-schemas";
 import type {
   AllegroSizingTable,
@@ -5,10 +7,10 @@ import type {
   SizingTable,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
+import type { Offer } from "@/modules/offers/schemas";
 import { adminDB } from "@/server/firebase";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import type { Offer } from "../../schemas";
-import { updateOffer } from "../offers";
+import { patchOffer } from "../store";
 
 export const transformAllegroSizingTableToSizingTable = (
   allegroTable: AllegroSizingTable,
@@ -124,7 +126,7 @@ export const fillAvailabilityFromSizingTableIfNeeded = async (params: {
       return existingOffer;
     }
 
-    await updateOffer(existingOffer.id as string, {
+    await patchOffer(existingOffer.id as string, {
       availability: nextAvailability,
     });
 

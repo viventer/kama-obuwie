@@ -1,11 +1,14 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
 import { ProductWithId } from "@/modules/catalog/schemas";
 import EditOfferForm from "@/modules/offers/components/forms/EditOfferForm";
 import { isValidUrl } from "@/modules/offers/components/helpers/validation";
 import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
-import { OfferWithId } from "@/modules/offers/schemas";
+import {
+  getAllegroOfferOptions,
+  getOffer,
+} from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImageUrl } from "@/server/storage-urls";
@@ -22,11 +25,10 @@ export async function generateMetadata() {
 }
 
 export default async function OfferEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
-  const { data: oldData } = offerResp;
+  const oldData = await getOffer(actor, id);
   if (!oldData) {
     notFound();
   }
@@ -49,6 +51,10 @@ export default async function OfferEditPage(props: Props) {
     }
   }
 
+  const options = await getAllegroOfferOptions(actor).catch(() =>
+    redirect("/admin-auth/allegro-connect"),
+  );
+
   return (
     <>
       <FormWrapper headingText="Edytuj ofertę">
@@ -62,7 +68,7 @@ export default async function OfferEditPage(props: Props) {
             className="mb-4"
           />
         )}
-        <EditOfferForm oldData={oldData} />
+        <EditOfferForm oldData={oldData} options={options} />
       </FormWrapper>
     </>
   );

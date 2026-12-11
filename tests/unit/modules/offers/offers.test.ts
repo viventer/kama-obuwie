@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertOfferPartialToAllegroOfferPartial } from "@/modules/offers/components/helpers/offers";
+import { convertOfferPartialToAllegroOfferPartial } from "@/modules/offers/allegroOffers";
 
 const full = {
   sellingPrices: { AL1: "149.99" },

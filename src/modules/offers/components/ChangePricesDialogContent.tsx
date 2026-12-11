@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { FormEvent, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
@@ -8,14 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
-import { AllegroOffer, OfferWithId } from "../schemas";
-
-type FormValues = {
-  DTC: string | undefined;
-  AL1: string | undefined;
-  POS: string | undefined;
-  allegroIndividualPrices: OfferWithId["allegroIndividualPrices"];
-};
+import { changePricesAction } from "../actions";
+import { OfferWithId } from "../schemas";
+import { useRunAction } from "./useRunAction";
 
 export default function ChangePricesDialogContent({
   offerData,
@@ -26,6 +20,7 @@ export default function ChangePricesDialogContent({
 
   const { closeDialog } = useDialogWindow();
   const { showToast } = useToast();
+  const runAction = useRunAction();
 
   const form = useForm({
     defaultValues: {
@@ -39,7 +34,6 @@ export default function ChangePricesDialogContent({
   useEffect(() => {
     sizes.forEach((size) => {
       const current = form.getValues(`allegroIndividualPrices.${size}.value`);
-      console.log(current);
       if (current == null) {
         form.setValue(
           `allegroIndividualPrices.${size}.value`,
@@ -69,75 +63,22 @@ export default function ChangePricesDialogContent({
     prevAL1Ref.current = watchedAL1;
   }, [watchedAL1, sizes, form]);
 
-  const updateOfferPriceInDB = async (formData: FormValues) => {
-    try {
-      await axios.patch(`/api/offers/${offerData.id}`, {
-        sellingPrices: {
-          // Zachowaj historyczną cenę AL2 (konto zamknięte, ale dane zostają)
-          ...offerData.sellingPrices,
-          DTC: formData.DTC,
-          AL1: formData.AL1,
-          POS: formData.POS,
-        },
-        allegroIndividualPrices: { ...formData.allegroIndividualPrices },
-      });
-    } catch (err) {
-      showToast("Błąd podczas aktualizacji cen w bazie danych.", "error");
-      return;
-    }
-  };
-
-  const updateOffersPriceOnAllegro = async (formData: FormValues) => {
-    const updatePromises = sizes.map(async (size) => {
-      const individualPrice = formData.allegroIndividualPrices?.[size]?.value;
-      if (individualPrice == null || individualPrice === "") {
-        showToast(`Cena dla rozmiaru ${size} jest wymagana.`, "error");
-        return;
-      }
-
-      const sellingModeValue: AllegroOffer["sellingMode"] = {
-        price: {
-          amount: individualPrice,
-          currency: "PLN" as const,
-        },
-      };
-
-      const AL1OfferId = offerData.allegroOffersIds?.AL1?.[size];
-
-      try {
-        if (AL1OfferId) {
-          await axios.patch(`/api/allegro/offers/${AL1OfferId}`, {
-            offerPartial: {
-              sellingMode: sellingModeValue,
-            },
-            salesChannel: "AL1",
-          });
-        } else {
-          showToast(
-            `Brak oferty na AL1 dla rozmiaru ${size}. Nie można zaktualizować ceny.`,
-            "error",
-          );
-        }
-      } catch (err) {
-        console.log(err);
-        showToast(
-          `Błąd podczas aktualizacji ceny dla rozmiaru ${size}.`,
-          "error",
-        );
-      }
-    });
-
-    Promise.all(updatePromises);
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const formData = form.getValues();
-
-    await updateOfferPriceInDB(formData);
-    await updateOffersPriceOnAllegro(formData);
-
-    showToast("Ceny zostały zaktualizowane.", "success");
+    const { DTC, AL1, POS, allegroIndividualPrices } = form.getValues();
+    const saved = await runAction(
+      changePricesAction({
+        offerId: offerData.id,
+        DTC,
+        AL1,
+        POS,
+        sizePrices: allegroIndividualPrices ?? {},
+      }),
+    );
+    if (!saved) return;
+    if (!saved.hasWarnings) {
+      showToast("Ceny zostały zaktualizowane.", "success");
+    }
     closeDialog();
   };
 
@@ -230,14 +171,10 @@ export default function ChangePricesDialogContent({
         </section>
       </Form>
       <div className="flex mt-2 gap-4">
-        <Button onClick={(e) => handleSubmit(e)} className="w-fit">
+        <Button onClick={handleSubmit} className="w-fit">
           Zapisz
         </Button>
-        <Button
-          onClick={(e) => closeDialog()}
-          className="w-fit"
-          variant="destructive"
-        >
+        <Button onClick={closeDialog} className="w-fit" variant="destructive">
           Odrzuć
         </Button>
       </div>

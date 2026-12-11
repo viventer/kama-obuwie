@@ -1,73 +1,46 @@
-"use client";
-
-import axios from "axios";
-import { redirect } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import SingleSelect from "@/components/admin/form/SingleSelect";
-import MiniLoader from "@/components/admin/MiniLoader";
 import { FormField, FormLabel } from "@/components/ui/form";
-import { ResponsibleProducersResponse } from "@/modules/offers/server/allegro/responsibleProducers";
-import { ProductParametersFormData } from "./EditProductParametersForm";
-
-// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
-const allegroChannels = ["AL1"] as const;
+import type { Product } from "@/modules/catalog/schemas";
+import type { OfferOption } from "@/modules/offers/schemas";
 
 export default function ResponsibleProducerSelector({
+  producers,
   disabled = false,
 }: {
+  producers: OfferOption[];
   disabled?: boolean;
 }) {
-  const [availableResponsibleProducers, setAvailableResponsibleProducers] =
-    useState<ResponsibleProducersResponse>();
+  const { control } = useFormContext<Pick<Product, "responsibleProducer">>();
 
-  const { control } = useFormContext<ProductParametersFormData>();
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data }: { data: ResponsibleProducersResponse } =
-          await axios.get("/api/allegro/responsible-producers");
-        setAvailableResponsibleProducers(data);
-      } catch (err) {
-        redirect("/admin-auth/allegro-connect");
-      }
-    })();
-  }, []);
-
-  return availableResponsibleProducers &&
-    availableResponsibleProducers.AL1?.length > 0 ? (
+  return (
     <div>
       <h3 className="font-medium">Producent odpowiedzialny</h3>
-      {allegroChannels.map((channel) => (
-        <div key={channel} className="mt-2">
-          <FormLabel className="text-sm opacity-85 font-normal">
-            {channel}
-          </FormLabel>
+      <div className="mt-2">
+        <FormLabel className="text-sm opacity-85 font-normal">AL1</FormLabel>
+        {producers.length > 0 ? (
           <FormField
             rules={{
-              required: `Producent odpowiedzialny dla ${channel} jest wymagany.`,
+              required: "Producent odpowiedzialny dla AL1 jest wymagany.",
             }}
             control={control}
-            name={`responsibleProducer.${channel}`}
+            name="responsibleProducer.AL1"
             render={({ field }) => (
               <SingleSelect
                 onChange={field.onChange}
                 value={field.value}
-                availableOptions={availableResponsibleProducers[channel].map(
-                  (producer) => ({
-                    name: producer.name,
-                    value: producer.name,
-                  }),
-                )}
+                availableOptions={producers.map(({ name }) => ({
+                  name,
+                  value: name,
+                }))}
                 disabled={disabled}
               />
             )}
           />
-        </div>
-      ))}
+        ) : (
+          <p className="text-sm">Allegro nie zwróciło listy producentów.</p>
+        )}
+      </div>
     </div>
-  ) : (
-    <MiniLoader />
   );
 }

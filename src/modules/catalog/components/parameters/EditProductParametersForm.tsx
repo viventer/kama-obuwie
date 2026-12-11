@@ -1,11 +1,9 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
 import ImageUploader from "@/components/admin/uploaders/ImageUploader";
 import { Button } from "@/components/ui/button";
@@ -17,23 +15,16 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
 import { availableProductFeatures } from "@/lib/constants";
-import {
-  AllegroOffer,
-  AllegroOfferParameters,
-  Offer,
-} from "@/modules/offers/schemas";
-import { formatAllegroProductParameters } from "@/modules/offers/server/allegro/offers";
-import type { DocumentDataWithRef } from "@/server/firestore";
-import {
-  CategoryWithId,
+import type {
   Product,
   ProductWithId,
   RangeSize,
-} from "../../schemas";
-import { AllegroProductParametersResponse } from "../../server/allegroProducts";
+} from "@/modules/catalog/schemas";
+import { saveProductParametersAction } from "@/modules/offers/actions";
+import { useRunAction } from "@/modules/offers/components/useRunAction";
+import type { OfferOption } from "@/modules/offers/schemas";
 import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";
 import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";
@@ -45,19 +36,22 @@ import AllegroParametersSection from "./AllegroParametersSection";
 import RangeSizesFormItem, { RangeSizeString } from "./RangeSizesFormItem";
 import ResponsibleProducerSelector from "./ResponsibleProducerSelector";
 
-export type ProductParametersFormData = Omit<Product, "rangeSizes"> & {
+type ProductParametersFormData = Omit<Product, "rangeSizes"> & {
   rangeSizes: RangeSizeString[];
 };
 
 export default function EditProductParametersForm({
   oldData,
+  initialAllegroCategoryId,
+  responsibleProducers,
 }: {
   oldData: ProductWithId;
+  initialAllegroCategoryId: string | undefined;
+  responsibleProducers: OfferOption[];
 }) {
   const { productType, setProductType } = useProductTypeContext();
   const { showToast } = useToast();
-  const { handleError } = useErrorHandler();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const runAction = useRunAction();
   const router = useRouter();
   const isDone = oldData.creationStage === "done";
 
@@ -101,166 +95,9 @@ export default function EditProductParametersForm({
 
   const categoryId = form.watch("categoryId");
   const rootCategory = form.watch("rootCategory");
-  const [allegroCategoryId, setAllegroCategoryId] = useState<
-    string | undefined
-  >(undefined);
-
-  useEffect(() => {
-    if (!categoryId) return;
-
-    (async () => {
-      const { data } = await axios.get<DocumentDataWithRef<CategoryWithId>>(
-        `/api/categories/${categoryId}`,
-      );
-      if (!data?.data) {
-        showToast("Błąd pobierania kategorii.", "error");
-        return;
-      }
-      const newAllegroCategoryId = data.data.allegroCategoryId;
-      setAllegroCategoryId(newAllegroCategoryId);
-    })();
-  }, [categoryId]);
-
-  const editAllegroOfferParams = async (
-    formData: ProductParametersFormData,
-  ) => {
-    startLoading();
-
-    if (!allegroCategoryId) {
-      showToast("Kategoria Allegro jest wymagana.", "error");
-      stopLoading();
-      return;
-    }
-
-    const { data: availableAllegroParameters } =
-      await axios.get<AllegroProductParametersResponse>(
-        `/api/allegro/parameters/${allegroCategoryId}`,
-      );
-
-    const parametersNames = Object.values(availableAllegroParameters).map((p) =>
-      p.name.toLowerCase(),
-    );
-
-    try {
-      const formattedParameters = await formatAllegroProductParameters(
-        {
-          productParameters: formData.parameters,
-          allegroCategoryId,
-        },
-        parametersNames,
-      );
-
-      // Pobierz SKU dla wszystkich wariantów kolorystycznych
-      const allSKUs = oldData.SKU ? Object.values(oldData.SKU) : [];
-
-      if (allSKUs.length === 0) {
-        throw new Error("Brak SKU dla wariantów kolorystycznych");
-      }
-
-      // Pobierz oferty dla wszystkich wariantów kolorystycznych
-      const offersPromises = allSKUs.map(async (sku) => {
-        const response = await axios.get(`/api/offers?SKU=${sku}`);
-        return Object.values(response.data)[0] as Offer;
-      });
-
-      const offers = await Promise.all(offersPromises);
-
-      // Zgrupuj allegroOffersIds z wszystkich ofert według kanałów sprzedaży
-      // Konto AL2 jest zamknięte: dane mogą zawierać klucz AL2, ale go pomijamy
-      const allegroOffersIds: Record<"AL1", string[]> = {
-        AL1: [],
-      };
-
-      offers.forEach((offer) => {
-        const al1OfferIds = offer.allegroOffersIds?.AL1;
-        if (al1OfferIds) {
-          allegroOffersIds.AL1.push(...Object.values(al1OfferIds));
-        }
-      });
-
-      // Mapowanie aktualizacji dla obu kanałów - teraz dla każdej oferty osobno
-      const allUpdates = Object.entries(allegroOffersIds).flatMap(
-        ([salesChannel, offerIds]) =>
-          offerIds.map(async (allegroOfferId) => {
-            const channel = salesChannel as "AL1";
-
-            // Pobierz aktualną ofertę Allegro dla tego konkretnego ID
-            const allegroOfferResponse = await axios.get(
-              `/api/allegro/offers/${allegroOfferId}?salesChannel=${channel}`,
-            );
-
-            const currentAllegroOffer =
-              allegroOfferResponse.data as AllegroOffer;
-
-            // Usuń publication z obecnej oferty (jeśli istnieje)
-            const productWithoutPublication = {
-              ...currentAllegroOffer.productSet[0].product,
-            };
-            if ("publication" in productWithoutPublication) {
-              delete (productWithoutPublication as any).publication;
-            }
-
-            // Połącz obecne parametry z nowymi (nowe parametry nadpisują stare)
-            const currentParameters =
-              currentAllegroOffer.productSet[0].product.parameters;
-
-            // Upewnij się, że formattedParameters to tablica
-            const newParameters = Array.isArray(formattedParameters)
-              ? formattedParameters
-              : (Object.values(
-                  formattedParameters,
-                ) as AllegroOfferParameters[0][]);
-
-            // Połącz parametry - jeśli parametr o tej samej nazwie istnieje, zastąp go nowym
-            const mergedParametersMap = new Map<
-              string,
-              AllegroOfferParameters[0]
-            >();
-
-            // Dodaj obecne parametry
-            currentParameters.forEach((param: AllegroOfferParameters[0]) => {
-              mergedParametersMap.set(param.name, param);
-            });
-
-            // Nadpisz/dodaj nowe parametry
-            newParameters.forEach((param: AllegroOfferParameters[0]) => {
-              mergedParametersMap.set(param.name, param);
-            });
-
-            // Przekonwertuj z powrotem na tablicę
-            const mergedParameters = Array.from(mergedParametersMap.values());
-
-            // Utwórz updateData z połączonymi parametrami
-            const updateData = {
-              productSet: [
-                {
-                  ...currentAllegroOffer.productSet[0],
-                  product: {
-                    ...productWithoutPublication,
-                    parameters: mergedParameters,
-                  },
-                },
-              ],
-            };
-
-            return axios.patch(`/api/allegro/offers/${allegroOfferId}`, {
-              offerPartial: updateData,
-              salesChannel: channel,
-            });
-          }),
-      );
-
-      await Promise.all(allUpdates);
-    } catch (error) {
-      handleError(
-        error,
-        "Wystąpił błąd podczas aktualizacji parametrów na Allegro.",
-      );
-      return;
-    } finally {
-      stopLoading();
-    }
-  };
+  const [allegroCategoryId, setAllegroCategoryId] = useState(
+    initialAllegroCategoryId,
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -304,34 +141,18 @@ export default function EditProductParametersForm({
       return;
     }
 
-    if (isDone && allegroCategoryId) {
-      await editAllegroOfferParams(data);
-    }
-
-    try {
-      if (oldData) {
-        const resp = await axios.patch(`/api/products/${oldData.id}`, payload);
-        if (resp.status !== 200) {
-          throw new Error("Nie udało się edytować produktu.");
-        }
-      } else {
-        throw new Error("Produkt nie istnieje.");
-      }
+    const saved = await runAction(
+      saveProductParametersAction({ productId: oldData.id, product: payload }),
+    );
+    if (!saved) return;
+    if (!saved.hasWarnings) {
       showToast("Parametry zostały zaaktualizowane.", "success");
-
-      if (isDone) {
-        router.push("/admin-panel/products");
-      } else {
-        router.push("/admin-panel/create-products/parameters");
-      }
-    } catch (error) {
-      showToast(
-        `Wystąpił błąd podczas aktualizacji parametrów: ${error}`,
-        "error",
-      );
-    } finally {
-      stopLoading();
     }
+    router.push(
+      isDone
+        ? "/admin-panel/products"
+        : "/admin-panel/create-products/parameters",
+    );
   };
 
   const { showDialog } = useConfirmDialog();
@@ -382,7 +203,10 @@ export default function EditProductParametersForm({
             </FormItem>
           )}
         />
-        <ResponsibleProducerSelector disabled={isDone} />
+        <ResponsibleProducerSelector
+          producers={responsibleProducers}
+          disabled={isDone}
+        />
         <FormField
           control={form.control}
           rules={{ required: "Kod producenta jest wymagany." }}
@@ -597,11 +421,11 @@ export default function EditProductParametersForm({
         <AllegroParametersSection allegroCategoryId={allegroCategoryId} />
 
         <div className="flex mt-8 gap-4">
-          <Button onClick={(e) => handleSubmit(e)} className="w-fit">
+          <Button onClick={handleSubmit} className="w-fit">
             Zapisz
           </Button>
           <Button
-            onClick={(e) => handleReject(e)}
+            onClick={handleReject}
             className="w-fit"
             variant="destructive"
           >

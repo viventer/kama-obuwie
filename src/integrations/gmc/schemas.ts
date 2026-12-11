@@ -172,3 +172,7 @@ export const MerchantCenterFootwearProductSchema = z.object({
 export type MerchantCenterFootwearProduct = z.infer<
   typeof MerchantCenterFootwearProductSchema
 >;
+
+export type MerchantCenterAvailability = z.infer<
+  typeof MerchantCenterAvailabilitySchema
+>;

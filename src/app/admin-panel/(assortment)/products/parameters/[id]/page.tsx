@@ -1,10 +1,11 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import MiniLoader from "@/components/admin/MiniLoader";
 import CatalogLists from "@/modules/catalog/components/CatalogLists";
 import EditProductParametersForm from "@/modules/catalog/components/parameters/EditProductParametersForm";
-import { getProduct } from "@/modules/catalog/server/queries";
+import { getCategory, getProduct } from "@/modules/catalog/server/queries";
+import { getAllegroResponsibleProducers } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
@@ -27,6 +28,13 @@ export default async function ProductParametersEditPage(props: Props) {
     notFound();
   }
 
+  const category = data.categoryId
+    ? await getCategory(actor, data.categoryId)
+    : null;
+  const responsibleProducers = await getAllegroResponsibleProducers(
+    actor,
+  ).catch(() => redirect("/admin-auth/allegro-connect"));
+
   return (
     <FormWrapper headingText="Edytuj parametry produktu">
       <Suspense fallback={<MiniLoader />}>
@@ -34,7 +42,11 @@ export default async function ProductParametersEditPage(props: Props) {
           actor={actor}
           need={["categories", "sizingTables", "shoeColors"]}
         >
-          <EditProductParametersForm oldData={data} />
+          <EditProductParametersForm
+            oldData={data}
+            initialAllegroCategoryId={category?.allegroCategoryId}
+            responsibleProducers={responsibleProducers}
+          />
         </CatalogLists>
       </Suspense>
     </FormWrapper>

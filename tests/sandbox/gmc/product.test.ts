@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { insertProductsToGoogleMerchantCenter } from "@/modules/offers/server/merchantCenter/manageProducts";
+import { insertGmcProduct } from "@/integrations/gmc/client";
 import {
   assertGmcTestAccount,
   deleteOwnGmcProduct,
@@ -20,8 +20,6 @@ afterAll(async () => {
 
 it("the GMC test account accepts a product inserted by the app", async () => {
   attempted = true;
-  const [response] = await insertProductsToGoogleMerchantCenter([
-    sandboxGmcProduct(offerId),
-  ]);
+  const response = await insertGmcProduct(sandboxGmcProduct(offerId));
   expect(response.data.offerId).toBe(offerId);
 });

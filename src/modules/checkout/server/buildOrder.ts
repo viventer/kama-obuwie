@@ -1,19 +1,22 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { PickupPointSchema } from "@/lib/common-schemas";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
-import { Offer } from "@/modules/offers/schemas";
+import type { Offer } from "@/modules/offers/schemas";
+import type { Order } from "@/modules/orders/schemas";
+import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { generateOrderNumber } from "@/server/helpers";
-import { FrontendOrder, Order } from "../schemas";
+import type { PlaceOrder } from "../schemas";
 
-/** Public: it runs in the guest checkout. Prices and availability come from the offer, not from the cart. */
-export const transformFrontendOrderToOrder = async (
-  frontendOrder: FrontendOrder,
-): Promise<Order> => {
-  const checkoutData = frontendOrder.checkoutData;
-  const shoppingCartItems = frontendOrder.shoppingCartItems;
+/**
+ * Turns the cart and the form into an order. Prices and stock are read from the offers.
+ * `PlaceOrderSchema` guarantees the address of a courier order and the pickup point of a parcel locker order.
+ */
+export async function buildOrder({
+  checkoutData,
+  shoppingCartItems,
+}: PlaceOrder): Promise<Order> {
   const isCOD = checkoutData.paymentMethod === "COD";
   const isCourier = checkoutData.deliveryMethod === "courier";
 
@@ -25,35 +28,19 @@ export const transformFrontendOrderToOrder = async (
         "offers",
         item.offerId,
       );
-      if (!data) {
-        console.error("oferta nie istnieje");
-        throw new Error("Oferta nie istnieje.");
+      const available = Number(data?.availability[item.size]?.value ?? 0);
+      if (!data || !(available >= item.quantity)) {
+        throw new AppError(
+          "CONFLICT",
+          "Niektóre produkty są już niedostępne. Usuń je z koszyka przed złożeniem zamówienia.",
+        );
       }
-
-      if (!data.SKU) {
-        console.error("oferta nie ma przypisanego SKU");
-        throw new Error("Oferta nie ma przypisanego SKU.");
-      }
-
-      if (!data.sellingPrices.DTC) {
-        console.error("oferta nie ma przypisanej ceny sprzedaży DTC");
-        throw new Error("Oferta nie ma przypisanej ceny sprzedaży DTC.");
+      if (!data.SKU || !data.sellingPrices.DTC) {
+        throw new Error(`Offer ${item.offerId} has no SKU or no DTC price.`);
       }
 
       const unitPrice = parseFloat(data.sellingPrices.DTC);
       totalPrice += unitPrice * item.quantity;
-
-      const isValidQuantity =
-        Number(data.availability[item.size].value) >= item.quantity;
-
-      if (!isValidQuantity) {
-        console.error(
-          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`,
-        );
-        throw new Error(
-          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`,
-        );
-      }
 
       return {
         id: randomUUID(),
@@ -77,20 +64,12 @@ export const transformFrontendOrderToOrder = async (
     }),
   );
 
-  if (!isCourier) {
-    try {
-      PickupPointSchema.parse(checkoutData.pickupPoint);
-    } catch {
-      throw new Error("Nieprawidłowe dane punktu odbioru.");
-    }
-  }
-
   const totalToPay =
     totalPrice >= 55
       ? totalPrice.toFixed(2)
       : (Number(totalPrice) + 9.99).toFixed(2);
 
-  const formattedOrder: Order = {
+  const order: Order & { delivery: NonNullable<Order["delivery"]> } = {
     number: generateOrderNumber("DTC"),
     messageToSeller: null,
     allegroId: null,
@@ -111,8 +90,9 @@ export const transformFrontendOrderToOrder = async (
     },
     delivery: {
       address: null,
-      method: checkoutData.pickupPoint ? "parcelLocker" : "courier",
-      pickupPoint: checkoutData.pickupPoint || null,
+      method: checkoutData.deliveryMethod,
+      // The form keeps a chosen parcel locker after a change to the courier.
+      pickupPoint: isCourier ? null : (checkoutData.pickupPoint ?? null),
       cost: {
         amount: totalPrice >= 55 ? "0.00" : "9.99",
         currency: "PLN",
@@ -133,20 +113,22 @@ export const transformFrontendOrderToOrder = async (
     salesChannel: "DTC",
   };
 
-  if (isCourier) {
-    formattedOrder.delivery!.address = {
+  const { address } = checkoutData;
+  if (isCourier && address) {
+    order.delivery.address = {
       firstName: checkoutData.firstName,
       lastName: checkoutData.lastName,
-      street: checkoutData.address!.street,
-      city: checkoutData.address!.city,
-      zipCode: checkoutData.address!.postalCode,
+      street: address.street,
+      city: address.city,
+      zipCode: address.postalCode,
       countryCode: "PL",
       companyName: null,
       phoneNumber: checkoutData.phoneNumber,
-      buildingNumber: checkoutData.address!.buildingNumber,
-      apartmentNumber: checkoutData.address?.apartmentNumber,
+      buildingNumber: address.buildingNumber,
+      // Firestore refuses undefined.
+      apartmentNumber: address.apartmentNumber ?? "",
     };
   }
 
-  return formattedOrder;
-};
+  return order;
+}

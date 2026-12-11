@@ -18,8 +18,16 @@ it("a cash-on-delivery order is created, reduces the offer's availability and co
 
   const res = await asAnonymous(() => placeOrder(codFrontendOrder(offerId)));
   expect(res.status).toBe(201);
-  const order = await readOrder((await res.json<{ id: string }>()).id);
+  const body = await res.json<{ id: string }>();
+  const order = await readOrder(body.id);
 
+  const totalToPay = { amount: "199.00", currency: "PLN" };
+  expect(body).toEqual({
+    id: body.id,
+    number: order?.number,
+    totalToPay,
+    order: { summary: { totalToPay } },
+  });
   expect(order?.paymentType).toBe("COD");
   expect(order?.fulfillment?.status).toBe("NEW");
   expect(order?.summary.totalToPay.amount).toBe("199.00");

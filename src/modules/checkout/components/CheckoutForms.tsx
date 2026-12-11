@@ -1,10 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
 import { logEvent } from "firebase/analytics";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
@@ -16,13 +14,13 @@ import { buildPurchaseUserData, setGtagUserData } from "@/lib/analytics";
 import { ItemType } from "@/lib/analytics-schemas";
 import { readConsentCookie } from "@/lib/consent";
 import { analytics } from "@/lib/firebase-client";
-import { FrontendOrder, OrderWithId } from "@/modules/orders/schemas";
 import {
   checkCartItemsAvailability,
   fetchOffersData,
 } from "../checkCartAvailability";
+import { RequestError, sendOrder, startPayment } from "../checkoutApi";
 import { useShoppingCart } from "../hooks/useShoppingCart";
-import { CheckoutDataSchema } from "../schemas";
+import { CheckoutDataSchema, type PlaceOrder } from "../schemas";
 import FirstStepForm from "./FirstStepForm";
 import InPostSelector from "./InPostSelector";
 import OrderSummary from "./order/OrderSummary";
@@ -31,13 +29,8 @@ import SecondStepForm from "./SecondStepForm";
 
 export default function CheckoutForms() {
   const { showToast } = useToast();
-  const {
-    cart,
-    clearCart,
-    isLoading: isCartLoading,
-    updateItemAvailability,
-    getCartStats,
-  } = useShoppingCart();
+  const { cart, clearCart, updateItemAvailability, getCartStats } =
+    useShoppingCart();
   const router = useRouter();
   const { handleError } = useErrorHandler();
   const { startLoading, stopLoading } = useFullPageLoading();
@@ -171,15 +164,13 @@ export default function CheckoutForms() {
 
       // return;
 
-      const orderData: FrontendOrder = {
+      const orderData: PlaceOrder = {
         checkoutData,
         shoppingCartItems: cart.map((cartItem) => ({ ...cartItem.item })),
       };
 
-      const response = await axios.post("/api/orders", orderData);
+      const { id: orderId, totalToPay } = await sendOrder(orderData);
       clearCart();
-
-      const createdOrder: OrderWithId = response.data.order;
 
       if (analytics) {
         if (readConsentCookie()?.marketing) {
@@ -200,36 +191,31 @@ export default function CheckoutForms() {
                 item_variant: cartItem.item.formattedMainColor,
               }) as ItemType,
           ),
-          transaction_id: response.data.id,
-          value: parseFloat(createdOrder.summary.totalToPay.amount),
+          transaction_id: orderId,
+          value: parseFloat(totalToPay.amount),
           currency: "PLN",
         });
       }
 
       if (checkoutData.paymentMethod === "COD") {
-        while (isCartLoading) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
         stopLoading();
-        router.replace(`/order/thank-you/${response.data.id}`);
+        router.replace(`/order/thank-you/${orderId}`);
         return;
       }
 
       try {
-        const { data: p24Response } = await axios.post("/api/p24/register", {
-          orderId: response.data.id,
-        });
-        window.location.href = p24Response.url;
+        const { url } = await startPayment(orderId);
+        window.location.href = url;
       } catch (err) {
         handleError(err, "Błąd podczas rejestracji transakcji P24.");
-        if (axios.isAxiosError(err) && err.response?.status === 409) {
-          router.replace(`/order/thank-you/${response.data.id}`);
+        if (err instanceof RequestError && err.status === 409) {
+          router.replace(`/order/thank-you/${orderId}`);
         }
         return;
       } finally {
         stopLoading();
       }
-    } catch (err: any) {
+    } catch (err) {
       stopLoading();
       handleError(err, "Błąd podczas składania zamówienia.");
     }

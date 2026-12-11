@@ -16,13 +16,13 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
-import { OfferWithId } from "@/modules/offers/schemas";
-import ShoppingCartPageSkeleton from "@/modules/storefront/components/loading/ShoppingCartPageSkeleton";
-import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
 import {
   checkCartItemsAvailability,
   fetchOffersData,
-} from "../../checkCartAvailability";
+} from "@/modules/checkout/checkCartAvailability";
+import { OfferWithId } from "@/modules/offers/schemas";
+import ShoppingCartPageSkeleton from "@/modules/storefront/components/loading/ShoppingCartPageSkeleton";
+import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
 import ShoppingCartItem from "./ShoppingCartItem";
 
 export default function ShoppingCartPage() {

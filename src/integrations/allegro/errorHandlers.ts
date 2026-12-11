@@ -1,9 +1,6 @@
 import { AppError } from "@/server/errors";
 import { invalidateAllegroTokenCacheInternal } from "./tokenCache";
 
-// Moved; re-exported until checkout imports the new path.
-export { handleP24ApiError } from "../p24/errors";
-
 export interface AllegroErrorItem {
   code: string;
   message: string;

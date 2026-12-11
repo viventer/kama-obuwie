@@ -5,11 +5,7 @@ import {
   PriceSchema,
 } from "@/lib/common-schemas";
 import { SalesChannelSchema } from "@/lib/other-schemas";
-import { ShoppingCartItemSchema } from "@/modules/checkout/cart-schemas";
-import {
-  CheckoutDataSchema,
-  DeliveryMethodSchema,
-} from "@/modules/checkout/schemas";
+import { DeliveryMethodSchema } from "@/modules/checkout/schemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),
@@ -342,11 +338,6 @@ export const AllegroOrderSchema = z.object({
   updatedAt: z.string().nullable(),
 });
 
-export const FrontendOrderSchema = z.object({
-  checkoutData: CheckoutDataSchema,
-  shoppingCartItems: z.array(ShoppingCartItemSchema.shape.item),
-});
-
 export const EmailOrderDataSchema = z.object({
   orderDetails: z.object({
     status: FulfillmentStatusSchema,
@@ -394,7 +385,6 @@ export type AllegroOrder = z.infer<typeof AllegroOrderSchema>;
 export type OrderPhase = z.infer<typeof OrderPhaseSchema>;
 export type Refund = z.infer<typeof RefundSchema>;
 export type RefundReason = z.infer<typeof RefundReasonSchema>;
-export type FrontendOrder = z.infer<typeof FrontendOrderSchema>;
 export type OrderItemType = z.infer<typeof OrderItemSchema>;
 export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;

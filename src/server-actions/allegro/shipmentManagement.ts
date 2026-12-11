@@ -11,8 +11,8 @@ import {
   ShipmentCreationCommandStatus,
   ShipmentDetails,
 } from "@/firebase/schemas/shipmentsSchemas";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { requireUser } from "@/server-actions/auth/session";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";

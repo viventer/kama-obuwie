@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminDB } from "@/firebase/firebaseAdmin";
+import { publicEnv } from "@/lib/public-env";
 import {
   checkAccountInfo,
   exchangeCodeForTokens,
@@ -45,14 +46,14 @@ export async function GET(request: Request) {
     const { access_token, refresh_token, expires_in } =
       await exchangeCodeForTokens(
         code,
-        `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/allegro/callback?account=${account}`,
+        `${publicEnv.baseUrl}/api/auth/allegro/callback?account=${account}`,
       );
 
     const isCorrectAccount = await checkAccountInfo(access_token);
 
     if (!isCorrectAccount) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_BASE_URL}/admin-auth/allegro-connect?error=incorrect_account`,
+        `${publicEnv.baseUrl}/admin-auth/allegro-connect?error=incorrect_account`,
       );
     }
 
@@ -82,7 +83,7 @@ export async function GET(request: Request) {
       );
 
     // 5) Przekierowanie z powrotem do panelu
-    const returnUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/admin-panel`;
+    const returnUrl = `${publicEnv.baseUrl}/admin-panel`;
     return NextResponse.redirect(returnUrl);
   } catch (error) {
     console.error("Allegro exchange error:", error);

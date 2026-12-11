@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
+import { guardRoute } from "@/server/auth/guards";
 import { getAl1Credentials } from "@/server/env";
-import { guardRoute } from "@/server-actions/auth/session";
 import { redis } from "@/upstash/redis";
 
 export async function GET() {

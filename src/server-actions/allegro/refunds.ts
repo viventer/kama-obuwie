@@ -5,8 +5,8 @@ import {
   AllegroRefund,
   AllegroRefundSchema,
 } from "@/firebase/schemas/ordersSchemas";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessToken } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
@@ -15,7 +15,7 @@ export async function createAllegroRefund(
   allegroRefund: AllegroRefund,
   account: "AL1",
 ) {
-  await verifyUser();
+  await requireUser();
 
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);

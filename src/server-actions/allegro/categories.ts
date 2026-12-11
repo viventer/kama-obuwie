@@ -2,12 +2,12 @@
 
 import axios from "axios";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
 import {
   AllegroHeaders,
   getSingleAllegroHeaders,
 } from "@/server-actions/allegro/global";
-import { requireUser } from "@/server-actions/auth/session";
 import { getAllegroClientAccessToken } from "./auth";
 
 export type SerializedAllegroCategory = {

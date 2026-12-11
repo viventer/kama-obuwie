@@ -6,15 +6,15 @@ import {
   CreateInpostShipmentDataSchema,
   InpostShipment,
 } from "@/firebase/schemas/inpost/shipmentsSchemas";
+import { requireUser } from "@/server/auth/guards";
 import { getInpostEnv } from "@/server/env";
-import { verifyUser } from "../auth/auth";
 import { handleInpostApiError } from "../errorHandlers";
 import { getInpostHeaders } from "./global";
 
 export async function createInpostShipment(
   createShipmentData: CreateInpostShipmentData,
 ): Promise<InpostShipment> {
-  await verifyUser();
+  await requireUser();
 
   CreateInpostShipmentDataSchema.parse(createShipmentData);
 
@@ -52,7 +52,7 @@ export async function createInpostShipment(
 export async function getInpostShipmentData(
   shipmentId: number,
 ): Promise<InpostShipment> {
-  await verifyUser();
+  await requireUser();
 
   const url = `${getInpostEnv().NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/shipments/${shipmentId}`;
 
@@ -73,7 +73,7 @@ export async function getInpostShipmentData(
 export async function getInpostShipmentLabel(
   shipmentId: number,
 ): Promise<Buffer> {
-  await verifyUser();
+  await requireUser();
 
   const url = `${getInpostEnv().NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/shipments/${shipmentId}/label`;
 

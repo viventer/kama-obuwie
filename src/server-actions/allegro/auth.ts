@@ -2,8 +2,8 @@
 
 import axios, { isAxiosError } from "axios";
 import { adminDB } from "@/firebase/firebaseAdmin";
+import { requireUser } from "@/server/auth/guards";
 import { getAl1Credentials, getAllegroEnv } from "@/server/env";
-import { requireUser } from "@/server-actions/auth/session";
 import { redis } from "@/upstash/redis";
 import { getSingleAllegroHeaders } from "./global";
 import {

@@ -1,7 +1,7 @@
 import axios from "axios";
 import { redirect } from "next/navigation";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { verifyUser } from "../auth/auth";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 
@@ -101,7 +101,7 @@ export async function getAllegroResponsibleProducer(
     throw new Error("Brak responsibleProducerId.");
   }
 
-  await verifyUser();
+  await requireUser();
 
   const accessToken = await getAllegroUserAccessToken(channel);
 

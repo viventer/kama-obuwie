@@ -1,6 +1,7 @@
 "use server";
 
-import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { requireUser } from "@/server/auth/guards";
+import { getInternalBaseUrl } from "@/upstash/internalBaseUrl";
 import { getQstashClient } from "@/upstash/qstash";
 import {
   ALLEGRO_SYNC_KEY,
@@ -10,7 +11,6 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
-import { requireUser } from "../../auth/session";
 
 /**
  * Uruchamia synchronizację ofert Allegro w tle przy użyciu QStash.

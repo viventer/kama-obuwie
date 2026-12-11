@@ -33,10 +33,9 @@ import {
 import { mapWithConcurrency } from "@/helpers/other";
 import { parseProductDescription } from "@/helpers/productInfo";
 import { parseSignature } from "@/helpers/signature";
+import { requireUser } from "@/server/auth/guards";
 import { getGmcEnv } from "@/server/env";
-import { requireUser } from "@/server-actions/auth/session";
 import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
-import { verifyUser } from "../auth/auth";
 import { updateOffer } from "../offers/offers";
 
 export type ConvertOfferToMerchantCenterResult =
@@ -354,7 +353,7 @@ export type SyncOffersWithGoogleMerchantCenterBatch = {
 export async function syncOffersWithGoogleMerchantCenter(
   batch?: SyncOffersWithGoogleMerchantCenterBatch,
 ) {
-  await verifyUser();
+  await requireUser();
 
   const batchSize = Math.max(1, batch?.batchSize ?? 50);
   const lastOfferIndex = batch?.lastOfferIndex ?? -1;
@@ -420,7 +419,7 @@ export async function syncOffersWithGoogleMerchantCenter(
 }
 
 export async function syncAllOffersWithGoogleMerchantCenter(batchSize = 50) {
-  await verifyUser();
+  await requireUser();
 
   let lastOfferIndex = -1;
   let totalInserted = 0;
@@ -452,7 +451,7 @@ export async function syncMerchantCenterProductAvailability(
   SKU: string,
   availability: OfferWithId["availability"],
 ) {
-  await verifyUser();
+  await requireUser();
 
   const merchantId = getGmcEnv().GOOGLE_MERCHANT_ID;
   const auth = createGoogleMerchantServiceAccountAuth();
@@ -508,7 +507,7 @@ export async function syncMerchantCenterProductAvailability(
 }
 
 export async function insertNewOfferToMerchantCenter(offer: OfferWithId) {
-  await verifyUser();
+  await requireUser();
 
   const result = await convertOfferToMerchantCenterProducts(offer);
   if (!result.ok) {

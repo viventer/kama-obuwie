@@ -5,8 +5,8 @@ import {
   AllegroSizingTable,
   AllegroSizingTableSchema,
 } from "@/firebase/schemas/productsSchemas";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessToken } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
@@ -58,7 +58,7 @@ export async function getAllegroSizingTable(
 export async function createAllegroSizingTable(
   allegroSizingTable: Omit<AllegroSizingTable, "template">,
 ) {
-  await verifyUser();
+  await requireUser();
 
   const accessToken = await getAllegroUserAccessToken();
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
@@ -104,7 +104,7 @@ export async function updateAllegroSizingTable(
   id: string,
   updateData: Omit<AllegroSizingTable, "template">,
 ) {
-  await verifyUser();
+  await requireUser();
 
   AllegroSizingTableSchema.partial().parse(updateData);
 

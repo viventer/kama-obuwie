@@ -1,7 +1,7 @@
 "use server";
 
+import { requireUser } from "@/server/auth/guards";
 import { redis } from "@/upstash/redis";
-import { requireUser } from "../auth/session";
 import {
   generateUniqueSKU as generateUniqueSKUInternal,
   SKU_REDIS_SET,

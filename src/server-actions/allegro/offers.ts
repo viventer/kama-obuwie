@@ -27,10 +27,9 @@ import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { buildExternalId } from "@/helpers/externalId";
 import { choosingSizeImageFilePath, safetyInformation } from "@/lib/constants";
 import { getFormattedSizingTable } from "@/lib/utils";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { requireUser } from "@/server-actions/auth/session";
 import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
-import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessToken } from "./auth";
 import { AllegroHeaders, getSingleAllegroHeaders } from "./global";
@@ -75,7 +74,7 @@ export const editAllegroOffer = async (
   channel: "AL1",
   data: Partial<AllegroOffer>,
 ): Promise<void> => {
-  await verifyUser();
+  await requireUser();
   await editAllegroOfferInternal(id, channel, data);
 };
 
@@ -83,7 +82,7 @@ export const getAllegroOffer = async (
   id: string,
   channel: "AL1",
 ): Promise<AllegroOffer> => {
-  await verifyUser();
+  await requireUser();
 
   const accessToken = await getAllegroUserAccessToken(channel);
   const headers = getSingleAllegroHeaders(accessToken);

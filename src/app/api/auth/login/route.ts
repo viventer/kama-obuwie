@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
+import { publicEnv } from "@/lib/public-env";
 import { redis } from "@/upstash/redis";
 
 export async function POST(request: Request) {
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ success: true });
     response.cookies.set("sessionId", sessionId, {
       httpOnly: true,
-      secure: process.env.NEXT_PUBLIC_NODE_ENV === "production",
+      secure: publicEnv.nodeEnv === "production",
       sameSite: "strict",
       path: "/",
       maxAge: 365 * 24 * 60 * 60, // 1 year in seconds - practically "forever"

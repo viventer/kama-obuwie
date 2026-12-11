@@ -22,8 +22,8 @@ import {
   parseSignature,
 } from "@/helpers/signature";
 import { extractSizeFromTitle, removeSizeFromTitle } from "@/helpers/titles";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroEnv } from "@/server/env";
-import { verifyUser } from "../../auth/auth";
 import { createOffer, updateOffer } from "../../offers/offers";
 import { updateProduct } from "../../products/products";
 import { createSizingTable } from "../../products/sizingTables";
@@ -54,7 +54,7 @@ import {
 export const getAllAllegroOffers = async (
   channel: "AL1",
 ): Promise<AllegroOfferFromListing[]> => {
-  await verifyUser();
+  await requireUser();
 
   console.log(`🔄 Fetching all offers for ${channel}...`);
 

@@ -2,8 +2,9 @@
 
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { requireUser } from "@/server/auth/guards";
 import { syncMerchantCenterProductAvailability } from "@/server-actions/merchantCenter/manageProducts";
+import { getInternalBaseUrl } from "@/upstash/internalBaseUrl";
 import { getQstashClient } from "@/upstash/qstash";
 import {
   GMC_SYNC_KEY,
@@ -11,10 +12,9 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
-import { verifyUser } from "../../auth/auth";
 
 export const triggerGMCSync = async () => {
-  await verifyUser();
+  await requireUser();
 
   const current = await getSyncJobState(GMC_SYNC_KEY);
   if (current.status === "running") {
@@ -73,7 +73,7 @@ export const triggerGMCSync = async () => {
 
 export const syncGMCAvailability = async (batch: number) => {
   // Before the loop: errors of single offers are only logged, so a refusal there would look like a success.
-  await verifyUser();
+  await requireUser();
 
   const BATCH_SIZE = 50;
 

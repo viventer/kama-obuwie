@@ -4,7 +4,13 @@ import { spawnSync } from "node:child_process";
 export default function globalSetup(): void {
   const result = spawnSync(
     process.execPath,
-    ["--import", "tsx", "tests/e2e/support/prepare.ts"],
+    [
+      // The app code it imports is "server-only"; without this condition Node treats it as client code.
+      "--conditions=react-server",
+      "--import",
+      "tsx",
+      "tests/e2e/support/prepare.ts",
+    ],
     {
       cwd: process.cwd(),
       stdio: "inherit",

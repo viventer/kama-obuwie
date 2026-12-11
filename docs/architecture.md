@@ -47,6 +47,8 @@ Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActi
 
 Route handler powstaje tylko dla: gościa w sklepie, webhooka, OAuth i zadania QStash. Panel używa akcji.
 
+Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts`): ciało `{ message }`, status z kodu `AppError`, reszta to log i 500. Trasy zadań QStash tego nie robią: odpowiadają zawsze 500, żeby QStash ponowił zadanie.
+
 ## Odczyt
 
 - Strona panelu woła `requirePageUser()` przed odczytem danych, potem `queries`. Layout nie wystarcza: renderuje się równolegle ze stroną.

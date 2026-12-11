@@ -3,10 +3,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import type { Offer } from "@/modules/offers/schemas";
+import { generateOrderNumber } from "@/modules/orders/orderNumber";
 import type { Order } from "@/modules/orders/schemas";
 import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { generateOrderNumber } from "@/server/helpers";
 import type { PlaceOrder } from "../schemas";
 
 /**

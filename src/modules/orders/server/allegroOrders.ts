@@ -8,8 +8,8 @@ import { getAllegroOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import { generateOrderNumber } from "@/server/helpers";
 import { redis } from "@/server/redis";
+import { generateOrderNumber } from "../orderNumber";
 import {
   AllegroDeliveryData,
   AllegroOrder,

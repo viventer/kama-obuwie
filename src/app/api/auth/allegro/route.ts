@@ -11,14 +11,14 @@ export async function GET(request: NextRequest) {
   const account = request.nextUrl.searchParams.get("account");
   if (account !== "AL1") {
     return NextResponse.json(
-      { error: "Można podłączyć tylko konto Allegro AL1" },
+      { message: "Można podłączyć tylko konto Allegro AL1" },
       { status: 400 },
     );
   }
 
   const sessionId = request.cookies.get("sessionId")?.value;
   if (!sessionId) {
-    return NextResponse.json({ error: "Brak sesji" }, { status: 401 });
+    return NextResponse.json({ message: "Brak sesji" }, { status: 401 });
   }
 
   const { AL1_CLIENT_ID, NEXT_PUBLIC_ALLEGRO_BASE_URL } = getAllegroEnv();

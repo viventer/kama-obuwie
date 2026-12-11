@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAllegroConnection } from "@/integrations/allegro/auth";
+import { toErrorResponse } from "@/server/api-response";
 import { guardRoute } from "@/server/auth/guards";
-import { logError } from "@/server/errors";
 
 // The panel reads the status on the server. This route stays for the dev stack health check and E2E.
 export async function GET() {
@@ -11,10 +11,10 @@ export async function GET() {
   try {
     return NextResponse.json(await getAllegroConnection());
   } catch (error) {
-    logError("allegro.status", error);
-    return NextResponse.json(
-      { error: "Błąd podczas sprawdzania statusu Allegro" },
-      { status: 500 },
+    return toErrorResponse(
+      error,
+      "allegro.status",
+      "Błąd podczas sprawdzania statusu Allegro",
     );
   }
 }

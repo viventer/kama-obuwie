@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -15,6 +16,8 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
   const { data } = result;

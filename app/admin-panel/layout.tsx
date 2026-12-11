@@ -1,18 +1,13 @@
-import { redirect } from "next/navigation";
 import AppSidebar from "@/components/adminPanel/global/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { verifyUser } from "@/server-actions/auth/auth";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export default async function layout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const isAuthenticated = await verifyUser();
-
-  if (!isAuthenticated) {
-    redirect("/admin-auth/login");
-  }
+  await requirePageUser();
 
   return (
     <SidebarProvider defaultOpen={false}>

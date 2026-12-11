@@ -7,6 +7,7 @@ import OfferProductInfo from "@/components/adminPanel/offers/OfferProductInfo";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {
@@ -21,6 +22,8 @@ export async function generateMetadata() {
 }
 
 export default async function OfferEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   const { data: oldData } = offerResp;

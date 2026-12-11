@@ -9,6 +9,7 @@ import {
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {
@@ -23,6 +24,8 @@ export async function generateMetadata() {
 }
 
 export default async function Multivariants(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   const { data: offerData } = offerResp;

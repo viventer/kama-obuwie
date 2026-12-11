@@ -1,9 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
+import { isValidUrl } from "@/lib/utils";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
 import { ProductWithId } from "@/modules/catalog/schemas";
 import EditOfferForm from "@/modules/offers/components/forms/EditOfferForm";
-import { isValidUrl } from "@/modules/offers/components/helpers/validation";
 import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
 import {
   getAllegroOfferOptions,

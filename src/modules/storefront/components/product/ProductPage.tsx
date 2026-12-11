@@ -3,8 +3,7 @@
 import { logEvent } from "firebase/analytics";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import ShippingInfo from "@/components/store/ShippingInfo";
 import TrustmateWidget from "@/components/store/TrustmateWidget";
 import { Button } from "@/components/ui/button";
@@ -12,10 +11,11 @@ import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useToast } from "@/hooks/useToast";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { CategoryWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
+import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
@@ -33,14 +33,11 @@ import ProductInfo from "./ProductInfo";
 import ProductPageSizeSelector from "./ProductPageSizeSelector";
 import ProductPrice from "./ProductPrice";
 import ReturnToListingButton from "./ReturnToListingButton";
-import SelectProductVariant from "./SelectProductVariant";
+import SelectProductVariant, {
+  type VariantToChoose,
+} from "./SelectProductVariant";
 import SelectSizeDialogContent from "./SelectSizeDialogContent";
 import SizingTableDialog from "./SizingTableDialog";
-
-export type VariantToChoose = {
-  name: string;
-  imageUrl: string;
-};
 
 export default function ProductPage({
   imagesUrls,

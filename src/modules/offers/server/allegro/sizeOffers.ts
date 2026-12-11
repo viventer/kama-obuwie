@@ -2,14 +2,14 @@ import "server-only";
 
 import { FieldPath } from "firebase-admin/firestore";
 import { AllegroError } from "@/integrations/allegro/client";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
   CategoryWithId,
   ProductWithId,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
-import { getProductParametersNames } from "@/modules/catalog/server/allegroProducts";
+import { getProductParametersNames } from "@/modules/catalog/server/queries";
 import type { AllegroOffer, OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { AppError } from "@/server/errors";

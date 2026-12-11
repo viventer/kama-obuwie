@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,7 +15,6 @@ import {
 } from "@/components/ui/table";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
   createSizingTableAction,
   deleteSizingTableAction,

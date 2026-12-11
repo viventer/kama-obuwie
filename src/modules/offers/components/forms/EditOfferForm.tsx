@@ -11,7 +11,7 @@ import type { EditOffer } from "@/modules/offers/action-schemas";
 import { editOfferAction } from "@/modules/offers/actions";
 import type { OfferOptions, OfferWithId } from "@/modules/offers/schemas";
 import { validateOfferForm } from "../helpers/validation";
-import { useRunAction } from "../useRunAction";
+import { useSaveAction } from "../useSaveAction";
 import OfferOptionsFields from "./OfferOptionsFields";
 import SellingPricesField from "./SellingPricesField";
 
@@ -23,7 +23,7 @@ export default function EditOfferForm({
   options: OfferOptions;
 }) {
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
   const router = useRouter();
 
   const form = useForm<Omit<EditOffer, "offerId">>({

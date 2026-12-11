@@ -1,7 +1,7 @@
 import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
   CategoryWithId,

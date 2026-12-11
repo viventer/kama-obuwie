@@ -186,5 +186,3 @@ export const getSearchBundle = async (): Promise<CachedBundle> => {
   if (version !== null) await persistBundle(bundle, version);
   return bundle;
 };
-
-export { invalidateSearchIndex as invalidateSearchIndexCache } from "@/server/storefront-cache";

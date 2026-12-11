@@ -3,7 +3,17 @@
 import { useFormContext } from "react-hook-form";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CreateAllegroLabelFormValues } from "./CreateAllegroLabelForm";
+import type {
+  CreateShipmentData,
+  PackageData,
+} from "@/modules/shipping/schemas";
+
+export type CreateAllegroLabelFormValues = Pick<
+  CreateShipmentData,
+  "receiver" | "referenceNumber" | "additionalProperties"
+> & {
+  package: PackageData;
+};
 
 export default function AllegroPackageDataFormSection() {
   const { control } = useFormContext<CreateAllegroLabelFormValues>();

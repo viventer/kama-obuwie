@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
@@ -17,7 +17,7 @@ import {
   EditedPhotoWithUrlSchema,
 } from "@/modules/catalog/schemas";
 import { saveProductDescriptionAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
+import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import PhotosReorder from "../PhotosReorder";
 import DescriptionRow from "./DescriptionRow";
 import DescriptionVariablesList from "./DescriptionVariablesList";
@@ -65,7 +65,7 @@ export const EditProductDescriptionForm = ({
 
   const { showDialog } = useConfirmDialog();
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
   const router = useRouter();
   const handleReject = async (e: FormEvent) => {
     e.preventDefault();

@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { ColorVariant } from "@/modules/catalog/schemas";
 
 export type ColumnName<T> = {

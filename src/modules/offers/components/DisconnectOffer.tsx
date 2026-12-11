@@ -4,7 +4,7 @@ import { TrashIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { disconnectOfferAction } from "../actions";
-import { useRunAction } from "./useRunAction";
+import { useSaveAction } from "./useSaveAction";
 
 export default function DisconnectOffer({
   offerId,
@@ -14,7 +14,7 @@ export default function DisconnectOffer({
   offerToDisconnectId: string;
 }) {
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const disconnect = async () => {
     const saved = await runAction(

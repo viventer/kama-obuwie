@@ -1,10 +1,9 @@
 "use client";
 
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,

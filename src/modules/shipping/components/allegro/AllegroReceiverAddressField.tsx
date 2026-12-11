@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CreateAllegroLabelFormValues } from "./CreateAllegroLabelForm";
+import type { CreateAllegroLabelFormValues } from "./AllegroPackageDataFormSection";
 
 export default function AllegroReceiverAddressField() {
   const { control } = useFormContext<CreateAllegroLabelFormValues>();

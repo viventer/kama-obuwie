@@ -7,15 +7,10 @@ import type {
   BestsellersRootCategory,
 } from "@/modules/storefront/bestsellers";
 import BestsellersSection from "./BestsellersSection";
-import ProductSeriesCategoriesList from "./ProductSeriesCategoriesList";
+import ProductSeriesCategoriesList, {
+  type ProductSeriesCategory,
+} from "./ProductSeriesCategoriesList";
 import ProductSeriesRootCategorySelector from "./ProductSeriesRootCategorySelector";
-
-export type ProductSeriesCategory = {
-  name: string;
-  rootCategory: BestsellersRootCategory;
-  id: string;
-  thumbnailUrl: string;
-};
 
 export default function ProductSeriesSection({
   categories,

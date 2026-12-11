@@ -1,4 +1,6 @@
-// In-memory cache of the Allegro access token. Not "server-only" while client components still import errorHandlers.ts.
+import "server-only";
+
+// In-memory cache of the Allegro access token.
 
 export type AllegroAccount = "AL1";
 

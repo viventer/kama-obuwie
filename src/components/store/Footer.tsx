@@ -1,15 +1,7 @@
 import CookieSettingsTrigger from "@/components/store/cookie-consent/CookieSettingsTrigger";
 import CompanyInfo from "./CompanyInfo";
-import DesktopHelpLinks from "./DesktopHelpLinks";
+import DesktopHelpLinks, { type NavOption } from "./DesktopHelpLinks";
 import FooterDeliveryAndPaymentMethods from "./FooterDeliveryAndPaymentMethods";
-
-export type NavOption = {
-  groupLabel: string;
-  links: {
-    label: string;
-    url: string;
-  }[];
-};
 
 export default function Footer() {
   const helpLinks: NavOption = {

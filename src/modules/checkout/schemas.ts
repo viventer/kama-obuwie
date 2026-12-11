@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PickupPointSchema, type PriceSchema } from "@/lib/common-schemas";
+import {
+  PaymentMethodSchema,
+  PickupPointSchema,
+  type PriceSchema,
+} from "@/lib/common-schemas";
 import { ShoppingCartItemSchema } from "./cart-schemas";
 
 export const paymentMethods = ["BLIK", "quickTransfer", "card", "COD"] as const;
@@ -12,12 +16,6 @@ export const paymentMethodsLabels: Record<string, string> = {
 } as const;
 
 export const DeliveryMethodSchema = z.enum(["courier", "parcelLocker"]);
-export const PaymentMethodSchema = z.enum([
-  "BLIK",
-  "quickTransfer",
-  "card",
-  "COD",
-]);
 
 export const CheckoutDataSchema = z.object({
   firstName: z

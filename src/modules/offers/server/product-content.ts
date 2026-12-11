@@ -1,15 +1,17 @@
 import "server-only";
 
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
   Description,
   EditedPhoto,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { getProductParametersNames } from "@/modules/catalog/server/allegroProducts";
-import { deleteUnusedPhotos } from "@/modules/catalog/server/files";
-import { updateProduct } from "@/modules/catalog/server/service";
+import { getProductParametersNames } from "@/modules/catalog/server/queries";
+import {
+  deleteUnusedPhotos,
+  updateProduct,
+} from "@/modules/catalog/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import {

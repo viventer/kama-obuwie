@@ -4,12 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import MiniLoader from "@/components/admin/MiniLoader";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { postOfferAction } from "@/modules/offers/actions";
 import {
@@ -19,7 +19,7 @@ import {
   type PostOfferFormValues,
 } from "@/modules/offers/schemas";
 import { validateOfferForm } from "../helpers/validation";
-import { useRunAction } from "../useRunAction";
+import { useSaveAction } from "../useSaveAction";
 import AvailabilityField from "./AvailabilityField";
 import MerchantCenterField from "./MerchantCenterField";
 import OfferOptionsFields from "./OfferOptionsFields";
@@ -61,7 +61,7 @@ export default function PostOfferForm({
   });
 
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

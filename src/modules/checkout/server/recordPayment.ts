@@ -3,7 +3,7 @@ import "server-only";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import { transformOrderToEmailOrderData } from "@/modules/orders/emailData";
 import type { Order, OrderWithId } from "@/modules/orders/schemas";
-import { sendOrderEmail } from "@/modules/orders/server/orderEmails";
+import { sendOrderEmail } from "@/modules/orders/server/service";
 import { reconcileOrderSale } from "@/modules/stats/server/service";
 import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";

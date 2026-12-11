@@ -5,9 +5,9 @@ import { Dispatch, useEffect, useState } from "react";
 import MultipleImageUploader from "@/components/admin/uploaders/MultipleImageUploader";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { deleteRawPhotoAction } from "../actions";
 import { ColorVariant, EditedPhoto, RawPhoto } from "../schemas";
-import { getColorVariantName } from "./helpers/productsHelpers";
 
 export default function ProductImagesUploader({
   variant,

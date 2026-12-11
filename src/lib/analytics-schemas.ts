@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PaymentMethodSchema } from "@/modules/checkout/schemas";
+import { PaymentMethodSchema } from "./common-schemas";
 
 export const ItemSchema = z.object({
   item_id: z.string().optional(), // sku

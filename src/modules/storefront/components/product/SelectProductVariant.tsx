@@ -2,7 +2,11 @@
 
 import Image from "next/image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { VariantToChoose } from "./ProductPage";
+
+export type VariantToChoose = {
+  name: string;
+  imageUrl: string;
+};
 
 interface SelectProductVariantProps {
   colorVariants: VariantToChoose[];

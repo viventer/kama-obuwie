@@ -1,14 +1,13 @@
 import "server-only";
 
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
+import type { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
+import { orderByProductAvailability } from "@/modules/offers/availability";
+import type { OfferWithId } from "@/modules/offers/schemas";
 import {
   bestsellersSectionCategories,
   homeSliderBanners,
-} from "@/lib/constants";
-import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import type { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
-import { getProductsListingData } from "@/modules/catalog/server/products";
-import { orderByProductAvailability } from "@/modules/offers/availability";
-import type { OfferWithId } from "@/modules/offers/schemas";
+} from "@/modules/storefront/homeContent";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -17,8 +16,9 @@ import {
   type BestsellersRootCategory,
   getBestsellersData,
 } from "../bestsellers";
-import type { ProductSeriesCategory } from "../components/home/product-series/ProductSeriesSection";
+import type { ProductSeriesCategory } from "../components/home/product-series/ProductSeriesCategoriesList";
 import { isShoeRootCategory } from "../search/types";
+import { getProductsListingData } from "./listing";
 
 export { getStoreProductPageData } from "./productPage";
 export { searchProducts } from "./searchProducts";

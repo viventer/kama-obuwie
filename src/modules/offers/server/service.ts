@@ -8,6 +8,12 @@ import { patchOffer } from "./store";
 
 // Operations of this module that other modules use.
 
+export {
+  createAllegroSizingTable,
+  updateAllegroSizingTable,
+} from "./allegro/sizingTables";
+export { syncOffersAvailabilityInternal } from "./availability";
+
 /** Saves the given fields of the offer. It does not tell Allegro or Google. */
 export async function updateOffer(
   actor: Actor,

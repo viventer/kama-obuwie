@@ -1,5 +1,5 @@
-import { CheckoutData } from "@/modules/checkout/schemas";
-import { UserDataAddressType, UserDataType } from "./analytics-schemas";
+import { UserDataAddressType, UserDataType } from "@/lib/analytics-schemas";
+import { CheckoutData } from "./schemas";
 
 function nonEmpty(value: string | undefined | null): string | undefined {
   const trimmed = value?.trim();

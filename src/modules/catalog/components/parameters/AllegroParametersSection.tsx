@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/accordion";
 import { useRunAction } from "@/hooks/useRunAction";
 import { getAllegroParametersAction } from "@/modules/catalog/actions";
+import type { AllegroProductParameter } from "@/modules/catalog/schemas";
 import { ProductWithId } from "@/modules/catalog/schemas";
-import type { AllegroProductParameter } from "@/modules/catalog/server/allegroProducts";
 import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
 
 export const allegroParametersToSkip = [

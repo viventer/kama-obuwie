@@ -20,6 +20,9 @@ import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
 import { updateOrder } from "./updateOrder";
 
+export { createOrder } from "./createOrder";
+export { sendOrderEmail } from "./orderEmails";
+
 /**
  * Saves the status, then tells the customer and Allegro. The saved status stays when one of those two fails
  * (owner decision A4): the failure is logged and returned as a warning.

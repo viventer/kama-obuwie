@@ -2,7 +2,8 @@ import "server-only";
 
 import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { stripEmoji } from "@/lib/encoding";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { isValidUrl } from "@/lib/utils";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import { parseProductDescription } from "@/modules/catalog/productInfo";
 import type {
@@ -16,7 +17,6 @@ import { parseSignature } from "@/modules/offers/signature";
 import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
-import { isValidUrl } from "../../components/helpers/validation";
 import {
   type GetFootwearProductPayload,
   getMerchantCenterFootwearProduct,

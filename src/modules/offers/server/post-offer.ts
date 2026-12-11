@@ -1,14 +1,16 @@
 import "server-only";
 
 import { mapWithConcurrency } from "@/lib/other";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
   EditedPhoto,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { updateProduct } from "@/modules/catalog/server/service";
-import { generateUniqueSKU } from "@/modules/catalog/server/skuInternal";
+import {
+  generateUniqueSKU,
+  updateProduct,
+} from "@/modules/catalog/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import {

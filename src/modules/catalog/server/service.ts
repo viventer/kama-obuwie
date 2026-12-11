@@ -4,11 +4,11 @@ import type { z } from "zod";
 import {
   createAllegroSizingTable,
   updateAllegroSizingTable,
-} from "@/modules/offers/server/allegro/sizingTables";
-import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
+} from "@/modules/offers/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
+import { invalidateSearchIndex } from "@/server/storefront-cache";
 import { type LegacyProduct, LegacyProductSchema } from "../legacy-schemas";
 import {
   type Category,
@@ -20,6 +20,9 @@ import {
   SizingTableSchema,
   SizingTableUpdateDataSchema,
 } from "../schemas";
+
+export { deleteUnusedPhotos } from "./files";
+export { generateUniqueSKU } from "./skuInternal";
 
 /** Only checks the shape. Documents are written as they came, so Zod defaults and stripped keys never reach them. */
 function assertValid(schema: z.ZodType, data: unknown, what: string): void {
@@ -37,7 +40,7 @@ export async function createProduct(
 
   const ref = adminDB.collection("products").doc();
   await ref.set(product);
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
   return ref.id;
 }
 
@@ -54,7 +57,7 @@ export async function updateProduct(
     throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
   }
   await ref.update(data);
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
 }
 
 /** Products from before the catalog. Only `sizing-tables-fix` writes them. */
@@ -71,7 +74,7 @@ export async function updateLegacyProduct(
     throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
   }
   await ref.update(data);
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
 }
 
 /** Offers of the product stay (backlog B12, the owner has not decided). */
@@ -83,7 +86,7 @@ export async function deleteProduct(actor: Actor, id: string): Promise<void> {
     throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
   }
   await ref.delete();
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
 }
 
 export async function createCategory(

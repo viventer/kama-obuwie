@@ -1,6 +1,6 @@
 import "server-only";
 
-import { generateUniqueSKU } from "@/modules/catalog/server/skuInternal";
+import { generateUniqueSKU } from "@/modules/catalog/server/service";
 import {
   cleanOldExternalId,
   parseExternalId,

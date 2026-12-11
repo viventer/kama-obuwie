@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "react-hook-form";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { useRunAction } from "@/hooks/useRunAction";

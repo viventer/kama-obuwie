@@ -4,7 +4,7 @@ import { allegroRequest } from "@/integrations/allegro/client";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import { parseExternalId } from "@/modules/offers/externalId";
 import { Offer } from "@/modules/offers/schemas";
-import { getAllegroOffer } from "@/modules/offers/server/allegro/offers";
+import { getAllegroOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";

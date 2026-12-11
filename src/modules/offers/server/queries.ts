@@ -21,6 +21,8 @@ import {
 import { getOfferOptions } from "./allegro/offerOptions";
 import { getResponsibleProducers } from "./allegro/responsibleProducers";
 
+export { getAllegroOffer } from "./allegro/offers";
+
 export async function getOffer(
   actor: Actor,
   id: string,

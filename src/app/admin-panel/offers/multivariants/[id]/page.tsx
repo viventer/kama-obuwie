@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
+import { isValidUrl } from "@/lib/utils";
 import ConnectOffer from "@/modules/offers/components/ConnectOffer";
 import DisconnectOffer from "@/modules/offers/components/DisconnectOffer";
-import { isValidUrl } from "@/modules/offers/components/helpers/validation";
 import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { getLegacyOffers, getOffer } from "@/modules/offers/server/queries";

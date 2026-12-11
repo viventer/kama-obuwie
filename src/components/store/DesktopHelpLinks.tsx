@@ -1,5 +1,12 @@
 import LinkText from "@/components/admin/LinkText";
-import { NavOption } from "./Footer";
+
+export type NavOption = {
+  groupLabel: string;
+  links: {
+    label: string;
+    url: string;
+  }[];
+};
 
 export default function DesktopHelpLinks({
   helpLinks,

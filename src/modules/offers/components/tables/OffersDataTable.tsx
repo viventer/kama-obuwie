@@ -2,11 +2,11 @@
 
 import { MoveRightIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { useToast } from "@/hooks/useToast";
 import { salesChannels } from "@/lib/constants";
-import { TableAction } from "@/lib/dataTableColumns";
 import {
   formatPLN,
   getLowestPrice30dReference,

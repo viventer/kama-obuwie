@@ -23,7 +23,6 @@ import {
   createPhotosArchive,
   deleteImage,
   deleteRawPhoto,
-  deleteUnusedPhotos,
   uploadImage,
 } from "./server/files";
 import { listProducts } from "./server/queries";
@@ -39,7 +38,6 @@ import {
   updateLegacyProduct,
   updateProduct,
 } from "./server/service";
-import { generateUniqueSKU as generateUniqueSKUInternal } from "./server/skuInternal";
 
 const IdSchema = z.object({ id: z.string().min(1) });
 
@@ -192,16 +190,4 @@ export async function uploadImageToStorage(
 
 export async function deleteImageFromStorage(filePath: string): Promise<void> {
   await deleteImage(await requireUser(), filePath);
-}
-
-export async function deleteUnusedPhotosFromStorage(
-  productId: string,
-  folder: "raw-photos" | "edited-photos",
-): Promise<void> {
-  await deleteUnusedPhotos(await requireUser(), productId, folder);
-}
-
-export async function generateUniqueSKU(maxAttempts = 100): Promise<string> {
-  await requireUser();
-  return generateUniqueSKUInternal(maxAttempts);
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
 import { Button } from "@/components/ui/button";
+import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import ShoppingCartPreviewItem from "./ShoppingCartPreviewItem";
 
 export default function ShoppingCartPreview() {

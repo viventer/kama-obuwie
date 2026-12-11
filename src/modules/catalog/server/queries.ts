@@ -23,6 +23,8 @@ import {
 } from "./allegroCategories";
 import { getProductParameters } from "./allegroProducts";
 
+export { getProductParametersNames } from "./allegroProducts";
+
 export async function getProduct(
   actor: Actor,
   id: string,

@@ -11,8 +11,8 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { HomeSliderBanner } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import type { HomeSliderBanner } from "@/modules/storefront/homeContent";
 
 export default function HomeSlider({
   banners,

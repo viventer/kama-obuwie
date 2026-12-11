@@ -1,6 +1,6 @@
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { ColorVariant } from "@/modules/catalog/schemas";
-import { AllegroOfferParameters, Offer } from "@/modules/offers/schemas";
-import { getColorVariantName } from "./productsHelpers";
+import { AllegroOfferParameters } from "@/modules/offers/schemas";
 
 /**
  * Dodaje brakujące parametry Allegro do listy i decyduje o ich nazwach na podstawie rootCategory

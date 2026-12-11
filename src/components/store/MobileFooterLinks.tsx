@@ -6,7 +6,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
-import { NavOption } from "./Footer";
+import { NavOption } from "./DesktopHelpLinks";
 
 export default function MobileFooterLinks({
   navOptions,

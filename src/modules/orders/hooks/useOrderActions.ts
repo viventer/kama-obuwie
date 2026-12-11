@@ -1,8 +1,8 @@
 import { useRouter } from "next/navigation";
+import { TableAction } from "@/components/admin/data-table/columns";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { TableAction } from "@/lib/dataTableColumns";
 import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
 import { getLabelUrlAction } from "@/modules/shipping/actions";
 import { changeOrderStatusAction, getOrderAction } from "../actions";

@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
 import ImageUploader from "@/components/admin/uploaders/ImageUploader";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -23,7 +23,7 @@ import type {
   RangeSize,
 } from "@/modules/catalog/schemas";
 import { saveProductParametersAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
+import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import type { OfferOption } from "@/modules/offers/schemas";
 import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";
@@ -51,7 +51,7 @@ export default function EditProductParametersForm({
 }) {
   const { productType, setProductType } = useProductTypeContext();
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
   const router = useRouter();
   const isDone = oldData.creationStage === "done";
 

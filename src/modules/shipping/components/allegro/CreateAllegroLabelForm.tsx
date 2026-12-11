@@ -8,7 +8,7 @@ import SingleSelect from "@/components/admin/form/SingleSelect";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
-import { bankAccountData, senderAddress } from "@/lib/constants";
+import { bankAccountData } from "@/lib/constants";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { createAllegroShipmentAction } from "@/modules/shipping/actions";
 import {
@@ -16,18 +16,13 @@ import {
   CreateShipmentData,
   DeliveryService,
   inpostSendingMethodsTranslation,
-  PackageData,
 } from "@/modules/shipping/schemas";
+import { senderAddress } from "@/modules/shipping/senderAddress";
 import { NO_RESPONSE, reportShipment } from "../reportShipment";
-import AllegroPackageDataFormSection from "./AllegroPackageDataFormSection";
+import AllegroPackageDataFormSection, {
+  type CreateAllegroLabelFormValues,
+} from "./AllegroPackageDataFormSection";
 import AllegroReceiverAddressField from "./AllegroReceiverAddressField";
-
-export type CreateAllegroLabelFormValues = Pick<
-  CreateShipmentData,
-  "receiver" | "referenceNumber" | "additionalProperties"
-> & {
-  package: PackageData;
-};
 
 export default function CreateAllegroLabelForm({
   orderData,

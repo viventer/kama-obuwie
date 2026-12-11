@@ -1,35 +1,24 @@
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import type { ActionResult } from "@/server/action";
 
 const WARNINGS_DURATION_MS = 20_000;
 
-/**
- * Runs an action behind the page loader and shows its error, or the warnings of what failed after the save.
- * Returns null when nothing was saved or the server did not answer.
- */
-export function useRunAction() {
+/** `useRunAction` behind the page loader. It also shows the warnings of what failed after the save. */
+export function useSaveAction() {
   const { showToast } = useToast();
   const { startLoading, stopLoading } = useFullPageLoading();
+  const run = useRunAction();
 
   return async <T>(
     action: Promise<ActionResult<T>>,
   ): Promise<{ data: T; hasWarnings: boolean } | null> => {
     startLoading();
-    const result = await action.catch(() => null);
+    const result = await run(action);
     stopLoading();
+    if (!result) return null;
 
-    if (!result) {
-      showToast(
-        "Brak odpowiedzi serwera. Odśwież stronę i sprawdź, czy zmiany są zapisane.",
-        "error",
-      );
-      return null;
-    }
-    if (!result.ok) {
-      showToast(result.error.message, "error");
-      return null;
-    }
     const warnings = getWarnings(result.data);
     if (warnings.length > 0) {
       showToast(

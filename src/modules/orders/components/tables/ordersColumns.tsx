@@ -3,8 +3,9 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { FilePlus2Icon, Mail, MoreHorizontal, PackageIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { TableAction } from "@/components/admin/data-table/columns";
 import IconButton from "@/components/admin/IconButton";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -15,10 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { TableAction } from "@/lib/dataTableColumns";
+import {
+  markInvoiceAddedAction,
+  markMessageReadAction,
+} from "@/modules/orders/actions";
+import { StoredOrder } from "@/modules/orders/schemas";
 import { hasAllegroReturnAction } from "@/modules/returns/actions";
-import { markInvoiceAddedAction, markMessageReadAction } from "../../actions";
-import { StoredOrder } from "../../schemas";
 import InvoiceInfo from "../InvoiceInfo";
 import ShipmentsDialogContent from "../ShipmentsDialogContent";
 import OrderCostDisplay from "./OrderCostDisplay";

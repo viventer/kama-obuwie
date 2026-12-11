@@ -18,6 +18,11 @@ import {
 } from "@tanstack/react-table";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Dispatch, Fragment, ReactNode, SetStateAction, useState } from "react";
+import {
+  ColumnName,
+  getDataTableColumns,
+  TableAction,
+} from "@/components/admin/data-table/columns";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -35,11 +40,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ColumnName,
-  getDataTableColumns,
-  TableAction,
-} from "@/lib/dataTableColumns";
 import DataTableRow from "./DataTableRow";
 import DataTableRowWithImage from "./DataTableRowWithImage";
 

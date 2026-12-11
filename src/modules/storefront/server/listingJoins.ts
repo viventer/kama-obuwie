@@ -1,14 +1,14 @@
 import "server-only";
 
 import { FieldPath } from "firebase-admin/firestore";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { isValidUrl } from "@/lib/utils";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
   ProductListingData,
   ProductWithId,
   RootCategory,
 } from "@/modules/catalog/schemas";
-import { isValidUrl } from "@/modules/offers/components/helpers/validation";
 import {
   getDiscountInfo,
   getLowestPrice30dReference,

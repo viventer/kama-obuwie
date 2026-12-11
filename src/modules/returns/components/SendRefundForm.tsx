@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import SingleSelect from "@/components/admin/form/SingleSelect";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
   Form,

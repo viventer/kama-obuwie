@@ -12,6 +12,10 @@ export class RequestError extends Error {
   }
 }
 
+/** What to show the customer after a failed request. */
+export const getFailureMessage = (error: unknown, fallback: string): string =>
+  (error instanceof RequestError && error.message) || fallback;
+
 export function sendOrder(order: PlaceOrder): Promise<PlacedOrder> {
   return post("/api/orders", order);
 }

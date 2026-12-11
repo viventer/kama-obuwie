@@ -4,21 +4,28 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { logEvent } from "firebase/analytics";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { buildPurchaseUserData, setGtagUserData } from "@/lib/analytics";
 import { ItemType } from "@/lib/analytics-schemas";
 import { readConsentCookie } from "@/lib/consent";
 import { analytics } from "@/lib/firebase-client";
 import {
+  buildPurchaseUserData,
+  setGtagUserData,
+} from "@/modules/checkout/purchaseUserData";
+import {
   checkCartItemsAvailability,
   fetchOffersData,
 } from "../checkCartAvailability";
-import { RequestError, sendOrder, startPayment } from "../checkoutApi";
+import {
+  getFailureMessage,
+  RequestError,
+  sendOrder,
+  startPayment,
+} from "../checkoutApi";
 import { useShoppingCart } from "../hooks/useShoppingCart";
 import { CheckoutDataSchema, type PlaceOrder } from "../schemas";
 import FirstStepForm from "./FirstStepForm";
@@ -32,7 +39,6 @@ export default function CheckoutForms() {
   const { cart, clearCart, updateItemAvailability, getCartStats } =
     useShoppingCart();
   const router = useRouter();
-  const { handleError } = useErrorHandler();
   const { startLoading, stopLoading } = useFullPageLoading();
   const { showDialog } = useConfirmDialog();
 
@@ -207,7 +213,10 @@ export default function CheckoutForms() {
         const { url } = await startPayment(orderId);
         window.location.href = url;
       } catch (err) {
-        handleError(err, "Błąd podczas rejestracji transakcji P24.");
+        showToast(
+          getFailureMessage(err, "Błąd podczas rejestracji transakcji P24."),
+          "error",
+        );
         if (err instanceof RequestError && err.status === 409) {
           router.replace(`/order/thank-you/${orderId}`);
         }
@@ -217,7 +226,10 @@ export default function CheckoutForms() {
       }
     } catch (err) {
       stopLoading();
-      handleError(err, "Błąd podczas składania zamówienia.");
+      showToast(
+        getFailureMessage(err, "Błąd podczas składania zamówienia."),
+        "error",
+      );
     }
   };
 

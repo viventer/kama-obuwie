@@ -5,6 +5,7 @@ import { FormEvent, Fragment, useEffect, useState } from "react";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   EditedPhoto,
   ProductCreationStage,
@@ -12,8 +13,7 @@ import type {
   RawPhoto,
 } from "@/modules/catalog/schemas";
 import { saveProductPhotosAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
-import { getColorVariantName } from "../helpers/productsHelpers";
+import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
@@ -47,7 +47,7 @@ export default function CreateProductsPhotosForm({
   const [, setActiveUploads] = useState<number>(0);
 
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   // Funkcja do śledzenia aktywnych uploadów
   const handleUploadChange = (isStarting: boolean) => {

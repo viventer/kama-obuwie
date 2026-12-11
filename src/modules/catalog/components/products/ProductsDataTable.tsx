@@ -3,8 +3,8 @@
 import { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
   CategoryWithId,
   ProductWithId,

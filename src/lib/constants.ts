@@ -1,7 +1,3 @@
-import { RootCategory } from "@/modules/catalog/schemas";
-import { CreateShipmentData } from "@/modules/shipping/schemas";
-import { HomeGridCategory } from "@/modules/storefront/components/home/HomeGrid";
-
 export const choosingSizeImageFilePath =
   "other/jak_dobrac_rozmiar (1).jpg" as const;
 
@@ -43,16 +39,6 @@ export const availableUserRoles = ["UNVERIFIED", "VERIFIED", "ADMIN"];
 
 export const safetyInformation =
   "Produkt przeznaczony jest do użytku zgodnie z jego przeznaczeniem – jako obuwie do chodzenia. Nie stosować w warunkach, do których nie jest przystosowany (np. kontakt z ogniem, ostrymi przedmiotami, substancjami chemicznymi). Użytkowanie w sposób niezgodny z przeznaczeniem może prowadzić do uszkodzeń obuwia lub urazów. Obuwie należy dobierać do rozmiaru stopy oraz rodzaju aktywności, dla której jest przeznaczone. Nie używać uszkodzonego lub nadmiernie zużytego obuwia. Przechowywać w suchym, przewiewnym miejscu, z dala od źródeł ciepła i ognia.";
-
-export const senderAddress: CreateShipmentData["sender"] = {
-  company: "Anna Kamińska KAM-A",
-  street: "Hala Targowa Gazaris boks nr 39",
-  city: "Bochnia",
-  postalCode: "32-700",
-  countryCode: "PL",
-  email: "biuro@kama-obuwie.pl",
-  phone: "664097737",
-};
 
 export const bankAccountData = {
   owner: "ANNA KAMIŃSKA - KAM-A",
@@ -120,110 +106,3 @@ export const orderStatusTranslations: Record<string, string> = {
   SUSPENDED: "wstrzymane",
   RETURNED: "zwrócone",
 };
-
-export type BestsellersSectionCategory = {
-  name: string;
-  rootCategory: RootCategory;
-  id?: string;
-};
-
-export const bestsellersSectionCategories: BestsellersSectionCategory[] = [
-  {
-    name: "czółenka",
-    rootCategory: "obuwie damskie",
-  },
-  {
-    name: "klapki basenowe",
-    rootCategory: "obuwie damskie",
-  },
-  {
-    name: "kapcie",
-    rootCategory: "obuwie damskie",
-  },
-  {
-    name: "baleriny",
-    rootCategory: "obuwie damskie",
-  },
-  {
-    name: "trampki",
-    rootCategory: "obuwie dziecięce",
-  },
-  {
-    name: "sportowe",
-    rootCategory: "obuwie dziecięce",
-  },
-  {
-    name: "baleriny",
-    rootCategory: "obuwie dziecięce",
-  },
-  {
-    name: "klapki",
-    rootCategory: "obuwie dziecięce",
-  },
-  {
-    name: "półbuty",
-    rootCategory: "obuwie męskie",
-  },
-  {
-    name: "klapki",
-    rootCategory: "obuwie męskie",
-  },
-  {
-    name: "kapcie",
-    rootCategory: "obuwie męskie",
-  },
-  {
-    name: "halówki",
-    rootCategory: "obuwie męskie",
-  },
-] as const;
-
-export type HomeSliderBanner = {
-  imageSrc: string;
-  heading: string;
-  subheading: string;
-  destination: {
-    rootCategory: RootCategory;
-    categoryName: string;
-    categoryId?: string;
-  };
-};
-
-export const homeSliderBanners: HomeSliderBanner[] = [
-  {
-    imageSrc: "/home-slider/1.jpg",
-    heading: "Kalosze dziecięce",
-    subheading: "Na deszczowe spacery i beztroską zabawę",
-    destination: {
-      rootCategory: "obuwie dziecięce",
-      categoryName: "kalosze",
-    },
-  },
-  {
-    imageSrc: "/home-slider/2.jpg",
-    heading: "Półbuty damskie",
-    subheading: "Elegancja i komfort na jesienne dni",
-    destination: {
-      rootCategory: "obuwie damskie",
-      categoryName: "półbuty",
-    },
-  },
-  {
-    imageSrc: "/home-slider/3.jpg",
-    heading: "Półbuty męskie",
-    subheading: "Klasyka i elegancja na każdą okazję",
-    destination: {
-      rootCategory: "obuwie męskie",
-      categoryName: "półbuty",
-    },
-  },
-  {
-    imageSrc: "/home-slider/4.jpg",
-    heading: "Czółenka damskie",
-    subheading: "Ponadczasowa elegancja w najlepszym wydaniu",
-    destination: {
-      rootCategory: "obuwie damskie",
-      categoryName: "czółenka",
-    },
-  },
-];

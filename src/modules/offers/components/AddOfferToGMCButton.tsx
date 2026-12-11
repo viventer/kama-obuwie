@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/useToast";
 import { addToMerchantCenterAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
-import { useRunAction } from "./useRunAction";
+import { useSaveAction } from "./useSaveAction";
 
 export default function AddOfferToGMCButton({
   offers,
@@ -28,7 +28,7 @@ export default function AddOfferToGMCButton({
   const [titleDialogOpen, setTitleDialogOpen] = useState(false);
   const [gmcTitle, setGmcTitle] = useState("");
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const openTitleDialog = () => {
     const selectedOffer = offers.find((offer) => offer.id === selectedOfferId);

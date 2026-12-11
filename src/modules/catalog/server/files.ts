@@ -2,7 +2,7 @@ import "server-only";
 
 import archiver from "archiver";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { AppError, logError } from "@/server/errors";
+import { AppError } from "@/server/errors";
 import { adminStorage } from "@/server/firebase";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import type { EditedPhoto, ProductWithId, RawPhoto } from "../schemas";
@@ -128,21 +128,4 @@ export async function createPhotosArchive(
     expires: Date.now() + HOUR_MS,
   });
   return { downloadUrl, filename: `${downloadName}.zip` };
-}
-
-/** A signed link for a stored file, or null when it does not exist. The caller authorizes. */
-export async function getSignedUrl(filePath: string): Promise<string | null> {
-  try {
-    const fileRef = adminStorage.bucket().file(filePath);
-    const [exists] = await fileRef.exists();
-    if (!exists) return null;
-    const [signedUrl] = await fileRef.getSignedUrl({
-      action: "read",
-      expires: Date.now() + HOUR_MS,
-    });
-    return signedUrl;
-  } catch (error) {
-    logError("catalog.getSignedUrl", error);
-    return null;
-  }
 }

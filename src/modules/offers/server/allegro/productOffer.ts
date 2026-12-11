@@ -1,8 +1,8 @@
 import "server-only";
 
 import { safetyInformation } from "@/lib/constants";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { addMissingAllegroParameters } from "@/modules/catalog/components/helpers/allegroParameters";
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import type {
   ColorVariant,
   EditedPhoto,

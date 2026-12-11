@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
+import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import { Availability } from "@/modules/offers/schemas";
 import ProductPageSizeSelector from "@/modules/storefront/components/product/ProductPageSizeSelector";
 

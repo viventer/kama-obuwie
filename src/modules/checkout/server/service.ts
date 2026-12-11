@@ -15,8 +15,7 @@ import type {
   OrderWithId,
   P24Transaction,
 } from "@/modules/orders/schemas";
-import { createOrder } from "@/modules/orders/server/createOrder";
-import { sendOrderEmail } from "@/modules/orders/server/orderEmails";
+import { createOrder, sendOrderEmail } from "@/modules/orders/server/service";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {

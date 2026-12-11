@@ -1,7 +1,7 @@
 "use client";
 import { ThumbsUpIcon } from "lucide-react";
 import Image from "next/image";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import {
   Card,

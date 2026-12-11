@@ -17,9 +17,9 @@ import {
 import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import IconButton from "@/components/admin/IconButton";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";

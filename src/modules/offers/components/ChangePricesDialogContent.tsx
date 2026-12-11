@@ -2,14 +2,14 @@
 
 import { FormEvent, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
 import { changePricesAction } from "../actions";
 import { OfferWithId } from "../schemas";
-import { useRunAction } from "./useRunAction";
+import { useSaveAction } from "./useSaveAction";
 
 export default function ChangePricesDialogContent({
   offerData,
@@ -20,7 +20,7 @@ export default function ChangePricesDialogContent({
 
   const { closeDialog } = useDialogWindow();
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const form = useForm({
     defaultValues: {

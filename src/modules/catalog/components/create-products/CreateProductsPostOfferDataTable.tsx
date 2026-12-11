@@ -1,14 +1,14 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useToast } from "@/hooks/useToast";
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { Product, ProductWithId } from "@/modules/catalog/schemas";
+import { moveProductStageAction } from "@/modules/catalog/actions";
+import { ProductWithId } from "@/modules/catalog/schemas";
 import { createOfferDraftAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
+import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPostOfferDataTable({
@@ -56,7 +56,7 @@ export default function CreateProductsPostOfferDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const handleCreateOffer = async (productId: string) => {
     const draft = await runAction(createOfferDraftAction({ productId }));
@@ -77,19 +77,14 @@ export default function CreateProductsPostOfferDataTable({
     {
       name: "Cofnij do poprzedniego etapu",
       onClick: async (id) => {
-        try {
-          const updateData: Partial<Product> = {
-            creationStage: "description",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+        const moved = await runAction(
+          moveProductStageAction({ id: id ?? "", stage: "description" }),
+        );
+        if (moved) {
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
             "success",
           );
-          router.refresh();
-          setFilteredData(filteredData);
-        } catch (err) {
-          showToast(`Nie można przenieść produktu: ${err}`, "error");
         }
       },
     },

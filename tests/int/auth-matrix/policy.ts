@@ -51,8 +51,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/actions.ts#getImagesUrls",
     "modules/catalog/actions.ts#uploadImageToStorage",
     "modules/catalog/actions.ts#deleteImageFromStorage",
-    "modules/catalog/actions.ts#deleteUnusedPhotosFromStorage",
-    "modules/catalog/actions.ts#generateUniqueSKU",
   ]),
 
   ...fill(panel(), [
@@ -86,7 +84,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/returns/actions.ts#hasAllegroReturnAction",
   ]),
 
-  ...fill(panel(), ["PATCH /api/products/[id]"]),
   "GET /api/allegro/status": panel(),
   "GET /api/auth/allegro": panel(),
   "POST /api/orders": pub("Guest checkout."),

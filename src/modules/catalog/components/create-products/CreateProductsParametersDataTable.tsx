@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import { moveProductStageAction } from "@/modules/catalog/actions";
 import { ProductWithId, ProductWithStatus } from "@/modules/catalog/schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";

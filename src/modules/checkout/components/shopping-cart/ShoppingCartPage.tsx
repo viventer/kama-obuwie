@@ -4,7 +4,6 @@ import { logEvent } from "firebase/analytics";
 import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
 import LinkText from "@/components/admin/LinkText";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import ShippingInfo from "@/components/store/ShippingInfo";
@@ -20,6 +19,7 @@ import {
   checkCartItemsAvailability,
   fetchOffersData,
 } from "@/modules/checkout/checkCartAvailability";
+import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
 import { OfferWithId } from "@/modules/offers/schemas";
 import ShoppingCartPageSkeleton from "@/modules/storefront/components/loading/ShoppingCartPageSkeleton";
 import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";

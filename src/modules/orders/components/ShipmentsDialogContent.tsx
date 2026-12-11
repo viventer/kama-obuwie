@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import LinkText from "@/components/admin/LinkText";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { formatDate } from "@/lib/utils";

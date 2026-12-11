@@ -1,6 +1,6 @@
 import { deleteProductAction } from "@/modules/catalog/actions";
 import type { CategoryWithId } from "@/modules/catalog/schemas";
-import { getProductsListingData } from "@/modules/catalog/server/products";
+import { getProductsListingData } from "@/modules/storefront/server/listing";
 import { getStoreProductPageData } from "@/modules/storefront/server/queries";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { asRole } from "../support/session";

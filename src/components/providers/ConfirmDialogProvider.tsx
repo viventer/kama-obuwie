@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, ReactNode, useContext, useState } from "react";
+import { createContext, ReactNode, useContext, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 
 type DialogOptions = {

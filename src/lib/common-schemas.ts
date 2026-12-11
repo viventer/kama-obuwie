@@ -29,3 +29,10 @@ export const PriceSchema = z.object({
   amount: z.string(),
   currency: z.enum(["PLN"]),
 });
+
+export const PaymentMethodSchema = z.enum([
+  "BLIK",
+  "quickTransfer",
+  "card",
+  "COD",
+]);

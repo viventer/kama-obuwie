@@ -1,6 +1,6 @@
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
@@ -8,7 +8,7 @@ import { setAvailabilityAction } from "../actions";
 import { validateAvailability } from "../availability";
 import { OfferWithId } from "../schemas";
 import AvailabilityField from "./forms/AvailabilityField";
-import { useRunAction } from "./useRunAction";
+import { useSaveAction } from "./useSaveAction";
 
 export default function ChangeAvailabilityDialogContent({
   offerId,
@@ -23,7 +23,7 @@ export default function ChangeAvailabilityDialogContent({
   });
 
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
   const { closeDialog } = useDialogWindow();
 
   const sizes = Object.keys(availability);

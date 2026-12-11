@@ -1,6 +1,13 @@
 import "server-only";
 
-import { OfferWithId } from "@/modules/offers/schemas";
+import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
+import type {
+  ProductListingData,
+  ProductWithId,
+} from "@/modules/catalog/schemas";
+import type { OfferWithId } from "@/modules/offers/schemas";
+import { adminDB } from "@/server/firebase";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 import {
   buildProductsByCategoryId,
   chunkArray,
@@ -12,11 +19,7 @@ import {
   toUniqueNonEmptyStrings,
   transformLegacyOfferToListingData,
   transformProductToProductListingData,
-} from "@/modules/storefront/server/listingJoins";
-import { adminDB } from "@/server/firebase";
-import { getDocumentsFromAdminDB } from "@/server/firestore";
-import type { LegacyProductWithId } from "../legacy-schemas";
-import type { ProductListingData, ProductWithId } from "../schemas";
+} from "./listingJoins";
 
 /** Firestore `in` supports at most 30 values. */
 const FIRESTORE_IN_LIMIT = 30;

@@ -46,6 +46,7 @@
       },
       "suspicious": {
         "noExplicitAny": "warn",
+        "noImportCycles": "error",
         "noArrayIndexKey": "warn",
         "noDoubleEquals": "warn",
         "noImplicitAnyLet": "warn",
@@ -88,7 +89,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "warn",
+              "level": "error",
               "options": {
                 "paths": { "axios": "Use an action or an integration." },
                 "patterns": [
@@ -116,7 +117,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "warn",
+              "level": "error",
               "options": {
                 "patterns": [
                   {
@@ -141,7 +142,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "warn",
+              "level": "error",
               "options": {
                 "patterns": [
                   {

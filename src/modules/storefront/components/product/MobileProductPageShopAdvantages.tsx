@@ -1,5 +1,5 @@
 import { TruckIcon, WalletIcon } from "lucide-react";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import DeliveryAndPaymentMethodsDialogContent from "./DeliveryAndPaymentMethodsDialogContent";

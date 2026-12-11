@@ -17,7 +17,7 @@ import {
   legacyProductIdFromSignature,
   type parseSignature,
 } from "@/modules/offers/signature";
-import { requireUser } from "@/server/auth/guards";
+import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 import { getAllegroOffer } from "../allegro/offers";
 import { getResponsibleProducerName } from "../allegro/responsibleProducers";
@@ -28,12 +28,14 @@ import { getOfferFromDBBySignature } from "./syncOffersHelpers";
 
 /** An offer without a product gets a legacy product, filled from the Allegro offer. Saved fields win over Allegro. */
 export const maybeEnrichLegacyForAl1Signature = async (params: {
+  actor: Actor;
   signature: string;
   representativeOffer: AllegroOfferFromListing;
   existingOffer: Offer;
   parsed: ReturnType<typeof parseSignature>;
 }): Promise<{ existingOffer: Offer | null; legacySizingTableId?: string }> => {
-  const { signature, representativeOffer, existingOffer, parsed } = params;
+  const { actor, signature, representativeOffer, existingOffer, parsed } =
+    params;
 
   try {
     const categoryFromDb = await getCategoryByAllegroCategoryId(
@@ -99,10 +101,7 @@ export const maybeEnrichLegacyForAl1Signature = async (params: {
                 id: allegroSizingTableId,
               });
 
-              sizingTableId = await createSizingTable(
-                await requireUser(),
-                sizingTable,
-              );
+              sizingTableId = await createSizingTable(actor, sizingTable);
             }
           }
         } catch (e) {

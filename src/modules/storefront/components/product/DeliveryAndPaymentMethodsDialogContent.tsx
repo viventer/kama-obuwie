@@ -2,8 +2,8 @@
 
 import { BanknoteIcon } from "lucide-react";
 import Image from "next/image";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import LinkText from "@/components/admin/LinkText";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 
 export default function DeliveryAndPaymentMethodsDialogContent() {
   const { closeDialog } = useDialogWindow();

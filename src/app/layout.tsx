@@ -3,10 +3,10 @@ import { Ubuntu, Ubuntu_Mono } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import { Toaster } from "sonner";
-import { ConfirmDialogProvider } from "@/app/providers/ConfirmDialogProvider";
-import { DialogWindowProvider } from "@/app/providers/DialogWindowProvider";
 import { FullPageLoaderProvider } from "@/components/admin/FullPageLoader";
 import GlobalDialogWindow from "@/components/admin/GlobalDialogWindow";
+import { ConfirmDialogProvider } from "@/components/providers/ConfirmDialogProvider";
+import { DialogWindowProvider } from "@/components/providers/DialogWindowProvider";
 import CookieConsentBanner from "@/components/store/cookie-consent/CookieConsentBanner";
 import { publicEnv } from "@/lib/public-env";
 

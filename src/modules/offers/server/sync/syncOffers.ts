@@ -20,7 +20,10 @@ import {
 } from "./syncOffersHelpers";
 import { syncAl1SizesForSignature } from "./syncSizes";
 
-const syncAL1Offers = async (offers: AllegroOfferFromListing[]) => {
+const syncAL1Offers = async (
+  actor: Actor,
+  offers: AllegroOfferFromListing[],
+) => {
   console.log(`🚀 AL1: Starting synchronization of ${offers.length} offers`);
 
   const offersBySignature = groupAl1OffersBySignature(offers);
@@ -61,6 +64,7 @@ const syncAL1Offers = async (offers: AllegroOfferFromListing[]) => {
     if (matchingProducts.length === 0 && existingOffer?.id) {
       const representativeOffer = groupedOffers[0];
       const result = await maybeEnrichLegacyForAl1Signature({
+        actor,
         signature,
         representativeOffer,
         existingOffer,
@@ -84,12 +88,14 @@ const syncAL1Offers = async (offers: AllegroOfferFromListing[]) => {
     }
 
     await updateOffersIdsForMatchingProductsStep({
+      actor,
       matchingProducts,
       existingOffer,
       colorVariantName: parsed.colorVariantName,
     });
 
     await updateSkuForMatchingProductsStep({
+      actor,
       matchingProducts,
       SKU,
       colorVariantName: parsed.colorVariantName,
@@ -145,7 +151,7 @@ export const syncAllegroOffers = async (
   try {
     if (batchOffers.length > 0) {
       console.log(`🔄 Starting AL1 batch ${batch} synchronization...`);
-      await syncAL1Offers(batchOffers);
+      await syncAL1Offers(actor, batchOffers);
       console.log(`✅ AL1 batch ${batch} synchronization completed`);
     }
 

@@ -1,11 +1,11 @@
 import "server-only";
 
-import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { updateProduct } from "@/modules/catalog/server/service";
 import type { Offer } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
-import { requireUser } from "@/server/auth/guards";
+import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 
 // Products of the catalog that the synced offer belongs to.
@@ -60,11 +60,12 @@ export const getProductsBySignature = async (
 };
 
 export const updateOffersIdsForMatchingProductsStep = async (params: {
+  actor: Actor;
   matchingProducts: ProductWithId[];
   existingOffer: Offer | null;
   colorVariantName?: string;
 }): Promise<void> => {
-  const { matchingProducts, existingOffer, colorVariantName } = params;
+  const { actor, matchingProducts, existingOffer, colorVariantName } = params;
 
   if (matchingProducts.length === 0) {
     console.log(
@@ -88,6 +89,7 @@ export const updateOffersIdsForMatchingProductsStep = async (params: {
     `🔄 Updating offersIds for ${matchingProducts.length} products, variant: ${colorVariantName}, offerId: ${existingOffer.id}`,
   );
   await updateProductOffersIds(
+    actor,
     matchingProducts,
     colorVariantName,
     existingOffer.id as string,
@@ -95,11 +97,12 @@ export const updateOffersIdsForMatchingProductsStep = async (params: {
 };
 
 export const updateSkuForMatchingProductsStep = async (params: {
+  actor: Actor;
   matchingProducts: ProductWithId[];
   SKU: string;
   colorVariantName?: string;
 }): Promise<void> => {
-  const { matchingProducts, SKU, colorVariantName } = params;
+  const { actor, matchingProducts, SKU, colorVariantName } = params;
 
   if (matchingProducts.length === 0) {
     return;
@@ -123,7 +126,7 @@ export const updateSkuForMatchingProductsStep = async (params: {
         updatedSKU,
       );
 
-      await updateProduct(await requireUser(), product.id, {
+      await updateProduct(actor, product.id, {
         SKU: updatedSKU,
       });
 
@@ -137,6 +140,7 @@ export const updateSkuForMatchingProductsStep = async (params: {
 };
 
 const updateProductOffersIds = async (
+  actor: Actor,
   products: ProductWithId[],
   colorVariantName: string,
   offerId: string,
@@ -187,7 +191,7 @@ const updateProductOffersIds = async (
         updatedOffersIds,
       );
 
-      await updateProduct(await requireUser(), product.id, {
+      await updateProduct(actor, product.id, {
         offersIds: updatedOffersIds,
       });
 

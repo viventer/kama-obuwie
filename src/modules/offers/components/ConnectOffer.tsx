@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/useToast";
 import { connectOffersAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
-import { useRunAction } from "./useRunAction";
+import { useSaveAction } from "./useSaveAction";
 
 export default function ConnectOffer({
   offerId,
@@ -16,7 +16,7 @@ export default function ConnectOffer({
 }) {
   const [offerToConnectId, setOfferToConnectId] = useState("");
   const { showToast } = useToast();
-  const runAction = useRunAction();
+  const runAction = useSaveAction();
 
   const connectOffer = async () => {
     const saved = await runAction(

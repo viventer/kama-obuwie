@@ -3,7 +3,14 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { ProductSeriesCategory } from "./ProductSeriesSection";
+import type { BestsellersRootCategory } from "@/modules/storefront/bestsellers";
+
+export type ProductSeriesCategory = {
+  name: string;
+  rootCategory: BestsellersRootCategory;
+  id: string;
+  thumbnailUrl: string;
+};
 
 export default function ProductSeriesCategoriesList({
   filteredCategories,

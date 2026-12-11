@@ -1,8 +1,8 @@
 import Image from "next/image";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { roundToPsychologicalPrice } from "@/modules/offers/prices";
 import { getImageUrl } from "@/server/storage-urls";
 import { ProductWithId } from "../schemas";
-import { getColorVariantName } from "./helpers/productsHelpers";
 
 export default async function ShortProductInfo({
   product,

@@ -1,7 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, realpathSync } from "node:fs";
-import { devEnvFilePath, parseEnvFile } from "../../../scripts/test/allegro-token-lease";
-import { COMPOSE_PROJECT, DATABASE_ID, MAIL_SINK, PROJECT_ID, ROOT, readEnvFile } from "./constants";
+import {
+  devEnvFilePath,
+  parseEnvFile,
+} from "../../../scripts/test/allegro-token-lease";
+import {
+  COMPOSE_PROJECT,
+  DATABASE_ID,
+  MAIL_SINK,
+  PROJECT_ID,
+  ROOT,
+  readEnvFile,
+} from "./constants";
 
 const FIREBASE_KEYS = [
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
@@ -25,7 +35,9 @@ const STRIP = [
 
 export function assertDatabaseId(id: string): void {
   if (!/^e2e-[a-z0-9-]+$/.test(id)) {
-    throw new Error(`Refusing: the stack database must match ^e2e- (got: ${id || "(default)"}).`);
+    throw new Error(
+      `Refusing: the stack database must match ^e2e- (got: ${id || "(default)"}).`,
+    );
   }
 }
 
@@ -33,22 +45,38 @@ export function assertDatabaseId(id: string): void {
 export function assertOwnContainer(root: string, project: string): void {
   const ids = execFileSync(
     "docker",
-    ["ps", "-q", "--filter", `label=com.docker.compose.project=${project}`, "--filter", "label=com.docker.compose.service=app"],
+    [
+      "ps",
+      "-q",
+      "--filter",
+      `label=com.docker.compose.project=${project}`,
+      "--filter",
+      "label=com.docker.compose.service=app",
+    ],
     { encoding: "utf8" },
   )
     .split("\n")
     .filter(Boolean);
   if (ids.length !== 1) {
-    throw new Error(`Refusing: expected one running app container of Compose project ${project}, found ${ids.length}.`);
+    throw new Error(
+      `Refusing: expected one running app container of Compose project ${project}, found ${ids.length}.`,
+    );
   }
-  const format = '{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{range .Mounts}}{{if eq .Destination "/app"}}{{.Source}}{{end}}{{end}}';
-  const [workingDir = "", mountSource = ""] = execFileSync("docker", ["inspect", "-f", format, ids[0]], { encoding: "utf8" })
+  const format =
+    '{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{range .Mounts}}{{if eq .Destination "/app"}}{{.Source}}{{end}}{{end}}';
+  const [workingDir = "", mountSource = ""] = execFileSync(
+    "docker",
+    ["inspect", "-f", format, ids[0]],
+    { encoding: "utf8" },
+  )
     .trim()
     .split("|");
   const here = realpathSync(root);
   for (const path of [workingDir, mountSource]) {
     if (!path || realpathSync(path) !== here) {
-      throw new Error(`Refusing: the app container of ${project} belongs to ${path || "an unknown directory"}, not to ${here}.`);
+      throw new Error(
+        `Refusing: the app container of ${project} belongs to ${path || "an unknown directory"}, not to ${here}.`,
+      );
     }
   }
 }
@@ -56,11 +84,19 @@ export function assertOwnContainer(root: string, project: string): void {
 /** Outside production the app sends every order e-mail to EMAIL_NONPROD_RECIPIENT; unset means a real inbox. */
 export function ensureMailSink(): void {
   const local = readEnvFile(".env.local");
-  if (local.NEXT_PUBLIC_NODE_ENV === "production") throw new Error("Refusing: .env.local sets NEXT_PUBLIC_NODE_ENV=production.");
+  if (local.NEXT_PUBLIC_NODE_ENV === "production")
+    throw new Error(
+      "Refusing: .env.local sets NEXT_PUBLIC_NODE_ENV=production.",
+    );
   if (!local.EMAIL_NONPROD_RECIPIENT) {
-    appendFileSync(`${ROOT}/.env.local`, `\nEMAIL_NONPROD_RECIPIENT=${MAIL_SINK}\n`);
+    appendFileSync(
+      `${ROOT}/.env.local`,
+      `\nEMAIL_NONPROD_RECIPIENT=${MAIL_SINK}\n`,
+    );
   } else if (!local.EMAIL_NONPROD_RECIPIENT.endsWith("@resend.dev")) {
-    throw new Error("Refusing: EMAIL_NONPROD_RECIPIENT in .env.local is not a @resend.dev sink address.");
+    throw new Error(
+      "Refusing: EMAIL_NONPROD_RECIPIENT in .env.local is not a @resend.dev sink address.",
+    );
   }
 }
 
@@ -69,8 +105,10 @@ export function applyE2eEnv(): void {
   for (const name of STRIP) delete process.env[name];
   const file = parseEnvFile(readFileSync(devEnvFilePath(), "utf8"));
   const missing = FIREBASE_KEYS.filter((key) => !file[key]);
-  if (missing.length > 0) throw new Error(`.env.dev lacks Firebase keys: ${missing.join(", ")}.`);
-  if (file.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== PROJECT_ID) throw new Error(`Refusing: the Firebase project must be ${PROJECT_ID}.`);
+  if (missing.length > 0)
+    throw new Error(`.env.dev lacks Firebase keys: ${missing.join(", ")}.`);
+  if (file.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== PROJECT_ID)
+    throw new Error(`Refusing: the Firebase project must be ${PROJECT_ID}.`);
   for (const key of FIREBASE_KEYS) process.env[key] = file[key];
   process.env.FIRESTORE_DATABASE_ID = DATABASE_ID;
 }

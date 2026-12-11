@@ -13,13 +13,8 @@ export default function SearchResultsPanel({
 }: {
   className?: string;
 }) {
-  const {
-    query,
-    results,
-    isSearching,
-    buildResultsHref,
-    closeSearch,
-  } = useStoreSearch();
+  const { query, results, isSearching, buildResultsHref, closeSearch } =
+    useStoreSearch();
 
   const trimmed = query.trim();
   const canSubmit = trimmed.length >= SEARCH_MIN_QUERY_LENGTH;

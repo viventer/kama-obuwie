@@ -193,7 +193,7 @@ export default function CreateLabelForm({
       }
 
       const labelResponse = await axios.get(
-        `/api/inpost/shipment/label/${shipmentId}`
+        `/api/inpost/shipment/label/${shipmentId}`,
       );
       const downloadUrl = labelResponse?.data?.downloadUrl;
 
@@ -232,12 +232,12 @@ export default function CreateLabelForm({
 
       showToast(
         `Etykieta została pomyślnie utworzona i zapisana w chmurze (${labelResponse.data.storagePath})`,
-        "success"
+        "success",
       );
     } catch (err: any) {
       handleError(
         err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety"
+        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
       );
       stopLoading();
       return;

@@ -14,7 +14,7 @@ const INPOST_API_BASE_URL = process.env.NEXT_PUBLIC_INPOST_API_BASE_URL!;
 const INPOST_ORGANIZATION_ID = process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID!;
 
 export async function createInpostShipment(
-  createShipmentData: CreateInpostShipmentData
+  createShipmentData: CreateInpostShipmentData,
 ): Promise<InpostShipment> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
@@ -27,7 +27,7 @@ export async function createInpostShipment(
       ? {
           ...createShipmentData,
           parcels: createShipmentData.parcels.map(
-            ({ template: _template, ...parcel }) => parcel
+            ({ template: _template, ...parcel }) => parcel,
           ),
         }
       : createShipmentData;
@@ -38,7 +38,7 @@ export async function createInpostShipment(
       shipmentPayload,
       {
         headers: getInpostHeaders(),
-      }
+      },
     );
     return response.data;
   } catch (error) {
@@ -47,7 +47,7 @@ export async function createInpostShipment(
 }
 
 export async function getInpostShipmentData(
-  shipmentId: number
+  shipmentId: number,
 ): Promise<InpostShipment> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
@@ -62,13 +62,13 @@ export async function getInpostShipmentData(
   } catch (error) {
     handleInpostApiError(
       error,
-      "Nie udało się pobrać danych przesyłki InPost."
+      "Nie udało się pobrać danych przesyłki InPost.",
     );
   }
 }
 
 export async function getInpostShipmentLabel(
-  shipmentId: number
+  shipmentId: number,
 ): Promise<Buffer> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 

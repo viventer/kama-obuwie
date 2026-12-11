@@ -102,7 +102,7 @@ export default function MultipleImageUploader({
       Promise.all(uploadPromises)
         .then((results) => {
           const validResults = results.filter(
-            (result): result is ImageItem => result !== null
+            (result): result is ImageItem => result !== null,
           );
 
           setImages((prev) => [...prev, ...validResults]);
@@ -115,7 +115,7 @@ export default function MultipleImageUploader({
           if (setIsUploading) setIsUploading(false);
         });
     },
-    [folderPath, showToast, setIsUploading]
+    [folderPath, showToast, setIsUploading],
   );
 
   const onDropRejected = useCallback(() => {
@@ -168,7 +168,7 @@ export default function MultipleImageUploader({
         {...getRootProps()}
         className={cn(
           "border-2 border-dashed rounded p-4 text-center cursor-pointer",
-          isDragActive && "border-accent"
+          isDragActive && "border-accent",
         )}
       >
         <input {...getInputProps()} />

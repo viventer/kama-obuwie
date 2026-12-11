@@ -37,7 +37,7 @@ export const CheckoutDataSchema = z.object({
     .min(1, "Numer telefonu jest wymagany.")
     .regex(
       /^(\d{9}|\d{3} \d{3} \d{3})$/,
-      "Numer telefonu powinien składać się z 9 cyfr. Bez znaków specjalnych."
+      "Numer telefonu powinien składać się z 9 cyfr. Bez znaków specjalnych.",
     ),
   address: z
     .object({
@@ -47,7 +47,7 @@ export const CheckoutDataSchema = z.object({
         .min(1, "Kod pocztowy jest wymagany.")
         .regex(
           /^\d{2}-\d{3}$/,
-          "Kod pocztowy musi być w formacie dd-ddd (np. 00-000)."
+          "Kod pocztowy musi być w formacie dd-ddd (np. 00-000).",
         ),
       street: z.string().min(3, "Ulica jest wymagana."),
       buildingNumber: z.string().min(1, "Numer budynku jest wymagany."),

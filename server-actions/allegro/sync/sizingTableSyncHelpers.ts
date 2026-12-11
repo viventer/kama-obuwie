@@ -11,7 +11,7 @@ import type { LegacyProduct } from "@/firebase/schemas/legacyProductsSchemas";
 import { updateOffer } from "../../offers/offers";
 
 export const transformAllegroSizingTableToSizingTable = (
-  allegroTable: AllegroSizingTable
+  allegroTable: AllegroSizingTable,
 ): SizingTable => {
   const insoleLengths: SizingTable["insoleLengths"] = [];
   const seen = new Set<string>();
@@ -77,7 +77,7 @@ export const fillAvailabilityFromSizingTableIfNeeded = async (params: {
   try {
     const productSizingTableId = matchingProducts.find(
       (p) =>
-        typeof p.sizingTableId === "string" && p.sizingTableId.trim() !== ""
+        typeof p.sizingTableId === "string" && p.sizingTableId.trim() !== "",
     )?.sizingTableId;
 
     let sizingTableIdToUse: string | undefined = productSizingTableId;
@@ -105,7 +105,7 @@ export const fillAvailabilityFromSizingTableIfNeeded = async (params: {
     const { data: sizingData } =
       await getDocumentFromAdminDB<SizingTableWithId>(
         "sizingTables",
-        sizingTableIdToUse
+        sizingTableIdToUse,
       );
 
     const sizesFromTable: string[] = Array.isArray(sizingData?.insoleLengths)
@@ -132,7 +132,7 @@ export const fillAvailabilityFromSizingTableIfNeeded = async (params: {
   } catch (e) {
     console.warn(
       `⚠️  Failed to add missing sizes from sizing table for signature: ${signature}`,
-      e
+      e,
     );
     return existingOffer;
   }

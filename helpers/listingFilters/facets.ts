@@ -8,11 +8,7 @@ import {
   isRangeSize,
   parseRangeSize,
 } from "@/helpers/sizes";
-import {
-  ListingCategoryFacet,
-  ListingFacets,
-  ListingSizeFacet,
-} from "./types";
+import { ListingCategoryFacet, ListingFacets, ListingSizeFacet } from "./types";
 
 /** Collect sizes that have at least one product with availability > 0. */
 export const getAvailableListingSizes = (
@@ -41,10 +37,7 @@ const buildListingSizeFacets = (
   rootCategory: RootCategory | undefined,
 ): ListingSizeFacet[] => {
   const availableSizes = new Set(getAvailableListingSizes(products));
-  const visibleRange = getVisibleListingSizeRange(
-    rootCategory,
-    availableSizes,
-  );
+  const visibleRange = getVisibleListingSizeRange(rootCategory, availableSizes);
 
   if (visibleRange) {
     return visibleRange.map((value) => ({

@@ -62,7 +62,11 @@ function StoreSearchProviderFallback({ children }: { children: ReactNode }) {
 
 export function StoreSearchProvider({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<StoreSearchProviderFallback>{children}</StoreSearchProviderFallback>}>
+    <Suspense
+      fallback={
+        <StoreSearchProviderFallback>{children}</StoreSearchProviderFallback>
+      }
+    >
       <StoreSearchProviderInner>{children}</StoreSearchProviderInner>
     </Suspense>
   );

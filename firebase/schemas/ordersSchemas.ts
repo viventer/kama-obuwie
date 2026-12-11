@@ -150,7 +150,7 @@ export const InvoiceInfoSchema = z.object({
             z.object({
               type: z.enum(["PL_NIP", "VAT_EU", "OTHER"]),
               value: z.string(),
-            })
+            }),
           )
           .nullable(),
         vatPayerStatus: z.enum(["ACTIVE", "NON_ACTIVE", "NOT_APPLICABLE"]),

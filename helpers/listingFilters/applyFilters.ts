@@ -81,8 +81,7 @@ export const applyListingFilters = (
   decorated.sort((a, b) => {
     const priceA = Number(a.product.price);
     const priceB = Number(b.product.price);
-    const cmp =
-      state.sort === "priceAsc" ? priceA - priceB : priceB - priceA;
+    const cmp = state.sort === "priceAsc" ? priceA - priceB : priceB - priceA;
     if (cmp !== 0) return cmp;
     return a.index - b.index;
   });

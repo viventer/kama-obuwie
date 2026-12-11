@@ -31,7 +31,7 @@ export default function ImpliedWarrantySelector() {
     (async () => {
       try {
         const { data }: { data: ImpliedWarrantiesResponse } = await axios.get(
-          "/api/allegro/implied-warranties"
+          "/api/allegro/implied-warranties",
         );
         setAvailableImpliedWarranties(data);
       } catch (err) {
@@ -63,7 +63,7 @@ export default function ImpliedWarrantySelector() {
                   (warranty) => ({
                     name: warranty.name,
                     value: warranty.id,
-                  })
+                  }),
                 )}
               />
             )}

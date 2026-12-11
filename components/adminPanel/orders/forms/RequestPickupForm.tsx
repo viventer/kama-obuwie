@@ -71,7 +71,7 @@ export default function RequestPickupForm({
     try {
       await axios.post("/api/allegro/shipment-management/pickup", requestData);
       const pickupDate = pickupProposals.find(
-        (proposal) => proposal.id === data.pickupDateProposalId
+        (proposal) => proposal.id === data.pickupDateProposalId,
       )?.name;
 
       await axios.patch(`/api/orders/${orderId}`, {
@@ -86,7 +86,7 @@ export default function RequestPickupForm({
     } catch (err: any) {
       handleError(
         err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety"
+        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
       );
     } finally {
       stopLoading();

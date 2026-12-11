@@ -91,7 +91,8 @@ export default function SalesValueChartWidget({
             variant="outline"
             value={String(range)}
             onValueChange={(value) => {
-              if (value === "7" || value === "30") setRange(Number(value) as Range);
+              if (value === "7" || value === "30")
+                setRange(Number(value) as Range);
             }}
           >
             <ToggleGroupItem value="7">7 dni</ToggleGroupItem>
@@ -133,7 +134,11 @@ export default function SalesValueChartWidget({
               />
               {mode === "split" ? (
                 <>
-                  <Bar dataKey="allegro" fill="var(--color-allegro)" radius={4} />
+                  <Bar
+                    dataKey="allegro"
+                    fill="var(--color-allegro)"
+                    radius={4}
+                  />
                   <Bar dataKey="dtc" fill="var(--color-dtc)" radius={4} />
                 </>
               ) : (

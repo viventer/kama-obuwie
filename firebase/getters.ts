@@ -10,7 +10,7 @@ export type DocumentDataWithRef<T> = {
 
 export const getDocumentFromAdminDB = async function <T>(
   collection: string,
-  id: string
+  id: string,
 ): Promise<DocumentDataWithRef<T>> {
   const ref = adminDB.collection(collection).doc(id);
   const doc = await ref.get();
@@ -24,8 +24,8 @@ export const getDocumentFromAdminDB = async function <T>(
 export const getDocumentsFromAdminDB = async function <T>(
   collection: string,
   queryFn?: (
-    ref: FirebaseFirestore.CollectionReference
-  ) => FirebaseFirestore.Query
+    ref: FirebaseFirestore.CollectionReference,
+  ) => FirebaseFirestore.Query,
 ): Promise<(T & { id: string })[] | null> {
   const colRef = adminDB.collection(collection);
 

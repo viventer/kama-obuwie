@@ -10,7 +10,7 @@ export default async function OrdersSentPage() {
     ref
       .where("fulfillment.status", "==", "SENT")
       .orderBy("createdAt", "desc")
-      .limit(60)
+      .limit(60),
   );
 
   return (

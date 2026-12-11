@@ -4,7 +4,7 @@
  * @returns object with signature, SKU, and size
  */
 export const parseExternalId = (
-  externalId: string
+  externalId: string,
 ): {
   signature: string;
   SKU: string | null;
@@ -78,7 +78,7 @@ export const buildExternalId = (params: {
  * @returns Oczyszczony ciąg znaków
  */
 export const cleanOldExternalId = (
-  externalId: string | null | undefined
+  externalId: string | null | undefined,
 ): string => {
   if (!externalId || externalId.trim() === "") {
     return "";

@@ -43,7 +43,7 @@ export default function PhotosDownloadButton({
       }).toString();
 
       const response = await axios.get(
-        `/api/products/downloadPhotos?${queryString}`
+        `/api/products/downloadPhotos?${queryString}`,
       );
       const downloadUrl = response.data.downloadUrl;
       if (downloadUrl) {

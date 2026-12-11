@@ -10,7 +10,7 @@ export default function OrderTransactionDetails({
 }) {
   const transactions = orderData.P24Transactions || [];
   const completedTransactions = transactions.filter(
-    (t) => t.status === "COMPLETED"
+    (t) => t.status === "COMPLETED",
   );
   const isTransactionCompleted = !!completedTransactions.length;
   const hasRedundantTransactions = completedTransactions.length > 1;
@@ -19,7 +19,7 @@ export default function OrderTransactionDetails({
     transactions.length > 0 &&
     failedTransactions.length === transactions.length;
   const hasInitiatedTransactions = transactions.some(
-    (t) => t.status === "INITIATED"
+    (t) => t.status === "INITIATED",
   );
 
   return (

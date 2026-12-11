@@ -24,7 +24,7 @@ export default function CreateProductsNewDataTable({
 }) {
   const { productType } = useProductTypeContext();
   const [filteredData, setFilteredData] = useState<ProductWithStatus[] | null>(
-    null
+    null,
   );
 
   const elementaryColumnNames = [
@@ -46,7 +46,7 @@ export default function CreateProductsNewDataTable({
     }
 
     const newData = data.filter(
-      (product) => product.productType === productType
+      (product) => product.productType === productType,
     );
     const newDataWithStatus: ProductWithStatus[] = newData.map((product) => {
       const areColorVariantsValid =
@@ -100,12 +100,12 @@ export default function CreateProductsNewDataTable({
       onClick: async (id) => {
         try {
           const productData = filteredData?.find(
-            (product) => product.id === id
+            (product) => product.id === id,
           );
           if (!productData || !productData.isReady) {
             showToast(
               "Nie można przenieść produktu. Uzupełnij wszystkie wymagane parametry.",
-              "error"
+              "error",
             );
             return;
           }
@@ -116,7 +116,7 @@ export default function CreateProductsNewDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
         } catch (err) {

@@ -15,14 +15,14 @@ import {
 } from "./storageUrls";
 
 export const getImageUrl = async function (
-  filePath: string
+  filePath: string,
 ): Promise<string | null> {
   // Celowo bez requireUser: deterministyczny publiczny URL, bez I/O i sekretów.
   return getImageUrlInternal(filePath);
 };
 
 export const getImagesUrls = async function (
-  filePaths: string[]
+  filePaths: string[],
 ): Promise<string[] | null> {
   // Celowo bez requireUser: deterministyczny publiczny URL, bez I/O i sekretów.
   return getImagesUrlsInternal(filePaths);
@@ -31,7 +31,7 @@ export const getImagesUrls = async function (
 export const uploadImageToStorage = async function (
   bufferString: string,
   filePath: string,
-  contentType: string
+  contentType: string,
 ): Promise<string> {
   await requireUser(["ADMIN", "VERIFIED"]);
 
@@ -56,7 +56,7 @@ export type ImageFile = {
 };
 
 export const uploadImagesToStorage = async function (
-  images: ImageFile[]
+  images: ImageFile[],
 ): Promise<string[]> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
@@ -80,7 +80,7 @@ export const uploadImagesToStorage = async function (
 };
 
 export const deleteImageFromStorage = async function (
-  filePath: string
+  filePath: string,
 ): Promise<void> {
   await requireUser(["ADMIN", "VERIFIED"]);
 
@@ -91,7 +91,7 @@ export const deleteImageFromStorage = async function (
 
 export const deleteRawPhoto = async function (
   filePath: string,
-  productId: string
+  productId: string,
 ): Promise<void> {
   await requireUser(["ADMIN", "VERIFIED"]);
 
@@ -105,7 +105,7 @@ export const deleteRawPhoto = async function (
   if (!productData?.rawPhotos) return;
 
   const filteredPhotos = productData.rawPhotos.filter(
-    (photo: RawPhoto) => photo.filePath !== filePath
+    (photo: RawPhoto) => photo.filePath !== filePath,
   );
   productData.rawPhotos = filteredPhotos;
   await productRef.set(productData);
@@ -113,7 +113,7 @@ export const deleteRawPhoto = async function (
 
 export const deleteUnusedPhotosFromStorage = async function (
   productId: string,
-  storageEndpoint: "raw-photos" | "edited-photos"
+  storageEndpoint: "raw-photos" | "edited-photos",
 ): Promise<void> {
   await requireUser(["ADMIN", "VERIFIED"]);
 
@@ -144,7 +144,7 @@ export const deleteUnusedPhotosFromStorage = async function (
 };
 
 export const getSignedUrl = async function (
-  filePath: string
+  filePath: string,
 ): Promise<string | null> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 

@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     // Same hosts as the former `domains` list, https only. The Firebase download URL always lives under /v0/b/.
     remotePatterns: [
-      { protocol: "https", hostname: "firebasestorage.googleapis.com", pathname: "/v0/b/**" },
+      {
+        protocol: "https",
+        hostname: "firebasestorage.googleapis.com",
+        pathname: "/v0/b/**",
+      },
       { protocol: "https", hostname: "storage.googleapis.com" },
       { protocol: "https", hostname: "a.allegroimg.allegrosandbox.pl" },
       { protocol: "https", hostname: "a.allegroimg.pl" },

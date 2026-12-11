@@ -14,7 +14,7 @@ export default function ImportProductDescription({
 }) {
   const { productType } = useProductTypeContext();
   const [availableProducts, setAvailableProducts] = useState<ProductWithId[]>(
-    []
+    [],
   );
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const { showToast } = useToast();
@@ -22,7 +22,7 @@ export default function ImportProductDescription({
   useEffect(() => {
     (async () => {
       const resp = await axios.get(
-        `/api/products?creationStage=postOffer,done&type=${productType}`
+        `/api/products?creationStage=postOffer,done&type=${productType}`,
       );
       setAvailableProducts(Object.values(resp.data) || []);
     })();
@@ -30,7 +30,7 @@ export default function ImportProductDescription({
 
   const importDescription = () => {
     const selectedProduct = availableProducts.find(
-      (product) => product.id === selectedProductId
+      (product) => product.id === selectedProductId,
     );
     if (selectedProduct && selectedProduct.description) {
       setDescription(selectedProduct.description);

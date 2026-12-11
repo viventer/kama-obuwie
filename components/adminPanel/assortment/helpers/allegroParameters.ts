@@ -14,10 +14,10 @@ export function addMissingAllegroParameters(
   insoleLength: { size: string; insoleLength: number } | null | undefined,
   colorVariant: ColorVariant,
   manufacturerCode: string,
-  EAN?: string
+  EAN?: string,
 ): AllegroOfferParameters {
   const formattedManufacturerCode = `${manufacturerCode} ${getColorVariantName(
-    colorVariant
+    colorVariant,
   )}`;
   const shadeValue = colorVariant.shade ?? "";
   const additionalColorValue = colorVariant.additionalColor ?? "brak";

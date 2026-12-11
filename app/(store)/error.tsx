@@ -26,8 +26,8 @@ export default function Error({
             Wystąpił nieoczekiwany błąd
           </CardTitle>
           <CardDescription>
-            Coś poszło nie tak. Spróbuj ponownie lub skontaktuj się z nami, jeśli
-            problem się powtarza.
+            Coś poszło nie tak. Spróbuj ponownie lub skontaktuj się z nami,
+            jeśli problem się powtarza.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">

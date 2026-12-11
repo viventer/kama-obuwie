@@ -9,7 +9,7 @@ export async function GET(
     params,
   }: {
     params: Promise<{ categoryId: string }>;
-  }
+  },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;

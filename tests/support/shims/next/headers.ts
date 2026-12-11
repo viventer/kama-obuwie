@@ -3,7 +3,10 @@ import { requireRequestContext } from "./request-context";
 /** `next/headers` shim. The app only uses `cookies()`. */
 export async function cookies() {
   const ctx = requireRequestContext("cookies()");
-  const entry = (name: string) => ({ name, value: ctx.cookies.get(name) ?? "" });
+  const entry = (name: string) => ({
+    name,
+    value: ctx.cookies.get(name) ?? "",
+  });
   return {
     get: (name: string) => (ctx.cookies.has(name) ? entry(name) : undefined),
     getAll: () => [...ctx.cookies.keys()].map(entry),

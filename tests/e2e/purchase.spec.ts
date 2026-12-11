@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { MAIL_SINK, PRODUCT_ID, STORAGE_STATE } from "./support/constants";
 
-test("a COD purchase ends on the thank-you page and the order shows up in the panel", async ({ page, browser }) => {
+test("a COD purchase ends on the thank-you page and the order shows up in the panel", async ({
+  page,
+  browser,
+}) => {
   const lastName = `Zakup${Date.now()}`;
 
   await page.goto(`/product/${PRODUCT_ID}`);
@@ -26,7 +29,9 @@ test("a COD purchase ends on the thank-you page and the order shows up in the pa
   await page.getByRole("button", { name: "Zamawiam i płacę" }).click();
 
   await expect(page).toHaveURL(/\/order\/thank-you\/.+/);
-  await expect(page.getByRole("heading", { name: "Dziękujemy za zamówienie" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Dziękujemy za zamówienie" }),
+  ).toBeVisible();
 
   const admin = await browser.newContext({ storageState: STORAGE_STATE });
   const panel = await admin.newPage();

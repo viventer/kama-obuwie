@@ -12,10 +12,7 @@ import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { parseSignature } from "@/helpers/signature";
-import {
-  getDiscountInfo,
-  getLowestPrice30dReference,
-} from "@/helpers/prices";
+import { getDiscountInfo, getLowestPrice30dReference } from "@/helpers/prices";
 import { extractListingFilterAttributes } from "@/helpers/listingFilters/extractAttributes";
 
 export const toUniqueNonEmptyStrings = (values: string[]): string[] =>

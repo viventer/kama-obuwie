@@ -36,7 +36,7 @@ export default async function ProductDataPage(props: Props) {
   const category = data.categoryId
     ? await getDocumentFromAdminDB<CategoryWithId>(
         "categories",
-        data.categoryId || ""
+        data.categoryId || "",
       )
     : null;
   const allCategories =
@@ -66,7 +66,7 @@ export default async function ProductDataPage(props: Props) {
     (photo, idx) => ({
       ...photo,
       url: urls[idx],
-    })
+    }),
   );
 
   return (

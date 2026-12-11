@@ -10,7 +10,7 @@ export default async function OrdersCancelledPage() {
     ref
       .where("fulfillment.status", "==", "CANCELLED")
       .orderBy("createdAt", "desc")
-      .limit(60)
+      .limit(60),
   );
 
   return (

@@ -31,9 +31,7 @@ export default function ReturnToListingButton({
     setEnteredDirectly(enteredProductPageDirectly());
   }, []);
 
-  const label = enteredDirectly
-    ? getCategoryDisplayName(category)
-    : "Wróć";
+  const label = enteredDirectly ? getCategoryDisplayName(category) : "Wróć";
 
   const clickHandler = () => {
     if (!enteredProductPageDirectly()) {

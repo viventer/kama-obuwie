@@ -27,7 +27,7 @@ export default function OrderAdditionalInfo({
             day: "2-digit",
             hour: "2-digit",
             minute: "2-digit",
-          }
+          },
         )}
       </Text>
       {isCancelled ? null : (

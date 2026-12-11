@@ -11,7 +11,9 @@ const full = {
 describe("convertOfferPartialToAllegroOfferPartial", () => {
   it("maps price, shipping rates and after-sales services of the AL1 channel", () => {
     const result = convertOfferPartialToAllegroOfferPartial(full, "AL1");
-    expect(result.sellingMode).toEqual({ price: { amount: "149.99", currency: "PLN" } });
+    expect(result.sellingMode).toEqual({
+      price: { amount: "149.99", currency: "PLN" },
+    });
     expect(result.delivery).toEqual({ shippingRates: { id: "rate-1" } });
     expect(result.afterSalesServices).toMatchObject({
       returnPolicy: { id: "ret-1" },
@@ -36,7 +38,10 @@ describe("convertOfferPartialToAllegroOfferPartial", () => {
       impliedWarranty: /reklamacji/,
     };
     const matches = Object.fromEntries(
-      Object.entries(patterns).map(([key, re]) => [key, re.test(messageWithout(key) ?? "")]),
+      Object.entries(patterns).map(([key, re]) => [
+        key,
+        re.test(messageWithout(key) ?? ""),
+      ]),
     );
     expect(matches).toEqual({
       sellingPrices: true,

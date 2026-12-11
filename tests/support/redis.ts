@@ -4,7 +4,8 @@ import { Redis } from "@upstash/redis";
 export function testRedis(): Redis {
   const url = process.env.UPSTASH_REDIS_URL;
   const token = process.env.UPSTASH_REDIS_TOKEN;
-  if (!url || !token) throw new Error("UPSTASH_REDIS_URL/TOKEN not set (is env/int.ts loaded?)");
+  if (!url || !token)
+    throw new Error("UPSTASH_REDIS_URL/TOKEN not set (is env/int.ts loaded?)");
   return new Redis({ url, token });
 }
 

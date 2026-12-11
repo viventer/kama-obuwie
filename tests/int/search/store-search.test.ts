@@ -6,17 +6,52 @@ import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
 import { searchStore } from "../../drivers/search";
 
 const rows = [
-  { id: "prod-search-stock", root: "obuwie męskie", title: "Sneakersy biegowe", stock: "2" },
-  { id: "prod-search-empty", root: "obuwie męskie", title: "Mokasyny puste", stock: "0" },
-  { id: "prod-search-men", root: "obuwie męskie", title: "Trampki meskie model", stock: "1" },
-  { id: "prod-search-women", root: "obuwie damskie", title: "Trampki damskie model", stock: "1" },
+  {
+    id: "prod-search-stock",
+    root: "obuwie męskie",
+    title: "Sneakersy biegowe",
+    stock: "2",
+  },
+  {
+    id: "prod-search-empty",
+    root: "obuwie męskie",
+    title: "Mokasyny puste",
+    stock: "0",
+  },
+  {
+    id: "prod-search-men",
+    root: "obuwie męskie",
+    title: "Trampki meskie model",
+    stock: "1",
+  },
+  {
+    id: "prod-search-women",
+    root: "obuwie damskie",
+    title: "Trampki damskie model",
+    stock: "1",
+  },
 ] as const;
 
 beforeAll(async () => {
   for (const { id, root, title, stock } of rows) {
     const offerId = `offer-${id}`;
-    await seedCategory(buildCategory({ id: `cat-${id}`, name: `Grupa ${id}`, rootCategory: root, allegroCategoryId: id }));
-    await seedOffer(buildOffer({ id: offerId, productId: id, title, colorVariantName: "czarny", availability: { "42": { value: stock } } }));
+    await seedCategory(
+      buildCategory({
+        id: `cat-${id}`,
+        name: `Grupa ${id}`,
+        rootCategory: root,
+        allegroCategoryId: id,
+      }),
+    );
+    await seedOffer(
+      buildOffer({
+        id: offerId,
+        productId: id,
+        title,
+        colorVariantName: "czarny",
+        availability: { "42": { value: stock } },
+      }),
+    );
     await seedProduct(
       buildProduct({
         id,
@@ -35,7 +70,9 @@ it("a DTC offer with stock is searchable and one without stock is left out", asy
   const stocked = await searchStore("sneakersy");
   expect(stocked.map((hit) => hit.id)).toContain("prod-search-stock");
   expect(stocked.every((hit) => hit.isActive)).toBe(true);
-  expect((await searchStore("mokasyny")).map((hit) => hit.id)).not.toContain("prod-search-empty");
+  expect((await searchStore("mokasyny")).map((hit) => hit.id)).not.toContain(
+    "prod-search-empty",
+  );
 });
 
 it("the gender filter limits the results", async () => {

@@ -87,9 +87,14 @@ export async function POST(request: NextRequest) {
   }
   const parsed = TransactionNotificationDataSchema.safeParse(body);
   if (!parsed.success) {
-    const paths = parsed.error.issues.map((issue) => issue.path.join(".") || "(root)");
+    const paths = parsed.error.issues.map(
+      (issue) => issue.path.join(".") || "(root)",
+    );
     const sessionId =
-      typeof body === "object" && body !== null && "sessionId" in body && typeof body.sessionId === "string"
+      typeof body === "object" &&
+      body !== null &&
+      "sessionId" in body &&
+      typeof body.sessionId === "string"
         ? body.sessionId.slice(0, 100)
         : undefined;
     return reject(`invalid fields: ${paths.join(", ")}`, sessionId);
@@ -141,7 +146,11 @@ export async function POST(request: NextRequest) {
       return status(503);
     }
 
-    await recordVerifiedPayment(order.id, notification.sessionId, notification.orderId);
+    await recordVerifiedPayment(
+      order.id,
+      notification.sessionId,
+      notification.orderId,
+    );
     return status(200);
   } catch (error) {
     console.error("P24 notification handler error:", error);

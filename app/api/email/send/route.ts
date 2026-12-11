@@ -27,7 +27,8 @@ const subjectByTemplate: Record<
   (orderNumber: string) => string
 > = {
   orderCreated: () => "Potwierdzenie złożenia zamówienia",
-  orderPaymentConfirmation: (n) => `Potwierdzenie płatności za zamówienie #${n}`,
+  orderPaymentConfirmation: (n) =>
+    `Potwierdzenie płatności za zamówienie #${n}`,
   orderSent: (n) => `Twoje zamówienie #${n} zostało wysłane`,
   orderCancelled: (n) => `Twoje zamówienie #${n} zostało anulowane`,
 };

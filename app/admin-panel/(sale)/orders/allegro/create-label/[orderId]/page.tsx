@@ -47,7 +47,7 @@ export default async function CreateLabelPage(props: Props) {
 
   const selectedService = deliveryServices.AL1.find(
     (service) =>
-      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id
+      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id,
   );
 
   if (!selectedService) {

@@ -30,7 +30,7 @@ export default function OrderSummary({
   useEffect(() => {
     form.setValue(
       "totalToPay",
-      (totalPrice + (freeDelivery ? 0 : 9.99)).toFixed(2)
+      (totalPrice + (freeDelivery ? 0 : 9.99)).toFixed(2),
     );
   }, []);
 

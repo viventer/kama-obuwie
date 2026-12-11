@@ -23,7 +23,10 @@ describe("getLowestPrice30dReference (Omnibus: lowest price of the last 30 days)
   const offer = (
     history: { price: string; date: string }[] | undefined,
     initial = "300.00",
-  ): Pick<Offer, "sellingPrices" | "initialSellingPrices" | "priceHistory"> => ({
+  ): Pick<
+    Offer,
+    "sellingPrices" | "initialSellingPrices" | "priceHistory"
+  > => ({
     sellingPrices: { DTC: "100.00" },
     initialSellingPrices: { DTC: initial },
     priceHistory: history ? { DTC: history } : undefined,
@@ -51,7 +54,9 @@ describe("getLowestPrice30dReference (Omnibus: lowest price of the last 30 days)
   it("falls back to the initial price without history, null without both", () => {
     expect({
       noHistory: getLowestPrice30dReference(offer(undefined, "299.00")),
-      onlyCurrent: getLowestPrice30dReference(offer([{ price: "100.00", date: daysAgo(1) }], "299.00")),
+      onlyCurrent: getLowestPrice30dReference(
+        offer([{ price: "100.00", date: daysAgo(1) }], "299.00"),
+      ),
       nothing: getLowestPrice30dReference(offer(undefined, "")),
     }).toEqual({ noHistory: 299, onlyCurrent: 299, nothing: null });
   });
@@ -97,7 +102,8 @@ describe("appendPriceHistoryForChangedChannels", () => {
   });
 
   it("trims entries older than 35 days, keeping the last one from before the window", () => {
-    const old = (n: number) => new Date(Date.parse(now) - n * 86_400_000).toISOString();
+    const old = (n: number) =>
+      new Date(Date.parse(now) - n * 86_400_000).toISOString();
     const result = appendPriceHistoryForChangedChannels(
       {
         sellingPrices: { DTC: "100.00" },
@@ -132,7 +138,11 @@ describe("moneyValueToMicros", () => {
       full: moneyValueToMicros("12.34"),
       oneDecimal: moneyValueToMicros("12.3"),
       integer: moneyValueToMicros("7"),
-    }).toEqual({ full: "12340000", oneDecimal: "12300000", integer: "7000000" });
+    }).toEqual({
+      full: "12340000",
+      oneDecimal: "12300000",
+      integer: "7000000",
+    });
     expect(() => moneyValueToMicros("x.y")).toThrow();
   });
 });

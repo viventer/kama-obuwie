@@ -44,7 +44,7 @@ export default function CategorySelector({
 
   useEffect(() => {
     const allegroCategoryId = categories.find(
-      (category) => category.id === value
+      (category) => category.id === value,
     )?.allegroCategoryId;
 
     if (allegroCategoryId) {

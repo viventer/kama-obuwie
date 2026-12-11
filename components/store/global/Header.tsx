@@ -9,14 +9,8 @@ import { useStoreSearch } from "../search/StoreSearchContext";
 import StoreSearchInput from "../search/StoreSearchInput";
 
 export default function Header() {
-  const {
-    isOpen,
-    openSearch,
-    closeSearch,
-    query,
-    setQuery,
-    buildResultsHref,
-  } = useStoreSearch();
+  const { isOpen, openSearch, closeSearch, query, setQuery, buildResultsHref } =
+    useStoreSearch();
 
   return (
     <header className="sm:flex sm:justify-center bg-card" data-store-header>
@@ -54,9 +48,7 @@ export default function Header() {
               }}
               onFocus={openSearch}
               buildHref={(q) => buildResultsHref(q)}
-              onSubmitNavigate={() =>
-                closeSearch({ resetQueryToUrl: false })
-              }
+              onSubmitNavigate={() => closeSearch({ resetQueryToUrl: false })}
             />
           </div>
           <ShoppingCartButton />

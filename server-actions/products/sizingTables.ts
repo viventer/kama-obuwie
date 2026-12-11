@@ -11,7 +11,7 @@ import { verifyUser } from "../auth/auth";
 
 export const createSizingTable = async function (
   newSizingTable: SizingTable,
-  opts?: { userId?: string }
+  opts?: { userId?: string },
 ) {
   if (!opts?.userId) {
     await verifyUser(["ADMIN", "VERIFIED"]);
@@ -27,7 +27,7 @@ export const createSizingTable = async function (
 
 export const updateSizingTable = async function (
   id: string,
-  updateData: Partial<SizingTable>
+  updateData: Partial<SizingTable>,
 ) {
   await requireUser(["ADMIN", "VERIFIED"]);
 

@@ -62,24 +62,40 @@ export async function lookupP24Transaction(
     if (response.status === 404) return { state: "unpaid" };
     body = response.data;
   } catch (err) {
-    handleP24ApiError(err, "Error while reading the transaction in Przelewy24.");
+    handleP24ApiError(
+      err,
+      "Error while reading the transaction in Przelewy24.",
+    );
   }
 
   const { data } = TransactionBySessionIdResponseSchema.parse(body);
   if (data.status !== 1 && data.status !== 2) {
     return { state: "unpaid" };
   }
-  if (data.sessionId !== sessionId || data.amount !== amount || data.currency !== "PLN") {
-    throw new Error(`P24 lookup: transaction details do not match session ${sessionId}`);
+  if (
+    data.sessionId !== sessionId ||
+    data.amount !== amount ||
+    data.currency !== "PLN"
+  ) {
+    throw new Error(
+      `P24 lookup: transaction details do not match session ${sessionId}`,
+    );
   }
-  return { orderId: data.orderId, state: data.status === 2 ? "verified" : "unverified" };
+  return {
+    orderId: data.orderId,
+    state: data.status === 2 ? "verified" : "unverified",
+  };
 }
 
 /**
  * The one place that learns a payment could not be applied to its order
  * (the order is no longer UNPAID, or a second payment arrived). Add owner alerting here.
  */
-function reportUnappliedPayment(orderId: string, sessionId: string, reason: string): void {
+function reportUnappliedPayment(
+  orderId: string,
+  sessionId: string,
+  reason: string,
+): void {
   console.error(
     `P24 PAYMENT NOT APPLIED: order ${orderId}, session ${sessionId}: ${reason}`,
   );
@@ -87,13 +103,21 @@ function reportUnappliedPayment(orderId: string, sessionId: string, reason: stri
 
 type PaymentRecord =
   | { kind: "ignored" }
-  | { kind: "recorded"; order: OrderWithId; movedToNew: boolean; unappliedReason: string | null };
+  | {
+      kind: "recorded";
+      order: OrderWithId;
+      movedToNew: boolean;
+      unappliedReason: string | null;
+    };
 
 /**
  * Re-reads the order inside a transaction and marks only this one P24 transaction COMPLETED.
  * An order that is no longer UNPAID (e.g. cancelled) is never moved to NEW.
  */
-function markTransactionCompleted(orderId: string, sessionId: string): Promise<PaymentRecord> {
+function markTransactionCompleted(
+  orderId: string,
+  sessionId: string,
+): Promise<PaymentRecord> {
   const orderRef = adminDB.collection("orders").doc(orderId);
 
   return adminDB.runTransaction(async (transaction) => {
@@ -115,7 +139,9 @@ function markTransactionCompleted(orderId: string, sessionId: string): Promise<P
 
     const patch: Partial<Order> = {
       P24Transactions: transactions.map((t) =>
-        t.sessionId === sessionId ? { ...t, status: "COMPLETED", isRedundant } : t,
+        t.sessionId === sessionId
+          ? { ...t, status: "COMPLETED", isRedundant }
+          : t,
       ),
       updatedAt: getCurrentDateTimeInPoland(),
     };
@@ -168,7 +194,10 @@ async function afterPaymentConfirmed(order: OrderWithId): Promise<void> {
   try {
     await reconcileOrderSale(order.id);
   } catch (error) {
-    console.error(`P24: sales stats update failed for order ${order.id}:`, error);
+    console.error(
+      `P24: sales stats update failed for order ${order.id}:`,
+      error,
+    );
   }
 
   try {
@@ -179,6 +208,9 @@ async function afterPaymentConfirmed(order: OrderWithId): Promise<void> {
       emailOrderData: transformOrderToEmailOrderData(order),
     });
   } catch (error) {
-    console.error(`P24: payment confirmation e-mail failed for order ${order.id}:`, error);
+    console.error(
+      `P24: payment confirmation e-mail failed for order ${order.id}:`,
+      error,
+    );
   }
 }

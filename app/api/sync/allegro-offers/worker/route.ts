@@ -20,9 +20,7 @@ async function handler(req: NextRequest) {
   const batch = body.batch ?? 0;
   const channel = body.channel ?? "AL1";
 
-  console.log(
-    `[SYNC] allegro-offers worker channel=${channel} batch=${batch}`,
-  );
+  console.log(`[SYNC] allegro-offers worker channel=${channel} batch=${batch}`);
 
   // Wiadomość w locie z czasów AL2 (lub nieznany kanał): odrzucamy czysto,
   // bez kolejkowania kolejnych paczek (brak retry/pętli).
@@ -51,9 +49,7 @@ async function handler(req: NextRequest) {
 
   const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
   if (isAllegroBatchAlreadyProcessed({ channel, batch }, state)) {
-    console.log(
-      `[SYNC] skipping already processed ${channel} batch ${batch}`,
-    );
+    console.log(`[SYNC] skipping already processed ${channel} batch ${batch}`);
     return NextResponse.json({
       success: true,
       skipped: true,
@@ -84,9 +80,7 @@ async function handler(req: NextRequest) {
     });
 
     if (result.hasMore) {
-      console.log(
-        `🔗 Queueing next batch: ${result.nextBatch} for ${channel}`,
-      );
+      console.log(`🔗 Queueing next batch: ${result.nextBatch} for ${channel}`);
 
       const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
       await qstashClient.publishJSON({

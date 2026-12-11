@@ -54,7 +54,7 @@ export default function CategoriesDataTable({
     if (connectedProducts && connectedProducts.length > 0) {
       showToast(
         "Nie można usunąć kategorii, ponieważ jest podłączona do produktów.",
-        "error"
+        "error",
       );
       return;
     }

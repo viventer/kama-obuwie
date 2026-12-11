@@ -16,11 +16,21 @@ function leaseAllegroToken(): void {
   for (const name of EMULATOR_VARIABLES) delete env[name];
   const result = spawnSync(
     process.execPath,
-    ["--import", "tsx", "scripts/test/allegro-token-lease.ts", "--target", "emulator", "--database", testNamespace.projectId],
+    [
+      "--import",
+      "tsx",
+      "scripts/test/allegro-token-lease.ts",
+      "--target",
+      "emulator",
+      "--database",
+      testNamespace.projectId,
+    ],
     { encoding: "utf8", env, cwd: process.cwd() },
   );
   if (result.status !== 0) {
-    throw new Error(`Allegro token lease failed: ${result.stderr.trim() || `exit code ${result.status}`}`);
+    throw new Error(
+      `Allegro token lease failed: ${result.stderr.trim() || `exit code ${result.status}`}`,
+    );
   }
 }
 
@@ -28,7 +38,9 @@ function leaseAllegroToken(): void {
  * Wipes this worker's emulator namespace around the file. Only tests that keep state call it,
  * the others never touch the emulator. The Allegro token lease is written after the wipe, which would delete it.
  */
-export function useEmulatorState(options: { allegroLease?: boolean } = {}): void {
+export function useEmulatorState(
+  options: { allegroLease?: boolean } = {},
+): void {
   beforeAll(async () => {
     await wipeAll();
     if (options.allegroLease) leaseAllegroToken();

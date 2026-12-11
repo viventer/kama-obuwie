@@ -24,7 +24,10 @@ import { z } from "zod";
 import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
 
 const DATABASE_ID = /^e2e-[a-z0-9-]+$/;
-const INDEXES_PATH = resolve(dirname(fileURLToPath(import.meta.url)), "../../firestore.indexes.json");
+const INDEXES_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../firestore.indexes.json",
+);
 const READY_TIMEOUT_MS = 30 * 60 * 1000;
 const IAM_PERMISSIONS = [
   "datastore.databases.create",
@@ -49,7 +52,10 @@ const envSchema = z.object({
 
 const orderSchema = z.enum(["ASCENDING", "DESCENDING"]);
 const scopeSchema = z.enum(["COLLECTION", "COLLECTION_GROUP"]);
-const vectorSchema = z.object({ dimension: z.number(), flat: z.object({}).optional() });
+const vectorSchema = z.object({
+  dimension: z.number(),
+  flat: z.object({}).optional(),
+});
 const fileFieldSchema = z.object({
   fieldPath: z.string().min(1),
   order: orderSchema.optional(),
@@ -88,7 +94,12 @@ type FileIndex = z.infer<typeof fileIndexSchema>;
 type FieldOverride = z.infer<typeof fieldOverrideSchema>;
 type IndexesFile = z.infer<typeof indexesFileSchema>;
 
-type Database = { name?: string; locationId?: string; type?: string; databaseEdition?: string };
+type Database = {
+  name?: string;
+  locationId?: string;
+  type?: string;
+  databaseEdition?: string;
+};
 type ApiIndex = {
   name?: string;
   queryScope?: "COLLECTION" | "COLLECTION_GROUP";
@@ -103,16 +114,25 @@ type ApiField = {
   indexConfig?: { indexes?: ApiIndex[]; usesAncestorConfig?: boolean };
   ttlConfig?: unknown;
 };
-type Operation = { name?: string; done?: boolean; error?: { code?: number; message?: string } };
+type Operation = {
+  name?: string;
+  done?: boolean;
+  error?: { code?: number; message?: string };
+};
 
 class StopError extends Error {}
 
 function redact(text: string): string {
-  return text.replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/private_key[\s\S]{0,40}/gi, "private_key [redacted]").slice(0, 800);
+  return text
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/private_key[\s\S]{0,40}/gi, "private_key [redacted]")
+    .slice(0, 800);
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 function errorMessage(body: unknown): string {
@@ -121,7 +141,9 @@ function errorMessage(body: unknown): string {
   return redact(message || "unknown error");
 }
 
-function permissionFrom(body: unknown): { permission: string; resource: string } | null {
+function permissionFrom(
+  body: unknown,
+): { permission: string; resource: string } | null {
   const details = asRecord(asRecord(body).error).details;
   if (!Array.isArray(details)) return null;
   for (const detail of details) {
@@ -129,7 +151,10 @@ function permissionFrom(body: unknown): { permission: string; resource: string }
     if (typeof metadata.permission === "string") {
       return {
         permission: metadata.permission,
-        resource: typeof metadata.resource === "string" ? metadata.resource : "(unknown resource)",
+        resource:
+          typeof metadata.resource === "string"
+            ? metadata.resource
+            : "(unknown resource)",
       };
     }
   }
@@ -147,7 +172,9 @@ function stopForPermission(body: unknown, fallback: string): never {
 
 function assertProject(projectId: string): void {
   if (!DEV_FIREBASE_PROJECT_IDS.includes(projectId)) {
-    throw new StopError(`Refused: ${projectId} is not a Firebase dev project. The (default) database was not changed.`);
+    throw new StopError(
+      `Refused: ${projectId} is not a Firebase dev project. The (default) database was not changed.`,
+    );
   }
 }
 
@@ -172,11 +199,16 @@ async function accessToken(env: Env): Promise<string> {
     privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   });
   const token = await credential.getAccessToken();
-  if (!token.access_token) throw new StopError("The service account returned no access token.");
+  if (!token.access_token)
+    throw new StopError("The service account returned no access token.");
   return token.access_token;
 }
 
-async function api(token: string, url: string, init?: RequestInit): Promise<{ status: number; body: unknown }> {
+async function api(
+  token: string,
+  url: string,
+  init?: RequestInit,
+): Promise<{ status: number; body: unknown }> {
   const response = await fetch(url, {
     ...init,
     headers: {
@@ -190,7 +222,10 @@ async function api(token: string, url: string, init?: RequestInit): Promise<{ st
   try {
     return { status: response.status, body: JSON.parse(text) as unknown };
   } catch {
-    return { status: response.status, body: { error: { message: redact(text) } } };
+    return {
+      status: response.status,
+      body: { error: { message: redact(text) } },
+    };
   }
 }
 
@@ -198,15 +233,21 @@ function databaseResource(projectId: string, databaseId: string): string {
   return `projects/${projectId}/databases/${encodeURIComponent(databaseId)}`;
 }
 
-async function listPages<T>(token: string, url: string, field: string): Promise<T[]> {
+async function listPages<T>(
+  token: string,
+  url: string,
+  field: string,
+): Promise<T[]> {
   const items: T[] = [];
   let pageToken = "";
   for (;;) {
     const parsed = new URL(url);
     if (pageToken) parsed.searchParams.set("pageToken", pageToken);
     const { status, body } = await api(token, parsed.toString());
-    if (status === 401 || status === 403) stopForPermission(body, `read ${parsed.pathname}`);
-    if (status !== 200) throw new StopError(`Read failed (${status}): ${errorMessage(body)}`);
+    if (status === 401 || status === 403)
+      stopForPermission(body, `read ${parsed.pathname}`);
+    if (status !== 200)
+      throw new StopError(`Read failed (${status}): ${errorMessage(body)}`);
     const record = asRecord(body);
     const page = record[field];
     if (Array.isArray(page)) items.push(...(page as T[]));
@@ -216,37 +257,64 @@ async function listPages<T>(token: string, url: string, field: string): Promise<
   }
 }
 
-async function testIamPermissions(token: string, projectId: string): Promise<string[] | "unavailable"> {
+async function testIamPermissions(
+  token: string,
+  projectId: string,
+): Promise<string[] | "unavailable"> {
   const { status, body } = await api(
     token,
     `https://cloudresourcemanager.googleapis.com/v1/projects/${projectId}:testIamPermissions`,
-    { method: "POST", body: JSON.stringify({ permissions: [...IAM_PERMISSIONS] }) },
+    {
+      method: "POST",
+      body: JSON.stringify({ permissions: [...IAM_PERMISSIONS] }),
+    },
   );
   if (status === 401 || status === 403) return "unavailable";
   if (status !== 200) {
-    console.log(`testIamPermissions unavailable (${status}): ${errorMessage(body)}`);
+    console.log(
+      `testIamPermissions unavailable (${status}): ${errorMessage(body)}`,
+    );
     return "unavailable";
   }
   const permissions = asRecord(body).permissions;
-  return Array.isArray(permissions) ? permissions.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(permissions)
+    ? permissions.filter((item): item is string => typeof item === "string")
+    : [];
 }
 
-type GetDatabase = { kind: "ok"; database: Database } | { kind: "missing" } | { kind: "denied"; body: unknown };
+type GetDatabase =
+  | { kind: "ok"; database: Database }
+  | { kind: "missing" }
+  | { kind: "denied"; body: unknown };
 
-async function getDatabase(token: string, projectId: string, databaseId: string): Promise<GetDatabase> {
+async function getDatabase(
+  token: string,
+  projectId: string,
+  databaseId: string,
+): Promise<GetDatabase> {
   const { status, body } = await api(
     token,
     `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}`,
   );
   if (status === 404) return { kind: "missing" };
   if (status === 401 || status === 403) return { kind: "denied", body };
-  if (status !== 200) throw new StopError(`Reading database ${databaseId} failed (${status}): ${errorMessage(body)}`);
+  if (status !== 200)
+    throw new StopError(
+      `Reading database ${databaseId} failed (${status}): ${errorMessage(body)}`,
+    );
   return { kind: "ok", database: body as Database };
 }
 
-async function readDefaultLocation(token: string, projectId: string): Promise<Database> {
+async function readDefaultLocation(
+  token: string,
+  projectId: string,
+): Promise<Database> {
   const direct = await getDatabase(token, projectId, "(default)");
-  if (direct.kind === "ok" && direct.database.locationId && direct.database.type === "FIRESTORE_NATIVE") {
+  if (
+    direct.kind === "ok" &&
+    direct.database.locationId &&
+    direct.database.type === "FIRESTORE_NATIVE"
+  ) {
     return direct.database;
   }
   if (direct.kind === "denied") {
@@ -260,7 +328,9 @@ async function readDefaultLocation(token: string, projectId: string): Promise<Da
     `https://firestore.googleapis.com/v1/projects/${projectId}/databases`,
     "databases",
   );
-  const database = databases.find((item) => item.name?.endsWith("/databases/(default)"));
+  const database = databases.find((item) =>
+    item.name?.endsWith("/databases/(default)"),
+  );
   if (!database?.locationId || database.type !== "FIRESTORE_NATIVE") {
     throw new StopError(
       "STOP: could not read the location of the (default) database. Missing permission: datastore.databases.get on projects/" +
@@ -274,13 +344,22 @@ async function readDefaultLocation(token: string, projectId: string): Promise<Da
 async function waitOperation(token: string, name: string): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const { status, body } = await api(token, `https://firestore.googleapis.com/v1/${name}`);
-    if (status === 401 || status === 403) stopForPermission(body, `operation ${name}`);
-    if (status !== 200) throw new StopError(`Reading the operation failed (${status}): ${errorMessage(body)}`);
+    const { status, body } = await api(
+      token,
+      `https://firestore.googleapis.com/v1/${name}`,
+    );
+    if (status === 401 || status === 403)
+      stopForPermission(body, `operation ${name}`);
+    if (status !== 200)
+      throw new StopError(
+        `Reading the operation failed (${status}): ${errorMessage(body)}`,
+      );
     const operation = body as Operation;
     if (operation.done) {
       if (operation.error && operation.error.code !== 6) {
-        throw new StopError(`Firestore operation failed: ${redact(operation.error.message ?? "unknown error")}`);
+        throw new StopError(
+          `Firestore operation failed: ${redact(operation.error.message ?? "unknown error")}`,
+        );
       }
       return;
     }
@@ -289,14 +368,22 @@ async function waitOperation(token: string, name: string): Promise<void> {
   throw new StopError("Timed out waiting for the Firestore operation.");
 }
 
-async function ensure(env: Env, token: string, databaseId: string): Promise<void> {
+async function ensure(
+  env: Env,
+  token: string,
+  databaseId: string,
+): Promise<void> {
   assertDatabaseId(databaseId);
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const granted = await testIamPermissions(token, projectId);
   if (granted === "unavailable") {
-    console.log("testIamPermissions is unavailable on the project. IAM conditions still require a real attempt to create the database.");
+    console.log(
+      "testIamPermissions is unavailable on the project. IAM conditions still require a real attempt to create the database.",
+    );
   } else {
-    console.log(`testIamPermissions (without IAM conditions): ${granted.length ? granted.join(", ") : "(none of the requested)"}`);
+    console.log(
+      `testIamPermissions (without IAM conditions): ${granted.length ? granted.join(", ") : "(none of the requested)"}`,
+    );
     if (!granted.includes("datastore.databases.create")) {
       console.log(
         "datastore.databases.create is not granted unconditionally. Trying to create an e2e- database (condition on resource.name).",
@@ -306,7 +393,9 @@ async function ensure(env: Env, token: string, databaseId: string): Promise<void
 
   const existing = await getDatabase(token, projectId, databaseId);
   if (existing.kind === "ok") {
-    console.log(`Database ${databaseId} already exists (${existing.database.locationId ?? "?"}, ${existing.database.type ?? "?"}).`);
+    console.log(
+      `Database ${databaseId} already exists (${existing.database.locationId ?? "?"}, ${existing.database.type ?? "?"}).`,
+    );
     return;
   }
   if (existing.kind === "denied") {
@@ -317,8 +406,14 @@ async function ensure(env: Env, token: string, databaseId: string): Promise<void
   }
 
   const source = await readDefaultLocation(token, projectId);
-  const createBody: Record<string, string> = { type: "FIRESTORE_NATIVE", locationId: source.locationId ?? "" };
-  if (source.databaseEdition && source.databaseEdition !== "DATABASE_EDITION_UNSPECIFIED") {
+  const createBody: Record<string, string> = {
+    type: "FIRESTORE_NATIVE",
+    locationId: source.locationId ?? "",
+  };
+  if (
+    source.databaseEdition &&
+    source.databaseEdition !== "DATABASE_EDITION_UNSPECIFIED"
+  ) {
     createBody.databaseEdition = source.databaseEdition;
   }
   const { status, body } = await api(
@@ -331,49 +426,97 @@ async function ensure(env: Env, token: string, databaseId: string): Promise<void
     return;
   }
   if (status !== 200 && status !== 201) {
-    if (status === 401 || status === 403) stopForPermission(body, "database creation");
+    if (status === 401 || status === 403)
+      stopForPermission(body, "database creation");
     throw new StopError(
       `Creating database ${databaseId} failed (${status}): ${errorMessage(body)} The (default) database was not changed.`,
     );
   }
   const name = (body as Operation).name;
-  if (!name) throw new StopError("Database creation returned no operation. The (default) database was not changed.");
+  if (!name)
+    throw new StopError(
+      "Database creation returned no operation. The (default) database was not changed.",
+    );
   await waitOperation(token, name);
-  console.log(`Created ${databaseId} (FIRESTORE_NATIVE, ${source.locationId}). The (default) database was not changed.`);
+  console.log(
+    `Created ${databaseId} (FIRESTORE_NATIVE, ${source.locationId}). The (default) database was not changed.`,
+  );
 }
 
 function tail(name: string | undefined, marker: string): string {
   const value = name ?? "";
   const index = value.lastIndexOf(marker);
-  return index === -1 ? "" : decodeURIComponent(value.slice(index + marker.length));
+  return index === -1
+    ? ""
+    : decodeURIComponent(value.slice(index + marker.length));
 }
 
 function definedField(field: FileField): FileField {
   const next: FileField = { fieldPath: field.fieldPath };
   if (field.order) next.order = field.order;
   if (field.arrayConfig) next.arrayConfig = field.arrayConfig;
-  if (field.vectorConfig) next.vectorConfig = { dimension: field.vectorConfig.dimension, flat: field.vectorConfig.flat };
+  if (field.vectorConfig)
+    next.vectorConfig = {
+      dimension: field.vectorConfig.dimension,
+      flat: field.vectorConfig.flat,
+    };
   return next;
 }
 
 function userFields(fields: FileField[] | undefined): FileField[] {
-  return (fields ?? []).filter((field) => field.fieldPath !== "__name__").map(definedField);
+  return (fields ?? [])
+    .filter((field) => field.fieldPath !== "__name__")
+    .map(definedField);
 }
 
-function indexKey(index: { collectionGroup: string; queryScope?: string; fields: FileField[]; density?: string; apiScope?: string }): string {
-  const fields = index.fields.map((field) => `${field.fieldPath}:${field.order ?? ""}:${field.arrayConfig ?? ""}:${field.vectorConfig?.dimension ?? ""}`).join(",");
-  return [index.collectionGroup, index.queryScope ?? "", index.apiScope ?? "", index.density ?? "", fields].join("|");
+function indexKey(index: {
+  collectionGroup: string;
+  queryScope?: string;
+  fields: FileField[];
+  density?: string;
+  apiScope?: string;
+}): string {
+  const fields = index.fields
+    .map(
+      (field) =>
+        `${field.fieldPath}:${field.order ?? ""}:${field.arrayConfig ?? ""}:${field.vectorConfig?.dimension ?? ""}`,
+    )
+    .join(",");
+  return [
+    index.collectionGroup,
+    index.queryScope ?? "",
+    index.apiScope ?? "",
+    index.density ?? "",
+    fields,
+  ].join("|");
 }
 
 function toFileIndex(apiIndex: ApiIndex): FileIndex | null {
   const fields = userFields(apiIndex.fields);
-  const collectionGroup = tail(apiIndex.name, "/collectionGroups/").split("/indexes/")[0];
-  if (!collectionGroup || fields.length === 0 || (apiIndex.queryScope !== "COLLECTION" && apiIndex.queryScope !== "COLLECTION_GROUP")) {
+  const collectionGroup = tail(apiIndex.name, "/collectionGroups/").split(
+    "/indexes/",
+  )[0];
+  if (
+    !collectionGroup ||
+    fields.length === 0 ||
+    (apiIndex.queryScope !== "COLLECTION" &&
+      apiIndex.queryScope !== "COLLECTION_GROUP")
+  ) {
     return null;
   }
-  const fileIndex: FileIndex = { collectionGroup, queryScope: apiIndex.queryScope, fields };
-  if (apiIndex.density && apiIndex.density !== "DENSITY_UNSPECIFIED" && apiIndex.density !== "SPARSE_ALL") fileIndex.density = apiIndex.density;
-  if (apiIndex.apiScope && apiIndex.apiScope !== "ANY_API") fileIndex.apiScope = apiIndex.apiScope;
+  const fileIndex: FileIndex = {
+    collectionGroup,
+    queryScope: apiIndex.queryScope,
+    fields,
+  };
+  if (
+    apiIndex.density &&
+    apiIndex.density !== "DENSITY_UNSPECIFIED" &&
+    apiIndex.density !== "SPARSE_ALL"
+  )
+    fileIndex.density = apiIndex.density;
+  if (apiIndex.apiScope && apiIndex.apiScope !== "ANY_API")
+    fileIndex.apiScope = apiIndex.apiScope;
   if (apiIndex.multikey) fileIndex.multikey = true;
   return fileIndex;
 }
@@ -386,8 +529,11 @@ function toFieldOverride(field: ApiField): FieldOverride | null {
   if (!collectionGroup || !fieldPath) return null;
   const indexes = (field.indexConfig.indexes ?? []).flatMap((index) => {
     const queryScope = index.queryScope;
-    if (queryScope !== "COLLECTION" && queryScope !== "COLLECTION_GROUP") return [];
-    const own = userFields(index.fields).find((item) => item.fieldPath === fieldPath) ?? userFields(index.fields)[0];
+    if (queryScope !== "COLLECTION" && queryScope !== "COLLECTION_GROUP")
+      return [];
+    const own =
+      userFields(index.fields).find((item) => item.fieldPath === fieldPath) ??
+      userFields(index.fields)[0];
     if (!own) return [];
     return [
       {
@@ -398,13 +544,22 @@ function toFieldOverride(field: ApiField): FieldOverride | null {
       },
     ];
   });
-  return { collectionGroup, fieldPath, ttl: field.ttlConfig !== undefined, indexes };
+  return {
+    collectionGroup,
+    fieldPath,
+    ttl: field.ttlConfig !== undefined,
+    indexes,
+  };
 }
 
 async function exportIndexes(env: Env, token: string): Promise<void> {
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const base = `https://firestore.googleapis.com/v1/${databaseResource(projectId, "(default)")}/collectionGroups/-`;
-  const apiIndexes = await listPages<ApiIndex>(token, `${base}/indexes`, "indexes");
+  const apiIndexes = await listPages<ApiIndex>(
+    token,
+    `${base}/indexes`,
+    "indexes",
+  );
   const fields = await listPages<ApiField>(
     token,
     `${base}/fields?filter=${encodeURIComponent("indexConfig.usesAncestorConfig=false")}`,
@@ -417,31 +572,57 @@ async function exportIndexes(env: Env, token: string): Promise<void> {
   const fieldOverrides = fields
     .map(toFieldOverride)
     .filter((field): field is FieldOverride => field !== null)
-    .sort((a, b) => `${a.collectionGroup}/${a.fieldPath}`.localeCompare(`${b.collectionGroup}/${b.fieldPath}`));
+    .sort((a, b) =>
+      `${a.collectionGroup}/${a.fieldPath}`.localeCompare(
+        `${b.collectionGroup}/${b.fieldPath}`,
+      ),
+    );
   const file: IndexesFile = { indexes, fieldOverrides };
   writeFileSync(INDEXES_PATH, `${JSON.stringify(file, null, 2)}\n`);
-  console.log(`Wrote ${indexes.length} indexes and ${fieldOverrides.length} fieldOverrides to firestore.indexes.json. The (default) database was not changed.`);
+  console.log(
+    `Wrote ${indexes.length} indexes and ${fieldOverrides.length} fieldOverrides to firestore.indexes.json. The (default) database was not changed.`,
+  );
 }
 
 function desiredComposite(index: FileIndex): Record<string, unknown> {
-  const body: Record<string, unknown> = { queryScope: index.queryScope, fields: userFields(index.fields) };
+  const body: Record<string, unknown> = {
+    queryScope: index.queryScope,
+    fields: userFields(index.fields),
+  };
   if (index.density) body.density = index.density;
   if (index.apiScope) body.apiScope = index.apiScope;
   if (index.multikey) body.multikey = true;
   return body;
 }
 
-async function createComposite(token: string, projectId: string, databaseId: string, index: FileIndex): Promise<void> {
+async function createComposite(
+  token: string,
+  projectId: string,
+  databaseId: string,
+  index: FileIndex,
+): Promise<void> {
   const url = `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}/collectionGroups/${encodeURIComponent(index.collectionGroup)}/indexes`;
-  const { status, body } = await api(token, url, { method: "POST", body: JSON.stringify(desiredComposite(index)) });
+  const { status, body } = await api(token, url, {
+    method: "POST",
+    body: JSON.stringify(desiredComposite(index)),
+  });
   if (status === 409) return;
-  if (status === 401 || status === 403) stopForPermission(body, `index creation ${index.collectionGroup}`);
-  if (status !== 200 && status !== 201) throw new StopError(`Index ${index.collectionGroup} (${status}): ${errorMessage(body)}`);
+  if (status === 401 || status === 403)
+    stopForPermission(body, `index creation ${index.collectionGroup}`);
+  if (status !== 200 && status !== 201)
+    throw new StopError(
+      `Index ${index.collectionGroup} (${status}): ${errorMessage(body)}`,
+    );
   const name = (body as Operation).name;
   if (name) console.log(`index accepted: ${index.collectionGroup}`);
 }
 
-async function applyFieldOverride(token: string, projectId: string, databaseId: string, field: FieldOverride): Promise<void> {
+async function applyFieldOverride(
+  token: string,
+  projectId: string,
+  databaseId: string,
+  field: FieldOverride,
+): Promise<void> {
   const url =
     `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}` +
     `/collectionGroups/${encodeURIComponent(field.collectionGroup)}/fields/${encodeURIComponent(field.fieldPath)}` +
@@ -461,10 +642,19 @@ async function applyFieldOverride(token: string, projectId: string, databaseId: 
   };
   const payload: Record<string, unknown> = { indexConfig };
   if (field.ttl) payload.ttlConfig = {};
-  const { status, body } = await api(token, url, { method: "PATCH", body: JSON.stringify(payload) });
-  if (status === 401 || status === 403) stopForPermission(body, `fieldOverride ${field.collectionGroup}.${field.fieldPath}`);
+  const { status, body } = await api(token, url, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+  if (status === 401 || status === 403)
+    stopForPermission(
+      body,
+      `fieldOverride ${field.collectionGroup}.${field.fieldPath}`,
+    );
   if (status !== 200) {
-    throw new StopError(`fieldOverride ${field.collectionGroup}.${field.fieldPath} (${status}): ${errorMessage(body)}`);
+    throw new StopError(
+      `fieldOverride ${field.collectionGroup}.${field.fieldPath} (${status}): ${errorMessage(body)}`,
+    );
   }
 }
 
@@ -476,21 +666,36 @@ function compositeReady(existing: ApiIndex[], wanted: FileIndex[]): string[] {
       .filter((index): index is FileIndex => index !== null)
       .map((index) => indexKey(index)),
   );
-  return wanted.filter((index) => !ready.has(indexKey(index))).map((index) => index.collectionGroup);
+  return wanted
+    .filter((index) => !ready.has(indexKey(index)))
+    .map((index) => index.collectionGroup);
 }
 
-function overrideKey(field: FieldOverride, index: FieldOverride["indexes"][number]): string {
+function overrideKey(
+  field: FieldOverride,
+  index: FieldOverride["indexes"][number],
+): string {
   return `${field.collectionGroup}|${field.fieldPath}|${index.queryScope}|${index.order ?? ""}|${index.arrayConfig ?? ""}|${index.vectorConfig?.dimension ?? ""}`;
 }
 
-function pendingOverrides(fields: ApiField[], wanted: FieldOverride[]): string[] {
+function pendingOverrides(
+  fields: ApiField[],
+  wanted: FieldOverride[],
+): string[] {
   const ready = new Set<string>();
   for (const field of fields) {
     const override = toFieldOverride(field);
     if (!override) continue;
     for (const index of field.indexConfig?.indexes ?? []) {
-      if (index.state !== "READY" || (index.queryScope !== "COLLECTION" && index.queryScope !== "COLLECTION_GROUP")) continue;
-      const own = userFields(index.fields).find((item) => item.fieldPath === override.fieldPath);
+      if (
+        index.state !== "READY" ||
+        (index.queryScope !== "COLLECTION" &&
+          index.queryScope !== "COLLECTION_GROUP")
+      )
+        continue;
+      const own = userFields(index.fields).find(
+        (item) => item.fieldPath === override.fieldPath,
+      );
       if (!own) continue;
       ready.add(
         overrideKey(override, {
@@ -503,17 +708,34 @@ function pendingOverrides(fields: ApiField[], wanted: FieldOverride[]): string[]
     }
   }
   return wanted.flatMap((field) =>
-    field.indexes.filter((index) => !ready.has(overrideKey(field, index))).map((index) => `${field.collectionGroup}.${field.fieldPath}:${index.queryScope}`),
+    field.indexes
+      .filter((index) => !ready.has(overrideKey(field, index)))
+      .map(
+        (index) =>
+          `${field.collectionGroup}.${field.fieldPath}:${index.queryScope}`,
+      ),
   );
 }
 
-async function waitForIndexes(token: string, projectId: string, databaseId: string, file: IndexesFile): Promise<void> {
+async function waitForIndexes(
+  token: string,
+  projectId: string,
+  databaseId: string,
+  file: IndexesFile,
+): Promise<void> {
   const root = `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}/collectionGroups/-`;
   const deadline = Date.now() + READY_TIMEOUT_MS;
   for (;;) {
-    const existing = await listPages<ApiIndex>(token, `${root}/indexes`, "indexes");
-    const broken = existing.filter((index) => index.state === "NEEDS_REPAIR").map((index) => tail(index.name, "/collectionGroups/"));
-    if (broken.length > 0) throw new StopError(`Index needs repair: ${broken.join(", ")}`);
+    const existing = await listPages<ApiIndex>(
+      token,
+      `${root}/indexes`,
+      "indexes",
+    );
+    const broken = existing
+      .filter((index) => index.state === "NEEDS_REPAIR")
+      .map((index) => tail(index.name, "/collectionGroups/"));
+    if (broken.length > 0)
+      throw new StopError(`Index needs repair: ${broken.join(", ")}`);
     const pending = compositeReady(existing, file.indexes);
     const fields =
       file.fieldOverrides.length === 0
@@ -525,23 +747,37 @@ async function waitForIndexes(token: string, projectId: string, databaseId: stri
           );
     const pendingFields = pendingOverrides(fields, file.fieldOverrides);
     if (pending.length === 0 && pendingFields.length === 0) {
-      console.log(`Indexes ${databaseId}: READY (${file.indexes.length} composite, ${file.fieldOverrides.length} fieldOverrides).`);
+      console.log(
+        `Indexes ${databaseId}: READY (${file.indexes.length} composite, ${file.fieldOverrides.length} fieldOverrides).`,
+      );
       return;
     }
     if (Date.now() > deadline) {
-      throw new StopError(`Indexes did not reach READY: ${[...pending, ...pendingFields].slice(0, 8).join(", ")}`);
+      throw new StopError(
+        `Indexes did not reach READY: ${[...pending, ...pendingFields].slice(0, 8).join(", ")}`,
+      );
     }
-    console.log(`Indexes ${databaseId}: waiting, composite ${pending.length}, fieldOverrides ${pendingFields.length}.`);
+    console.log(
+      `Indexes ${databaseId}: waiting, composite ${pending.length}, fieldOverrides ${pendingFields.length}.`,
+    );
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 10000));
   }
 }
 
-async function applyIndexes(env: Env, token: string, databaseId: string): Promise<void> {
+async function applyIndexes(
+  env: Env,
+  token: string,
+  databaseId: string,
+): Promise<void> {
   assertDatabaseId(databaseId);
-  const file = indexesFileSchema.parse(JSON.parse(readFileSync(INDEXES_PATH, "utf8")) as unknown);
+  const file = indexesFileSchema.parse(
+    JSON.parse(readFileSync(INDEXES_PATH, "utf8")) as unknown,
+  );
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  for (const index of file.indexes) await createComposite(token, projectId, databaseId, index);
-  for (const field of file.fieldOverrides) await applyFieldOverride(token, projectId, databaseId, field);
+  for (const index of file.indexes)
+    await createComposite(token, projectId, databaseId, index);
+  for (const field of file.fieldOverrides)
+    await applyFieldOverride(token, projectId, databaseId, field);
   await waitForIndexes(token, projectId, databaseId, file);
 }
 
@@ -554,7 +790,9 @@ function adminApp(env: Env) {
         privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
       }),
       projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-      ...(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ? { storageBucket: env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET } : {}),
+      ...(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+        ? { storageBucket: env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }
+        : {}),
     },
     "own-db",
   );
@@ -579,7 +817,11 @@ function slugOf(databaseId: string): string {
   return slug;
 }
 
-async function deleteDatabase(env: Env, token: string, databaseId: string): Promise<void> {
+async function deleteDatabase(
+  env: Env,
+  token: string,
+  databaseId: string,
+): Promise<void> {
   assertDatabaseId(databaseId);
   const slug = slugOf(databaseId);
   const app = adminApp(env);
@@ -598,25 +840,37 @@ async function deleteDatabase(env: Env, token: string, databaseId: string): Prom
     }
   }
   if (!env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) {
-    throw new StopError("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is missing. The database was not deleted.");
+    throw new StopError(
+      "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is missing. The database was not deleted.",
+    );
   }
   const prefix = `e2e/${slug}/`;
   await getStorage(app).bucket().deleteFiles({ prefix, force: true });
   console.log(`Deleted Storage objects ${prefix}.`);
 
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const { status, body } = await api(token, `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}`, {
-    method: "DELETE",
-  });
+  const { status, body } = await api(
+    token,
+    `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}`,
+    {
+      method: "DELETE",
+    },
+  );
   if (status === 404) {
     console.log(`Database ${databaseId} no longer exists.`);
     return;
   }
-  if (status === 401 || status === 403) stopForPermission(body, "database deletion");
-  if (status !== 200) throw new StopError(`Deleting database ${databaseId} failed (${status}): ${errorMessage(body)}`);
+  if (status === 401 || status === 403)
+    stopForPermission(body, "database deletion");
+  if (status !== 200)
+    throw new StopError(
+      `Deleting database ${databaseId} failed (${status}): ${errorMessage(body)}`,
+    );
   const name = (body as Operation).name;
   if (name) await waitOperation(token, name);
-  console.log(`Deleted database ${databaseId}. The (default) database was not changed.`);
+  console.log(
+    `Deleted database ${databaseId}. The (default) database was not changed.`,
+  );
 }
 
 async function listDatabases(env: Env, token: string): Promise<void> {
@@ -636,7 +890,10 @@ async function main(): Promise<void> {
   const env = loadEnv();
   const token = await accessToken(env);
   if (command === "export-indexes") {
-    if (databaseId) throw new StopError("export-indexes takes no database id: it only reads (default).");
+    if (databaseId)
+      throw new StopError(
+        "export-indexes takes no database id: it only reads (default).",
+      );
     await exportIndexes(env, token);
     return;
   }
@@ -644,7 +901,10 @@ async function main(): Promise<void> {
     if (databaseId) throw new StopError("list takes no database id.");
     return listDatabases(env, token);
   }
-  if (!databaseId) throw new StopError("Usage: ensure|apply-indexes|wipe|delete <id>, export-indexes or list");
+  if (!databaseId)
+    throw new StopError(
+      "Usage: ensure|apply-indexes|wipe|delete <id>, export-indexes or list",
+    );
   if (command === "ensure") return ensure(env, token, databaseId);
   if (command === "apply-indexes") return applyIndexes(env, token, databaseId);
   if (command === "wipe") return wipe(env, databaseId);

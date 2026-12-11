@@ -24,7 +24,7 @@ export async function GET() {
         {
           step: "order_events_fetch",
           originalMessage: err.message,
-        }
+        },
       );
     }
 
@@ -35,7 +35,7 @@ export async function GET() {
       {
         step: "order_events_fetch",
         originalMessage: err.message,
-      }
+      },
     );
   }
 }

@@ -159,7 +159,7 @@ export const POST = async (req: NextRequest) => {
         
         <div class="summary">
           <div><strong>Łączna wartość protokołu: ${totalBrutto.toFixed(
-            2
+            2,
           )} zł</strong></div>
           <div>Zmniejszenie sprzedaży brutto: ${totalBrutto.toFixed(2)} zł</div>
           <div>Zmniejszenie kwoty podatku PTU: ${totalVat.toFixed(2)} zł</div>
@@ -245,7 +245,7 @@ export const POST = async (req: NextRequest) => {
       "Nie udało się wygenerować dokumentu zwrotu wpłaty",
       500,
       null,
-      { step: "document_generation", originalMessage: error.message }
+      { step: "document_generation", originalMessage: error.message },
     );
   }
 };

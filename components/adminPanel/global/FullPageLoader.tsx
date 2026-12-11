@@ -17,7 +17,7 @@ export function useFullPageLoading() {
   const context = useContext(FullPageLoadingContext);
   if (!context) {
     throw new Error(
-      "useFullPageLoading must be used within a FullPageLoaderProvider"
+      "useFullPageLoading must be used within a FullPageLoaderProvider",
     );
   }
   return context;

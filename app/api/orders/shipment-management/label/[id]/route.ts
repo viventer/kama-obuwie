@@ -6,7 +6,7 @@ import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;
@@ -19,7 +19,7 @@ export async function GET(
     if (!order) {
       return NextResponse.json(
         { error: "Zamówienie nie znalezione" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -28,7 +28,7 @@ export async function GET(
     if (!labelFilePath) {
       return NextResponse.json(
         { error: "Etykieta przesyłki nie została jeszcze utworzona" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -37,7 +37,7 @@ export async function GET(
     if (!signedUrl) {
       return NextResponse.json(
         { error: "Nie udało się wygenerować linku do etykiety" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -46,7 +46,7 @@ export async function GET(
     console.error("Error getting shipping label URL:", error);
     return NextResponse.json(
       { error: "Wystąpił błąd podczas pobierania etykiety" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

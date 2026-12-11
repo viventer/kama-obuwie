@@ -21,7 +21,7 @@ export async function getAllegroShippingRates() {
   } catch (error) {
     handleAllegroApiError(
       error,
-      "Błąd podczas pobierania stawek dostawy z Allegro"
+      "Błąd podczas pobierania stawek dostawy z Allegro",
     );
   }
 }

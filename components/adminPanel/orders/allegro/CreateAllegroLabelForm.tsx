@@ -165,7 +165,7 @@ export default function CreateAllegroLabelForm({
         {
           data,
           account: salesChannel,
-        }
+        },
       );
 
       if (response.data.downloadUrl) {
@@ -202,7 +202,7 @@ export default function CreateAllegroLabelForm({
           deliveryService.carrierId !== "INPOST"
         ) {
           router.replace(
-            `/admin-panel/orders/pickup/${orderData.id}?shipmentId=${response.data.shipmentId}`
+            `/admin-panel/orders/pickup/${orderData.id}?shipmentId=${response.data.shipmentId}`,
           );
         } else {
           router.back();
@@ -210,20 +210,20 @@ export default function CreateAllegroLabelForm({
 
         showToast(
           `Etykieta została pomyślnie utworzona i zapisana w chmurze (${response.data.storagePath})`,
-          "success"
+          "success",
         );
       } else {
         stopLoading();
         console.error("Brak downloadUrl w odpowiedzi:", response.data);
         showToast(
           "Etykieta została utworzona, ale nie znaleziono linku do pobrania",
-          "error"
+          "error",
         );
       }
     } catch (err: any) {
       handleError(
         err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety"
+        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
       );
       stopLoading();
       return;
@@ -249,7 +249,7 @@ export default function CreateAllegroLabelForm({
                     (method) => ({
                       name: inpostSendingMethodsTranslation[method],
                       value: method,
-                    })
+                    }),
                   )}
                   defaultValue="dispatch_order"
                 />

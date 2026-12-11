@@ -21,7 +21,7 @@ export async function getAllegroReturnPolicies() {
   } catch (error) {
     handleAllegroApiError(
       error,
-      "Błąd podczas pobierania polityk zwrotów z Allegro"
+      "Błąd podczas pobierania polityk zwrotów z Allegro",
     );
   }
 }
@@ -56,7 +56,7 @@ export async function getAllegroWarranties() {
   } catch (error) {
     handleAllegroApiError(
       error,
-      "Błąd podczas pobierania warunków gwarancji z Allegro"
+      "Błąd podczas pobierania warunków gwarancji z Allegro",
     );
   }
 }

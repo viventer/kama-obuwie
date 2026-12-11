@@ -28,7 +28,7 @@ export const getProductDownloadName = ({
 }) => {
   const serializedManufacturerCode = manufacturerCode.replace(
     /[^a-zA-Z0-9]/g,
-    "-"
+    "-",
   );
   return `${imagesType}-${serializedManufacturerCode}`;
 };

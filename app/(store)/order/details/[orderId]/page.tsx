@@ -21,7 +21,7 @@ export default async function OrderDetailsPage(props: Props) {
   const { orderId } = await props.params;
   const { data: orderData } = await getDocumentFromAdminDB<OrderWithId>(
     "orders",
-    orderId
+    orderId,
   );
 
   if (!orderData) {

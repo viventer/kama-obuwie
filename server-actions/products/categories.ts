@@ -24,7 +24,7 @@ export const createCategory = async function (newCategory: Category) {
 
 export const updateCategory = async function (
   id: string,
-  updateData: Partial<Category>
+  updateData: Partial<Category>,
 ) {
   await requireUser(["ADMIN", "VERIFIED"]);
 

@@ -64,7 +64,7 @@ export default function ShipmentsDialogContent({
                   Zamów podjazd
                 </LinkText>
               </li>
-            )
+            ),
           )}
         </ul>
       </section>

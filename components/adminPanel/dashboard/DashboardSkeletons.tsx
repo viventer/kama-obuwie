@@ -47,7 +47,10 @@ export function SalesValueChartSkeleton() {
 
 export function ReturnsSkeleton() {
   return (
-    <DashboardCard title="Zwroty" className="h-full md:col-span-2 xl:col-span-2">
+    <DashboardCard
+      title="Zwroty"
+      className="h-full md:col-span-2 xl:col-span-2"
+    >
       <Skeleton className="h-[220px] w-full bg-muted" />
     </DashboardCard>
   );
@@ -58,7 +61,10 @@ export function ProductStagesSkeleton() {
     <DashboardCard title="Produkty" className="h-full">
       <div className="grid grid-cols-3 gap-2">
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="mx-auto size-[92px] rounded-full bg-muted" />
+          <Skeleton
+            key={index}
+            className="mx-auto size-[92px] rounded-full bg-muted"
+          />
         ))}
       </div>
     </DashboardCard>

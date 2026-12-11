@@ -40,7 +40,7 @@ export function ReturnItemsDisplay({
     <div className={cn("flex flex-col gap-2", className)}>
       {items.map((item, index) => {
         const offer = orderOffers.find(
-          (offer) => offer.allegroId === item.offerId
+          (offer) => offer.allegroId === item.offerId,
         );
 
         return (

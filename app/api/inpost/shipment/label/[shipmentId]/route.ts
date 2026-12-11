@@ -6,7 +6,7 @@ import { guardRoute } from "@/server-actions/auth/session";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ shipmentId: string }> }
+  { params }: { params: Promise<{ shipmentId: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;
@@ -55,7 +55,7 @@ export async function GET(
     return apiResponse(
       "Etykieta została utworzona i zapisana pomyślnie.",
       200,
-      returnData
+      returnData,
     );
   } catch (err: any) {
     console.error("Błąd podczas zapisywania etykiety:", err);

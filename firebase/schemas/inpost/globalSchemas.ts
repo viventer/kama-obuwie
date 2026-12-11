@@ -27,8 +27,8 @@ export const InpostErrorResponseSchema = z.object({
           "too_long",
           "not_a_number",
           "not_an_integer",
-        ])
-      )
+        ]),
+      ),
     )
     .optional()
     .nullable(),

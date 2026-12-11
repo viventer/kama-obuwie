@@ -282,15 +282,12 @@ const syncAl1SizesForSignature = async (params: {
       );
 
       if (existingOffer?.id) {
-        await updateOfferInDB(
-          existingOffer,
-          {
-            size,
-            allegroId: offer.id,
-            availability: availabilityForDb,
-            SKU,
-          },
-        );
+        await updateOfferInDB(existingOffer, {
+          size,
+          allegroId: offer.id,
+          availability: availabilityForDb,
+          SKU,
+        });
 
         existingOffer = await getOfferFromDBBySignature(signature);
       } else {

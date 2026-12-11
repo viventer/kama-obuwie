@@ -8,7 +8,7 @@ export const revalidate = 0;
 export default async function CreateProductsNewPage() {
   const products = await getDocumentsFromAdminDB<ProductWithId>(
     "products",
-    (ref) => ref.where("creationStage", "==", "description")
+    (ref) => ref.where("creationStage", "==", "description"),
   );
 
   return (

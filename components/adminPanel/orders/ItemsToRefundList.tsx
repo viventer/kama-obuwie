@@ -41,12 +41,12 @@ export default function ItemsToRefundList({
                           if (quantity > lineItems[index].quantity) {
                             setValue(
                               `lineItems.${index}.quantity`,
-                              lineItems[index].quantity
+                              lineItems[index].quantity,
                             );
                             return;
                           }
                           const unitPrice = Number(
-                            lineItems[index].price.amount
+                            lineItems[index].price.amount,
                           );
                           const refundAmount = (
                             quantity * unitPrice
@@ -54,7 +54,7 @@ export default function ItemsToRefundList({
 
                           setValue(
                             `lineItems.${index}.value.amount`,
-                            refundAmount || ""
+                            refundAmount || "",
                           );
                         }}
                         max={item.quantity}

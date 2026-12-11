@@ -22,7 +22,7 @@ if (
   !NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
 ) {
   throw new Error(
-    "Brakuje jednej lub więcej zmiennych środowiskowych Firebase!"
+    "Brakuje jednej lub więcej zmiennych środowiskowych Firebase!",
   );
 }
 

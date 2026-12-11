@@ -79,9 +79,7 @@ export default function ProductImagesUploader({
     const newPhotos: EditedPhoto[] = uniquePaths.map((filePath) => ({
       filePath,
       colorVariantName: colorVariantName || "",
-      ...(showAiToggle && aiPaths.has(filePath)
-        ? { isAiCoCreated: true }
-        : {}),
+      ...(showAiToggle && aiPaths.has(filePath) ? { isAiCoCreated: true } : {}),
     }));
 
     setNewPhotos((prev) => {
@@ -108,12 +106,8 @@ export default function ProductImagesUploader({
             return next;
           });
         }}
-        aiCoCreatedPaths={
-          showAiToggle ? Array.from(aiPaths) : undefined
-        }
-        onToggleAiCoCreated={
-          showAiToggle ? handleToggleAiCoCreated : undefined
-        }
+        aiCoCreatedPaths={showAiToggle ? Array.from(aiPaths) : undefined}
+        onToggleAiCoCreated={showAiToggle ? handleToggleAiCoCreated : undefined}
         lockedAiPaths={showAiToggle ? lockedAiPaths : undefined}
       />
     </div>

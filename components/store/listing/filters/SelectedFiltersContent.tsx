@@ -2,10 +2,7 @@
 
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  formatPriceRangeLabel,
-  priceRangeToKey,
-} from "@/helpers/prices";
+import { formatPriceRangeLabel, priceRangeToKey } from "@/helpers/prices";
 import { useListingFilters } from "./ListingFiltersContext";
 
 type SelectedGroup = {
@@ -144,7 +141,9 @@ export default function SelectedFiltersContent({
                   className="inline-flex items-center gap-1.5 rounded-xs bg-foreground/10 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-primary/20"
                 >
                   <span
-                    className={group.label === "Kategoria" ? "capitalize" : undefined}
+                    className={
+                      group.label === "Kategoria" ? "capitalize" : undefined
+                    }
                   >
                     {item.label}
                   </span>

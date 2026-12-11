@@ -11,7 +11,7 @@ export type AllegroStatusUpdateData = {
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;

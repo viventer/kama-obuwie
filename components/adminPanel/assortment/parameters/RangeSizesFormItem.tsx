@@ -26,7 +26,7 @@ export default function RangeSizesFormItem({
   onChange,
 }: RangeSizesFormItemProps) {
   const [rows, setRows] = useState<RangeSizeString[]>(
-    value.length > 0 ? value : [{ from: "0", to: "0" }]
+    value.length > 0 ? value : [{ from: "0", to: "0" }],
   );
 
   useEffect(() => {
@@ -36,10 +36,10 @@ export default function RangeSizesFormItem({
   const handleUpdate = (
     index: number,
     key: keyof RangeSizeString,
-    raw: string
+    raw: string,
   ) => {
     const updated = rows.map((row, i) =>
-      i === index ? { ...row, [key]: raw } : row
+      i === index ? { ...row, [key]: raw } : row,
     );
     setRows(updated);
     onChange(updated);

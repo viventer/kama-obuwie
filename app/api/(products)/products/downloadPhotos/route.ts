@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   if (!folderPath) {
     return NextResponse.json(
       { error: "Brak folderPath w zapytaniu" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 

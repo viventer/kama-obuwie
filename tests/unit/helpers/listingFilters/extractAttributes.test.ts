@@ -20,7 +20,10 @@ describe("extractListingFilterAttributes", () => {
       fastening: ["sznurowane"],
     });
     expect(
-      getListingColorFromOptionalParameters({ required: {}, optional: { Kolor: "Grey" } }),
+      getListingColorFromOptionalParameters({
+        required: {},
+        optional: { Kolor: "Grey" },
+      }),
     ).toBe("szary");
   });
 

@@ -17,7 +17,7 @@ export default function CreateProductsPostOfferDataTable({
 }) {
   const { productType } = useProductTypeContext();
   const [filteredData, setFilteredData] = useState<ProductWithId[] | null>(
-    null
+    null,
   );
 
   const elementaryColumnNames = [
@@ -30,7 +30,7 @@ export default function CreateProductsPostOfferDataTable({
     { attributeName: "colorVariants", displayName: "Warianty" },
   ];
   const [columnNames, setColumnNames] = useState<ColumnName<ProductWithId>[]>(
-    elementaryColumnNames
+    elementaryColumnNames,
   );
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function CreateProductsPostOfferDataTable({
     }
 
     const newData = data.filter(
-      (product) => product.productType === productType
+      (product) => product.productType === productType,
     );
     setFilteredData(newData);
 
@@ -59,7 +59,7 @@ export default function CreateProductsPostOfferDataTable({
   const handleCreateOffer = async (productId: string) => {
     try {
       const getOfferResponse = await axios.get(
-        "/api/offers?productId=" + productId
+        "/api/offers?productId=" + productId,
       );
       const data: Offer = Object.values(getOfferResponse.data)[0] as Offer;
       const offerId = data?.id;
@@ -77,7 +77,7 @@ export default function CreateProductsPostOfferDataTable({
       } else {
         showToast(
           `Nie można utworzyć szkicu oferty. Błąd: ${createOfferResponse.data}`,
-          "error"
+          "error",
         );
         return;
       }
@@ -104,7 +104,7 @@ export default function CreateProductsPostOfferDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
           setFilteredData(filteredData);
@@ -119,7 +119,7 @@ export default function CreateProductsPostOfferDataTable({
         window.open(
           `/admin-panel/create-products/product-data/${id}`,
           "_blank",
-          "noopener,noreferrer"
+          "noopener,noreferrer",
         );
       },
     },

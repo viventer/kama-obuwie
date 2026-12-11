@@ -17,14 +17,14 @@ export async function GET(request: Request) {
   if (!code || !state || !account) {
     return NextResponse.json(
       { error: "Brak code, state lub account" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   if (account !== "AL1") {
     return NextResponse.json(
       { error: "Można podłączyć tylko konto Allegro AL1" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   if (!sessionHash || !sessionHash.userId || !sessionHash.firebaseIdToken) {
     return NextResponse.json(
       { error: "Nieznana lub niekompletna sesja" },
-      { status: 401 }
+      { status: 401 },
     );
   }
   const userId = sessionHash.userId as string;
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
 
     if (!isCorrectAccount) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_BASE_URL}/admin-auth/allegro-connect?error=incorrect_account`
+        `${process.env.NEXT_PUBLIC_BASE_URL}/admin-auth/allegro-connect?error=incorrect_account`,
       );
     }
 
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
             expiresAt: expiryTs,
           },
         },
-        { merge: true }
+        { merge: true },
       );
 
     // 5) Przekierowanie z powrotem do panelu
@@ -88,7 +88,7 @@ export async function GET(request: Request) {
     console.error("Allegro exchange error:", error);
     return NextResponse.json(
       { error: "Błąd podczas wymiany tokenów Allegro" },
-      { status: 502 }
+      { status: 502 },
     );
   }
 }

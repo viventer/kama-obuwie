@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
         {
           step: "offer_creation",
           originalMessage: err.message,
-        }
+        },
       );
     }
 

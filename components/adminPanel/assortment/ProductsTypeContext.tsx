@@ -15,7 +15,7 @@ interface ProductTypeContext {
 }
 
 const ProductTypeContext = createContext<ProductTypeContext | undefined>(
-  undefined
+  undefined,
 );
 
 export function ProductTypeContextProvider({
@@ -36,7 +36,7 @@ export function useProductTypeContext() {
   const context = useContext(ProductTypeContext);
   if (!context) {
     throw new Error(
-      "useProductTypeContext must be used within a ProductTypeContextProvider"
+      "useProductTypeContext must be used within a ProductTypeContextProvider",
     );
   }
   return context;

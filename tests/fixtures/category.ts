@@ -1,8 +1,13 @@
 import type { z } from "zod";
-import { CategorySchema, SizingTableSchema } from "@/firebase/schemas/productsSchemas";
+import {
+  CategorySchema,
+  SizingTableSchema,
+} from "@/firebase/schemas/productsSchemas";
 import { parseFixture } from "./build";
 
-export function buildCategory(overrides: Partial<z.input<typeof CategorySchema>> = {}) {
+export function buildCategory(
+  overrides: Partial<z.input<typeof CategorySchema>> = {},
+) {
   return parseFixture("category", CategorySchema, {
     name: "Sneakersy",
     rootCategory: "obuwie męskie",
@@ -12,7 +17,9 @@ export function buildCategory(overrides: Partial<z.input<typeof CategorySchema>>
   });
 }
 
-export function buildSizingTable(overrides: Partial<z.input<typeof SizingTableSchema>> = {}) {
+export function buildSizingTable(
+  overrides: Partial<z.input<typeof SizingTableSchema>> = {},
+) {
   return parseFixture("sizingTable", SizingTableSchema, {
     name: "Tabela testowa",
     insoleLengths: [

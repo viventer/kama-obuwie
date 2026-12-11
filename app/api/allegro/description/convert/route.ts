@@ -24,13 +24,13 @@ export async function POST(request: NextRequest) {
     const allegroDescription = await convertToAllegroDescription(
       description,
       imagesUrls,
-      variableValues
+      variableValues,
     );
 
     return apiResponse(
       "Opis został skonwertowany do formatu Allegro.",
       200,
-      allegroDescription
+      allegroDescription,
     );
   } catch (error) {
     return apiResponse(`Błąd podczas konwersji opisu: ${error}`, 500);

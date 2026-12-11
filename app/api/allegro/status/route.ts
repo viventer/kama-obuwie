@@ -22,7 +22,7 @@ export async function GET() {
     console.error("Error checking Allegro status:", error);
     return NextResponse.json(
       { error: "Błąd podczas sprawdzania statusu Allegro" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

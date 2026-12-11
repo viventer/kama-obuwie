@@ -12,10 +12,20 @@ const addressWithApartment = {
 };
 
 /** A cash-on-delivery cart for one offer. The address has an apartment number: without it the order write fails (B27). */
-export function codFrontendOrder(offerId: string, item: { price?: number; size?: string; quantity?: number } = {}) {
+export function codFrontendOrder(
+  offerId: string,
+  item: { price?: number; size?: string; quantity?: number } = {},
+) {
   return buildFrontendOrder({
     checkoutData: { paymentMethod: "COD", address: addressWithApartment },
-    items: [{ offerId, price: item.price ?? 199, size: item.size ?? "38", quantity: item.quantity ?? 1 }],
+    items: [
+      {
+        offerId,
+        price: item.price ?? 199,
+        size: item.size ?? "38",
+        quantity: item.quantity ?? 1,
+      },
+    ],
   });
 }
 

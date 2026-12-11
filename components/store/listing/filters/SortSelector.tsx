@@ -2,10 +2,7 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  ListingSort,
-  SORT_OPTIONS,
-} from "@/helpers/listingFilters/types";
+import { ListingSort, SORT_OPTIONS } from "@/helpers/listingFilters/types";
 
 export default function SortSelector({
   value,

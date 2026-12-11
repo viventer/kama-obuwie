@@ -20,7 +20,7 @@ export default function CreateProductsParametersDataTable({
 }) {
   const { productType } = useProductTypeContext();
   const [filteredData, setFilteredData] = useState<ProductWithStatus[] | null>(
-    null
+    null,
   );
 
   const elementaryColumnNames = [
@@ -42,7 +42,7 @@ export default function CreateProductsParametersDataTable({
     }
 
     const newData = data.filter(
-      (product) => product.productType === productType
+      (product) => product.productType === productType,
     );
     const newDataWithStatus: ProductWithStatus[] = newData.map((product) => {
       const requiredParameters = product?.parameters?.required;
@@ -55,7 +55,7 @@ export default function CreateProductsParametersDataTable({
           (value) => {
             if (Array.isArray(value)) return value.length > 0;
             return value !== null && value !== undefined && value !== "";
-          }
+          },
         );
         if (!allRequiredFilled) {
           return { ...product, isReady: false };
@@ -85,12 +85,12 @@ export default function CreateProductsParametersDataTable({
       onClick: async (id) => {
         try {
           const productData = filteredData?.find(
-            (product) => product.id === id
+            (product) => product.id === id,
           );
           if (!productData || !productData.isReady) {
             showToast(
               "Nie można przenieść produktu. Uzupełnij wszystkie wymagane parametry.",
-              "error"
+              "error",
             );
             return;
           }
@@ -100,7 +100,7 @@ export default function CreateProductsParametersDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
         } catch (err) {
@@ -124,7 +124,7 @@ export default function CreateProductsParametersDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
           setFilteredData(filteredData);
@@ -139,7 +139,7 @@ export default function CreateProductsParametersDataTable({
         window.open(
           `/admin-panel/create-products/product-data/${id}`,
           "_blank",
-          "noopener,noreferrer"
+          "noopener,noreferrer",
         );
       },
     },

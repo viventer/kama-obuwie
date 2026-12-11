@@ -31,7 +31,7 @@ export default function WarrantySelector() {
     (async () => {
       try {
         const { data }: { data: WarrantiesResponse } = await axios.get(
-          "/api/allegro/warranties"
+          "/api/allegro/warranties",
         );
         setAvailableWarranties(data);
       } catch (err) {
@@ -40,8 +40,7 @@ export default function WarrantySelector() {
     })();
   }, []);
 
-  return availableWarranties &&
-    availableWarranties.AL1.length > 0 ? (
+  return availableWarranties && availableWarranties.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Warunki gwarancji</h3>
       {allegroChannels.map((channel) => (
@@ -60,7 +59,7 @@ export default function WarrantySelector() {
                   (warranty) => ({
                     name: warranty.name,
                     value: warranty.id,
-                  })
+                  }),
                 )}
               />
             )}

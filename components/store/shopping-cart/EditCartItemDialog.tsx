@@ -88,7 +88,7 @@ export default function EditCartItemDialog({
       const existingItem = findExistingItem(
         cartItem.item.offerId,
         cartItem.item.productId,
-        selectedSize
+        selectedSize,
       );
 
       if (existingItem) {
@@ -98,7 +98,7 @@ export default function EditCartItemDialog({
         if (newQuantity > maxForSize) {
           showToast(
             `Nie można dodać więcej. Maksymalna dostępna ilość dla rozmiaru ${selectedSize}: ${maxForSize}`,
-            "error"
+            "error",
           );
           return;
         }
@@ -107,7 +107,7 @@ export default function EditCartItemDialog({
         removeFromCart(cartItem.id);
         showToast(
           `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
-          "success"
+          "success",
         );
       } else {
         try {
@@ -127,7 +127,7 @@ export default function EditCartItemDialog({
           });
           showToast(
             `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
-            "success"
+            "success",
           );
         } catch (error) {
           showToast("Wystąpił błąd podczas aktualizacji produktu", "error");

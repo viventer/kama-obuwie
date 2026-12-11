@@ -3,7 +3,8 @@ import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
 import MainNavClient from "./MainNavClient";
 
 export default async function MainNav() {
-  const categories = await getDocumentsFromAdminDB<CategoryWithId>("categories");
+  const categories =
+    await getDocumentsFromAdminDB<CategoryWithId>("categories");
   categories?.sort((a, b) => a.name.localeCompare(b.name));
 
   const categoriesByRoot =

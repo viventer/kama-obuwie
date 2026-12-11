@@ -121,9 +121,7 @@ export async function convertOfferToMerchantCenterProducts(
   offer: OfferWithId,
 ): Promise<ConvertOfferToMerchantCenterResult> {
   if (!offer.SKU) {
-    return failConvert(
-      `Oferta (ID: ${offer.id}) nie ma ustawionego SKU.`,
-    );
+    return failConvert(`Oferta (ID: ${offer.id}) nie ma ustawionego SKU.`);
   }
 
   let product: ProductWithId | null = null;
@@ -192,9 +190,7 @@ export async function convertOfferToMerchantCenterProducts(
     }
 
     const manufacturerCode =
-      legacyProduct.manufacturerCode ||
-      parsedSignature.manufacturerCode ||
-      "";
+      legacyProduct.manufacturerCode || parsedSignature.manufacturerCode || "";
 
     let description = "";
     const { salesDescription } = parseProductDescription(
@@ -247,9 +243,7 @@ export async function convertOfferToMerchantCenterProducts(
     const imagesUrls =
       additionalPhotos.length === 0
         ? []
-        : await getImagesUrls(
-            additionalPhotos.map((photo) => photo.filePath),
-          );
+        : await getImagesUrls(additionalPhotos.map((photo) => photo.filePath));
     if (imagesUrls === null) {
       return failConvert(
         `Oferta (ID: ${offer.id}) ma zdjęcia, ale nie udało się pobrać adresów URL obrazów.`,

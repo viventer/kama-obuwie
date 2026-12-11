@@ -14,7 +14,7 @@ const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export async function createAllegroRefund(
   allegroRefund: AllegroRefund,
-  account: "AL1"
+  account: "AL1",
 ) {
   await verifyUser(["ADMIN", "VERIFIED"]);
 

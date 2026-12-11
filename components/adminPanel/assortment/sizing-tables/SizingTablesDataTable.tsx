@@ -63,7 +63,7 @@ export default function SizingTablesDataTable({
     if (connectedProducts && connectedProducts.length > 0) {
       showToast(
         "Nie można usunąć tabeli rozmiarów, ponieważ jest podłączona do produktów.",
-        "error"
+        "error",
       );
       return;
     }

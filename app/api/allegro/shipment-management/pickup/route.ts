@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     commandId = await requestPickup(
       body.shipmentId,
       body.pickupDateProposalId,
-      "AL1"
+      "AL1",
     );
     if (!commandId) {
       throw new Error("Nie otrzymano identyfikatora komendy z API Allegro");
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         {
           step: "pickup_request",
           originalMessage: err.message,
-        }
+        },
       );
     }
 
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       {
         step: "pickup_request",
         originalMessage: err.message,
-      }
+      },
     );
   }
 
@@ -72,10 +72,7 @@ export async function POST(request: NextRequest) {
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      pickupStatusData = await getCreatePickupStatus(
-        commandId,
-        "AL1"
-      );
+      pickupStatusData = await getCreatePickupStatus(commandId, "AL1");
 
       if (!pickupStatusData) {
         throw new Error();
@@ -102,7 +99,7 @@ export async function POST(request: NextRequest) {
             attempt: attempt,
             commandId: commandId,
             originalMessage: err.message,
-          }
+          },
         );
       }
       // Jeśli nie jest to ostatnia próba, czekamy i próbujemy ponownie
@@ -118,7 +115,7 @@ export async function POST(request: NextRequest) {
       {
         step: "pickup_status_check",
         commandId: commandId,
-      }
+      },
     );
   }
 
@@ -131,7 +128,7 @@ export async function POST(request: NextRequest) {
         step: "pickup_creation_failed",
         commandId: commandId,
         pickupStatus: pickupStatusData.status,
-      }
+      },
     );
   }
 

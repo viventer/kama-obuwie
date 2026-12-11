@@ -25,7 +25,7 @@ export const POST = async (req: NextRequest) => {
     if (!buyerName) {
       return apiErrorResponse(
         "Brak imienia i nazwiska lub nazwy firmy kupującego",
-        400
+        400,
       );
     }
 
@@ -142,7 +142,7 @@ export const POST = async (req: NextRequest) => {
           <div>
             <div class="logo">allegro</div>
             <div class="date">Data: ${formatDate(
-              getCurrentDateTimeInPoland()
+              getCurrentDateTimeInPoland(),
             )}</div>
           </div>
         </div>
@@ -172,7 +172,7 @@ export const POST = async (req: NextRequest) => {
         <div class="summary">
           <strong>Razem</strong>
           <span style="float: right;">${parseFloat(parsed.totalValue).toFixed(
-            2
+            2,
           )} PLN</span>
         </div>
 
@@ -258,7 +258,7 @@ export const POST = async (req: NextRequest) => {
       "Nie udało się wygenerować formularza zwrotu",
       500,
       null,
-      { step: "form_generation", originalMessage: error.message }
+      { step: "form_generation", originalMessage: error.message },
     );
   }
 };

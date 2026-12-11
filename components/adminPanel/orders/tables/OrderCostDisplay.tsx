@@ -4,7 +4,7 @@ export default function OrderCostDisplay({ order }: { order: Order }) {
   const refundedAmount = Number(order.refund?.amount?.amount) || 0;
   const productsCost = order.lineItems.reduce(
     (total, item) => total + Number(item.price.amount) * item.quantity,
-    0
+    0,
   );
 
   const allegroMethodName = order.delivery?.allegroMethod?.name;

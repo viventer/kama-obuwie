@@ -84,7 +84,6 @@ export const editAllegroOffer = async (
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
 
-
   let accessToken: string;
   if (options?.userId) {
     // Zadanie w tle - użyj funkcji bez sesji
@@ -115,7 +114,6 @@ export const getAllegroOffer = async (
   if (!options?.userId && !options?.skipAuth) {
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
-
 
   let accessToken: string;
   if (options?.userId) {

@@ -92,7 +92,7 @@ export default function SizingTableEditForm({
 
     const sizeFormatRegex = /^(\d{2}|\d{2}-\d{2})$/;
     const invalidSizes = data.insoleLengths.filter(
-      (row) => !sizeFormatRegex.test(row.size)
+      (row) => !sizeFormatRegex.test(row.size),
     );
 
     if (invalidSizes.length > 0) {
@@ -100,7 +100,7 @@ export default function SizingTableEditForm({
         `Nieprawidłowy format rozmiarów: ${invalidSizes
           .map((row) => row.size)
           .join(", ")}. Użyj formatu "42" lub "31-32".`,
-        "error"
+        "error",
       );
       return;
     }
@@ -108,7 +108,7 @@ export default function SizingTableEditForm({
     if (data.name.length < 3) {
       showToast(
         "Nazwa tabeli rozmiarów musi zawierać co najmniej 3 znaki.",
-        "error"
+        "error",
       );
       return;
     }
@@ -138,7 +138,7 @@ export default function SizingTableEditForm({
     if (!oldData.allegroId) {
       const resp = await axios.post(
         "/api/allegro/sizing-tables",
-        allegroSizingTable
+        allegroSizingTable,
       );
       await updateSizingTable(id, {
         allegroId: resp.data.id,
@@ -152,7 +152,7 @@ export default function SizingTableEditForm({
   };
 
   const getFormattedAllegroSizingTable = (
-    payload: SizingTable
+    payload: SizingTable,
   ): Omit<AllegroSizingTable, "template"> => {
     return {
       name: payload.name,

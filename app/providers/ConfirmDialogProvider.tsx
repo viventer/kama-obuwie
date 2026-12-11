@@ -24,7 +24,7 @@ const ConfirmDialogContext = createContext<
 
 export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
   const [dialogOptions, setDialogOptions] = useState<DialogOptions | null>(
-    null
+    null,
   );
 
   const showDialog = (options: DialogOptions) => {

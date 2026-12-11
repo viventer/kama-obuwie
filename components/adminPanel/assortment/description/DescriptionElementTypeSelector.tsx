@@ -10,7 +10,7 @@ export default function DescriptionElementTypeSelector({
   onChange: (value: ("text" | "image")[]) => void;
 }) {
   const [tabValue, setTabValue] = useState(
-    value ? value.join(".") : "image.text"
+    value ? value.join(".") : "image.text",
   );
 
   const onTabValueChange = (newValue: string) => {

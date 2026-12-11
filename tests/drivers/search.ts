@@ -12,7 +12,10 @@ export type StoreSearchHit = {
 };
 
 /** `GET /api/store/search`. Seeding bypasses the app's writes, so the index cache is invalidated first. */
-export async function searchStore(query: string, options: { plec?: string } = {}): Promise<StoreSearchHit[]> {
+export async function searchStore(
+  query: string,
+  options: { plec?: string } = {},
+): Promise<StoreSearchHit[]> {
   await invalidateSearchIndexCache();
   const params = new URLSearchParams({ q: query });
   if (options.plec) params.set("plec", options.plec);
@@ -21,7 +24,9 @@ export async function searchStore(query: string, options: { plec?: string } = {}
     path: `/api/store/search?${params.toString()}`,
   });
   if (result.status !== 200) {
-    throw new Error(`GET /api/store/search returned ${result.status}: ${await result.text()}`);
+    throw new Error(
+      `GET /api/store/search returned ${result.status}: ${await result.text()}`,
+    );
   }
   const body = (await result.json()) as SearchProductsResult;
   return body.results.map((hit) => ({

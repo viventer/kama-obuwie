@@ -1,4 +1,8 @@
-import { PriceRange, parsePriceRangeKey, priceRangeToKey } from "@/helpers/prices";
+import {
+  PriceRange,
+  parsePriceRangeKey,
+  priceRangeToKey,
+} from "@/helpers/prices";
 import {
   ListingFiltersState,
   ListingSort,
@@ -122,8 +126,7 @@ export const parseListingFiltersFromSearch = (
   );
 
   const sortRaw = params.get(URL_KEYS.sort);
-  const sort: ListingSort =
-    (sortRaw && SORT_FROM_URL[sortRaw]) || "default";
+  const sort: ListingSort = (sortRaw && SORT_FROM_URL[sortRaw]) || "default";
 
   const priceRanges = decodeList(params.get(URL_KEYS.priceRanges))
     .map(parsePriceRangeKey)

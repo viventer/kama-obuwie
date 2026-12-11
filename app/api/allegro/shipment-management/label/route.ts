@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
         {
           step: "shipment_creation",
           originalMessage: err.message,
-        }
+        },
       );
     }
 
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
             attempt: attempt,
             commandId: commandId,
             originalMessage: err.message,
-          }
+          },
         );
       }
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       {
         step: "shipment_status_check",
         commandId: commandId,
-      }
+      },
     );
   }
 
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
         step: "shipment_creation_failed",
         commandId: commandId,
         shipmentStatus: shipmentStatusData.status,
-      }
+      },
     );
   }
 
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
   try {
     shipmentDetails = await getShipmentDetails(
       shipmentStatusData.shipmentId,
-      "AL1"
+      "AL1",
     );
     if (!shipmentDetails) {
       throw new Error("Nie udało się pobrać szczegółów przesyłki.");
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
         step: "shipment_details",
         shipmentId: shipmentStatusData.shipmentId,
         originalMessage: err.message,
-      }
+      },
     );
   }
 
@@ -158,7 +158,7 @@ export async function POST(request: NextRequest) {
         step: "label_download",
         shipmentId: shipmentStatusData.shipmentId,
         originalMessage: err.message,
-      }
+      },
     );
   }
 
@@ -198,7 +198,7 @@ export async function POST(request: NextRequest) {
     return apiResponse(
       "Etykieta została utworzona i zapisana pomyślnie.",
       200,
-      returnData
+      returnData,
     );
   } catch (err: any) {
     console.error("Błąd podczas zapisywania etykiety:", err);

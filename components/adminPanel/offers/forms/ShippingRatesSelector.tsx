@@ -32,7 +32,7 @@ export default function ShippingRatesSelector() {
     (async () => {
       try {
         const { data }: { data: ShippingRatesResponse } = await axios.get(
-          "/api/allegro/shipping-rates"
+          "/api/allegro/shipping-rates",
         );
         setAvailableShippingRates(data);
       } catch (err) {

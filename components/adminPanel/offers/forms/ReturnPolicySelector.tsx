@@ -31,7 +31,7 @@ export default function ReturnPolicySelector() {
     (async () => {
       try {
         const { data }: { data: ReturnPoliciesResponse } = await axios.get(
-          "/api/allegro/return-policies"
+          "/api/allegro/return-policies",
         );
         setAvailableReturnPolicies(data);
       } catch (err) {
@@ -40,8 +40,7 @@ export default function ReturnPolicySelector() {
     })();
   }, []);
 
-  return availableReturnPolicies &&
-    availableReturnPolicies.AL1.length > 0 ? (
+  return availableReturnPolicies && availableReturnPolicies.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Polityki zwrotów</h3>
       {allegroChannels.map((channel) => (
@@ -63,7 +62,7 @@ export default function ReturnPolicySelector() {
                   (policy) => ({
                     name: policy.name,
                     value: policy.id,
-                  })
+                  }),
                 )}
               />
             )}

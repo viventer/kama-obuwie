@@ -34,7 +34,10 @@ export default function MobileCategoryPathBar() {
   const genderOptions = useMemo(() => {
     const present = new Set<string>();
     for (const product of filteredProducts) {
-      if (product.rootCategory && product.rootCategory in ROOT_CATEGORY_LABELS) {
+      if (
+        product.rootCategory &&
+        product.rootCategory in ROOT_CATEGORY_LABELS
+      ) {
         present.add(product.rootCategory);
       }
     }
@@ -84,8 +87,7 @@ export default function MobileCategoryPathBar() {
           </button>
           {currentLabel && (
             <p className="text-sm text-muted-foreground mb-2">
-              W kategorii „
-              <span className="capitalize">{currentLabel}</span>”
+              W kategorii „<span className="capitalize">{currentLabel}</span>”
             </p>
           )}
         </>

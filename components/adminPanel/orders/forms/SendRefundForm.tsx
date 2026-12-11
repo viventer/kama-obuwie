@@ -82,7 +82,7 @@ export default function SendRefundForm({
 
   const syncOffersAvailabilityAfterRefund = async (
     orderLineItems: Order["lineItems"],
-    refundLineItems: Refund["lineItems"]
+    refundLineItems: Refund["lineItems"],
   ) => {
     startLoading();
     const returnedItemsFromOrder = orderLineItems
@@ -101,14 +101,14 @@ export default function SendRefundForm({
     await syncOffersAvailability(
       returnedItemsFromOrder,
       salesChannel,
-      "return"
+      "return",
     );
     stopLoading();
   };
 
   const generateRefundDocument = async (
     orderLineItems: Order["lineItems"],
-    refundLineItems: Refund["lineItems"]
+    refundLineItems: Refund["lineItems"],
   ) => {
     startLoading();
     const items = refundLineItems!.map((refundItem, index) => {
@@ -123,7 +123,7 @@ export default function SendRefundForm({
     });
 
     const filteredItems = items.filter(
-      (item) => item !== null && item !== undefined
+      (item) => item !== null && item !== undefined,
     );
 
     try {
@@ -165,7 +165,7 @@ export default function SendRefundForm({
     if (salesChannel === "AL2") {
       showToast(
         "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
-        "error"
+        "error",
       );
       return;
     }
@@ -202,7 +202,7 @@ export default function SendRefundForm({
       if (refundQuantity > orderQuantity) {
         showToast(
           "Ilość zwracanego produktu nie może być większa niż zamówiona.",
-          "error"
+          "error",
         );
         return;
       }

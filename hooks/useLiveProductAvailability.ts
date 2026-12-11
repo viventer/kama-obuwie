@@ -22,15 +22,16 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
   offersData: OffersByVariant;
   isRefreshing: boolean;
 } {
-  const [offersData, setOffersData] = useState<OffersByVariant>(bakedOffersData);
+  const [offersData, setOffersData] =
+    useState<OffersByVariant>(bakedOffersData);
   const [isRefreshing, setIsRefreshing] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     const refresh = async () => {
-      const entries = Object.entries(bakedOffersData).filter(
-        ([, offer]) => Boolean(offer?.id),
+      const entries = Object.entries(bakedOffersData).filter(([, offer]) =>
+        Boolean(offer?.id),
       );
 
       if (entries.length === 0) {
@@ -51,10 +52,7 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
           setOffersData(Object.fromEntries(results));
         }
       } catch (error) {
-        console.error(
-          "Nie udało się odświeżyć dostępności produktu:",
-          error,
-        );
+        console.error("Nie udało się odświeżyć dostępności produktu:", error);
       } finally {
         if (!cancelled) setIsRefreshing(false);
       }

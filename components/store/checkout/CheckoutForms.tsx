@@ -26,10 +26,7 @@ import { useEffect, useState } from "react";
 import { analytics } from "@/firebase/firebase";
 import { logEvent } from "firebase/analytics";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
-import {
-  buildPurchaseUserData,
-  setGtagUserData,
-} from "@/helpers/analytics";
+import { buildPurchaseUserData, setGtagUserData } from "@/helpers/analytics";
 import { readConsentCookie } from "@/lib/consent";
 
 export default function CheckoutForms() {
@@ -100,7 +97,7 @@ export default function CheckoutForms() {
         // Wyświetl toast z komunikatem błędu
         showToast(
           "Proszę uzupełnić wszystkie wymagane pola w pierwszym etapie",
-          "error"
+          "error",
         );
       }
     } else {
@@ -117,7 +114,7 @@ export default function CheckoutForms() {
       const availabilityCheck = checkCartItemsAvailability(
         cart,
         offersData,
-        updateItemAvailability
+        updateItemAvailability,
       );
 
       const { itemCount } = getCartStats();
@@ -201,7 +198,7 @@ export default function CheckoutForms() {
                 size: cartItem.item.size,
                 quantity: cartItem.item.quantity,
                 item_variant: cartItem.item.formattedMainColor,
-              }) as ItemType
+              }) as ItemType,
           ),
           transaction_id: response.data.id,
           value: parseFloat(createdOrder.summary.totalToPay.amount),

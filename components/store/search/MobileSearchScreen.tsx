@@ -11,13 +11,8 @@ import SearchResultsPanel from "./SearchResultsPanel";
  * header position or browser chrome measurements.
  */
 export default function MobileSearchScreen() {
-  const {
-    isOpen,
-    closeSearch,
-    query,
-    setQuery,
-    buildResultsHref,
-  } = useStoreSearch();
+  const { isOpen, closeSearch, query, setQuery, buildResultsHref } =
+    useStoreSearch();
 
   if (!isOpen) return null;
 

@@ -71,7 +71,7 @@ export function useDialogWindow() {
   const context = useContext(DialogContext);
   if (context === undefined) {
     throw new Error(
-      "useDialogWindow must be used within a DialogWindowProvider"
+      "useDialogWindow must be used within a DialogWindowProvider",
     );
   }
   return context;

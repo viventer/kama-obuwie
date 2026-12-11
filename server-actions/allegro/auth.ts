@@ -60,7 +60,9 @@ function readStoredAccount(
   account: AllegroAccount,
 ): StoredAccountTokens {
   const value: unknown = data?.[account];
-  return value && typeof value === "object" ? (value as StoredAccountTokens) : {};
+  return value && typeof value === "object"
+    ? (value as StoredAccountTokens)
+    : {};
 }
 
 function isUsable(
@@ -151,7 +153,10 @@ async function refreshInTransaction(
 
       if (!refreshed) {
         if (isUsable(stored, now)) {
-          return { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
+          return {
+            accessToken: stored.accessToken,
+            expiresAt: stored.expiresAt,
+          };
         }
         if (!stored.refreshToken) {
           throw new Error(`Brak refresh tokena Allegro dla konta ${account}`);
@@ -160,7 +165,10 @@ async function refreshInTransaction(
       }
 
       transaction.set(tokensDocRef(), toStored(refreshed), { merge: true });
-      return { accessToken: refreshed.accessToken, expiresAt: refreshed.expiresAt };
+      return {
+        accessToken: refreshed.accessToken,
+        expiresAt: refreshed.expiresAt,
+      };
     });
   } catch (error) {
     if (!refreshed) throw error;
@@ -181,7 +189,10 @@ async function getAccountAccessToken(
     return { accessToken: redisToken, expiresAt: redisExpiry };
   }
 
-  const stored = readStoredAccount((await tokensDocRef().get()).data(), account);
+  const stored = readStoredAccount(
+    (await tokensDocRef().get()).data(),
+    account,
+  );
   let token: AccessToken;
   if (isUsable(stored, now)) {
     token = { accessToken: stored.accessToken, expiresAt: stored.expiresAt };
@@ -265,10 +276,7 @@ export async function getAllegroUserAccessToken(
 export const getAllegroAccessTokensForBackgroundJob =
   getAllegroUserAccessTokens;
 
-export async function exchangeCodeForTokens(
-  code: string,
-  redirectUri: string,
-) {
+export async function exchangeCodeForTokens(code: string, redirectUri: string) {
   const tokenEndpoint = `${ALLEGRO_BASE_URL}/auth/oauth/token`;
 
   const url = new URL(tokenEndpoint);
@@ -295,9 +303,7 @@ export async function exchangeCodeForTokens(
   };
 }
 
-export async function checkAccountInfo(
-  accessToken: string,
-): Promise<boolean> {
+export async function checkAccountInfo(accessToken: string): Promise<boolean> {
   const headers = getSingleAllegroHeaders(accessToken);
 
   try {

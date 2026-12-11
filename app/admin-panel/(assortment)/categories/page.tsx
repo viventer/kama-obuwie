@@ -8,9 +8,8 @@ import { getAllegroCategoryById } from "@/server-actions/allegro/categories";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 
 export default async function CategoriesPage() {
-  const categories = await getDocumentsFromAdminDB<CategoryWithId>(
-    "categories"
-  );
+  const categories =
+    await getDocumentsFromAdminDB<CategoryWithId>("categories");
 
   let categoriesWithAllegroCategoryName:
     | CategoryWithAllegroCategoryName[]
@@ -18,7 +17,7 @@ export default async function CategoriesPage() {
   if (categories !== null && categories.length) {
     const promises = categories.map(async (category) => {
       const allegroCategoryName = await getAllegroCategoryById(
-        category.allegroCategoryId
+        category.allegroCategoryId,
       );
       return {
         ...category,

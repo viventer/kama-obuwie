@@ -51,7 +51,7 @@ export default function MultipleSearchSelect({
   };
 
   const filtered = options.filter((opt) =>
-    opt.label.toLowerCase().includes(query.toLowerCase())
+    opt.label.toLowerCase().includes(query.toLowerCase()),
   );
 
   const selectedLabels = options
@@ -98,7 +98,7 @@ export default function MultipleSearchSelect({
                       <Check
                         className={cn(
                           "h-4 w-4",
-                          isSelected(opt.value) ? "opacity-100" : "opacity-0"
+                          isSelected(opt.value) ? "opacity-100" : "opacity-0",
                         )}
                       />
                       {opt.label}

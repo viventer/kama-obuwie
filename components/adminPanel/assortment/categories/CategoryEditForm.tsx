@@ -52,7 +52,7 @@ export default function CategoryEditForm({
   useEffect(() => {
     (async function () {
       const resp = await getAllegroCategories(
-        selectedRootCategory || "obuwie męskie"
+        selectedRootCategory || "obuwie męskie",
       );
       setAllegroCategories(resp);
     })();
@@ -119,7 +119,7 @@ export default function CategoryEditForm({
                   <FormControl>
                     <SelectTrigger className="text-base border-primary ">
                       {allegroCategories.find(
-                        (category) => category.id == field.value
+                        (category) => category.id == field.value,
                       ) ? (
                         <SelectValue className="text-base z-50" />
                       ) : (

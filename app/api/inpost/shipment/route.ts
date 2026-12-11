@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
           {
             step: "shipment_status_check",
             shipmentId,
-          }
+          },
         );
       }
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       {
         step: "shipment_status_check",
         shipmentId,
-      }
+      },
     );
   }
 

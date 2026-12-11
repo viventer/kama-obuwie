@@ -19,7 +19,7 @@ export function useErrorHandler() {
     error: any,
     defaultMessage: string,
     onError?: () => void,
-    duration?: number
+    duration?: number,
   ) => {
     console.error("Błąd API:", error);
     const errorMessage = handleApiError(error, defaultMessage);

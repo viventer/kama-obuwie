@@ -39,8 +39,8 @@ export function ConfirmDialog({
     variant === "success"
       ? "border-green-500"
       : variant === "error"
-      ? "border-destructive"
-      : "border-primary";
+        ? "border-destructive"
+        : "border-primary";
 
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>

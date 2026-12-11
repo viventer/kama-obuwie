@@ -44,9 +44,7 @@ export default function StoreSearchOverlay() {
       setDimmerTop(
         Math.max(
           0,
-          Math.round(
-            (headerEl ?? inputEl).getBoundingClientRect().bottom,
-          ),
+          Math.round((headerEl ?? inputEl).getBoundingClientRect().bottom),
         ),
       );
     };

@@ -90,7 +90,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       if (order.salesChannel === "AL2") {
         showToast(
           "Konto Allegro AL2 jest zamknięte. Nie można obsłużyć zwrotu.",
-          "error"
+          "error",
         );
         return;
       }
@@ -132,7 +132,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
             await syncOffersAvailability(
               returnedItemsFromOrder,
               order.salesChannel,
-              "return"
+              "return",
             );
 
             const itemsForRefundDocument = returnedItemsFromOrder.map(
@@ -142,12 +142,12 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                 value: (
                   Number(item.price.amount) * Number(item.quantity)
                 ).toString(),
-              })
+              }),
             );
 
             const refundAmount = itemsForRefundDocument.reduce(
               (sum, item) => sum + Number(item.value),
-              0
+              0,
             );
 
             try {
@@ -158,7 +158,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
               const { filePath, url } = response.data;
               if (!filePath || !url) {
                 throw new Error(
-                  "Nie udało się wygenerować dokumentu zwrotu wpłaty"
+                  "Nie udało się wygenerować dokumentu zwrotu wpłaty",
                 );
               }
               window.open(url, "_blank");
@@ -190,12 +190,12 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
               });
               showToast(
                 "Dokument zwrotu wpłaty został wygenerowany.",
-                "success"
+                "success",
               );
             } catch (error: any) {
               handleError(
                 error,
-                "Błąd podczas generowania dokumentu zwrotu wpłaty"
+                "Błąd podczas generowania dokumentu zwrotu wpłaty",
               );
             } finally {
               stopLoading();
@@ -209,7 +209,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       if (!paidAmount || !order.allegroPayment?.id || isAllRefunded) {
         showToast(
           "Nie można zwrócić wpłaty, ponieważ zamówienie nie ma opłaconej kwoty lub jest to zamówienie za pobraniem.",
-          "error"
+          "error",
         );
         return;
       }
@@ -407,7 +407,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
     "COMISSION_REFUNDED",
   ];
   const filteredStatuses = Object.entries(returnStatusTranslations).filter(
-    ([key]) => usefulStatuses.includes(key)
+    ([key]) => usefulStatuses.includes(key),
   );
 
   // Opcje statusów do filtrowania
@@ -501,7 +501,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                       ? null
                       : flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
                   </TableHead>
                 ))}
@@ -520,7 +520,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                       <TableCell key={cell.id}>
                         {flexRender(
                           cell.column.columnDef.cell,
-                          cell.getContext()
+                          cell.getContext(),
                         )}
                       </TableCell>
                     ))}

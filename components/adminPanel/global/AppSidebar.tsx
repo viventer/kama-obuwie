@@ -40,9 +40,7 @@ export default function AppSidebar() {
         const response = await axios.get("/api/allegro/status");
         setConnectedAccounts(response.data);
 
-        if (
-          !response.data.AL1 && user?.role === "ADMIN"
-        ) {
+        if (!response.data.AL1 && user?.role === "ADMIN") {
           redirect("/admin-auth/allegro-connect");
         }
       } catch (error) {

@@ -59,7 +59,7 @@ export default function ResponsibleProducerSelector({
                   (producer) => ({
                     name: producer.name,
                     value: producer.name,
-                  })
+                  }),
                 )}
                 disabled={disabled}
               />

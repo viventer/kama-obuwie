@@ -23,7 +23,7 @@ export default function OrderItemFromList({
   useEffect(() => {
     if (refund && refund.lineItems) {
       const refundedItem = refund.lineItems.find(
-        (refunded) => refunded.id === item.id
+        (refunded) => refunded.id === item.id,
       );
       const refunded = Number(refundedItem?.value?.amount) || 0;
 

@@ -36,7 +36,7 @@ export default function AddColorVariants({
   useEffect(() => {
     (async function () {
       const { data } = await axios.get<AllegroColorWithShadesResponse>(
-        `/api/allegro/parameters/shoeColors`
+        `/api/allegro/parameters/shoeColors`,
       );
 
       const {

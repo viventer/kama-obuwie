@@ -23,12 +23,12 @@ export default function Page() {
       if (syncStatus.status === "running") {
         setMessage(
           `🔄 Synchronizacja w toku... (rozpoczęta: ${new Date(
-            syncStatus.started || ""
-          ).toLocaleString("pl-PL")})`
+            syncStatus.started || "",
+          ).toLocaleString("pl-PL")})`,
         );
       } else if (syncStatus.status === "completed") {
         let detailsMsg = `✅ Synchronizacja zakończona (${new Date(
-          syncStatus.completed || ""
+          syncStatus.completed || "",
         ).toLocaleString("pl-PL")})`;
 
         if (syncStatus.results) {
@@ -44,8 +44,8 @@ export default function Page() {
       } else if (syncStatus.status === "queued") {
         setMessage(
           `⏳ Synchronizacja w kolejce... (dodana: ${new Date(
-            syncStatus.queued || ""
-          ).toLocaleString("pl-PL")})`
+            syncStatus.queued || "",
+          ).toLocaleString("pl-PL")})`,
         );
       } else if (syncStatus.status === "error") {
         setMessage(`❌ Błąd synchronizacji: ${syncStatus.error}`);
@@ -80,7 +80,7 @@ export default function Page() {
       const result = await triggerAllegroSync();
 
       setMessage(
-        `✅ ${result.message} (ID zadania: ${result.jobId?.substring(0, 8)}...)`
+        `✅ ${result.message} (ID zadania: ${result.jobId?.substring(0, 8)}...)`,
       );
       setStatus("queued");
 
@@ -88,7 +88,7 @@ export default function Page() {
     } catch (error) {
       console.error("Błąd podczas uruchamiania synchronizacji:", error);
       setMessage(
-        `❌ Błąd: ${error instanceof Error ? error.message : "Nieznany błąd"}`
+        `❌ Błąd: ${error instanceof Error ? error.message : "Nieznany błąd"}`,
       );
       setStatus("error");
     } finally {

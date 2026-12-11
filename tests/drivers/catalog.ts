@@ -29,14 +29,21 @@ export type StoreProductView = {
 };
 
 /** The category the storefront listing page loads before the products. */
-export async function readStoreCategory(id: string): Promise<StoreCategory | null> {
-  const { data } = await getDocumentFromAdminDB<CategoryWithId>("categories", id);
+export async function readStoreCategory(
+  id: string,
+): Promise<StoreCategory | null> {
+  const { data } = await getDocumentFromAdminDB<CategoryWithId>(
+    "categories",
+    id,
+  );
   if (!data) return null;
   return { id: data.id, name: data.name, rootCategory: data.rootCategory };
 }
 
 /** Category listing used by the home page and `/listing/[categoryId]`. */
-export async function listStoreCategory(categoryId: string): Promise<StoreListingRow[]> {
+export async function listStoreCategory(
+  categoryId: string,
+): Promise<StoreListingRow[]> {
   const byCategory = await getProductsListingData([categoryId]);
   return (byCategory[categoryId] ?? []).map((row) => ({
     id: row.id,
@@ -48,7 +55,9 @@ export async function listStoreCategory(categoryId: string): Promise<StoreListin
 }
 
 /** Storefront product page. `null` = no data (the storefront calls `notFound`). */
-export async function readStoreProduct(id: string): Promise<StoreProductView | null> {
+export async function readStoreProduct(
+  id: string,
+): Promise<StoreProductView | null> {
   const page = await getStoreProductPageData({ id });
   if (!page) return null;
   return {
@@ -61,7 +70,9 @@ export async function readStoreProduct(id: string): Promise<StoreProductView | n
 }
 
 /** The same `DELETE /api/products/[id]` the panel uses. */
-export async function deleteStoreProduct(id: string): Promise<{ status: number }> {
+export async function deleteStoreProduct(
+  id: string,
+): Promise<{ status: number }> {
   return asRole("ADMIN", async (session) => {
     const result = await callRoute(deleteProductRoute as RouteHandler, {
       method: "DELETE",

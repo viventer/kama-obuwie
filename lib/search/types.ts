@@ -38,5 +38,4 @@ export const SHOE_ROOT_CATEGORIES: RootCategory[] = [
 export const isShoeRootCategory = (
   root: string | undefined,
 ): root is RootCategory =>
-  !!root &&
-  (SHOE_ROOT_CATEGORIES as string[]).includes(root);
+  !!root && (SHOE_ROOT_CATEGORIES as string[]).includes(root);

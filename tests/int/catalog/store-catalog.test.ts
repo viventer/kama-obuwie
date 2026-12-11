@@ -3,11 +3,22 @@ import { buildCategory } from "../../fixtures/category";
 import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
 import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
-import { listStoreCategory, readStoreCategory, readStoreProduct } from "../../drivers/catalog";
+import {
+  listStoreCategory,
+  readStoreCategory,
+  readStoreProduct,
+} from "../../drivers/catalog";
 
 it("a DTC offer with stock is listed and has a product page, while one without stock stays inactive", async () => {
   const categoryId = "cat-store";
-  await seedCategory(buildCategory({ id: categoryId, name: "Sneakersy", rootCategory: "obuwie męskie", allegroCategoryId: "1001" }));
+  await seedCategory(
+    buildCategory({
+      id: categoryId,
+      name: "Sneakersy",
+      rootCategory: "obuwie męskie",
+      allegroCategoryId: "1001",
+    }),
+  );
   for (const [productId, code, stock] of [
     ["prod-stock", "ST-199", "2"],
     ["prod-empty", "ST-000", "0"],
@@ -29,13 +40,19 @@ it("a DTC offer with stock is listed and has a product page, while one without s
         rootCategory: "obuwie męskie",
         manufacturerCode: code,
         colorVariants: [{ color: "czarny" }],
-        editedPhotos: [{ colorVariantName: "czarny", filePath: "products/test.jpg" }],
+        editedPhotos: [
+          { colorVariantName: "czarny", filePath: "products/test.jpg" },
+        ],
         offersIds: { czarny: offerId },
       }),
     );
   }
 
-  expect(await readStoreCategory(categoryId)).toEqual({ id: categoryId, name: "Sneakersy", rootCategory: "obuwie męskie" });
+  expect(await readStoreCategory(categoryId)).toEqual({
+    id: categoryId,
+    name: "Sneakersy",
+    rootCategory: "obuwie męskie",
+  });
   const listing = await listStoreCategory(categoryId);
   expect(listing.find((row) => row.id === "prod-stock")).toMatchObject({
     categoryId,

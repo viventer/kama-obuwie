@@ -29,7 +29,7 @@ export default async function CreateOfferPage(props: Props) {
   const productId = data.productId as string;
   const productResult = await getDocumentFromAdminDB<ProductWithId>(
     "products",
-    productId
+    productId,
   );
   const productData = productResult.data;
   if (!productData) {

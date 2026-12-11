@@ -7,7 +7,7 @@ import { ProductListingData } from "@/firebase/schemas/productsSchemas";
  * Gdy wpisów jest więcej, preferujemy "0" jeśli istnieje.
  */
 export const resolveSingleAvailabilityKey = (
-  availability: Record<string, unknown> | null | undefined
+  availability: Record<string, unknown> | null | undefined,
 ): string => {
   const safeAvailability =
     availability && typeof availability === "object" ? availability : {};
@@ -22,13 +22,13 @@ export const resolveSingleAvailabilityKey = (
 
 export const orderByProductAvailability = (
   productA: ProductListingData,
-  productB: ProductListingData
+  productB: ProductListingData,
 ): number => {
   const aUnavailable = Object.values(productA.availability).filter(
-    (value) => value == 0
+    (value) => value == 0,
   ).length;
   const bUnavailable = Object.values(productB.availability).filter(
-    (value) => value == 0
+    (value) => value == 0,
   ).length;
 
   return aUnavailable - bUnavailable;

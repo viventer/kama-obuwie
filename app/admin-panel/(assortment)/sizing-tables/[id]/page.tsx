@@ -18,7 +18,7 @@ export default async function SizingTableEditPage(props: Props) {
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<SizingTableWithId>(
     "sizingTables",
-    id
+    id,
   );
   const { data } = result;
   if (!data) {

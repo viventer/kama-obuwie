@@ -22,7 +22,7 @@ function getBreakpointFromWidth(width: number): Breakpoint {
 
 export function useBreakpoint() {
   const [currentBreakpoint, setCurrentBreakpoint] = useState<Breakpoint | null>(
-    null
+    null,
   );
 
   useEffect(() => {

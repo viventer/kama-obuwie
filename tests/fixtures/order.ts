@@ -1,5 +1,8 @@
 import type { z } from "zod";
-import { OrderSchema, type PaymentType } from "@/firebase/schemas/ordersSchemas";
+import {
+  OrderSchema,
+  type PaymentType,
+} from "@/firebase/schemas/ordersSchemas";
 import { nextId, parseFixture } from "./build";
 
 export type OrderOverrides = Partial<z.input<typeof OrderSchema>>;
@@ -7,7 +10,10 @@ export type OrderOverrides = Partial<z.input<typeof OrderSchema>>;
 const price = (amount: string) => ({ amount, currency: "PLN" as const });
 
 /** DTC order. COD starts as NEW; P24 as UNPAID with an INITIATED transaction (amount in grosze). */
-export function buildOrder(paymentType: Extract<PaymentType, "COD" | "P24"> = "COD", overrides: OrderOverrides = {}) {
+export function buildOrder(
+  paymentType: Extract<PaymentType, "COD" | "P24"> = "COD",
+  overrides: OrderOverrides = {},
+) {
   const sessionId = nextId("p24-session");
   const isP24 = paymentType === "P24";
   return parseFixture("order", OrderSchema, {

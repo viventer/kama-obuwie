@@ -22,7 +22,7 @@ interface ShoppingCartContextType {
   addToCart: (
     itemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
       quantity?: number;
-    }
+    },
   ) => string;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, newQuantity: number) => void;
@@ -31,7 +31,7 @@ interface ShoppingCartContextType {
   findExistingItem: (
     offerId: string,
     productId: string,
-    size: string
+    size: string,
   ) => ShoppingCartItemType | undefined;
   getCartStats: () => {
     itemCount: number;
@@ -42,7 +42,7 @@ interface ShoppingCartContextType {
     oldItemId: string,
     newItemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
       quantity?: number;
-    }
+    },
   ) => void;
   updateItemAvailability: (itemId: string, isAvailable: boolean) => void;
   hasUnavailableItems: () => {
@@ -52,14 +52,14 @@ interface ShoppingCartContextType {
 }
 
 const ShoppingCartContext = createContext<ShoppingCartContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function useShoppingCart() {
   const context = useContext(ShoppingCartContext);
   if (!context) {
     throw new Error(
-      "useShoppingCart must be used within a ShoppingCartProvider"
+      "useShoppingCart must be used within a ShoppingCartProvider",
     );
   }
   return context;
@@ -114,7 +114,7 @@ export function ShoppingCartProvider({
     (
       itemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
         quantity?: number;
-      }
+      },
     ) => {
       const newItem: ShoppingCartItemType = {
         id: generateId(),
@@ -133,7 +133,7 @@ export function ShoppingCartProvider({
         throw new Error("Invalid item data");
       }
     },
-    [generateId]
+    [generateId],
   );
 
   // Remove item from cart by ID
@@ -153,11 +153,11 @@ export function ShoppingCartProvider({
         prevCart.map((item) =>
           item.id === itemId
             ? { ...item, item: { ...item.item, quantity: newQuantity } }
-            : item
-        )
+            : item,
+        ),
       );
     },
-    [removeFromCart]
+    [removeFromCart],
   );
 
   // Clear entire cart
@@ -170,7 +170,7 @@ export function ShoppingCartProvider({
     (itemId: string) => {
       return cart.find((item) => item.id === itemId);
     },
-    [cart]
+    [cart],
   );
 
   // Check if item exists in cart (by offerId, productId, and size)
@@ -180,10 +180,10 @@ export function ShoppingCartProvider({
         (item) =>
           item.item.offerId === offerId &&
           item.item.productId === productId &&
-          item.item.size === size
+          item.item.size === size,
       );
     },
-    [cart]
+    [cart],
   );
 
   // Get cart statistics
@@ -191,7 +191,7 @@ export function ShoppingCartProvider({
     const totalItems = cart.reduce((sum, item) => sum + item.item.quantity, 0);
     const totalPrice = cart.reduce(
       (sum, item) => sum + item.item.price * item.item.quantity,
-      0
+      0,
     );
 
     return {
@@ -207,7 +207,7 @@ export function ShoppingCartProvider({
       oldItemId: string,
       newItemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
         quantity?: number;
-      }
+      },
     ) => {
       const newItem: ShoppingCartItemType = {
         id: generateId(),
@@ -220,13 +220,13 @@ export function ShoppingCartProvider({
       try {
         ShoppingCartItemSchema.parse(newItem);
         setCart((prevCart) =>
-          prevCart.map((item) => (item.id === oldItemId ? newItem : item))
+          prevCart.map((item) => (item.id === oldItemId ? newItem : item)),
         );
       } catch (error) {
         console.error("Error replacing cart item:", error);
       }
     },
-    [generateId]
+    [generateId],
   );
 
   // Update availability status for cart items
@@ -236,11 +236,11 @@ export function ShoppingCartProvider({
         prevCart.map((item) =>
           item.id === itemId
             ? { ...item, item: { ...item.item, isAvailable } }
-            : item
-        )
+            : item,
+        ),
       );
     },
-    []
+    [],
   );
 
   // Check if cart has unavailable items and return their IDs

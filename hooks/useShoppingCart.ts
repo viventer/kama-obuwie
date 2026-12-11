@@ -57,7 +57,7 @@ export function useShoppingCart() {
     (
       itemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
         quantity?: number;
-      }
+      },
     ) => {
       const newItem: ShoppingCartItemType = {
         id: generateId(),
@@ -79,7 +79,7 @@ export function useShoppingCart() {
         throw new Error("Invalid item data");
       }
     },
-    [generateId]
+    [generateId],
   );
 
   // Remove item from cart by ID
@@ -102,12 +102,12 @@ export function useShoppingCart() {
           prevCart.map((item) =>
             item.id === itemId
               ? { ...item, item: { ...item.item, quantity: newQuantity } }
-              : item
-          )
+              : item,
+          ),
         );
       });
     },
-    [removeFromCart]
+    [removeFromCart],
   );
 
   // Clear entire cart
@@ -121,7 +121,7 @@ export function useShoppingCart() {
     (itemId: string) => {
       return cart.find((item) => item.id === itemId);
     },
-    [cart]
+    [cart],
   );
 
   // Check if item exists in cart (by offerId, productId, and size)
@@ -131,10 +131,10 @@ export function useShoppingCart() {
         (item) =>
           item.item.offerId === offerId &&
           item.item.productId === productId &&
-          item.item.size === size
+          item.item.size === size,
       );
     },
-    [cart]
+    [cart],
   );
 
   // Get cart statistics
@@ -142,7 +142,7 @@ export function useShoppingCart() {
     const totalItems = cart.reduce((sum, item) => sum + item.item.quantity, 0);
     const totalPrice = cart.reduce(
       (sum, item) => sum + item.item.price * item.item.quantity,
-      0
+      0,
     );
 
     return {
@@ -158,7 +158,7 @@ export function useShoppingCart() {
       oldItemId: string,
       newItemData: Omit<ShoppingCartItemType["item"], "quantity"> & {
         quantity?: number;
-      }
+      },
     ) => {
       flushSync(() => {
         setCart((prevCart) => {
@@ -176,7 +176,7 @@ export function useShoppingCart() {
 
             // Replace old item with new one in single operation
             return prevCart.map((item) =>
-              item.id === oldItemId ? newItem : item
+              item.id === oldItemId ? newItem : item,
             );
           } catch (error) {
             console.error("Error replacing cart item:", error);
@@ -186,7 +186,7 @@ export function useShoppingCart() {
         });
       });
     },
-    [generateId]
+    [generateId],
   );
 
   // Update availability status for cart items
@@ -197,12 +197,12 @@ export function useShoppingCart() {
           prevCart.map((item) =>
             item.id === itemId
               ? { ...item, item: { ...item.item, isAvailable } }
-              : item
-          )
+              : item,
+          ),
         );
       });
     },
-    []
+    [],
   );
 
   // Check if cart has unavailable items and return their IDs

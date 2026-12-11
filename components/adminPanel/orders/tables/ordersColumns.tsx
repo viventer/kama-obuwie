@@ -47,9 +47,7 @@ function OrderRowActions({
       {order.messageToSeller?.content && (
         <IconButton
           className={`${
-            order.messageToSeller?.isRead
-              ? "text-primary"
-              : "text-destructive"
+            order.messageToSeller?.isRead ? "text-primary" : "text-destructive"
           } hover:text-primary`}
           onClick={() =>
             openDialog({

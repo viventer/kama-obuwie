@@ -23,20 +23,20 @@ const normalizeLegacyAllegroDescriptionText = (text: string): string => {
   // Rozmiar zawsze po frazie "rozmiar: "
   result = result.replace(
     /(\brozmiar:\s*)((?:<[^>]+>\s*)*)([0-9]+(?:-[0-9]+)?(?:[.,][0-9]+)?)((?:\s*<\/[^>]+>\s*)*)/gi,
-    "$1$2{rozmiar}$4"
+    "$1$2{rozmiar}$4",
   );
 
   // Długość wkładki po frazie zawierającej "długość wkładki" (np. "długość wkładki wew.")
   result = result.replace(
     /(\bdługość wkładki[^:]*:\s*)((?:<[^>]+>\s*)*)([0-9]+(?:[.,][0-9]+)?)(?:\s*cm)?((?:\s*<\/[^>]+>\s*)*)(?:\s*cm)?/gi,
-    "$1$2{długość wkładki}$4"
+    "$1$2{długość wkładki}$4",
   );
 
   return result;
 };
 
 export const normalizeLegacyAllegroDescription = (
-  description: AllegroOfferDescription | undefined
+  description: AllegroOfferDescription | undefined,
 ): AllegroOfferDescription | undefined => {
   if (!description) return undefined;
 
@@ -73,7 +73,7 @@ const normalizeParamName = (value: string): string => {
 };
 
 export const removeDynamicSizeAndInsoleFromProductParameters = (
-  parameters: ProductParameters | undefined
+  parameters: ProductParameters | undefined,
 ): ProductParameters | undefined => {
   if (!parameters) return undefined;
 
@@ -95,7 +95,7 @@ export const delay = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export const getCategoryByAllegroCategoryId = async (
-  allegroCategoryId: string
+  allegroCategoryId: string,
 ): Promise<CategoryWithId | null> => {
   const snapshot = await adminDB
     .collection("categories")
@@ -115,7 +115,7 @@ export const getCategoryByAllegroCategoryId = async (
 };
 
 export const getOfferFromDBBySignature = async (
-  signature: string
+  signature: string,
 ): Promise<Offer | null> => {
   const existingOfferQuery = await adminDB
     .collection("offers")
@@ -132,7 +132,7 @@ export const getOfferFromDBBySignature = async (
 };
 
 export const getProductsBySignature = async (
-  signature: string
+  signature: string,
 ): Promise<ProductWithId[]> => {
   const parsed = parseSignature(signature);
   const colorVariantName = parsed.colorVariantName;
@@ -142,7 +142,7 @@ export const getProductsBySignature = async (
   }
 
   console.log(
-    `🔍 Searching products: manufacturerCode="${manufacturerCode}", colorVariant="${colorVariantName}"`
+    `🔍 Searching products: manufacturerCode="${manufacturerCode}", colorVariant="${colorVariantName}"`,
   );
 
   const productsQuery = adminDB
@@ -153,7 +153,7 @@ export const getProductsBySignature = async (
 
   if (querySnapshot.empty) {
     console.log(
-      `⚠️  No products found for manufacturerCode: ${manufacturerCode}`
+      `⚠️  No products found for manufacturerCode: ${manufacturerCode}`,
     );
     return [];
   }
@@ -165,7 +165,7 @@ export const getProductsBySignature = async (
 
     if (productData.colorVariants) {
       const hasMatchingVariant = productData.colorVariants.some(
-        (variant) => getColorVariantName(variant) === colorVariantName
+        (variant) => getColorVariantName(variant) === colorVariantName,
       );
 
       if (hasMatchingVariant) {
@@ -175,7 +175,7 @@ export const getProductsBySignature = async (
   });
 
   console.log(
-    `✅ Found ${products.length} matching products for signature: ${signature}`
+    `✅ Found ${products.length} matching products for signature: ${signature}`,
   );
   return products;
 };
@@ -183,15 +183,15 @@ export const getProductsBySignature = async (
 export const updateProductOffersIds = async (
   products: ProductWithId[],
   colorVariantName: string,
-  offerId: string
+  offerId: string,
 ) => {
   console.log(
-    `🏗️  Starting updateProductOffersIds: ${products.length} products, variant: ${colorVariantName}, offerId: ${offerId}`
+    `🏗️  Starting updateProductOffersIds: ${products.length} products, variant: ${colorVariantName}, offerId: ${offerId}`,
   );
 
   const uniqueProducts = products.filter(
     (product, index, self) =>
-      self.findIndex((p) => p.id === product.id) === index
+      self.findIndex((p) => p.id === product.id) === index,
   );
 
   if (uniqueProducts.length === 0) {
@@ -201,7 +201,7 @@ export const updateProductOffersIds = async (
 
   if (uniqueProducts.length > 1) {
     console.log(
-      `⚠️  Found ${uniqueProducts.length} duplicate products for colorVariant: ${colorVariantName}, removing duplicates`
+      `⚠️  Found ${uniqueProducts.length} duplicate products for colorVariant: ${colorVariantName}, removing duplicates`,
     );
   }
 
@@ -213,7 +213,7 @@ export const updateProductOffersIds = async (
         // Jeśli istnieją klucze AL1 lub AL2, znaczy to że mamy starą strukturę
         if ("AL1" in currentOffersIds || "AL2" in currentOffersIds) {
           console.log(
-            `🧹 Cleaning old offersIds structure for product ${product.id}`
+            `🧹 Cleaning old offersIds structure for product ${product.id}`,
           );
           currentOffersIds = {}; // Resetuj do pustego obiektu
         }
@@ -228,7 +228,7 @@ export const updateProductOffersIds = async (
         `🔄 Updating product ${product.id} offersIds from:`,
         currentOffersIds,
         `to:`,
-        updatedOffersIds
+        updatedOffersIds,
       );
 
       await updateProduct(product.id, {
@@ -236,7 +236,7 @@ export const updateProductOffersIds = async (
       });
 
       console.log(
-        `✅ Updated product ${product.id} offersIds for variant: ${colorVariantName} -> ${offerId}`
+        `✅ Updated product ${product.id} offersIds for variant: ${colorVariantName} -> ${offerId}`,
       );
     } catch (error) {
       console.error(`❌ Failed to update product ${product.id}:`, error);
@@ -282,14 +282,14 @@ export const updateOfferInDB = async (
 };
 
 export const groupAl1OffersBySignature = (
-  offers: AllegroOfferFromListing[]
+  offers: AllegroOfferFromListing[],
 ): Map<string, AllegroOfferFromListing[]> => {
   const offersBySignature = new Map<string, AllegroOfferFromListing[]>();
 
   for (const offer of offers) {
     if (!offer.external?.id) {
       console.log(
-        `⚠️  AL1: Skipping offer "${offer.name}" - missing external.id`
+        `⚠️  AL1: Skipping offer "${offer.name}" - missing external.id`,
       );
       continue;
     }
@@ -325,7 +325,7 @@ export const resolveSkuForOffer = async (existingOffer: Offer | null) => {
 export const allegroProductParametersToProductParameters = (
   allegroParameters:
     | AllegroOffer["productSet"][number]["product"]["parameters"]
-    | undefined
+    | undefined,
 ): ProductParameters | undefined => {
   if (!Array.isArray(allegroParameters) || allegroParameters.length === 0) {
     return undefined;

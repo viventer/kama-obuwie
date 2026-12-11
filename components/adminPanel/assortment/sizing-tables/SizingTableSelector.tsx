@@ -17,9 +17,8 @@ export default function SizingTableSelector({
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await axios.get<SizingTableWithId[]>(
-          `/api/sizing-tables`
-        );
+        const { data } =
+          await axios.get<SizingTableWithId[]>(`/api/sizing-tables`);
         setAllTables(Object.values(data));
       } catch (err) {
         showToast("Błąd pobierania tabel rozmiarów.", "error");

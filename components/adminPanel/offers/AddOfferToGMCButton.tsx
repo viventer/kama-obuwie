@@ -63,8 +63,7 @@ export default function AddOfferToGMCButton({
           ? err.response.data.message
           : null;
       showToast(
-        apiMessage ||
-          "Błąd podczas dodawania oferty do GMC (brakujące dane).",
+        apiMessage || "Błąd podczas dodawania oferty do GMC (brakujące dane).",
         "error",
       );
     }

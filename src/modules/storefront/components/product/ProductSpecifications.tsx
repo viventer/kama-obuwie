@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import ExpandableElement from "@/components/ui/ExpandableElement";
 import { cn } from "@/lib/utils";
-import { ProductWithId } from "@/modules/catalog/schemas";
+import type {
+  ProductParameters,
+  ProductWithId,
+} from "@/modules/catalog/schemas";
 
 export default function ProductSpecifications({
   productParameters,
@@ -14,7 +16,9 @@ export default function ProductSpecifications({
   className?: string;
   productBrand?: string;
 }) {
-  const renderParameterValue = (value: any): string => {
+  const renderParameterValue = (
+    value: ProductParameters["required"][string],
+  ): string => {
     if (Array.isArray(value)) {
       return value.join(", ");
     }

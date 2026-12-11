@@ -7,7 +7,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { ReturnBucketCount } from "../../sales";
+import { ReturnBucketCount } from "@/modules/stats/sales";
 import DashboardCard from "./DashboardCard";
 
 const chartConfig = {

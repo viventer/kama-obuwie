@@ -4,7 +4,7 @@ import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
 import { OrderWithId } from "@/modules/orders/schemas";
 import { getOrder } from "@/modules/orders/server/queries";
 import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
-import { getAllegroDeliveryServices } from "@/modules/shipping/server/allegroShipments";
+import { getAllegroDeliveryService } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
@@ -43,16 +43,10 @@ export default async function CreateLabelPage(props: Props) {
     return notFound();
   }
 
-  const deliveryServices = await getAllegroDeliveryServices();
-  if (!deliveryServices || !deliveryServices.AL1) {
-    return notFound();
-  }
-
-  const selectedService = deliveryServices.AL1.find(
-    (service) =>
-      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id,
-  );
-
+  const deliveryMethodId = data.delivery?.allegroMethod?.id;
+  const selectedService =
+    deliveryMethodId &&
+    (await getAllegroDeliveryService(actor, deliveryMethodId));
   if (!selectedService) {
     return notFound();
   }

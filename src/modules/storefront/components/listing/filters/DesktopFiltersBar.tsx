@@ -18,7 +18,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useStickyHeaderOffset } from "../../../hooks/useStickyHeaderOffset";
+import { useStickyHeaderOffset } from "@/modules/storefront/hooks/useStickyHeaderOffset";
 import CategoryStageFilters from "./CategoryStageFilters";
 import DesktopAllFiltersSheet from "./desktop/DesktopAllFiltersSheet";
 import DesktopFilterPopover, {

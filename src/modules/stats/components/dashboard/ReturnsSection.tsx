@@ -1,4 +1,4 @@
-import { getReturnsStatusCounts } from "../../server/dashboard";
+import { getReturnsStatusCounts } from "@/modules/stats/server/queries";
 import ReturnsWidget from "./ReturnsWidget";
 
 export default async function ReturnsSection() {

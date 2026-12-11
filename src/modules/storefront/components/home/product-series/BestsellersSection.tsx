@@ -1,8 +1,8 @@
 import type {
   Bestsellers,
   BestsellersRootCategory,
-} from "../../../bestsellers";
-import { groupVariantsByProductId } from "../../../listingVariants";
+} from "@/modules/storefront/bestsellers";
+import { groupVariantsByProductId } from "@/modules/storefront/listingVariants";
 import ProductFromList from "../ProductFromList";
 
 export default function BestsellersSection({

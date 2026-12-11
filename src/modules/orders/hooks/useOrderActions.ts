@@ -4,6 +4,7 @@ import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
 import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
+import { getLabelUrlAction } from "@/modules/shipping/actions";
 import { changeOrderStatusAction, getOrderAction } from "../actions";
 import type {
   ChangeOrderStatus,
@@ -135,26 +136,14 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     name: "Pobierz etykietę przesyłki",
     onClick: async (id) => {
       startLoading();
-      try {
-        const response = await fetch(
-          `/api/orders/shipment-management/label/${id}`,
-        );
-        const { url, error }: { url?: string; error?: string } =
-          await response.json();
-        if (url) {
-          window.open(url, "_blank");
-          showToast("Etykieta przesyłki została otwarta", "success");
-        } else {
-          showToast(
-            error || "Nie udało się pobrać etykiety przesyłki",
-            "error",
-          );
-        }
-      } catch {
-        showToast("Wystąpił błąd podczas pobierania etykiety", "error");
-      } finally {
-        stopLoading();
-      }
+      const result = await run(
+        getLabelUrlAction({ orderId: id ?? "" }),
+        "Nie udało się pobrać etykiety przesyłki",
+      );
+      stopLoading();
+      if (!result) return;
+      window.open(result.data, "_blank");
+      showToast("Etykieta przesyłki została otwarta", "success");
     },
   };
 

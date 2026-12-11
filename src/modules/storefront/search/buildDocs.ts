@@ -1,3 +1,5 @@
+import "server-only";
+
 import { z } from "zod";
 import { normalizeForSearch } from "@/lib/text";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
@@ -7,7 +9,6 @@ import {
   ParamValueSchema,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { OfferWithId } from "@/modules/offers/schemas";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import {
   chunkArray,

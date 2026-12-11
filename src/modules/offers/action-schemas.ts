@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SalesChannelSchema } from "@/lib/other-schemas";
 import {
   DescriptionSchema,
   EditedPhotoSchema,

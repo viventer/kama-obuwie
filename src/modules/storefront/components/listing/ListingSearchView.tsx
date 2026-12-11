@@ -6,7 +6,7 @@ import { ProductListingData } from "@/modules/catalog/schemas";
 import {
   SEARCH_LISTING_LIMIT,
   SEARCH_MIN_QUERY_LENGTH,
-} from "../../search/constants";
+} from "@/modules/storefront/search/constants";
 import CatalogListingView from "./CatalogListingView";
 import EmptyListingState, {
   type PopularCategoryLink,

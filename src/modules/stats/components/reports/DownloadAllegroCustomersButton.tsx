@@ -3,7 +3,7 @@
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
-import { generateAllegroCustomersCsv } from "../../server/allegroCustomers";
+import { downloadAllegroCustomersAction } from "@/modules/stats/actions";
 
 export default function DownloadAllegroCustomersButton() {
   const { showToast } = useToast();
@@ -12,7 +12,13 @@ export default function DownloadAllegroCustomersButton() {
   const handleDownload = async () => {
     try {
       startLoading();
-      const { csv, filename, count } = await generateAllegroCustomersCsv();
+      const result = await downloadAllegroCustomersAction();
+      if (!result.ok) {
+        stopLoading();
+        showToast(result.error.message, "error");
+        return;
+      }
+      const { csv, filename, count } = result.data;
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);

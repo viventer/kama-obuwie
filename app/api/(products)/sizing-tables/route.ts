@@ -1,9 +1,9 @@
-import { SizingTable } from "@/firebase/schemas/productsSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { createSizingTable } from "@/server-actions/products/sizingTables";
 import { NextRequest } from "next/server";
-import { apiResponse } from "@/server-actions/helpers";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { SizingTable } from "@/firebase/schemas/productsSchemas";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
+import { createSizingTable } from "@/server-actions/products/sizingTables";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

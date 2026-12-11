@@ -1,5 +1,5 @@
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { UseFormReturn } from "react-hook-form";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 
 export const validateOfferForm = async (
   form: UseFormReturn,

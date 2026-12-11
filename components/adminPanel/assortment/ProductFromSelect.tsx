@@ -1,6 +1,6 @@
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import Image from "next/image";
 import React from "react";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 
 export default function ProductFromSelect({ data }: { data: ProductWithId }) {
   return (

@@ -1,29 +1,31 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   ProductListingData,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import { PriceRange, priceRangeToKey } from "@/helpers/prices";
-import { applyListingFilters, countActiveFilters } from "@/helpers/listingFilters/applyFilters";
+import {
+  applyListingFilters,
+  countActiveFilters,
+} from "@/helpers/listingFilters/applyFilters";
 import { getListingFacets } from "@/helpers/listingFilters/facets";
 import {
   DEFAULT_LISTING_FILTERS_STATE,
-  PRODUCTS_PER_PAGE,
   type ListingFacets,
   type ListingFiltersState,
   type ListingSort,
+  PRODUCTS_PER_PAGE,
 } from "@/helpers/listingFilters/types";
 import {
   PAGE_URL_KEY,
@@ -31,8 +33,9 @@ import {
   parsePageFromSearch,
   serializeListingFiltersToSearchParams,
 } from "@/helpers/listingFilters/url";
-import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
 import { groupVariantsByProductId } from "@/helpers/listingVariants";
+import { PriceRange, priceRangeToKey } from "@/helpers/prices";
+import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
 
 type ListingFiltersContextValue = {
   state: ListingFiltersState;
@@ -66,8 +69,9 @@ type ListingFiltersContextValue = {
   clearAll: () => void;
 };
 
-const ListingFiltersContext =
-  createContext<ListingFiltersContextValue | null>(null);
+const ListingFiltersContext = createContext<ListingFiltersContextValue | null>(
+  null,
+);
 
 const writeFiltersToUrl = (state: ListingFiltersState, page: number) => {
   if (typeof window === "undefined") return;
@@ -197,17 +201,16 @@ export function ListingFiltersProvider({
 
   const setPage = useCallback((nextPage: number) => {
     const normalized = Math.floor(nextPage);
-    setPageState(Number.isFinite(normalized) && normalized >= 1 ? normalized : 1);
+    setPageState(
+      Number.isFinite(normalized) && normalized >= 1 ? normalized : 1,
+    );
   }, []);
 
   const activeFilterCount = useMemo(() => countActiveFilters(state), [state]);
 
-  const update = useCallback(
-    (patch: Partial<ListingFiltersState>) => {
-      setState((prev) => ({ ...prev, ...patch }));
-    },
-    [],
-  );
+  const update = useCallback((patch: Partial<ListingFiltersState>) => {
+    setState((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   const setSort = useCallback(
     (sort: ListingSort) => update({ sort }),
@@ -234,17 +237,14 @@ export function ListingFiltersProvider({
     [update],
   );
 
-  const setRootCategory = useCallback(
-    (next: RootCategory | undefined) => {
-      setState((prev) => ({
-        ...prev,
-        rootCategory: next,
-        // Changing gender clears concrete category
-        categoryId: undefined,
-      }));
-    },
-    [],
-  );
+  const setRootCategory = useCallback((next: RootCategory | undefined) => {
+    setState((prev) => ({
+      ...prev,
+      rootCategory: next,
+      // Changing gender clears concrete category
+      categoryId: undefined,
+    }));
+  }, []);
 
   const setCategoryId = useCallback(
     (categoryId: string | undefined) => update({ categoryId }),
@@ -263,9 +263,7 @@ export function ListingFiltersProvider({
   const removePriceRange = useCallback((key: string) => {
     setState((prev) => ({
       ...prev,
-      priceRanges: prev.priceRanges.filter(
-        (r) => priceRangeToKey(r) !== key,
-      ),
+      priceRanges: prev.priceRanges.filter((r) => priceRangeToKey(r) !== key),
     }));
   }, []);
 

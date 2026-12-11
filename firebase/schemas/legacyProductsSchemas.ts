@@ -1,11 +1,10 @@
 import { z } from "zod";
-
+import { AllegroOfferDescriptionSchema } from "./offersSchemas";
 import {
   ColorVariantSchema,
   ProductParametersSchema,
   RootCategoryValues,
 } from "./productsSchemas";
-import { AllegroOfferDescriptionSchema } from "./offersSchemas";
 
 export const LegacyProductSchema = z.object({
   id: z.string().optional(),
@@ -19,14 +18,15 @@ export const LegacyProductSchema = z.object({
   brand: z.string().optional(),
   colorVariantName: z.string().optional(),
 
-  colorVariants: z.array(ColorVariantSchema).default([]).optional(),
-  parameters: ProductParametersSchema.default({}).optional(),
+  // Zod 3 never applied `.default()` under `.optional()`; Zod 4 would, so the defaults are dropped.
+  colorVariants: z.array(ColorVariantSchema).optional(),
+  parameters: ProductParametersSchema.optional(),
 
   // ID dokumentu z kolekcji `categories`
   categoryId: z.string().optional(),
 
   // Zdjęcia do sklepu: { [colorVariantName]: [url1, url2, ...] }
-  imagesUrls: z.record(z.string(), z.array(z.string().url())).optional(),
+  imagesUrls: z.record(z.string(), z.array(z.url())).optional(),
 
   // Kopia opisu Allegro (z allegroOffer.description)
   allegroDescription: AllegroOfferDescriptionSchema.optional(),

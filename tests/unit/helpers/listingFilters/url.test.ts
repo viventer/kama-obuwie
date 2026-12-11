@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  parseListingFiltersFromSearch,
-  serializeListingFiltersToSearchParams,
-} from "@/helpers/listingFilters/url";
-import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFiltersState,
 } from "@/helpers/listingFilters/types";
+import {
+  parseListingFiltersFromSearch,
+  serializeListingFiltersToSearchParams,
+} from "@/helpers/listingFilters/url";
 
 const full: ListingFiltersState = {
   sort: "priceDesc",
@@ -36,7 +36,9 @@ describe("listing filters URL", () => {
       price: "0-99.99,150.01-Infinity",
       gender: "damskie",
     });
-    expect(parseListingFiltersFromSearch(`?${params.toString()}`)).toEqual(full);
+    expect(parseListingFiltersFromSearch(`?${params.toString()}`)).toEqual(
+      full,
+    );
   });
 
   it("keeps foreign params (q, page) and overwrites its own without mutating the base", () => {
@@ -54,9 +56,13 @@ describe("listing filters URL", () => {
   });
 
   it("turns an empty or garbage URL into the default state", () => {
-    expect(parseListingFiltersFromSearch("")).toEqual(DEFAULT_LISTING_FILTERS_STATE);
+    expect(parseListingFiltersFromSearch("")).toEqual(
+      DEFAULT_LISTING_FILTERS_STATE,
+    );
     expect(
-      parseListingFiltersFromSearch("?sort=zly&plec=obce&cena=abc,x-y&rozmiar=,,"),
+      parseListingFiltersFromSearch(
+        "?sort=zly&plec=obce&cena=abc,x-y&rozmiar=,,",
+      ),
     ).toEqual(DEFAULT_LISTING_FILTERS_STATE);
   });
 });

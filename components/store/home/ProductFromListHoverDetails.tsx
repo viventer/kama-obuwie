@@ -1,8 +1,8 @@
+import { AnimatePresence, cubicBezier, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, cubicBezier, motion } from "framer-motion";
-import { ProductListingData } from "@/firebase/schemas/productsSchemas";
 import SizeChip from "@/components/store/home/SizeChip";
+import { ProductListingData } from "@/firebase/schemas/productsSchemas";
 import { buildProductPagePath } from "@/helpers/productUrl";
 import { cn } from "@/lib/utils";
 

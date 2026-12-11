@@ -1,8 +1,8 @@
 "use client";
 
+import { DialogTitle } from "@radix-ui/react-dialog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import ImagesSliderContent from "./ImagesSliderContent";
-import { DialogTitle } from "@radix-ui/react-dialog";
 
 export default function ProductImagesSliderDialog({
   open,

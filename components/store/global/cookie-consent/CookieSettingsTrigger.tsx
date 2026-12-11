@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { OPEN_COOKIE_SETTINGS_EVENT } from "@/lib/consent";
+import { cn } from "@/lib/utils";
 
 export default function CookieSettingsTrigger({
   className,

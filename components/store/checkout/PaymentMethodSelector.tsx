@@ -1,5 +1,6 @@
 "use client";
 
+import { UseFormReturn } from "react-hook-form";
 import {
   FormControl,
   FormField,
@@ -13,7 +14,6 @@ import {
   paymentMethods,
   paymentMethodsLabels,
 } from "@/firebase/schemas/checkoutSchemas";
-import { UseFormReturn } from "react-hook-form";
 
 export default function PaymentMethodSelector({
   form,

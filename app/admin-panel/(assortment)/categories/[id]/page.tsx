@@ -1,7 +1,7 @@
+import { notFound } from "next/navigation";
 import CategoryEditForm from "@/components/adminPanel/assortment/categories/CategoryEditForm";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ id: string }>;

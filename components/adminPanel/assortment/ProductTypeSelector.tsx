@@ -1,9 +1,9 @@
 "use client";
 
-import { useProductTypeContext } from "./ProductsTypeContext";
-import { Tabs, TabsTrigger, TabsList } from "@/components/ui/tabs";
-import { ProductType } from "@/firebase/schemas/productsSchemas";
 import { useParams } from "next/navigation";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProductType } from "@/firebase/schemas/productsSchemas";
+import { useProductTypeContext } from "./ProductsTypeContext";
 
 export default function ProductTypeSelector() {
   const { productType, setProductType } = useProductTypeContext();

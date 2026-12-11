@@ -140,10 +140,7 @@ const prunePriceHistoryEntries = (
       continue;
     }
 
-    if (
-      !latestOlder ||
-      entryTime > Date.parse(latestOlder.date)
-    ) {
+    if (!latestOlder || entryTime > Date.parse(latestOlder.date)) {
       latestOlder = entry;
     }
   }

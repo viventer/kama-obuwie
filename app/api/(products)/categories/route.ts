@@ -1,9 +1,9 @@
-import { Category } from "@/firebase/schemas/productsSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { createCategory } from "@/server-actions/products/categories";
 import { NextRequest } from "next/server";
-import { apiResponse } from "@/server-actions/helpers";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { Category } from "@/firebase/schemas/productsSchemas";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
+import { createCategory } from "@/server-actions/products/categories";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownUp, Funnel, Ruler, Tag, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Funnel, type LucideIcon, Ruler, Tag } from "lucide-react";
 import { useListingFilters } from "../ListingFiltersContext";
 import MobileFilterBarButton from "./MobileFilterBarButton";
 import { type MobileFilterPanel } from "./MobileFilterBarPanel";

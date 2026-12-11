@@ -1,29 +1,32 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { Offer, OfferSchema } from "@/firebase/schemas/offersSchemas";
-import { verifyUser } from "../auth/auth";
 import { PostOfferBody } from "@/app/api/allegro/offers/route";
 import { PostOfferFormValues } from "@/components/adminPanel/offers/forms/PostOfferForm";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { adminDB } from "@/firebase/firebaseAdmin";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
+import {
+  Offer,
+  OfferSchema,
+  OfferWithId,
+} from "@/firebase/schemas/offersSchemas";
+import { Order } from "@/firebase/schemas/ordersSchemas";
 import {
   CategoryWithId,
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
-import { SalesChannel } from "@/lib/constants";
-import { syncOffersAvailabilityInternal } from "./availability";
-import { requireUser } from "../auth/session";
 import {
   appendPriceHistoryForChangedChannels,
   buildInitialPriceHistory,
 } from "@/helpers/prices";
+import { SalesChannel } from "@/lib/constants";
 import { invalidateSearchIndexCache } from "@/lib/search/indexCache";
+import { verifyUser } from "../auth/auth";
+import { requireUser } from "../auth/session";
+import { syncOffersAvailabilityInternal } from "./availability";
 
-export const createOffer = async function (newOffer: Partial<Offer>) {
+export const createOffer = async (newOffer: Partial<Offer>) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   OfferSchema.partial().parse(newOffer);
@@ -56,10 +59,7 @@ export const createOffer = async function (newOffer: Partial<Offer>) {
   return offerRef.id;
 };
 
-export const updateOffer = async function (
-  id: string,
-  updateData: Partial<Offer>,
-) {
+export const updateOffer = async (id: string, updateData: Partial<Offer>) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   OfferSchema.partial().parse(updateData);
@@ -132,11 +132,11 @@ export const getPostOfferBody = async ({
   };
 };
 
-export const syncOffersAvailability = async function (
+export const syncOffersAvailability = async (
   orderItems: Order["lineItems"],
   salesChannel: SalesChannel,
   eventType: "order" | "return",
-) {
+) => {
   await requireUser(["ADMIN", "VERIFIED"]);
   await syncOffersAvailabilityInternal(orderItems, salesChannel, eventType);
 };

@@ -1,9 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import { useStoreSearch } from "./StoreSearchContext";
-import SearchResultsPanel from "./SearchResultsPanel";
 import MobileSearchScreen from "./MobileSearchScreen";
+import SearchResultsPanel from "./SearchResultsPanel";
+import { useStoreSearch } from "./StoreSearchContext";
 
 type PanelBox = {
   top: number;
@@ -44,9 +44,7 @@ export default function StoreSearchOverlay() {
       setDimmerTop(
         Math.max(
           0,
-          Math.round(
-            (headerEl ?? inputEl).getBoundingClientRect().bottom,
-          ),
+          Math.round((headerEl ?? inputEl).getBoundingClientRect().bottom),
         ),
       );
     };

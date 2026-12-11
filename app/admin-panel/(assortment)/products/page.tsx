@@ -1,10 +1,10 @@
+import ProductsDataTable from "@/components/adminPanel/assortment/products/ProductsDataTable";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import {
   CategoryWithId,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import ProductsDataTable from "@/components/adminPanel/assortment/products/ProductsDataTable";
 
 export const revalidate = 0;
 

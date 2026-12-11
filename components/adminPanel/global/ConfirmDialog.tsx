@@ -3,13 +3,13 @@
 import * as React from "react";
 import {
   AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogCancel,
-  AlertDialogAction,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
 interface AlertConfirmProps {
@@ -39,8 +39,8 @@ export function ConfirmDialog({
     variant === "success"
       ? "border-green-500"
       : variant === "error"
-      ? "border-destructive"
-      : "border-primary";
+        ? "border-destructive"
+        : "border-primary";
 
   return (
     <AlertDialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>

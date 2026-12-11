@@ -21,12 +21,12 @@ export function ReturnInfoDisplay({
     returnData.status === "DELIVERED"
       ? "bg-accent/50"
       : returnData.status === "REJECTED"
-      ? "bg-destructive/50"
-      : returnData.status === "FINISHED" ||
-        returnData.status === "FINISHED_APT" ||
-        returnData.status.startsWith("COMMISSION")
-      ? "bg-success/50"
-      : "bg-secondary/50";
+        ? "bg-destructive/50"
+        : returnData.status === "FINISHED" ||
+            returnData.status === "FINISHED_APT" ||
+            returnData.status.startsWith("COMMISSION")
+          ? "bg-success/50"
+          : "bg-secondary/50";
 
   return (
     <div className={cn("space-y-1", className)}>

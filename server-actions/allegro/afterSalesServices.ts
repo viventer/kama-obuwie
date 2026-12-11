@@ -1,9 +1,9 @@
 "use server";
 
 import axios from "axios";
+import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-import { handleAllegroApiError } from "../errorHandlers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -21,7 +21,7 @@ export async function getAllegroReturnPolicies() {
   } catch (error) {
     handleAllegroApiError(
       error,
-      "Błąd podczas pobierania polityk zwrotów z Allegro"
+      "Błąd podczas pobierania polityk zwrotów z Allegro",
     );
   }
 }
@@ -56,7 +56,7 @@ export async function getAllegroWarranties() {
   } catch (error) {
     handleAllegroApiError(
       error,
-      "Błąd podczas pobierania warunków gwarancji z Allegro"
+      "Błąd podczas pobierania warunków gwarancji z Allegro",
     );
   }
 }

@@ -5,7 +5,12 @@
  * ADMIN_OR_VERIFIED is `requireUser()` / `guardRoute()` with the default roles; ADMIN is an explicit `["ADMIN"]`.
  * `bug` marks an action that is KNOWINGLY unprotected today; matrix.test.ts requires that list to match reality exactly.
  */
-export type Access = "PUBLIC" | "ADMIN" | "ADMIN_OR_VERIFIED" | "SESSION" | "QSTASH";
+export type Access =
+  | "PUBLIC"
+  | "ADMIN"
+  | "ADMIN_OR_VERIFIED"
+  | "SESSION"
+  | "QSTASH";
 
 /** B11: verifyUser ignores its result. B15: export of a use-server file without a session check. B29: argument destructured before the guard. */
 export type PolicyBug = "B11" | "B15" | "B29";
@@ -16,11 +21,20 @@ export interface PolicyEntry {
   reason?: string;
 }
 
-const entry = (access: Access, bug?: PolicyBug, reason?: string): PolicyEntry => ({ access, ...(bug && { bug }), ...(reason && { reason }) });
-const av = (bug?: PolicyBug, reason?: string) => entry("ADMIN_OR_VERIFIED", bug, reason);
+const entry = (
+  access: Access,
+  bug?: PolicyBug,
+  reason?: string,
+): PolicyEntry => ({ access, ...(bug && { bug }), ...(reason && { reason }) });
+const av = (bug?: PolicyBug, reason?: string) =>
+  entry("ADMIN_OR_VERIFIED", bug, reason);
 const admin = (bug?: PolicyBug, reason?: string) => entry("ADMIN", bug, reason);
 const pub = (reason: string) => entry("PUBLIC", undefined, reason);
-const fill = (value: PolicyEntry, keys: string[]): Record<string, PolicyEntry> => Object.fromEntries(keys.map((key) => [key, value]));
+const fill = (
+  value: PolicyEntry,
+  keys: string[],
+): Record<string, PolicyEntry> =>
+  Object.fromEntries(keys.map((key) => [key, value]));
 
 export const policy: Record<string, PolicyEntry> = {
   ...fill(av(), [
@@ -71,8 +85,14 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/stats/dashboard.ts#getProductStageCounts",
     "server-actions/stats/dashboard.ts#getReturnsStatusCounts",
   ]),
-  "server-actions/offers/offers.ts#getPostOfferBody": av("B29", "requireUser is there, but destructuring the argument runs first, so a call without arguments throws TypeError."),
-  "server-actions/orders/orders.ts#createOrder": av("B11", "The public checkout is POST /api/orders, not this action."),
+  "server-actions/offers/offers.ts#getPostOfferBody": av(
+    "B29",
+    "requireUser is there, but destructuring the argument runs first, so a call without arguments throws TypeError.",
+  ),
+  "server-actions/orders/orders.ts#createOrder": av(
+    "B11",
+    "The public checkout is POST /api/orders, not this action.",
+  ),
   ...fill(admin("B11"), [
     "server-actions/merchantCenter/manageProducts.ts#syncOffersWithGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#syncAllOffersWithGoogleMerchantCenter",
@@ -81,40 +101,39 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#insertNewOfferToMerchantCenter",
   ]),
   ...fill(av("B15"), [
-      "server-actions/allegro/afterSalesServices.ts#getAllegroReturnPolicies",
-      "server-actions/allegro/afterSalesServices.ts#getAllegroImpliedWarranties",
-      "server-actions/allegro/afterSalesServices.ts#getAllegroWarranties",
-      "server-actions/allegro/categories.ts#getAllegroCategoryById",
-      "server-actions/allegro/offers.ts#convertToAllegroDescription",
-      "server-actions/allegro/offers.ts#editAllegroOffer",
-      "server-actions/allegro/offers.ts#getAllegroOffer",
-      "server-actions/allegro/offers.ts#postIndividualAllegroOffer",
-      "server-actions/allegro/offers.ts#postIndividualAllegroOfferFromLegacy",
-      "server-actions/allegro/orders.ts#updateAllegroOrderStatus",
-      "server-actions/allegro/orders.ts#getAllegroOrderEvents",
-      "server-actions/allegro/orders.ts#getAllegroOrderDetails",
-      "server-actions/allegro/orders.ts#syncAllegroOrders",
-      "server-actions/allegro/returns.ts#getAllegroReturns",
-      "server-actions/allegro/shipmentManagement.ts#getAllegroDeliveryServices",
-      "server-actions/allegro/shipmentManagement.ts#createAllegroShipment",
-      "server-actions/allegro/shipmentManagement.ts#getShipmentStatus",
-      "server-actions/allegro/shipmentManagement.ts#getShipmentLabel",
-      "server-actions/allegro/shipmentManagement.ts#getShipmentDetails",
-      "server-actions/allegro/shipmentManagement.ts#getPickupProposals",
-      "server-actions/allegro/shippingRates.ts#getAllegroShippingRates",
-      "server-actions/allegro/sizingTables.ts#getAllegroSizingTables",
-      "server-actions/allegro/sizingTables.ts#getAllegroSizingTable",
-      "server-actions/allegro/sync/syncGMCAvailability.ts#syncGMCAvailability",
-      "server-actions/allegro/sync/syncOffers.ts#transformAllegroAL1OfferToOffer",
-      "server-actions/allegro/sync/syncOffers.ts#syncAllegroOffers",
-      "server-actions/p24.ts#registerTransaction",
-      "server-actions/p24.ts#verifyTransaction",
-      "server-actions/products/SKU.ts#generateUniqueSKUs",
-      "server-actions/products/SKU.ts#addSKUsToUsed",
-      "server-actions/products/SKU.ts#getUsedSKUsCount",
-      "server-actions/products/SKU.ts#clearAllUsedSKUs",
-    ],
-  ),
+    "server-actions/allegro/afterSalesServices.ts#getAllegroReturnPolicies",
+    "server-actions/allegro/afterSalesServices.ts#getAllegroImpliedWarranties",
+    "server-actions/allegro/afterSalesServices.ts#getAllegroWarranties",
+    "server-actions/allegro/categories.ts#getAllegroCategoryById",
+    "server-actions/allegro/offers.ts#convertToAllegroDescription",
+    "server-actions/allegro/offers.ts#editAllegroOffer",
+    "server-actions/allegro/offers.ts#getAllegroOffer",
+    "server-actions/allegro/offers.ts#postIndividualAllegroOffer",
+    "server-actions/allegro/offers.ts#postIndividualAllegroOfferFromLegacy",
+    "server-actions/allegro/orders.ts#updateAllegroOrderStatus",
+    "server-actions/allegro/orders.ts#getAllegroOrderEvents",
+    "server-actions/allegro/orders.ts#getAllegroOrderDetails",
+    "server-actions/allegro/orders.ts#syncAllegroOrders",
+    "server-actions/allegro/returns.ts#getAllegroReturns",
+    "server-actions/allegro/shipmentManagement.ts#getAllegroDeliveryServices",
+    "server-actions/allegro/shipmentManagement.ts#createAllegroShipment",
+    "server-actions/allegro/shipmentManagement.ts#getShipmentStatus",
+    "server-actions/allegro/shipmentManagement.ts#getShipmentLabel",
+    "server-actions/allegro/shipmentManagement.ts#getShipmentDetails",
+    "server-actions/allegro/shipmentManagement.ts#getPickupProposals",
+    "server-actions/allegro/shippingRates.ts#getAllegroShippingRates",
+    "server-actions/allegro/sizingTables.ts#getAllegroSizingTables",
+    "server-actions/allegro/sizingTables.ts#getAllegroSizingTable",
+    "server-actions/allegro/sync/syncGMCAvailability.ts#syncGMCAvailability",
+    "server-actions/allegro/sync/syncOffers.ts#transformAllegroAL1OfferToOffer",
+    "server-actions/allegro/sync/syncOffers.ts#syncAllegroOffers",
+    "server-actions/p24.ts#registerTransaction",
+    "server-actions/p24.ts#verifyTransaction",
+    "server-actions/products/SKU.ts#generateUniqueSKUs",
+    "server-actions/products/SKU.ts#addSKUsToUsed",
+    "server-actions/products/SKU.ts#getUsedSKUsCount",
+    "server-actions/products/SKU.ts#clearAllUsedSKUs",
+  ]),
   ...fill(admin("B15", "Token getter or GMC registration without a session."), [
     "server-actions/allegro/auth.ts#getAllegroClientAccessToken",
     "server-actions/allegro/auth.ts#getAllegroUserAccessTokens",
@@ -129,15 +148,31 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "server-actions/auth/auth.ts#verifyUser": pub("Session predicate: no session returns false, a wrong role redirects; not a panel action."),
-  "server-actions/auth/auth.ts#getCurrentUserId": pub("Returns null without a session and exposes nothing."),
-  "server-actions/emails/orderEmails.ts#sendOrderEmail": pub("Called by guest checkout and the P24 webhook; the relay is closed by POST /api/email/send."),
-  "server-actions/files/files.ts#getImageUrl": pub("Explicitly public file URL, no I/O, no secrets."),
-  "server-actions/files/files.ts#getImagesUrls": pub("Explicitly public file URL, no I/O, no secrets."),
-  "server-actions/orders/orders.ts#transformFrontendOrderToOrder": pub("Cart conversion in the public checkout; the order write is in createOrder."),
-  "server-actions/products/products.ts#getProductsListingData": pub("Storefront listing."),
-  "server-actions/store/getStoreProductPageData.ts#getStoreProductPageData": pub("Storefront product page."),
-  "server-actions/store/searchProducts.ts#searchProducts": pub("Storefront search."),
+  "server-actions/auth/auth.ts#verifyUser": pub(
+    "Session predicate: no session returns false, a wrong role redirects; not a panel action.",
+  ),
+  "server-actions/auth/auth.ts#getCurrentUserId": pub(
+    "Returns null without a session and exposes nothing.",
+  ),
+  "server-actions/emails/orderEmails.ts#sendOrderEmail": pub(
+    "Called by guest checkout and the P24 webhook; the relay is closed by POST /api/email/send.",
+  ),
+  "server-actions/files/files.ts#getImageUrl": pub(
+    "Explicitly public file URL, no I/O, no secrets.",
+  ),
+  "server-actions/files/files.ts#getImagesUrls": pub(
+    "Explicitly public file URL, no I/O, no secrets.",
+  ),
+  "server-actions/orders/orders.ts#transformFrontendOrderToOrder": pub(
+    "Cart conversion in the public checkout; the order write is in createOrder.",
+  ),
+  "server-actions/products/products.ts#getProductsListingData": pub(
+    "Storefront listing.",
+  ),
+  "server-actions/store/getStoreProductPageData.ts#getStoreProductPageData":
+    pub("Storefront product page."),
+  "server-actions/store/searchProducts.ts#searchProducts":
+    pub("Storefront search."),
 
   ...fill(av(), [
     "GET /api/categories/[id]",
@@ -197,10 +232,15 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
-  "GET /api/allegro/status": av(undefined, "B18: with AL1 configured the status reads only the Redis cache, not Firestore."),
+  "GET /api/allegro/status": av(
+    undefined,
+    "B18: with AL1 configured the status reads only the Redis cache, not Firestore.",
+  ),
   "GET /api/auth/allegro": admin(),
   "POST /api/orders": pub("Guest checkout."),
-  "POST /api/p24/register": pub("Payment registration; the amount comes from the order."),
+  "POST /api/p24/register": pub(
+    "Payment registration; the amount comes from the order.",
+  ),
   "POST /api/p24/status": pub("P24 webhook."),
   "GET /api/offers/[id]": pub("Offer availability in the storefront."),
   "GET /api/store/search": pub("Storefront search."),
@@ -208,8 +248,16 @@ export const policy: Record<string, PolicyEntry> = {
   "POST /api/auth/login": pub("Login."),
   "POST /api/auth/logout": pub("Logout."),
   "GET /api/auth/me": pub("Without a session it returns user: null, not 401."),
-  "POST /api/auth/refresh/firebase-token": entry("SESSION", undefined, "Any logged-in role; without a session 401."),
-  "GET /api/auth/allegro/callback": entry("SESSION", undefined, "Without a Redis session 401, before the code is exchanged (B6)."),
+  "POST /api/auth/refresh/firebase-token": entry(
+    "SESSION",
+    undefined,
+    "Any logged-in role; without a session 401.",
+  ),
+  "GET /api/auth/allegro/callback": entry(
+    "SESSION",
+    undefined,
+    "Without a Redis session 401, before the code is exchanged (B6).",
+  ),
   ...fill(entry("QSTASH"), [
     "POST /api/sync/allegro-offers",
     "POST /api/sync/allegro-offers/worker",

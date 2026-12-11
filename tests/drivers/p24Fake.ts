@@ -23,7 +23,9 @@ export interface P24Fake {
   close(): Promise<void>;
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJson(
+  req: IncomingMessage,
+): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
@@ -61,8 +63,13 @@ export async function startP24Fake(): Promise<P24Fake> {
       const sessionId = String(body.sessionId);
       const session = fake.sessions.get(sessionId);
       if (fake.mode.verify === "down") return send(500, {});
-      if (fake.mode.verify === "reject") return send(400, { error: "Transaction already verified", code: "err" });
-      if (fake.mode.verify === "unexpected") return send(200, { data: { status: "failed" } });
+      if (fake.mode.verify === "reject")
+        return send(400, {
+          error: "Transaction already verified",
+          code: "err",
+        });
+      if (fake.mode.verify === "unexpected")
+        return send(200, { data: { status: "failed" } });
       if (session) session.status = 2;
       if (fake.mode.verify === "lost") return void req.socket.destroy();
       return send(200, { data: { status: "success" } });
@@ -72,7 +79,8 @@ export async function startP24Fake(): Promise<P24Fake> {
       if (fake.mode.lookup === "down") return send(500, {});
       const sessionId = decodeURIComponent(url.slice(lookupPrefix.length));
       const session = fake.sessions.get(sessionId);
-      if (!session) return send(404, { error: "Transaction not found", responseCode: 0 });
+      if (!session)
+        return send(404, { error: "Transaction not found", responseCode: 0 });
       return send(200, {
         data: { sessionId, currency: "PLN", ...session },
         responseCode: 0,
@@ -85,7 +93,8 @@ export async function startP24Fake(): Promise<P24Fake> {
     }
     if (req.method === "POST" && url === "/emails") {
       fake.calls.emails += 1;
-      if (fake.mode.emails === "down") return send(500, { name: "application_error", message: "down" });
+      if (fake.mode.emails === "down")
+        return send(500, { name: "application_error", message: "down" });
       return send(200, { id: "email-1" });
     }
     return send(404, {});
@@ -93,7 +102,8 @@ export async function startP24Fake(): Promise<P24Fake> {
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("fake P24: no port");
+  if (!address || typeof address === "string")
+    throw new Error("fake P24: no port");
   fake.url = `http://127.0.0.1:${address.port}`;
   process.env.RESEND_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;

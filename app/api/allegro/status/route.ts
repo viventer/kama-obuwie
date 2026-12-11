@@ -1,6 +1,6 @@
-import { redis } from "@/upstash/redis";
 import { NextResponse } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
+import { redis } from "@/upstash/redis";
 
 export async function GET() {
   const denied = await guardRoute();
@@ -22,7 +22,7 @@ export async function GET() {
     console.error("Error checking Allegro status:", error);
     return NextResponse.json(
       { error: "Błąd podczas sprawdzania statusu Allegro" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

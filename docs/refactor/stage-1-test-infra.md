@@ -11,7 +11,7 @@ Stan na 2026-12-11, po review etapu 1 (`stage-1-review.md`). Opisuje to, co dzia
 | sandbox | `npm run test:sandbox` | nasze funkcje na prawdziwych API: Allegro, P24, InPost, GMC, Resend | emulatory + sandboxy z `.env.dev` |
 | e2e | `npm run test:e2e` | zakup za pobraniem, kategoria, wejście do panelu | działający dev-stack tego worktree na bazie `e2e-*` |
 
-- `npm run check` to bramka przed scaleniem: typy, lint, `test:check`, unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
+- `npm run check` to bramka przed scaleniem: typy, lint (Biome), `test:check`, unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
 - Wymagane: Node 22 i Docker. Inna wersja Node zatrzymuje testy z komunikatem.
 - Każdy przebieg `sandbox` zostawia w InPost jedną przesyłkę, bo opłaconej nie da się anulować. Test zatrzymuje się na stanie `offer_selected`, gdy na koncie testowym InPost skończą się środki (`debt_collection`).
 
@@ -69,7 +69,7 @@ Testy dostają tylko kopię tokenu dostępu AL1 (dzierżawa). Refresh token nigd
 
 | # | Decyzja |
 |---|---|
-| T1 | Shimy `next/headers` i `next/cache`. Przy Next 16 trzeba je sprawdzić |
+| T1 | Shimy `next/headers` i `next/cache`. Sprawdzone przy Next 16.5.1: aplikacja używa tylko `cookies()` i `revalidatePath()`, ich sygnatury się nie zmieniły |
 | T2 | Sterowniki w `tests/drivers` |
 | T3 | Wspólna infrastruktura na maszynę, izolacja slot × worker |
 | T4 | Dzierżawa tokenu dostępu Allegro, bez refresh tokenu |

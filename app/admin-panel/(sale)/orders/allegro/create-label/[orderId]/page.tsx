@@ -1,10 +1,10 @@
+import { notFound } from "next/navigation";
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
 import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -47,7 +47,7 @@ export default async function CreateLabelPage(props: Props) {
 
   const selectedService = deliveryServices.AL1.find(
     (service) =>
-      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id
+      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id,
   );
 
   if (!selectedService) {

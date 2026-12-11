@@ -1,22 +1,17 @@
 "use client";
 
-import Image from "next/image";
-import HeaderBanner from "./HeaderBanner";
-import ShoppingCartButton from "../shopping-cart/ShoppingCartButton";
-import IconButton from "@/components/adminPanel/global/IconButton";
 import { SearchIcon } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import IconButton from "@/components/adminPanel/global/IconButton";
 import { useStoreSearch } from "../search/StoreSearchContext";
 import StoreSearchInput from "../search/StoreSearchInput";
+import ShoppingCartButton from "../shopping-cart/ShoppingCartButton";
+import HeaderBanner from "./HeaderBanner";
 
 export default function Header() {
-  const {
-    isOpen,
-    openSearch,
-    closeSearch,
-    query,
-    setQuery,
-    buildResultsHref,
-  } = useStoreSearch();
+  const { isOpen, openSearch, closeSearch, query, setQuery, buildResultsHref } =
+    useStoreSearch();
 
   return (
     <header className="sm:flex sm:justify-center bg-card" data-store-header>
@@ -26,7 +21,7 @@ export default function Header() {
         </div>
 
         <section className="w-[90%] my-2 flex items-center gap-2 sm:order-first sm:w-fit justify-between">
-          <a className="flex items-center gap-2" href="/">
+          <Link className="flex items-center gap-2" href="/">
             <Image
               src="/branding/logo.svg"
               alt="Logo"
@@ -35,7 +30,7 @@ export default function Header() {
               className="size-8"
             />
             <h1 className="text-lg font-bold">KAMA</h1>
-          </a>
+          </Link>
           <div className="flex items-center gap-2 sm:hidden">
             <IconButton onClick={openSearch} title="Szukaj" className="p-1">
               <SearchIcon className="size-6" />
@@ -54,9 +49,7 @@ export default function Header() {
               }}
               onFocus={openSearch}
               buildHref={(q) => buildResultsHref(q)}
-              onSubmitNavigate={() =>
-                closeSearch({ resetQueryToUrl: false })
-              }
+              onSubmitNavigate={() => closeSearch({ resetQueryToUrl: false })}
             />
           </div>
           <ShoppingCartButton />

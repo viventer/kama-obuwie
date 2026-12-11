@@ -1,6 +1,34 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import {
+  ColumnDef,
+  ColumnFiltersState,
+  ExpandedState,
+  flexRender,
+  getCoreRowModel,
+  getExpandedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  RowSelectionState,
+  SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import axios from "axios";
+import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
+import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -9,51 +37,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ColumnDef,
-  ColumnFiltersState,
-  ExpandedState,
-  RowSelectionState,
-  SortingState,
-  flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, CheckCircle, Download } from "lucide-react";
+import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import {
   AllegroReturn,
   CustomerBankAccountData,
   ReturnFormData,
 } from "@/firebase/schemas/returnsSchemas";
-import { ReturnInfoDisplay } from "./ReturnInfoDisplay";
-import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
-import { ReturnItemsDisplay } from "./ReturnItemsDisplay";
-import IconButton from "../../global/IconButton";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import { useToast } from "@/hooks/useToast";
-import { useRouter } from "next/navigation";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { getOrderByAllegroId } from "@/server-actions/orders/orders";
-import axios from "axios";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import RefundTransferDetails from "../RefundTransferDetails";
-import { syncOffersAvailability } from "@/server-actions/offers/offers";
+import { useToast } from "@/hooks/useToast";
 import { returnStatusTranslations } from "@/lib/constants";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { syncOffersAvailability } from "@/server-actions/offers/offers";
+import { getOrderByAllegroId } from "@/server-actions/orders/orders";
+import { useFullPageLoading } from "../../global/FullPageLoader";
+import IconButton from "../../global/IconButton";
+import RefundTransferDetails from "../RefundTransferDetails";
+import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
+import { ReturnInfoDisplay } from "./ReturnInfoDisplay";
+import { ReturnItemsDisplay } from "./ReturnItemsDisplay";
 
 interface ReturnsDataTableProps {
   returns: AllegroReturn[];
@@ -90,7 +90,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       if (order.salesChannel === "AL2") {
         showToast(
           "Konto Allegro AL2 jest zamknięte. Nie można obsłużyć zwrotu.",
-          "error"
+          "error",
         );
         return;
       }
@@ -132,7 +132,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
             await syncOffersAvailability(
               returnedItemsFromOrder,
               order.salesChannel,
-              "return"
+              "return",
             );
 
             const itemsForRefundDocument = returnedItemsFromOrder.map(
@@ -142,12 +142,12 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                 value: (
                   Number(item.price.amount) * Number(item.quantity)
                 ).toString(),
-              })
+              }),
             );
 
             const refundAmount = itemsForRefundDocument.reduce(
               (sum, item) => sum + Number(item.value),
-              0
+              0,
             );
 
             try {
@@ -158,7 +158,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
               const { filePath, url } = response.data;
               if (!filePath || !url) {
                 throw new Error(
-                  "Nie udało się wygenerować dokumentu zwrotu wpłaty"
+                  "Nie udało się wygenerować dokumentu zwrotu wpłaty",
                 );
               }
               window.open(url, "_blank");
@@ -190,12 +190,12 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
               });
               showToast(
                 "Dokument zwrotu wpłaty został wygenerowany.",
-                "success"
+                "success",
               );
             } catch (error: any) {
               handleError(
                 error,
-                "Błąd podczas generowania dokumentu zwrotu wpłaty"
+                "Błąd podczas generowania dokumentu zwrotu wpłaty",
               );
             } finally {
               stopLoading();
@@ -209,7 +209,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       if (!paidAmount || !order.allegroPayment?.id || isAllRefunded) {
         showToast(
           "Nie można zwrócić wpłaty, ponieważ zamówienie nie ma opłaconej kwoty lub jest to zamówienie za pobraniem.",
-          "error"
+          "error",
         );
         return;
       }
@@ -407,7 +407,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
     "COMISSION_REFUNDED",
   ];
   const filteredStatuses = Object.entries(returnStatusTranslations).filter(
-    ([key]) => usefulStatuses.includes(key)
+    ([key]) => usefulStatuses.includes(key),
   );
 
   // Opcje statusów do filtrowania
@@ -501,7 +501,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                       ? null
                       : flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
                   </TableHead>
                 ))}
@@ -520,7 +520,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
                       <TableCell key={cell.id}>
                         {flexRender(
                           cell.column.columnDef.cell,
-                          cell.getContext()
+                          cell.getContext(),
                         )}
                       </TableCell>
                     ))}

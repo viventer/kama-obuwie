@@ -1,9 +1,9 @@
 "use client";
 
+import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import { ROOT_CATEGORY_LABELS } from "@/helpers/listingFilters/types";
 import FilterChipGroup from "./FilterChipGroup";
 import { useListingFilters } from "./ListingFiltersContext";
-import { ROOT_CATEGORY_LABELS } from "@/helpers/listingFilters/types";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
 
 const ROOT_OPTIONS: { value: RootCategory; label: string }[] = [
   { value: "obuwie męskie", label: ROOT_CATEGORY_LABELS["obuwie męskie"] },

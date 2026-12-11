@@ -1,10 +1,10 @@
 "use client";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ROOT_CATEGORY_LABELS } from "@/helpers/listingFilters/types";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
-import { useStoreSearch } from "./StoreSearchContext";
+import { ROOT_CATEGORY_LABELS } from "@/helpers/listingFilters/types";
 import { cn } from "@/lib/utils";
+import { useStoreSearch } from "./StoreSearchContext";
 
 const OPTIONS: { value: RootCategory; label: string }[] = [
   {

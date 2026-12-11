@@ -1,9 +1,9 @@
+import { redirect } from "next/navigation";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import OrdersDataTable from "@/components/adminPanel/orders/tables/OrdersDataTable";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { syncAllegroOrders } from "@/server-actions/allegro/orders";
-import { redirect } from "next/navigation";
 
 export const revalidate = 0;
 

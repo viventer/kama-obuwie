@@ -7,9 +7,7 @@ import { ImageUrlSchema } from "@/firebase/schemas/otherSchemas";
 // Używane przez storefront i kod serwerowy. Wersje wystawione klientowi
 // (server actions) są w files.ts i wymagają sesji.
 
-export const getImageUrl = async function (
-  filePath: string,
-): Promise<string | null> {
+export const getImageUrl = async (filePath: string): Promise<string | null> => {
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
   const imageUrl = fileRef.publicUrl();
@@ -21,9 +19,9 @@ export const getImageUrl = async function (
   return imageUrl;
 };
 
-export const getImagesUrls = async function (
+export const getImagesUrls = async (
   filePaths: string[],
-): Promise<string[] | null> {
+): Promise<string[] | null> => {
   const bucket = adminStorage.bucket();
   const urls: string[] = [];
 

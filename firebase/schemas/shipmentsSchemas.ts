@@ -137,7 +137,7 @@ const SenderAddressSchema = z.object({
     .string()
     .regex(/[A-Z]{2}/)
     .default("PL"),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string(),
   point: z.string().optional(),
 });
@@ -153,7 +153,7 @@ const ReceiverAddressSchema = z.object({
     .string()
     .regex(/[A-Z]{2}/)
     .default("PL"),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string(),
   point: z.string().optional(),
 });

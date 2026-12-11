@@ -3,7 +3,11 @@
 // Allowlist, not a denylist: any project other than the dev one is refused.
 export const DEV_FIREBASE_PROJECT_IDS = ["kama-obuwie-ap"];
 
-type Check = { name: string; ok: (value: string | undefined) => boolean; hint: string };
+type Check = {
+  name: string;
+  ok: (value: string | undefined) => boolean;
+  hint: string;
+};
 
 const isSandboxUrl = (value: string | undefined) =>
   value !== undefined && /sandbox/i.test(value);

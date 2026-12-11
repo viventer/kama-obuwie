@@ -1,15 +1,15 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
-import { CreateAllegroLabelFormValues } from "./CreateAllegroLabelForm";
-import { FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { CreateAllegroLabelFormValues } from "./CreateAllegroLabelForm";
 
 export default function AllegroReceiverAddressField() {
   const { control } = useFormContext<CreateAllegroLabelFormValues>();

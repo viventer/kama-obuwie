@@ -1,14 +1,13 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import SizingTablesDataTable from "@/components/adminPanel/assortment/sizing-tables/SizingTablesDataTable";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
 
 export const revalidate = 0;
 
 export default async function SizingTablesPage() {
-  const sizingTables = await getDocumentsFromAdminDB<SizingTableWithId>(
-    "sizingTables"
-  );
+  const sizingTables =
+    await getDocumentsFromAdminDB<SizingTableWithId>("sizingTables");
 
   return (
     <>

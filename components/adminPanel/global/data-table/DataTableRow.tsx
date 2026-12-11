@@ -1,5 +1,5 @@
-import { TableCell, TableRow } from "@/components/ui/table";
 import { flexRender, Row } from "@tanstack/react-table";
+import { TableCell, TableRow } from "@/components/ui/table";
 
 export default function DataTableRow<T>({
   row,

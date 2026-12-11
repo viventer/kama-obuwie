@@ -1,5 +1,5 @@
-import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 import { Heading, Section, Text } from "@react-email/components";
+import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 
 export default function OrderAdditionalInfo({
   emailOrderData,
@@ -27,7 +27,7 @@ export default function OrderAdditionalInfo({
             day: "2-digit",
             hour: "2-digit",
             minute: "2-digit",
-          }
+          },
         )}
       </Text>
       {isCancelled ? null : (

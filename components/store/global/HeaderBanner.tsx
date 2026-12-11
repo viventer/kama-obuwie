@@ -1,5 +1,6 @@
 "use client";
 
+import Autoplay from "embla-carousel-autoplay";
 import {
   BanknoteIcon,
   ClockIcon,
@@ -9,7 +10,6 @@ import {
   TruckIcon,
   UndoIcon,
 } from "lucide-react";
-import Autoplay from "embla-carousel-autoplay";
 import {
   Carousel,
   CarouselContent,

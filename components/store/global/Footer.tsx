@@ -1,9 +1,9 @@
 import React from "react";
-import MobileFooterLinks from "./MobileFooterLinks";
-import FooterDeliveryAndPaymentMethods from "./FooterDeliveryAndPaymentMethods";
-import DesktopHelpLinks from "./DesktopHelpLinks";
 import CompanyInfo from "./CompanyInfo";
 import CookieSettingsTrigger from "./cookie-consent/CookieSettingsTrigger";
+import DesktopHelpLinks from "./DesktopHelpLinks";
+import FooterDeliveryAndPaymentMethods from "./FooterDeliveryAndPaymentMethods";
+import MobileFooterLinks from "./MobileFooterLinks";
 
 export type NavOption = {
   groupLabel: string;

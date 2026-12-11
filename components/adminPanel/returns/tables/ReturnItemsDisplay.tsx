@@ -1,11 +1,11 @@
 "use client";
 
 import { AllegroReturn } from "@/firebase/schemas/returnsSchemas";
-import { cn } from "@/lib/utils";
-import ReturnItemFromList from "./ReturnItemFromList";
-import MiniLoader from "../../global/MiniLoader";
 import { useOrderOffers } from "@/hooks/useOrderCache";
 import { useToast } from "@/hooks/useToast";
+import { cn } from "@/lib/utils";
+import MiniLoader from "../../global/MiniLoader";
+import ReturnItemFromList from "./ReturnItemFromList";
 
 interface ReturnItemsDisplayProps {
   items: AllegroReturn["items"];
@@ -40,7 +40,7 @@ export function ReturnItemsDisplay({
     <div className={cn("flex flex-col gap-2", className)}>
       {items.map((item, index) => {
         const offer = orderOffers.find(
-          (offer) => offer.allegroId === item.offerId
+          (offer) => offer.allegroId === item.offerId,
         );
 
         return (

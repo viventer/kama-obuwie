@@ -1,40 +1,37 @@
 "use client";
 
-import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
+import { useParams, useRouter } from "next/navigation";
+import { FormEvent } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { Form, FormField } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
-
+import { Form, FormField } from "@/components/ui/form";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   Description,
   DescriptionSchema,
+  DescriptionVariable,
   EditedPhotoSchema,
   EditedPhotoWithUrl,
   EditedPhotoWithUrlSchema,
   ProductWithId,
-} from "@/firebase/schemas/productsSchemas";
-import DescriptionRow from "./DescriptionRow";
-import PhotosReorder from "../PhotosReorder";
-import { useConfirmDialog } from "../../../../app/providers/ConfirmDialogProvider";
-import { FormEvent } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { useToast } from "@/hooks/useToast";
-import axios from "axios";
-import DescriptionVariablesList from "./DescriptionVariablesList";
-import ImportProductDescription from "./ImportProductDescription";
-import { convertToAllegroDescription } from "@/helpers/allegroOffers";
-import { getColorVariantName } from "../helpers/productsHelpers";
-import {
-  DescriptionVariable,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getFormattedSizingTable } from "@/lib/utils";
+import { convertToAllegroDescription } from "@/helpers/allegroOffers";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { getImageUrl } from "@/server-actions/files/files";
+import { useToast } from "@/hooks/useToast";
 import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getFormattedSizingTable } from "@/lib/utils";
+import { getImageUrl } from "@/server-actions/files/files";
+import { useConfirmDialog } from "../../../../app/providers/ConfirmDialogProvider";
 import { useFullPageLoading } from "../../global/FullPageLoader";
+import { getColorVariantName } from "../helpers/productsHelpers";
+import PhotosReorder from "../PhotosReorder";
+import DescriptionRow from "./DescriptionRow";
+import DescriptionVariablesList from "./DescriptionVariablesList";
+import ImportProductDescription from "./ImportProductDescription";
 
 export interface DescriptionFormValues {
   description: Description;

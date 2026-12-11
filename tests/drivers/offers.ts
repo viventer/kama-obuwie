@@ -1,4 +1,7 @@
-import { getDocumentFromAdminDB, getDocumentsFromAdminDB } from "@/firebase/getters";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/firebase/getters";
 import type { Offer, OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { updateOfferInDB } from "@/server-actions/allegro/sync/syncOffersHelpers";
 import { asRole } from "../support/session";
@@ -13,11 +16,20 @@ export type StoredOffer = {
 /** AL1 write from the offer sync path (`updateOfferInDB`). */
 export async function saveAl1OfferSize(
   offerId: string,
-  update: { allegroId: string; size: string; SKU?: string; availability?: string },
+  update: {
+    allegroId: string;
+    size: string;
+    SKU?: string;
+    availability?: string;
+  },
 ): Promise<void> {
   await asRole("ADMIN", async () => {
-    const { data } = await getDocumentFromAdminDB<OfferWithId>("offers", offerId);
-    if (!data) throw new Error(`Offer ${offerId} does not exist before the AL1 write`);
+    const { data } = await getDocumentFromAdminDB<OfferWithId>(
+      "offers",
+      offerId,
+    );
+    if (!data)
+      throw new Error(`Offer ${offerId} does not exist before the AL1 write`);
     await updateOfferInDB(data, update);
   });
 }
@@ -34,8 +46,12 @@ export async function readOffer(id: string): Promise<StoredOffer | null> {
 }
 
 /** Offers whose `productId` points at the product. */
-export async function offersForProduct(productId: string): Promise<StoredOffer[]> {
-  const rows = await getDocumentsFromAdminDB<Offer>("offers", (ref) => ref.where("productId", "==", productId));
+export async function offersForProduct(
+  productId: string,
+): Promise<StoredOffer[]> {
+  const rows = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
+    ref.where("productId", "==", productId),
+  );
   if (!rows) return [];
   return rows.map((row) => ({
     id: row.id,

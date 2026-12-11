@@ -9,7 +9,11 @@ describe("getListingFacets", () => {
       price: "50.00",
       availability: { "38": 1 },
       categoryId: "c-b",
-      filters: { color: "czarny", externalMaterial: ["skóra"], fastening: ["zamek"] },
+      filters: {
+        color: "czarny",
+        externalMaterial: ["skóra"],
+        fastening: ["zamek"],
+      },
     }),
     listingProduct({
       id: "2",
@@ -18,7 +22,12 @@ describe("getListingFacets", () => {
       categoryId: "c-a",
       filters: { color: "biały", externalMaterial: ["skóra", "tkanina"] },
     }),
-    listingProduct({ id: "3", price: "300.00", availability: { "38": 2 }, categoryId: "c-a" }),
+    listingProduct({
+      id: "3",
+      price: "300.00",
+      availability: { "38": 2 },
+      categoryId: "c-a",
+    }),
   ];
 
   it("categories: by count descending, then alphabetically, with labels", () => {
@@ -31,9 +40,17 @@ describe("getListingFacets", () => {
 
   it("sizes for a footwear category: the guaranteed range flagged by availability", () => {
     const { sizes } = getListingFacets(products, "obuwie damskie");
-    expect(sizes.map((s) => s.value)).toEqual(
-      ["35", "36", "37", "38", "39", "40", "41", "42", "43"],
-    );
+    expect(sizes.map((s) => s.value)).toEqual([
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+    ]);
     expect(sizes.find((s) => s.value === "38")?.available).toBe(true);
     expect(sizes.find((s) => s.value === "40")?.available).toBe(false);
   });

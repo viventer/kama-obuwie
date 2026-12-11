@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { SalesChannelSchema } from "./otherSchemas";
 import { CheckoutDataSchema, DeliveryMethodSchema } from "./checkoutSchemas";
-import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 import { AddressSchema, PickupPointSchema, PriceSchema } from "./commonSchemas";
+import { SalesChannelSchema } from "./otherSchemas";
+import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),
@@ -84,7 +84,7 @@ const RefundReasonSchema = z.enum([
 
 export const BuyerSchema = z.object({
   id: z.string().optional(),
-  email: z.string().email(),
+  email: z.email(),
   login: z.string().optional(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -150,7 +150,7 @@ export const InvoiceInfoSchema = z.object({
             z.object({
               type: z.enum(["PL_NIP", "VAT_EU", "OTHER"]),
               value: z.string(),
-            })
+            }),
           )
           .nullable(),
         vatPayerStatus: z.enum(["ACTIVE", "NON_ACTIVE", "NOT_APPLICABLE"]),
@@ -171,7 +171,7 @@ export const InvoiceInfoSchema = z.object({
 export const OrderItemSchema = z.object({
   id: z.string(),
   offer: z.object({
-    thumbnail: z.string().url(),
+    thumbnail: z.url(),
     id: z.string().nullable(), // null in case of accessories
     allegroId: z.string().nullable(),
     name: z.string().nullable(),
@@ -365,7 +365,7 @@ export const EmailOrderDataSchema = z.object({
   }),
   paymentType: PaymentTypeSchema,
   buyer: z.object({
-    email: z.string().email(),
+    email: z.email(),
     phoneNumber: z.string(),
   }),
   delivery: z.object({

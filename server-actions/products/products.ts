@@ -1,30 +1,29 @@
 "use server";
 
 import { adminDB } from "@/firebase/firebaseAdmin";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   Product,
-  ProductPartialSchema,
-  ProductSchema,
-  ProductWithId,
   ProductListingData,
+  ProductPartialSchema,
+  ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { verifyUser } from "../auth/auth";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import {
-  chunkArray,
-  toUniqueNonEmptyStrings,
-  getOffersByDocumentIds,
   buildProductsByCategoryId,
+  chunkArray,
   collectOfferIdsFromProducts,
-  transformProductToProductListingData,
-  getLegacyProductsByCategoryIds,
   getLegacyOffersByLegacyProductIds,
+  getLegacyProductsByCategoryIds,
+  getOffersByDocumentIds,
   groupLegacyOffersByCategoryId,
+  toUniqueNonEmptyStrings,
   transformLegacyOfferToListingData,
+  transformProductToProductListingData,
 } from "@/lib/products/listingJoins";
 import { invalidateSearchIndexCache } from "@/lib/search/indexCache";
+import { verifyUser } from "../auth/auth";
 
 /** Firestore `in` supports at most 30 values. */
 const FIRESTORE_IN_LIMIT = 30;
@@ -83,10 +82,10 @@ const getProductsByCategoryIds = async (
   );
 };
 
-export const createProduct = async function (newProduct: Product) {
+export const createProduct = async (newProduct: Product) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
-  ProductSchema.partial().parse(newProduct);
+  ProductPartialSchema.parse(newProduct);
 
   const productRef = adminDB.collection("products").doc();
 
@@ -96,11 +95,11 @@ export const createProduct = async function (newProduct: Product) {
   return productRef.id;
 };
 
-export const updateProduct = async function (
+export const updateProduct = async (
   id: string,
   updateData: Partial<Product>,
   legacy: boolean = false,
-) {
+) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   let productRef;
@@ -124,10 +123,10 @@ export const updateProduct = async function (
   await invalidateSearchIndexCache();
 };
 
-export const getProductsListingData = async function (
+export const getProductsListingData = async (
   categoryIds: string[],
   productsLimit?: number,
-): Promise<Record<string, ProductListingData[]>> {
+): Promise<Record<string, ProductListingData[]>> => {
   const uniqueCategoryIds = toUniqueNonEmptyStrings(categoryIds);
 
   if (uniqueCategoryIds.length === 0) {

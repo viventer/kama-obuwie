@@ -1,14 +1,14 @@
 "use client";
 
+import { MoveRightIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { useToast } from "@/hooks/useToast";
+import { allegroSalesChannels } from "@/lib/constants";
 import { TableAction } from "@/lib/dataTableColumns";
 import { DataTable } from "../../global/data-table/DataTable";
-import { useRouter } from "next/navigation";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { MoveRightIcon } from "lucide-react";
-import { allegroSalesChannels } from "@/lib/constants";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
-import { useToast } from "@/hooks/useToast";
 
 export default function OffersInGMCDataTable({
   data,

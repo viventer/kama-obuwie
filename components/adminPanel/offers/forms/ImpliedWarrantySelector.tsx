@@ -1,13 +1,13 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { redirect } from "next/navigation";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export type ImpliedWarranty = {
   id: string;
@@ -31,7 +31,7 @@ export default function ImpliedWarrantySelector() {
     (async () => {
       try {
         const { data }: { data: ImpliedWarrantiesResponse } = await axios.get(
-          "/api/allegro/implied-warranties"
+          "/api/allegro/implied-warranties",
         );
         setAvailableImpliedWarranties(data);
       } catch (err) {
@@ -63,7 +63,7 @@ export default function ImpliedWarrantySelector() {
                   (warranty) => ({
                     name: warranty.name,
                     value: warranty.id,
-                  })
+                  }),
                 )}
               />
             )}

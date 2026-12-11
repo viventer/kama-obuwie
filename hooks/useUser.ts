@@ -1,6 +1,6 @@
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import useSWR from "swr";
-import { usePathname, useRouter } from "next/navigation";
 
 type User = {
   uid: string;
@@ -43,7 +43,7 @@ export function useUser() {
   const { data, error, mutate } = useSWR<{ user: User }>(
     ["/api/auth/me", path],
     () => fetcher("/api/auth/me"),
-    { revalidateOnMount: true }
+    { revalidateOnMount: true },
   );
 
   // dodatkowo wymuś revalidation również

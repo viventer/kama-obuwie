@@ -18,9 +18,16 @@ export function readEnvFile(name: string): Record<string, string> {
   return entries;
 }
 
-function required(env: Record<string, string>, key: string, file: string): string {
+function required(
+  env: Record<string, string>,
+  key: string,
+  file: string,
+): string {
   const value = env[key];
-  if (!value) throw new Error(`${file} has no ${key}. Run scripts/dev-stack.sh up --own-db first.`);
+  if (!value)
+    throw new Error(
+      `${file} has no ${key}. Run scripts/dev-stack.sh up --own-db first.`,
+    );
   return value;
 }
 
@@ -29,8 +36,13 @@ const localEnv = readEnvFile(".env.local");
 
 export const PROJECT_ID = "kama-obuwie-ap";
 export const BASE_URL = `http://localhost:${required(stackEnv, "APP_PORT", ".env")}`;
-export const COMPOSE_PROJECT = required(stackEnv, "COMPOSE_PROJECT_NAME", ".env");
-export const SLOT = process.env.TEST_SLOT ?? required(stackEnv, "DEV_SLOT", ".env");
+export const COMPOSE_PROJECT = required(
+  stackEnv,
+  "COMPOSE_PROJECT_NAME",
+  ".env",
+);
+export const SLOT =
+  process.env.TEST_SLOT ?? required(stackEnv, "DEV_SLOT", ".env");
 /** Empty when the stack uses the shared (default) database; the guard refuses it. */
 export const DATABASE_ID = localEnv.FIRESTORE_DATABASE_ID ?? "";
 

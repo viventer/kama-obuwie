@@ -1,12 +1,12 @@
+import { notFound } from "next/navigation";
+import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import LinkText from "@/components/adminPanel/global/LinkText";
 import PostOfferForm from "@/components/adminPanel/offers/forms/PostOfferForm";
-import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
 import { Button } from "@/components/ui/button";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -29,7 +29,7 @@ export default async function CreateOfferPage(props: Props) {
   const productId = data.productId as string;
   const productResult = await getDocumentFromAdminDB<ProductWithId>(
     "products",
-    productId
+    productId,
   );
   const productData = productResult.data;
   if (!productData) {

@@ -19,9 +19,7 @@ export function useStickyHeaderOffset(): number {
     }
 
     const update = () => {
-      setOffset(
-        Math.max(0, Math.round(barEl.getBoundingClientRect().bottom)),
-      );
+      setOffset(Math.max(0, Math.round(barEl.getBoundingClientRect().bottom)));
     };
 
     update();

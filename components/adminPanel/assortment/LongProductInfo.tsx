@@ -1,12 +1,12 @@
 "use client";
 
+import createDOMPurify from "dompurify";
+import parse from "html-react-parser";
+import { ReactNode, useEffect, useState } from "react";
 import {
   CategoryWithId,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import createDOMPurify from "dompurify";
-import parse from "html-react-parser";
-import { ReactNode, useEffect, useState } from "react";
 
 export default function LongProductInfo({
   product,

@@ -6,7 +6,7 @@ Designed and built solo, end to end: product, architecture, backend, frontend, i
 
 [kama-obuwie.pl](https://kama-obuwie.pl)
 
-`Next.js 15` `React 19` `TypeScript` `Firebase` `Firestore` `Redis` `QStash` `Tailwind CSS` `shadcn/ui` `Zod`
+`Next.js 16` `React 19` `TypeScript` `Firebase` `Firestore` `Redis` `QStash` `Tailwind CSS` `shadcn/ui` `Zod`
 
 ## At a glance
 
@@ -105,12 +105,13 @@ Mutations go through Server Actions. Route Handlers cover what Server Actions ca
 
 ## Tech stack
 
-- **Framework**: Next.js 15 (App Router), React 19, TypeScript
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
 - **Data**: Firestore, Firebase Storage, Upstash Redis
 - **Background jobs**: Upstash QStash
 - **Auth**: Firebase Auth with server-side sessions
 - **UI**: Tailwind CSS 4, shadcn/ui (Radix), React Hook Form, TanStack Table
 - **Validation**: Zod
+- **Lint and format**: Biome
 - **Search**: MiniSearch, Snowball stemmer
 - **Email**: React Email, Resend
 - **Hosting**: Firebase App Hosting
@@ -120,6 +121,7 @@ Mutations go through Server Actions. Route Handlers cover what Server Actions ca
 Node 22 and Docker are required.
 
 - `npm run check`: types, lint, test-file checks, unit and integration tests, build.
+- `npm run lint`: Biome (`biome check`: lint, format, import order); `npm run format` fixes formatting. To hide the formatting commit from `git blame`: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - `npm run test:unit`: unit tests.
 - `npm run test:int`: integration tests.
 - `npm run test:sandbox`: tests against the Allegro, Przelewy24 and InPost sandboxes.

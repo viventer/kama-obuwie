@@ -1,11 +1,11 @@
 "use client";
 
+import { logEvent } from "firebase/analytics";
+import React from "react";
 import LinkText from "@/components/adminPanel/global/LinkText";
 import { NavigationMenuLink } from "@/components/ui/navigation-menu";
 import { analytics } from "@/firebase/firebase";
 import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { logEvent } from "firebase/analytics";
-import React from "react";
 
 export default function NavOptionContent({
   subcategories,

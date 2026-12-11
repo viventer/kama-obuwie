@@ -1,6 +1,6 @@
+import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/firebase/firebaseAdmin";
 import { redis } from "@/upstash/redis";
-import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   const sessionId = req.cookies.get("sessionId")?.value;
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     if (!sessionHash || Object.keys(sessionHash).length === 0) {
       return NextResponse.json(
         { message: "Session not found" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return NextResponse.json(
       { error: `Invalid token: ${err}` },
-      { status: 401 }
+      { status: 401 },
     );
   }
 }

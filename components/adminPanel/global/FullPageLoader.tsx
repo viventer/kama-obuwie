@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 import Loader from "./Loader";
 
 interface FullPageLoadingContextType {
@@ -17,7 +17,7 @@ export function useFullPageLoading() {
   const context = useContext(FullPageLoadingContext);
   if (!context) {
     throw new Error(
-      "useFullPageLoading must be used within a FullPageLoaderProvider"
+      "useFullPageLoading must be used within a FullPageLoaderProvider",
     );
   }
   return context;

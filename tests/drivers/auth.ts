@@ -2,11 +2,21 @@ import { GET as allegroStatus } from "@/app/api/allegro/status/route";
 import { POST as loginRoute } from "@/app/api/auth/login/route";
 import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { adminDB } from "@/firebase/firebaseAdmin";
-import { AuthorizationError, getSessionUser, requireUser, type SessionUser } from "@/server-actions/auth/session";
+import {
+  AuthorizationError,
+  getSessionUser,
+  requireUser,
+  type SessionUser,
+} from "@/server-actions/auth/session";
 import { mintEmulatorTokens } from "../support/firebase";
 import { testRedis } from "../support/redis";
 import { callRoute, type RouteResult } from "../support/route";
-import { createSession, revokeSession, type TestRole, type TestSession } from "../support/session";
+import {
+  createSession,
+  revokeSession,
+  type TestRole,
+  type TestSession,
+} from "../support/session";
 import { withRequest } from "../support/shims/next/request-context";
 
 export type { SessionUser, TestRole, TestSession };
@@ -20,17 +30,26 @@ export function loginAs(role: TestRole): Promise<TestSession> {
 }
 
 /** requireUser in the context of the session cookie. */
-export function readRequiredUser(session: TestSession, roles?: string[]): Promise<SessionUser> {
+export function readRequiredUser(
+  session: TestSession,
+  roles?: string[],
+): Promise<SessionUser> {
   return withRequest({ cookies: session.cookies }, () => requireUser(roles));
 }
 
 /** getSessionUser in the context of the session cookie (null when the session is invalid). */
-export function readSessionUser(session: TestSession): Promise<SessionUser | null> {
+export function readSessionUser(
+  session: TestSession,
+): Promise<SessionUser | null> {
   return withRequest({ cookies: session.cookies }, () => getSessionUser());
 }
 
-export async function redisSession(sessionId: string): Promise<Record<string, unknown> | null> {
-  const value = await testRedis().hgetall<Record<string, unknown>>(sessionKey(sessionId));
+export async function redisSession(
+  sessionId: string,
+): Promise<Record<string, unknown> | null> {
+  const value = await testRedis().hgetall<Record<string, unknown>>(
+    sessionKey(sessionId),
+  );
   return value && Object.keys(value).length > 0 ? value : null;
 }
 
@@ -46,7 +65,11 @@ export async function storedUserRole(uid: string): Promise<string | undefined> {
 }
 
 export function logout(session: TestSession): Promise<RouteResult> {
-  return callRoute(logoutRoute, { method: "POST", path: "/api/auth/logout", cookies: session.cookies });
+  return callRoute(logoutRoute, {
+    method: "POST",
+    path: "/api/auth/logout",
+    cookies: session.cookies,
+  });
 }
 
 /** An idToken the emulator will not accept. */
@@ -59,8 +82,13 @@ export function loginWithInvalidToken(): Promise<RouteResult> {
 }
 
 /** Replaces the stored idToken with an expired one. The refresh fails for the worker project, so the session must disappear. */
-export async function installExpiredIdToken(session: TestSession): Promise<void> {
-  const expired = mintEmulatorTokens({ uid: session.uid, email: session.email }, { expired: true });
+export async function installExpiredIdToken(
+  session: TestSession,
+): Promise<void> {
+  const expired = mintEmulatorTokens(
+    { uid: session.uid, email: session.email },
+    { expired: true },
+  );
   await testRedis().hset(sessionKey(session.sessionId), {
     firebaseIdToken: expired.idToken,
     refreshToken: expired.refreshToken,
@@ -77,13 +105,16 @@ export function revokeUserSession(session: TestSession): Promise<void> {
  */
 export async function seedAllegroTokenOnlyInFirestore(): Promise<void> {
   await testRedis().del("allegroAuthData");
-  await adminDB.collection("allegroAuthData").doc("tokens").set({
-    AL1: {
-      accessToken: "fixture-access-token",
-      refreshToken: "fixture-refresh-token",
-      expiresAt: Math.floor(Date.now() / 1000) + 3600,
-    },
-  });
+  await adminDB
+    .collection("allegroAuthData")
+    .doc("tokens")
+    .set({
+      AL1: {
+        accessToken: "fixture-access-token",
+        refreshToken: "fixture-refresh-token",
+        expiresAt: Math.floor(Date.now() / 1000) + 3600,
+      },
+    });
 }
 
 export interface AllegroStatusBody {
@@ -92,13 +123,25 @@ export interface AllegroStatusBody {
 }
 
 /** Reads the status route with dummy AL1 credentials set: without them AL1 is "true" because the account is unconfigured, not because of a token. */
-export async function readAllegroStatus(session: TestSession): Promise<{ status: number; body: AllegroStatusBody }> {
-  const previous = { id: process.env.AL1_CLIENT_ID, secret: process.env.AL1_CLIENT_SECRET };
+export async function readAllegroStatus(
+  session: TestSession,
+): Promise<{ status: number; body: AllegroStatusBody }> {
+  const previous = {
+    id: process.env.AL1_CLIENT_ID,
+    secret: process.env.AL1_CLIENT_SECRET,
+  };
   process.env.AL1_CLIENT_ID = "fixture-client-id";
   process.env.AL1_CLIENT_SECRET = "fixture-client-secret";
   try {
-    const result = await callRoute(allegroStatus, { method: "GET", path: "/api/allegro/status", cookies: session.cookies });
-    return { status: result.status, body: await result.json<AllegroStatusBody>() };
+    const result = await callRoute(allegroStatus, {
+      method: "GET",
+      path: "/api/allegro/status",
+      cookies: session.cookies,
+    });
+    return {
+      status: result.status,
+      body: await result.json<AllegroStatusBody>(),
+    };
   } finally {
     restoreEnv("AL1_CLIENT_ID", previous.id);
     restoreEnv("AL1_CLIENT_SECRET", previous.secret);

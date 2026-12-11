@@ -1,9 +1,9 @@
-import { cn } from "@/lib/utils";
-import ProductAdvantages from "./ProductAdvantages";
-import { StoreProductDataForStore } from "@/server-actions/store/getStoreProductPageData";
-import ProductSpecifications from "./ProductSpecifications";
-import ProductSalesDescription from "./ProductSalesDescription";
 import { parseProductDescription } from "@/helpers/productInfo";
+import { cn } from "@/lib/utils";
+import { StoreProductDataForStore } from "@/server-actions/store/getStoreProductPageData";
+import ProductAdvantages from "./ProductAdvantages";
+import ProductSalesDescription from "./ProductSalesDescription";
+import ProductSpecifications from "./ProductSpecifications";
 
 export default function ProductInfo({
   className,

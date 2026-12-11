@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   Table,
   TableBody,
@@ -10,16 +10,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   addChannels,
   filterSalesPeriod,
   formatAov,
   formatGrosze,
   formatMargin,
+  SalesChannelTotals,
   SalesDailyPoint,
   SalesPeriod,
-  SalesChannelTotals,
 } from "@/lib/stats/sales";
 
 const PERIODS: { value: SalesPeriod; label: string }[] = [

@@ -1,13 +1,13 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { Dispatch, useEffect, useState } from "react";
 import {
   ColorVariant,
   EditedPhoto,
   RawPhoto,
 } from "@/firebase/schemas/productsSchemas";
-import { Dispatch, useEffect, useState } from "react";
 import { deleteRawPhoto } from "@/server-actions/files/files";
-import { useParams } from "next/navigation";
 import MultipleImageUploader from "../global/uploaders/MultipleImageUploader";
 import { getColorVariantName } from "./helpers/productsHelpers";
 
@@ -79,9 +79,7 @@ export default function ProductImagesUploader({
     const newPhotos: EditedPhoto[] = uniquePaths.map((filePath) => ({
       filePath,
       colorVariantName: colorVariantName || "",
-      ...(showAiToggle && aiPaths.has(filePath)
-        ? { isAiCoCreated: true }
-        : {}),
+      ...(showAiToggle && aiPaths.has(filePath) ? { isAiCoCreated: true } : {}),
     }));
 
     setNewPhotos((prev) => {
@@ -108,12 +106,8 @@ export default function ProductImagesUploader({
             return next;
           });
         }}
-        aiCoCreatedPaths={
-          showAiToggle ? Array.from(aiPaths) : undefined
-        }
-        onToggleAiCoCreated={
-          showAiToggle ? handleToggleAiCoCreated : undefined
-        }
+        aiCoCreatedPaths={showAiToggle ? Array.from(aiPaths) : undefined}
+        onToggleAiCoCreated={showAiToggle ? handleToggleAiCoCreated : undefined}
         lockedAiPaths={showAiToggle ? lockedAiPaths : undefined}
       />
     </div>

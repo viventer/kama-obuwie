@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncGMCAvailability } from "@/server-actions/allegro/sync/syncGMCAvailability";
 import { qstashPostHandler } from "@/upstash/qstashRoute";

@@ -17,7 +17,12 @@ const DEAD = "http://127.0.0.1:9";
 
 // Values inherited from the shell must not leak into tests: only the allowlist stays.
 for (const name of Object.keys(process.env)) {
-  if (!INT_ENV_ALLOWLIST.some((rule) => (typeof rule === "string" ? rule === name : rule.test(name)))) delete process.env[name];
+  if (
+    !INT_ENV_ALLOWLIST.some((rule) =>
+      typeof rule === "string" ? rule === name : rule.test(name),
+    )
+  )
+    delete process.env[name];
 }
 
 Object.assign(process.env, emulatorEnv("int-dummy-api-key"), {

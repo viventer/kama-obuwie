@@ -1,6 +1,6 @@
+import LinkText from "@/components/adminPanel/global/LinkText";
 import { cn } from "@/lib/utils";
 import { NavOption } from "./Footer";
-import LinkText from "@/components/adminPanel/global/LinkText";
 
 export default function DesktopHelpLinks({
   helpLinks,

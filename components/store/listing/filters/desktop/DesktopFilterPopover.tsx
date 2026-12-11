@@ -1,13 +1,13 @@
 "use client";
 
-import { type LucideIcon, ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { type ReactNode } from "react";
-import { cn } from "@/lib/utils";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 export function desktopFilterTriggerClass(active: boolean) {
   return cn(

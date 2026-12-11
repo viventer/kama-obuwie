@@ -1,11 +1,11 @@
 "use client";
 
-import { Description, ProductWithId } from "@/firebase/schemas/productsSchemas";
-import SelectProductDialog from "../SelectProductDialog";
-import { useEffect, useState } from "react";
 import axios from "axios";
-import { useProductTypeContext } from "../ProductsTypeContext";
+import { useEffect, useState } from "react";
+import { Description, ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
+import { useProductTypeContext } from "../ProductsTypeContext";
+import SelectProductDialog from "../SelectProductDialog";
 
 export default function ImportProductDescription({
   setDescription,
@@ -14,7 +14,7 @@ export default function ImportProductDescription({
 }) {
   const { productType } = useProductTypeContext();
   const [availableProducts, setAvailableProducts] = useState<ProductWithId[]>(
-    []
+    [],
   );
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const { showToast } = useToast();
@@ -22,7 +22,7 @@ export default function ImportProductDescription({
   useEffect(() => {
     (async () => {
       const resp = await axios.get(
-        `/api/products?creationStage=postOffer,done&type=${productType}`
+        `/api/products?creationStage=postOffer,done&type=${productType}`,
       );
       setAvailableProducts(Object.values(resp.data) || []);
     })();
@@ -30,7 +30,7 @@ export default function ImportProductDescription({
 
   const importDescription = () => {
     const selectedProduct = availableProducts.find(
-      (product) => product.id === selectedProductId
+      (product) => product.id === selectedProductId,
     );
     if (selectedProduct && selectedProduct.description) {
       setDescription(selectedProduct.description);

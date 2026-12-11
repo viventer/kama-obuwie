@@ -18,7 +18,11 @@ const products = [
     availability: { "38": 1, "39": 0 },
     rootCategory: "obuwie damskie",
     categoryId: "baleriny",
-    filters: { color: "czarny", externalMaterial: ["skóra"], fastening: ["sznurowane"] },
+    filters: {
+      color: "czarny",
+      externalMaterial: ["skóra"],
+      fastening: ["sznurowane"],
+    },
   }),
   listingProduct({
     id: "b",
@@ -42,16 +46,35 @@ describe("applyListingFilters", () => {
 
   it("filters by root category, category and colour; a product without the attribute drops out", () => {
     expect({
-      root: ids(applyListingFilters(products, state({ rootCategory: "obuwie męskie" }))),
-      category: ids(applyListingFilters(products, state({ categoryId: "baleriny" }))),
+      root: ids(
+        applyListingFilters(products, state({ rootCategory: "obuwie męskie" })),
+      ),
+      category: ids(
+        applyListingFilters(products, state({ categoryId: "baleriny" })),
+      ),
       color: ids(applyListingFilters(products, state({ colors: ["biały"] }))),
     }).toEqual({ root: ["b"], category: ["a"], color: ["b"] });
   });
 
   it("sums price ranges (OR) and combines filters of different types with AND", () => {
     expect({
-      or: ids(applyListingFilters(products, state({ priceRanges: [{ from: 0, to: 100 }, { from: 150, to: 250 }] }))),
-      and: ids(applyListingFilters(products, state({ priceRanges: [{ from: 0, to: 100 }], sizes: ["39"] }))),
+      or: ids(
+        applyListingFilters(
+          products,
+          state({
+            priceRanges: [
+              { from: 0, to: 100 },
+              { from: 150, to: 250 },
+            ],
+          }),
+        ),
+      ),
+      and: ids(
+        applyListingFilters(
+          products,
+          state({ priceRanges: [{ from: 0, to: 100 }], sizes: ["39"] }),
+        ),
+      ),
     }).toEqual({ or: ["a", "b", "c"], and: ["b"] });
   });
 

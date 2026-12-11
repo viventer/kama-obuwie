@@ -1,14 +1,14 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OfferSchema, OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import {
   insertNewOfferToMerchantCenter,
   syncMerchantCenterProductAvailability,
 } from "@/server-actions/merchantCenter/manageProducts";
 import { updateOffer } from "@/server-actions/offers/offers";
-import { NextRequest } from "next/server";
-import { z } from "zod";
-import { guardRoute } from "@/server-actions/auth/session";
 
 const PostBodySchema = z.object({
   title: OfferSchema.shape.merchantCenterData.unwrap().shape.title,

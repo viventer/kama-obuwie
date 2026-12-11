@@ -1,16 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import ProductFromList from "./ProductFromList";
-import { Button } from "@/components/ui/button";
+import { logEvent } from "firebase/analytics";
 import { ArrowRightIcon, Ghost } from "lucide-react";
+import { useRouter } from "next/navigation";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { analytics } from "@/firebase/firebase";
 import { ProductListingData } from "@/firebase/schemas/productsSchemas";
 import { groupVariantsByProductId } from "@/helpers/listingVariants";
-import { analytics } from "@/firebase/firebase";
-import { logEvent } from "firebase/analytics";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
+import ProductFromList from "./ProductFromList";
 
 export default function ProductsList({
   displayName,

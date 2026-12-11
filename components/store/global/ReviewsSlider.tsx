@@ -1,3 +1,5 @@
+import Autoplay from "embla-carousel-autoplay";
+import { ThumbsUpIcon } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -5,8 +7,6 @@ import {
 } from "@/components/ui/carousel";
 import { allegroReviews } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
-import Autoplay from "embla-carousel-autoplay";
-import { ThumbsUpIcon } from "lucide-react";
 
 export default function ReviewsSlider({ className }: { className?: string }) {
   return (

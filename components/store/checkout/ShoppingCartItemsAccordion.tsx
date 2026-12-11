@@ -4,8 +4,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import ShoppingCartItem from "../shopping-cart/ShoppingCartItem";
 import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
+import ShoppingCartItem from "../shopping-cart/ShoppingCartItem";
 
 export default function ShoppingCartItemsAccordion({
   cart,

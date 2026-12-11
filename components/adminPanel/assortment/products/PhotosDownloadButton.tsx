@@ -1,12 +1,12 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import axios from "axios";
 import React from "react";
-import { useFullPageLoading } from "../../global/FullPageLoader";
+import { Button } from "@/components/ui/button";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { getProductDownloadName, getProductFolderPath } from "@/helpers/files";
 import { cn } from "@/lib/utils";
+import { useFullPageLoading } from "../../global/FullPageLoader";
 
 export default function PhotosDownloadButton({
   className,
@@ -43,7 +43,7 @@ export default function PhotosDownloadButton({
       }).toString();
 
       const response = await axios.get(
-        `/api/products/downloadPhotos?${queryString}`
+        `/api/products/downloadPhotos?${queryString}`,
       );
       const downloadUrl = response.data.downloadUrl;
       if (downloadUrl) {

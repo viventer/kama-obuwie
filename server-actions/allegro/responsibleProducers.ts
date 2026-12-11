@@ -1,12 +1,12 @@
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { verifyUser } from "../auth/auth";
 import {
   getAllegroAccessTokensForBackgroundJob,
   getAllegroUserAccessToken,
   getAllegroUserAccessTokens,
 } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-import { redirect } from "next/navigation";
-import { verifyUser } from "../auth/auth";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -110,7 +110,7 @@ export async function getAllegroResponsibleProducers(): Promise<
 export async function getAllegroResponsibleProducer(
   responsibleProducerId: string,
   channel: "AL1",
-  options?: { userId?: string; skipAuth?: boolean }
+  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer> {
   if (!responsibleProducerId) {
     throw new Error("Brak responsibleProducerId.");
@@ -151,7 +151,7 @@ export async function getAllegroResponsibleProducer(
       const found = list.find((p) => p.id === responsibleProducerId);
       if (!found) {
         throw new Error(
-          `Nie znaleziono responsibleProducer o id=${responsibleProducerId} (fallback list).`
+          `Nie znaleziono responsibleProducer o id=${responsibleProducerId} (fallback list).`,
         );
       }
       return found;

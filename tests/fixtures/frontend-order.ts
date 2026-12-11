@@ -26,13 +26,20 @@ function buildCartItem(overrides: Partial<CartItem> = {}) {
   }).item;
 }
 
-function buildCheckoutData(overrides: Partial<z.input<typeof CheckoutDataSchema>> = {}) {
+function buildCheckoutData(
+  overrides: Partial<z.input<typeof CheckoutDataSchema>> = {},
+) {
   return parseFixture("checkoutData", CheckoutDataSchema, {
     firstName: "Jan",
     lastName: "Kowalski",
     email: "jan@test.local",
     phoneNumber: "600100200",
-    address: { city: "Warszawa", postalCode: "00-001", street: "Testowa", buildingNumber: "1" },
+    address: {
+      city: "Warszawa",
+      postalCode: "00-001",
+      street: "Testowa",
+      buildingNumber: "1",
+    },
     deliveryMethod: "courier",
     paymentMethod: "COD",
     totalToPay: "199.00",
@@ -43,7 +50,10 @@ function buildCheckoutData(overrides: Partial<z.input<typeof CheckoutDataSchema>
 
 /** Body of `POST /api/orders`: checkout form data plus cart items. */
 export function buildFrontendOrder(
-  overrides: { checkoutData?: Partial<z.input<typeof CheckoutDataSchema>>; items?: Partial<CartItem>[] } = {},
+  overrides: {
+    checkoutData?: Partial<z.input<typeof CheckoutDataSchema>>;
+    items?: Partial<CartItem>[];
+  } = {},
 ) {
   return parseFixture("frontendOrder", FrontendOrderSchema, {
     checkoutData: buildCheckoutData(overrides.checkoutData),

@@ -1,8 +1,8 @@
-import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 import {
   UserDataAddressType,
   UserDataType,
 } from "@/firebase/schemas/analyticsSchemas";
+import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 
 function nonEmpty(value: string | undefined | null): string | undefined {
   const trimmed = value?.trim();
@@ -20,7 +20,7 @@ function toE164PlPhoneNumber(phoneNumber: string): string {
 }
 
 function formatStreet(
-  address: NonNullable<CheckoutData["address"]>
+  address: NonNullable<CheckoutData["address"]>,
 ): string | undefined {
   const street = nonEmpty(address.street);
   const buildingNumber = nonEmpty(address.buildingNumber);
@@ -33,7 +33,7 @@ function formatStreet(
 }
 
 export function buildPurchaseUserData(
-  checkoutData: CheckoutData
+  checkoutData: CheckoutData,
 ): UserDataType {
   const buyerAddress = checkoutData.address;
   const pickupAddress = checkoutData.pickupPoint?.address;

@@ -1,17 +1,17 @@
-import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
+import { Button } from "@/components/ui/button";
 import "swiper/css";
 import "swiper/css/free-mode";
 import "swiper/css/navigation";
 import "swiper/css/thumbs";
 import "swiper/css/effect-fade";
 import { useEffect, useRef, useState } from "react";
-import { Swiper as SwiperType } from "swiper/types";
 import { EffectFade, FreeMode, Navigation, Thumbs, Zoom } from "swiper/modules";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { Swiper as SwiperType } from "swiper/types";
 import AiImageBadge from "@/components/store/global/AiImageBadge";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 
 export default function ImagesSliderContent({
   imagesUrls,

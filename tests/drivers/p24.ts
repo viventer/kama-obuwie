@@ -1,8 +1,12 @@
+import { vi } from "vitest";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
 import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
-import { vi } from "vitest";
-import { callRoute, type RouteHandler, type RouteResult } from "../support/route";
+import {
+  callRoute,
+  type RouteHandler,
+  type RouteResult,
+} from "../support/route";
 
 export interface P24Notification {
   merchantId: number;
@@ -53,7 +57,10 @@ export async function postP24StatusWatchingVerify(
   }
 }
 
-export function postP24Register(body: { orderId: string; channel?: number }): Promise<RouteResult> {
+export function postP24Register(body: {
+  orderId: string;
+  channel?: number;
+}): Promise<RouteResult> {
   return callRoute(registerPost as RouteHandler, {
     method: "POST",
     path: "/api/p24/register",

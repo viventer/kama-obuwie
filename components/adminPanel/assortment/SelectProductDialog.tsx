@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -10,11 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import ProductSelector from "./ProductSelector";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
+import ProductSelector from "./ProductSelector";
 
 export default function SelectProductDialog({
   triggerText = "Wybierz produkt",

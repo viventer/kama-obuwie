@@ -1,10 +1,9 @@
 "use server";
 
 import { Client } from "@upstash/qstash";
-import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
-import { verifyUser, getCurrentUserId } from "../../auth/auth";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncMerchantCenterProductAvailability } from "@/server-actions/merchantCenter/manageProducts";
 import {
   GMC_SYNC_KEY,
@@ -12,6 +11,7 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
+import { getCurrentUserId, verifyUser } from "../../auth/auth";
 
 const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,

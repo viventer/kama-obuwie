@@ -57,7 +57,7 @@ export const addSKUToUsed = async (sku: string): Promise<void> => {
  * @returns unique SKU string
  */
 export const generateUniqueSKU = async (
-  maxAttempts: number = 100
+  maxAttempts: number = 100,
 ): Promise<string> => {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const sku = generateSKU();
@@ -70,7 +70,6 @@ export const generateUniqueSKU = async (
   }
 
   throw new Error(
-    `Unable to generate unique SKU after ${maxAttempts} attempts`
+    `Unable to generate unique SKU after ${maxAttempts} attempts`,
   );
 };
-

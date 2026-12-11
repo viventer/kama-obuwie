@@ -1,3 +1,7 @@
+import { ClockIcon, InfoIcon, MailIcon, PhoneIcon } from "lucide-react";
+import Link from "next/link";
+import LinkText from "@/components/adminPanel/global/LinkText";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import {
   Card,
   CardContent,
@@ -5,9 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MailIcon, PhoneIcon, ClockIcon, InfoIcon } from "lucide-react";
-import LinkText from "@/components/adminPanel/global/LinkText";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { companyData } from "@/lib/constants";
 
 export default function ContactPage() {
@@ -70,9 +71,9 @@ export default function ContactPage() {
           <CardDescription>
             Informacje prawne o firmie. Podany adres <b>nie</b> służy do
             zwrotów. Adres do zwrotów znajdziesz{" "}
-            <a href="/info/returns" className="underline hover:text-brand">
+            <Link href="/info/returns" className="underline hover:text-brand">
               tutaj
-            </a>
+            </Link>
             .
           </CardDescription>
           <CardContent className="px-0">

@@ -7,8 +7,8 @@ import {
   isCountedFulfillmentStatus,
   isReversedFulfillmentStatus,
   isStatsSalesChannel,
-  salesDayFromCreatedAt,
   StatsSalesChannel,
+  salesDayFromCreatedAt,
 } from "@/lib/stats/sales";
 
 type OrderEconomics = {
@@ -25,7 +25,10 @@ function lineRevenueGrosze(amount: string, quantity: number): number {
 
 export async function resolveOrderEconomics(
   order: Order,
-  read: (collection: string, id: string) => Promise<FirebaseFirestore.DocumentData | null>,
+  read: (
+    collection: string,
+    id: string,
+  ) => Promise<FirebaseFirestore.DocumentData | null>,
 ): Promise<OrderEconomics> {
   let revenue = 0;
   let cogs = 0;
@@ -121,10 +124,15 @@ export async function reconcileOrderSale(orderId: string) {
     if (!counted && isCountedFulfillmentStatus(status)) {
       const day = salesDayFromCreatedAt(current.createdAt);
       if (!day) return;
-      const economics = await resolveOrderEconomics(current, async (collection, id) => {
-        const doc = await transaction.get(adminDB.collection(collection).doc(id));
-        return doc.exists ? (doc.data() ?? null) : null;
-      });
+      const economics = await resolveOrderEconomics(
+        current,
+        async (collection, id) => {
+          const doc = await transaction.get(
+            adminDB.collection(collection).doc(id),
+          );
+          return doc.exists ? (doc.data() ?? null) : null;
+        },
+      );
 
       applyDailyDelta(
         transaction,
@@ -168,7 +176,9 @@ export async function reconcileOrderSale(orderId: string) {
  * Usuwa zamówienie i, jeśli było policzone w sprzedaży, odejmuje tę samą deltę.
  * Zwraca false, gdy dokument nie istnieje.
  */
-export async function deleteOrderReversingSale(orderId: string): Promise<boolean> {
+export async function deleteOrderReversingSale(
+  orderId: string,
+): Promise<boolean> {
   const orderRef = adminDB.collection("orders").doc(orderId);
 
   return adminDB.runTransaction(async (transaction) => {

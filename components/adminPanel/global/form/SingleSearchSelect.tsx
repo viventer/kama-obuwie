@@ -1,21 +1,21 @@
+import { ChevronsUpDown, XIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Command,
-  CommandInput,
-  CommandList,
   CommandEmpty,
   CommandGroup,
+  CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import { FormItem, FormLabel } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useState } from "react";
 import IconButton from "../IconButton";
-import { XIcon, ChevronsUpDown } from "lucide-react";
 
 type Option = {
   label: string;
@@ -62,7 +62,10 @@ export default function SingleSearchSelect({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent disablePortal className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden z-[100000]">
+            <PopoverContent
+              disablePortal
+              className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden z-[100000]"
+            >
               <Command className="max-h-60">
                 <CommandInput
                   placeholder="Szukaj…"

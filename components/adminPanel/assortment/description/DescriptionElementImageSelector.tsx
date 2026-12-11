@@ -1,14 +1,14 @@
 "use client";
 
-import { FormItem } from "@/components/ui/form";
-import { EditedPhotoWithUrl } from "@/firebase/schemas/productsSchemas";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import { useFormContext } from "react-hook-form";
-import SingleSelect from "../../global/form/SingleSelect";
 import { useEffect, useState } from "react";
-import { getImageUrl } from "@/server-actions/files/files";
+import { useFormContext } from "react-hook-form";
+import { FormItem } from "@/components/ui/form";
+import { EditedPhotoWithUrl } from "@/firebase/schemas/productsSchemas";
 import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getImageUrl } from "@/server-actions/files/files";
+import SingleSelect from "../../global/form/SingleSelect";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function DescriptionElementImageSelector({

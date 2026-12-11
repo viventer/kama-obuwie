@@ -1,4 +1,3 @@
-import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 import {
   Body,
   Column,
@@ -15,12 +14,13 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import OrderAddressData from "./OrderAddressData";
+import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
+import ContactSection from "../ContactSection";
 import EmailFooter from "../EmailFooter";
 import EmailHeader from "../EmailHeader";
-import OrderedItemsList from "./OrderedItemsList";
 import OrderAdditionalInfo from "./OrderAdditionalInfo";
-import ContactSection from "../ContactSection";
+import OrderAddressData from "./OrderAddressData";
+import OrderedItemsList from "./OrderedItemsList";
 import OrderStatusAndPayment from "./OrderStatusAndPayment";
 
 // W emailach muszą być pełne URL-e z domeną

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Ubuntu, Ubuntu_Mono } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "sonner";
 import Script from "next/script";
+import { Toaster } from "sonner";
 import { ConfirmDialogProvider } from "@/app/providers/ConfirmDialogProvider";
-import { AuthProvider } from "./providers/AuthProvider";
-import { FullPageLoaderProvider } from "@/components/adminPanel/global/FullPageLoader";
 import { DialogWindowProvider } from "@/app/providers/DialogWindowProvider";
+import { FullPageLoaderProvider } from "@/components/adminPanel/global/FullPageLoader";
 import GlobalDialogWindow from "@/components/adminPanel/global/GlobalDialogWindow";
 import CookieConsentBanner from "@/components/store/global/cookie-consent/CookieConsentBanner";
+import { AuthProvider } from "./providers/AuthProvider";
 
 const ubuntuSans = Ubuntu({
   variable: "--font-ubuntu-sans",
@@ -39,6 +39,8 @@ export default async function RootLayout({
   return (
     <html
       lang="pl"
+      // globals.css sets `scroll-behavior: smooth`; Next 16 stops overriding it on navigation unless this is set.
+      data-scroll-behavior="smooth"
       className="scrollbar scrollbar-track-transparent scrollbar-thumb-secondary"
     >
       <head>

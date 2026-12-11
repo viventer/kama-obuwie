@@ -1,10 +1,10 @@
 "use server";
 
 import axios from "axios";
-import { getAllegroUserAccessTokens } from "./auth";
-import { getSingleAllegroHeaders } from "./global";
 import { AllegroReturn } from "@/firebase/schemas/returnsSchemas";
 import { handleAllegroApiError } from "../errorHandlers";
+import { getAllegroUserAccessTokens } from "./auth";
+import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -13,7 +13,7 @@ export type allegroReturnsResponse = {
 };
 
 export async function getAllegroReturns(
-  allegroOrderId?: string | null
+  allegroOrderId?: string | null,
 ): Promise<allegroReturnsResponse | undefined> {
   const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
   const headers = getSingleAllegroHeaders(AL1AccessToken);
@@ -40,7 +40,7 @@ export async function getAllegroReturns(
 
     const sortedAL1 = AL1Response.data.customerReturns.sort(
       (a: AllegroReturn, b: AllegroReturn) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
     return {

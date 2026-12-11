@@ -1,9 +1,9 @@
+import { TruckIcon, WalletIcon } from "lucide-react";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { TruckIcon, WalletIcon } from "lucide-react";
-import DeliveryAndReturnsDialogContent from "./DeliveryAndReturnsDialogContent";
 import DeliveryAndPaymentMethodsDialogContent from "./DeliveryAndPaymentMethodsDialogContent";
+import DeliveryAndReturnsDialogContent from "./DeliveryAndReturnsDialogContent";
 
 export default function MobileProductPageShopAdvantages({
   className,

@@ -18,8 +18,8 @@ export class AppError extends Error {
 }
 
 /**
- * Logs the stack (which holds the message) and never the error object: an axios error carries the access token and the
- * full API response.
+ * Logs the stack (which holds the message) and never the error object: the error of an SDK or an HTTP client can carry
+ * the request, so the access token, and the full response.
  */
 export function logError(
   operation: string,

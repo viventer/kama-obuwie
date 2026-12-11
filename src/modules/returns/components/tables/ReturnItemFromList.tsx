@@ -6,7 +6,6 @@ import { reasonTranslations } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { extractSizeFromTitle } from "@/modules/catalog/titles";
 import { AllegroReturn } from "../../schemas";
-import { ReturnOffer } from "./ReturnItemsDisplay";
 
 interface ReturnItemFromListProps {
   item: AllegroReturn["items"][number];

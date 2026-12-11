@@ -14,7 +14,6 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import axios from "axios";
 import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
@@ -39,24 +38,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
 import { returnStatusTranslations } from "@/lib/constants";
-import { syncOffersAvailability } from "@/modules/offers/server/offers";
-import { OrderWithId } from "@/modules/orders/schemas";
-import { getOrderByAllegroId } from "@/modules/orders/server/orders";
 import {
-  AllegroReturn,
-  CustomerBankAccountData,
-  ReturnFormData,
-} from "../../schemas";
+  createReturnFormAction,
+  recordTransferRefundAction,
+} from "../../actions";
+import { useRefundResult } from "../../hooks/useRefundResult";
+import { REFUND_REFUSALS } from "../../refund-method";
+import type { ReturnWithOrder } from "../../schemas";
 import RefundTransferDetails from "../RefundTransferDetails";
 import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
 import { ReturnInfoDisplay } from "./ReturnInfoDisplay";
 import { ReturnItemsDisplay } from "./ReturnItemsDisplay";
 
+const ORDER_MISSING = "Aplikacja nie ma zamówienia z tego zwrotu.";
+
 interface ReturnsDataTableProps {
-  returns: AllegroReturn[];
+  returns: ReturnWithOrder[];
 }
 
 export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
@@ -77,204 +76,71 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
 
   const { openDialog } = useDialogWindow();
   const { showToast } = useToast();
+  const { startLoading, stopLoading } = useFullPageLoading();
+  const handleRefund = useRefundResult();
   const router = useRouter();
 
-  const handleApproveAndRefund = async (returnId: string) => {
-    try {
-      const returnData = returns.find((r) => r.id === returnId);
-      if (!returnData) {
-        showToast("Nie znaleziono zwrotu o podanym ID", "error");
-        return;
-      }
-      const order: OrderWithId = await getOrderByAllegroId(returnData.orderId);
-      if (order.salesChannel === "AL2") {
-        showToast(
-          "Konto Allegro AL2 jest zamknięte. Nie można obsłużyć zwrotu.",
-          "error",
-        );
-        return;
-      }
-      const paidAmount = Number(order.allegroPayment?.paidAmount?.amount) || 0;
-      const deliveryCost = Number(order.delivery?.cost?.amount) || 0;
-      const refundAmount = Number(order.refund?.amount?.amount) || 0;
-      const isAllRefunded = refundAmount >= paidAmount - deliveryCost;
-
-      if (order?.allegroPayment?.type === "CASH_ON_DELIVERY") {
-        openDialog({
-          title: "Zwróć wpłatę przelewem",
-          content: (
-            <RefundTransferDetails
-              accountData={
-                returnData.refund?.bankAccount as CustomerBankAccountData
-              }
-            />
-          ),
-          description:
-            "Jest to zamówienie za pobraniem, dlatego zwrot przez Allegro Finanse nie jest możliwy.",
-          confirmText: "Wpłata została zwrócona",
-          cancelText: "Anuluj",
-          hasCancelButton: true,
-          onConfirm: async () => {
-            startLoading();
-            const returnedItemsFromOrder = order.lineItems
-              .map((orderItem, index) => {
-                const refundItem = returnData.items![index];
-
-                if (refundItem?.quantity && refundItem.quantity > 0) {
-                  return {
-                    ...orderItem,
-                    quantity: refundItem.quantity,
-                  };
-                }
-              })
-              .filter((item) => item !== undefined);
-
-            await syncOffersAvailability(
-              returnedItemsFromOrder,
-              order.salesChannel,
-              "return",
-            );
-
-            const itemsForRefundDocument = returnedItemsFromOrder.map(
-              (item) => ({
-                name: item.offer.name,
-                quantity: Number(item.quantity),
-                value: (
-                  Number(item.price.amount) * Number(item.quantity)
-                ).toString(),
-              }),
-            );
-
-            const refundAmount = itemsForRefundDocument.reduce(
-              (sum, item) => sum + Number(item.value),
-              0,
-            );
-
-            try {
-              const response = await axios.post(`/api/orders/refund-document`, {
-                items: itemsForRefundDocument,
-              });
-
-              const { filePath, url } = response.data;
-              if (!filePath || !url) {
-                throw new Error(
-                  "Nie udało się wygenerować dokumentu zwrotu wpłaty",
-                );
-              }
-              window.open(url, "_blank");
-
-              await axios.patch(`/api/orders/${order.id}`, {
-                refund: {
-                  type: "FULL",
-                  amount: {
-                    amount: refundAmount.toString(),
-                    currency: "PLN",
-                  },
-                  reason: "REFUND",
-                  lineItems: returnedItemsFromOrder.map((item) => ({
-                    id: item.id,
-                    type: "AMOUNT",
-                    quantity: item.quantity,
-                    value: {
-                      amount: (
-                        Number(item.price.amount) * Number(item.quantity)
-                      ).toString(),
-                      currency: item.price.currency,
-                    },
-                  })),
-                  refundDocument: {
-                    items: itemsForRefundDocument,
-                    filePath: filePath,
-                  },
-                },
-              });
-              showToast(
-                "Dokument zwrotu wpłaty został wygenerowany.",
-                "success",
-              );
-            } catch (error: any) {
-              handleError(
-                error,
-                "Błąd podczas generowania dokumentu zwrotu wpłaty",
-              );
-            } finally {
-              stopLoading();
-            }
-          },
-        });
-
-        return;
-      }
-
-      if (!paidAmount || !order.allegroPayment?.id || isAllRefunded) {
-        showToast(
-          "Nie można zwrócić wpłaty, ponieważ zamówienie nie ma opłaconej kwoty lub jest to zamówienie za pobraniem.",
-          "error",
-        );
-        return;
-      }
+  const handleApproveAndRefund = ({
+    order,
+    items,
+    refund,
+  }: ReturnWithOrder) => {
+    if (!order) {
+      showToast(ORDER_MISSING, "error");
+      return;
+    }
+    if (order.refundMethod === "ALLEGRO") {
       router.push(`/admin-panel/orders/allegro/send-refund/${order.id}`);
-    } catch (error) {
-      showToast("Wystąpił błąd podczas zatwierdzania zwrotu", "error");
+      return;
     }
+    if (order.refundMethod !== "TRANSFER") {
+      showToast(REFUND_REFUSALS[order.refundMethod], "error");
+      return;
+    }
+
+    openDialog({
+      title: "Zwróć wpłatę przelewem",
+      content: <RefundTransferDetails accountData={refund?.bankAccount} />,
+      description: REFUND_REFUSALS.TRANSFER,
+      confirmText: "Wpłata została zwrócona",
+      cancelText: "Anuluj",
+      hasCancelButton: true,
+      onConfirm: () =>
+        handleRefund(() =>
+          recordTransferRefundAction({
+            orderId: order.id,
+            items: items.map(({ offerId, quantity }) => ({
+              offerId,
+              quantity,
+            })),
+          }),
+        ),
+    });
   };
 
-  const { handleError } = useErrorHandler();
-  const { startLoading, stopLoading } = useFullPageLoading();
-
-  const handleDownloadDocument = async (returnId: string) => {
+  const handleDownloadDocument = async ({ order, items }: ReturnWithOrder) => {
+    if (!order) {
+      showToast(ORDER_MISSING, "error");
+      return;
+    }
     startLoading();
-    try {
-      const returnData = returns.find((r) => r.id === returnId);
-      if (!returnData) {
-        showToast("Nie znaleziono zwrotu o podanym ID", "error");
-        return;
-      }
-
-      const order: OrderWithId = await getOrderByAllegroId(returnData.orderId);
-      const returnFormData: ReturnFormData = {
-        sellerData: {
-          companyName: "Anna Kamińska KAM-A",
-          nip: "8681255945",
-          street: "Hala Targowa Gazaris box nr 39",
-          city: "Bochnia",
-          zipCode: "32-700",
-          country: "Polska",
-        },
-        items: returnData.items,
-        totalValue: returnData.items
-          .reduce((sum, item) => sum + parseFloat(item.price.amount), 0)
-          .toFixed(2),
-        orderDate: order.createdAt,
-        buyerData: {
-          name: `${order.buyer.firstName} ${order.buyer.lastName}`,
-          allegroLogin: order.buyer.login as string,
-          companyName: order.buyer.companyName || undefined,
-          street: order.delivery?.address?.street || "",
-          city: order.delivery?.address?.city || "",
-          zipCode: order.delivery?.address?.zipCode || "",
-          country: "Polska",
-        },
-      };
-
-      const response = await axios.post("/api/allegro/returns/return-form", {
-        ...returnFormData,
-      });
-      const { url, filePath } = response.data;
-      if (!filePath || !url) {
-        throw new Error("Nie udało się wygenerować dokumentu zwrotu wpłaty");
-      }
-      window.open(url, "_blank");
-
-      showToast("Dokument zostanie pobrany", "success");
-    } catch (error) {
-      handleError(error, "Błąd podczas generowania dokumentu zwrotu wpłaty");
-    } finally {
-      stopLoading();
+    const result = await createReturnFormAction({
+      orderId: order.id,
+      items,
+    }).catch(() => null);
+    stopLoading();
+    if (!result?.ok) {
+      showToast(
+        result?.error.message ?? "Nie udało się wygenerować formularza zwrotu",
+        "error",
+      );
+      return;
     }
+    window.open(result.data, "_blank");
+    showToast("Dokument zostanie pobrany", "success");
   };
 
-  const columns: ColumnDef<AllegroReturn>[] = [
+  const columns: ColumnDef<ReturnWithOrder>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -363,12 +229,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
     {
       id: "items",
       header: "Produkty",
-      cell: ({ row }) => (
-        <ReturnItemsDisplay
-          items={row.original.items}
-          allegroOrderId={row.original.orderId}
-        />
-      ),
+      cell: ({ row }) => <ReturnItemsDisplay return={row.original} />,
       enableSorting: false,
     },
     {
@@ -378,14 +239,14 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
         <div className="flex items-center gap-2 flex-col">
           <IconButton
             className="text-primary hover:text-primary"
-            onClick={() => handleApproveAndRefund(row.original.id)}
+            onClick={() => handleApproveAndRefund(row.original)}
             title="Zatwierdź i zwróć wpłatę"
           >
             <CheckCircle className="size-4" />
           </IconButton>
           <IconButton
             className="text-primary hover:text-primary"
-            onClick={() => handleDownloadDocument(row.original.id)}
+            onClick={() => handleDownloadDocument(row.original)}
             title="Pobierz dokument potwierdzający"
           >
             <Download className="size-4" />

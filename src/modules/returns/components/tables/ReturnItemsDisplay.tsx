@@ -1,46 +1,21 @@
-"use client";
-
-import MiniLoader from "@/components/admin/MiniLoader";
-import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
-import { useOrderOffers } from "../../hooks/useOrderCache";
-import { AllegroReturn } from "../../schemas";
+import type { ReturnWithOrder } from "../../schemas";
 import ReturnItemFromList from "./ReturnItemFromList";
 
 interface ReturnItemsDisplayProps {
-  items: AllegroReturn["items"];
-  allegroOrderId: string;
+  return: ReturnWithOrder;
   className?: string;
 }
 
-export type ReturnOffer = {
-  thumbnail: string;
-  allegroId: string | null;
-  signature: string;
-};
-
 export function ReturnItemsDisplay({
-  items,
-  allegroOrderId,
+  return: { items, order },
   className,
 }: ReturnItemsDisplayProps) {
-  const { orderOffers, loading, error } = useOrderOffers(allegroOrderId);
-  const { showToast } = useToast();
-
-  if (loading) {
-    return <MiniLoader />;
-  }
-
-  if (error) {
-    showToast("Błąd ładowania danych ofert", "error");
-    return;
-  }
-
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {items.map((item, index) => {
-        const offer = orderOffers.find(
-          (offer) => offer.allegroId === item.offerId,
+        const offer = order?.offers.find(
+          ({ allegroId }) => allegroId === item.offerId,
         );
 
         return (

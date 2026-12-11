@@ -1,11 +1,12 @@
-import React from "react";
 import { CustomerBankAccountData } from "../schemas";
 
 export default function RefundTransferDetails({
   accountData,
 }: {
-  accountData: CustomerBankAccountData;
+  accountData: CustomerBankAccountData | undefined;
 }) {
+  if (!accountData) return <p>Brak numeru konta w zgłoszeniu zwrotu.</p>;
+
   return (
     <div>
       <p>IBAN: {accountData.iban}</p>

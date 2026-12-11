@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
+import { hasAllegroReturnAction } from "@/modules/returns/actions";
 import { Order } from "../../schemas";
 import InvoiceInfo from "../InvoiceInfo";
 import ShipmentsDialogContent from "../ShipmentsDialogContent";
@@ -133,17 +134,14 @@ function OrderRowActions({
               }
 
               if (order.salesChannel === "AL1") {
-                let returnsForOrder;
-                try {
-                  const { data } = await axios.get(
-                    `/api/allegro/returns?allegroOrderId=${order.allegroId}`,
-                  );
-                  returnsForOrder = data;
-                } catch (err) {
+                const hasReturn = await hasAllegroReturnAction({
+                  allegroOrderId: order.allegroId ?? "",
+                }).catch(() => null);
+                if (!hasReturn?.ok) {
                   redirect("/admin-auth/allegro-connect");
                 }
 
-                if (returnsForOrder.AL1.length > 0) {
+                if (hasReturn.data) {
                   openDialog({
                     title: "Zamówienie ma zwroty",
                     content: (

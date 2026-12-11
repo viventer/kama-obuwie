@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import { getImageUrl } from "@/modules/catalog/server/files";
+import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
 import { changeOrderStatusAction } from "../actions";
 import type {
   ChangeOrderStatus,
@@ -141,21 +141,20 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     name: "Potwierdzenie zwrotu wpłaty",
     onClick: async (id) => {
       startLoading();
-      const order = await axios.get(`/api/orders/${id}`);
-      const filePath = order.data.refund?.refundDocument?.filePath;
-      if (!filePath) {
-        showToast("Brak potwierdzenia zwrotu wpłaty.", "error");
-        stopLoading();
-        return;
-      }
-      const url = await getImageUrl(filePath);
-      if (!url) {
-        showToast("Nie udało się pobrać potwierdzenia zwrotu wpłaty.", "error");
+      const result = await getRefundDocumentLinkAction({
+        orderId: id ?? "",
+      }).catch(() => null);
+      if (!result?.ok) {
+        showToast(
+          result?.error.message ??
+            "Nie udało się pobrać potwierdzenia zwrotu wpłaty.",
+          "error",
+        );
         stopLoading();
         return;
       }
 
-      window.open(url, "_blank");
+      window.open(result.data, "_blank");
 
       stopLoading();
       router.refresh();

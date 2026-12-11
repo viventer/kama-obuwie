@@ -5,7 +5,7 @@ import Image from "next/image";
 import { reasonTranslations } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { extractSizeFromTitle } from "@/modules/catalog/titles";
-import { AllegroReturn } from "../../schemas";
+import { AllegroReturn } from "@/modules/returns/schemas";
 
 interface ReturnItemFromListProps {
   item: AllegroReturn["items"][number];

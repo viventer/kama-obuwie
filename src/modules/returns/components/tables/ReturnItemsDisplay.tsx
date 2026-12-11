@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ReturnWithOrder } from "../../schemas";
+import type { ReturnWithOrder } from "@/modules/returns/schemas";
 import ReturnItemFromList from "./ReturnItemFromList";
 
 interface ReturnItemsDisplayProps {

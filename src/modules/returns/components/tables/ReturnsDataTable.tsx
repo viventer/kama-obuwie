@@ -43,10 +43,10 @@ import { returnStatusTranslations } from "@/lib/constants";
 import {
   createReturnFormAction,
   recordTransferRefundAction,
-} from "../../actions";
-import { useRefundResult } from "../../hooks/useRefundResult";
-import { REFUND_REFUSALS } from "../../refund-method";
-import type { ReturnWithOrder } from "../../schemas";
+} from "@/modules/returns/actions";
+import { useRefundResult } from "@/modules/returns/hooks/useRefundResult";
+import { REFUND_REFUSALS } from "@/modules/returns/refund-method";
+import type { ReturnWithOrder } from "@/modules/returns/schemas";
 import RefundTransferDetails from "../RefundTransferDetails";
 import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
 import { ReturnInfoDisplay } from "./ReturnInfoDisplay";

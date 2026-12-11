@@ -1,10 +1,6 @@
-<!-- BEGIN:nextjs-agent-rules -->
-
 # Next.js version
 
 The app runs on Next.js 16.5 (App Router, Turbopack for `next dev` and `next build`) with React 19.2. Check APIs against the docs shipped with the installed version in `node_modules/next/dist/docs` rather than assuming another version. `next lint` is gone: `npm run lint` calls the ESLint CLI.
-
-<!-- END:nextjs-agent-rules -->
 
 # kama-obuwie.pl
 

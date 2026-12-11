@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // AGENTS.md is written by hand; by default Next.js adds its own agent instructions to it.
+  agentRules: false,
   // Dev stacks are opened through https://<slug>-dev.kama-obuwie.pl (scripts/dev-stack.sh).
   allowedDevOrigins: ["*.kama-obuwie.pl"],
   images: {
@@ -22,6 +24,7 @@ const nextConfig: NextConfig = {
   // already on Next's built-in list of external packages, so they need no entry.
   serverExternalPackages: ["multilingual-stemmer"],
   experimental: {
+    agentUpgrade: false,
     serverActions: {
       bodySizeLimit: "128mb",
     },

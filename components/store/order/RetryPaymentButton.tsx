@@ -2,11 +2,14 @@
 
 import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
 import { Button } from "@/components/ui/button";
-import { handleApiError } from "@/server-actions/errorHandlers";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
 import axios from "axios";
+import { useRouter } from "next/navigation";
 
 export default function RetryPaymentButton({ orderId }: { orderId: string }) {
   const { startLoading, stopLoading } = useFullPageLoading();
+  const { handleError } = useErrorHandler();
+  const router = useRouter();
 
   const retryPayment = async () => {
     startLoading();
@@ -16,7 +19,10 @@ export default function RetryPaymentButton({ orderId }: { orderId: string }) {
       });
       window.location.href = p24Response.url;
     } catch (err) {
-      handleApiError(err, "Błąd podczas rejestracji transakcji P24.");
+      handleError(err, "Błąd podczas rejestracji transakcji P24.");
+      if (axios.isAxiosError(err) && err.response?.status === 409) {
+        router.refresh();
+      }
       return;
     } finally {
       stopLoading();

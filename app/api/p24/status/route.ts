@@ -1,4 +1,7 @@
-import { TransactionNotificationData } from "@/firebase/schemas/p24Schemas";
+import {
+  TransactionNotificationData,
+  TransactionNotificationDataSchema,
+} from "@/firebase/schemas/p24Schemas";
 import { NextRequest, NextResponse } from "next/server";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
@@ -8,160 +11,140 @@ import {
   p24SignsEqual,
 } from "@/helpers/p24Sign";
 import { verifyTransaction } from "@/server-actions/p24";
-import { updateOrder } from "@/server-actions/orders/orders";
-import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
 import {
-  getOrderAmountInGrosze,
-  transformOrderToEmailOrderData,
-} from "@/helpers/orders";
-import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
+  lookupP24Transaction,
+  recordVerifiedPayment,
+} from "@/server-actions/p24Internal";
+import { getOrderAmountInGrosze } from "@/helpers/orders";
+
+const status = (code: number) => new NextResponse(null, { status: code });
+
+/** A 400 is logged with its reason only: never the body, the signature or customer data. */
+function reject(reason: string, sessionId?: string): NextResponse {
+  console.warn(
+    `P24 status: rejected with 400: ${reason}${sessionId ? ` (session ${sessionId})` : ""}`,
+  );
+  return status(400);
+}
 
 function hasValidNotificationSign(
   notification: TransactionNotificationData,
+  crc: string,
 ): boolean {
-  if (
-    !notification.sign ||
-    !notification.sessionId ||
-    notification.amount == null ||
-    notification.orderId == null
-  ) {
-    return false;
+  const { sign, ...signed } = notification;
+  const expected = computeP24Sign(p24NotificationSignParams(signed, crc));
+  return p24SignsEqual(sign, expected);
+}
+
+/**
+ * True when P24 has accepted the payment. If verify fails (timeout, lost response, already verified),
+ * P24 may still have verified it, and P24 stops retrying the notification once it has,
+ * so P24 itself is asked before answering 503.
+ */
+async function isPaymentVerified(
+  notification: TransactionNotificationData,
+  orderId: string,
+): Promise<boolean> {
+  try {
+    const verification = await verifyTransaction({
+      sessionId: notification.sessionId,
+      amount: notification.amount,
+      orderId: notification.orderId,
+    });
+    if (verification.status !== "success") {
+      console.error(
+        `P24 status: verify answered an unexpected status for order ${orderId}, session ${notification.sessionId}`,
+      );
+      return false;
+    }
+    return true;
+  } catch (verificationError) {
+    console.error(
+      `P24 status: verify failed for order ${orderId}, session ${notification.sessionId}:`,
+      verificationError,
+    );
   }
 
-  const expected = computeP24Sign(
-    p24NotificationSignParams(
-      {
-        merchantId: notification.merchantId,
-        posId: notification.posId,
-        sessionId: notification.sessionId,
-        amount: notification.amount,
-        originAmount: notification.originAmount,
-        currency: notification.currency,
-        orderId: notification.orderId,
-        methodId: notification.methodId,
-        statement: notification.statement,
-      },
-      process.env.P24_CRC ?? "",
-    ),
+  const payment = await lookupP24Transaction(
+    notification.sessionId,
+    notification.amount,
   );
-
-  return p24SignsEqual(notification.sign, expected);
+  return payment.state === "verified";
 }
 
 export async function POST(request: NextRequest) {
-  console.log("P24 status GET received");
+  const crc = process.env.P24_CRC;
+  if (!crc) {
+    console.error("P24 status: P24_CRC is not configured");
+    return status(503);
+  }
+
+  let body: unknown;
   try {
-    const notification: TransactionNotificationData = await request.json();
+    body = await request.json();
+  } catch {
+    return reject("body is not valid JSON");
+  }
+  const parsed = TransactionNotificationDataSchema.safeParse(body);
+  if (!parsed.success) {
+    const paths = parsed.error.issues.map((issue) => issue.path.join(".") || "(root)");
+    const sessionId =
+      typeof body === "object" && body !== null && "sessionId" in body && typeof body.sessionId === "string"
+        ? body.sessionId.slice(0, 100)
+        : undefined;
+    return reject(`invalid fields: ${paths.join(", ")}`, sessionId);
+  }
+  const notification = parsed.data;
 
-    if (
-      !notification.sessionId ||
-      !notification.amount ||
-      !notification.orderId
-    ) {
-      return new NextResponse(null, { status: 400 });
-    }
+  if (!hasValidNotificationSign(notification, crc)) {
+    return reject("bad signature", notification.sessionId);
+  }
 
-    if (!hasValidNotificationSign(notification)) {
-      return new NextResponse(null, { status: 400 });
-    }
-
+  try {
     const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
       ref
         .where("P24SessionIds", "array-contains", notification.sessionId)
-        .limit(1)
+        .limit(1),
     );
 
-    console.log("Found orders for P24 notification:", orders);
-
     if (!orders || orders.length === 0) {
-      return new NextResponse(null, { status: 400 });
+      return reject("no order has this session", notification.sessionId);
     }
 
     const order = orders[0] as OrderWithId;
     const transaction = order.P24Transactions?.find(
-      (transaction) => transaction.sessionId === notification.sessionId
+      (t) => t.sessionId === notification.sessionId,
     );
 
     if (!transaction) {
-      return new NextResponse(null, { status: 400 });
+      return reject("transaction missing on the order", notification.sessionId);
     }
 
     if (transaction.status === "COMPLETED" || transaction.status === "FAILED") {
-      return new NextResponse(null, { status: 200 });
+      return status(200);
     }
 
-    if (transaction?.amount !== notification.amount) {
-      return new NextResponse(null, { status: 400 });
-    }
-
-    // Kwota z powiadomienia musi zgadzać się z kwotą zamówienia (nie tylko z zapisaną transakcją)
+    // The amount must match both the stored transaction and the order.
     const expectedAmount = getOrderAmountInGrosze(order);
-    if (notification.amount !== expectedAmount) {
-      console.error(
-        `P24: niezgodna kwota dla zamówienia ${order.id}: otrzymano ${notification.amount}, oczekiwano ${expectedAmount}`
+    if (
+      transaction.amount !== notification.amount ||
+      notification.amount !== expectedAmount
+    ) {
+      return reject(
+        `amount ${notification.amount} does not match the order (${expectedAmount})`,
+        notification.sessionId,
       );
-      return new NextResponse(null, { status: 400 });
     }
 
-    const isRedundant = order.P24Transactions?.some(
-      (t) => t.status === "COMPLETED"
-    );
-
-    try {
-      const verificationResult = await verifyTransaction({
-        sessionId: notification.sessionId,
-        amount: notification.amount,
-        orderId: notification.orderId,
-      });
-
-      if (verificationResult.status === "success") {
-        const updateData: Partial<Order> = {
-          P24Transactions: order.P24Transactions!.map((t) =>
-            t.sessionId === notification.sessionId
-              ? { ...t, status: "COMPLETED", isRedundant }
-              : t
-          ),
-          updatedAt: getCurrentDateTimeInPoland(),
-        };
-
-        if (!isRedundant) {
-          updateData.fulfillment = {
-            status: "NEW",
-          };
-        }
-
-        await updateOrder(order.id, updateData);
-        await sendOrderEmail({
-          templateName: "orderPaymentConfirmation",
-          to: order.buyer.email,
-          subject: `Potwierdzenie płatności za zamówienie #${order.number}`,
-          emailOrderData: transformOrderToEmailOrderData({
-            ...order,
-            fulfillment: {
-              status: "NEW",
-            },
-          }),
-        });
-      } else {
-        await updateOrder(order.id, {
-          P24Transactions: order.P24Transactions!.map((t) =>
-            t.sessionId === notification.sessionId
-              ? { ...t, status: "FAILED", isRedundant }
-              : t
-          ),
-          updatedAt: getCurrentDateTimeInPoland(),
-        });
-      }
-    } catch (verificationError) {
-      // P24 nie odpowiedział albo weryfikacja rzuciła. Zostawiamy INITIATED i
-      // zwracamy błąd, żeby Przelewy24 ponowiły powiadomienie.
-      console.error("P24 verification unavailable:", verificationError);
-      return new NextResponse(null, { status: 503 });
+    // Anything but a verified payment leaves the transaction INITIATED and asks P24 to retry.
+    if (!(await isPaymentVerified(notification, order.id))) {
+      return status(503);
     }
 
-    return new NextResponse(null, { status: 200 });
+    await recordVerifiedPayment(order.id, notification.sessionId, notification.orderId);
+    return status(200);
   } catch (error) {
     console.error("P24 notification handler error:", error);
-    return new NextResponse(null, { status: 200 });
+    return status(503);
   }
 }

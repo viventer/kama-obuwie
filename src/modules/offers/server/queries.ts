@@ -17,6 +17,7 @@ import {
   type OfferOptions,
   OfferSchema,
   type OfferWithId,
+  type PublicOffer,
 } from "../schemas";
 import { getOfferOptions } from "./allegro/offerOptions";
 import { getResponsibleProducers } from "./allegro/responsibleProducers";
@@ -46,7 +47,7 @@ export async function getLegacyOffers(actor: Actor): Promise<OfferWithId[]> {
 }
 
 /** What the shop and the cart need to refresh: stock and prices. Public, so it returns nothing else. */
-export async function getPublicOffer(id: string) {
+export async function getPublicOffer(id: string): Promise<PublicOffer | null> {
   const { data } = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   if (!data) return null;
   const { SKU, signature, availability, sellingPrices } = data;

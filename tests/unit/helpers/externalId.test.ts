@@ -37,7 +37,11 @@ describe("parseExternalId", () => {
 
 describe("buildExternalId", () => {
   it("round-trips through parseExternalId", () => {
-    const built = buildExternalId({ signature: "Marka X kolor", SKU: "KM2P", size: "34-35" });
+    const built = buildExternalId({
+      signature: "Marka X kolor",
+      SKU: "KM2P",
+      size: "34-35",
+    });
     expect(built).toBe("Marka X kolor [KM2Pr34-35]");
     expect(parseExternalId(built)).toEqual({
       signature: "Marka X kolor",

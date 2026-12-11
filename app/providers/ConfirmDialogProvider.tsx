@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, ReactNode, useContext, useState } from "react";
 import { ConfirmDialog } from "../../components/adminPanel/global/ConfirmDialog";
 
 type DialogOptions = {
@@ -24,7 +24,7 @@ const ConfirmDialogContext = createContext<
 
 export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
   const [dialogOptions, setDialogOptions] = useState<DialogOptions | null>(
-    null
+    null,
   );
 
   const showDialog = (options: DialogOptions) => {

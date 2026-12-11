@@ -1,18 +1,18 @@
 "use client";
 
-import { AllegroProductParameter } from "@/server-actions/allegro/products";
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
-import MiniLoader from "../../global/MiniLoader";
+import { Controller, useFormContext } from "react-hook-form";
 import {
   Accordion,
+  AccordionContent,
   AccordionItem,
   AccordionTrigger,
-  AccordionContent,
 } from "@/components/ui/accordion";
-import { Controller, useFormContext } from "react-hook-form";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { AllegroProductParameter } from "@/server-actions/allegro/products";
+import MiniLoader from "../../global/MiniLoader";
+import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
 
 export const allegroParametersToSkip = [
   "Rozmiar",

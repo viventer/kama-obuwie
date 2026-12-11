@@ -15,11 +15,21 @@ async function firstSandboxLocker(): Promise<string> {
   return name;
 }
 
-export async function sandboxLockerShipment(reference: string): Promise<CreateInpostShipmentData> {
+export async function sandboxLockerShipment(
+  reference: string,
+): Promise<CreateInpostShipmentData> {
   return {
-    receiver: { email: "odbiorca.sandbox@example.com", phone: "500600701", first_name: "Anna", last_name: "Testowa" },
+    receiver: {
+      email: "odbiorca.sandbox@example.com",
+      phone: "500600701",
+      first_name: "Anna",
+      last_name: "Testowa",
+    },
     parcels: [{ template: "small" }],
-    custom_attributes: { target_point: await firstSandboxLocker(), sending_method: "dispatch_order" },
+    custom_attributes: {
+      target_point: await firstSandboxLocker(),
+      sending_method: "dispatch_order",
+    },
     service: "inpost_locker_standard",
     reference,
   };

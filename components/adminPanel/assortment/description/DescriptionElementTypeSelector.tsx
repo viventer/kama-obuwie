@@ -1,6 +1,6 @@
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ImageIcon, TextIcon } from "lucide-react";
 import { useState } from "react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function DescriptionElementTypeSelector({
   value,
@@ -10,7 +10,7 @@ export default function DescriptionElementTypeSelector({
   onChange: (value: ("text" | "image")[]) => void;
 }) {
   const [tabValue, setTabValue] = useState(
-    value ? value.join(".") : "image.text"
+    value ? value.join(".") : "image.text",
   );
 
   const onTabValueChange = (newValue: string) => {

@@ -1,10 +1,10 @@
 "use client";
 
-import { Order } from "@/firebase/schemas/ordersSchemas";
-import { extractSizeFromTitle } from "@/helpers/titles";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { Order } from "@/firebase/schemas/ordersSchemas";
+import { extractSizeFromTitle } from "@/helpers/titles";
 
 export default function OrderItemFromList({
   item,
@@ -23,7 +23,7 @@ export default function OrderItemFromList({
   useEffect(() => {
     if (refund && refund.lineItems) {
       const refundedItem = refund.lineItems.find(
-        (refunded) => refunded.id === item.id
+        (refunded) => refunded.id === item.id,
       );
       const refunded = Number(refundedItem?.value?.amount) || 0;
 

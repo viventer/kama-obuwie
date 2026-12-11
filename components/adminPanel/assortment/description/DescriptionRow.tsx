@@ -1,11 +1,11 @@
 "use client";
 
+import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { FormField } from "@/components/ui/form";
-import DescriptionElementTypeSelector from "./DescriptionElementTypeSelector";
 import IconButton from "../../global/IconButton";
-import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 import DescriptionElementImageSelector from "./DescriptionElementImageSelector";
+import DescriptionElementTypeSelector from "./DescriptionElementTypeSelector";
 import TextEditor from "./TextEditor";
 
 export default function DescriptionRow({

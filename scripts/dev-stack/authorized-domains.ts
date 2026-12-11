@@ -48,7 +48,9 @@ async function main() {
 
   const response = await fetch(url, { headers });
   if (!response.ok) {
-    throw new Error(`Odczyt konfiguracji Auth: ${response.status} ${await response.text()}`);
+    throw new Error(
+      `Odczyt konfiguracji Auth: ${response.status} ${await response.text()}`,
+    );
   }
   const { authorizedDomains } = configSchema.parse(await response.json());
 
@@ -64,7 +66,10 @@ async function main() {
         ? authorizedDomains.filter((domain) => domain !== host)
         : null;
   if (!next) throw new Error(`Nieznana komenda: ${command}`);
-  if (next.length === authorizedDomains.length && next.every((d, i) => d === authorizedDomains[i])) {
+  if (
+    next.length === authorizedDomains.length &&
+    next.every((d, i) => d === authorizedDomains[i])
+  ) {
     return;
   }
 
@@ -74,7 +79,9 @@ async function main() {
     body: JSON.stringify({ authorizedDomains: next }),
   });
   if (!update.ok) {
-    throw new Error(`Zapis konfiguracji Auth: ${update.status} ${await update.text()}`);
+    throw new Error(
+      `Zapis konfiguracji Auth: ${update.status} ${await update.text()}`,
+    );
   }
   console.log(`${command === "add" ? "Dodano" : "Usunięto"} ${host}`);
 }

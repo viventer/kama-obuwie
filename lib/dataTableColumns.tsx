@@ -1,3 +1,5 @@
+import { ColumnDef } from "@tanstack/react-table";
+import { MoreHorizontal } from "lucide-react";
 import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,8 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ColorVariant } from "@/firebase/schemas/productsSchemas";
-import { ColumnDef } from "@tanstack/react-table";
-import { MoreHorizontal } from "lucide-react";
 
 export type ColumnName<T> = {
   attributeName: string;
@@ -47,7 +47,7 @@ function getSelectAllColumn<T extends { id: string }>(): ColumnDef<T, unknown> {
 }
 
 function getDataColumns<T>(
-  columnNames: ColumnName<T>[]
+  columnNames: ColumnName<T>[],
 ): ColumnDef<T, unknown>[] {
   return columnNames.map(({ attributeName, displayName }) => ({
     accessorKey: attributeName,
@@ -69,7 +69,7 @@ function getDataColumns<T>(
 
 export function getDataTableColumns<T extends { id: string }>(
   columnNames: ColumnName<T>[],
-  tableActions?: TableAction[]
+  tableActions?: TableAction[],
 ): ColumnDef<T, unknown>[] {
   const dataColumns = getDataColumns<T>(columnNames);
 

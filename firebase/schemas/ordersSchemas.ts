@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { SalesChannelSchema } from "./otherSchemas";
 import { CheckoutDataSchema, DeliveryMethodSchema } from "./checkoutSchemas";
-import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 import { AddressSchema, PickupPointSchema, PriceSchema } from "./commonSchemas";
+import { SalesChannelSchema } from "./otherSchemas";
+import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),
@@ -150,7 +150,7 @@ export const InvoiceInfoSchema = z.object({
             z.object({
               type: z.enum(["PL_NIP", "VAT_EU", "OTHER"]),
               value: z.string(),
-            })
+            }),
           )
           .nullable(),
         vatPayerStatus: z.enum(["ACTIVE", "NON_ACTIVE", "NOT_APPLICABLE"]),

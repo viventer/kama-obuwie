@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import CatalogListingView from "@/components/store/listing/CatalogListingView";
 import EmptyListingState, {
   type PopularCategoryLink,

@@ -1,4 +1,8 @@
-import { EmailOrderData, Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import {
+  EmailOrderData,
+  Order,
+  OrderWithId,
+} from "@/firebase/schemas/ordersSchemas";
 import { getShippingInfo } from "./store";
 
 /**
@@ -9,7 +13,7 @@ export function getOrderAmountInGrosze(order: Pick<Order, "summary">): number {
 }
 
 export function transformOrderToEmailOrderData(
-  order: OrderWithId
+  order: OrderWithId,
 ): EmailOrderData {
   return {
     orderDetails: {

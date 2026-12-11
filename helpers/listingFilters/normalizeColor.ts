@@ -5,7 +5,10 @@ const COLOR_ENTRIES: ReadonlyArray<readonly [readonly string[], string]> = [
   [["gray", "grey", "szary", "szara", "szare"], "szary"],
   [["black", "czarny", "czarna", "czarne"], "czarny"],
   [["white", "bialy", "biala", "biale"], "biały"],
-  [["pink", "rozowy", "rozowa", "rozowe", "rose", "fuchsia", "fuksja"], "różowy"],
+  [
+    ["pink", "rozowy", "rozowa", "rozowe", "rose", "fuchsia", "fuksja"],
+    "różowy",
+  ],
   [["red", "czerwony", "czerwona", "czerwone"], "czerwony"],
   [["blue", "niebieski", "niebieska", "niebieskie"], "niebieski"],
   [
@@ -21,7 +24,15 @@ const COLOR_ENTRIES: ReadonlyArray<readonly [readonly string[], string]> = [
   [["gold", "golden", "zloty", "zlota", "zlote"], "złoty"],
   [["silver", "srebrny", "srebrna", "srebrne"], "srebrny"],
   [
-    ["burgundy", "maroon", "bordowy", "bordowa", "bordowe", "burgundowy", "wine"],
+    [
+      "burgundy",
+      "maroon",
+      "bordowy",
+      "bordowa",
+      "bordowe",
+      "burgundowy",
+      "wine",
+    ],
     "bordowy",
   ],
   [["khaki"], "khaki"],
@@ -51,7 +62,10 @@ const COLOR_ENTRIES: ReadonlyArray<readonly [readonly string[], string]> = [
   ],
   [["chocolate", "czekoladowy", "czekoladowa", "czekoladowe"], "czekoladowy"],
   [["rust", "rdzawy", "rdzawa", "rdzawe"], "rdzawy"],
-  [["peach", "brzoskwiniowy", "brzoskwiniowa", "brzoskwiniowe"], "brzoskwiniowy"],
+  [
+    ["peach", "brzoskwiniowy", "brzoskwiniowa", "brzoskwiniowe"],
+    "brzoskwiniowy",
+  ],
   [["salmon", "lososiowy", "lososiowa", "lososiowe"], "łososiowy"],
   [["mustard", "musztardowy", "musztardowa", "musztardowe"], "musztardowy"],
   [["lime", "limonkowy", "limonkowa", "limonkowe"], "limonkowy"],
@@ -125,9 +139,7 @@ const toDictionaryKey = (token: string): string =>
  * Compound values keep the first recognized color token.
  * Unknown colors return `undefined` and should be omitted from filters.
  */
-export const normalizeColorForFilter = (
-  raw?: string,
-): string | undefined => {
+export const normalizeColorForFilter = (raw?: string): string | undefined => {
   const trimmed = raw?.trim();
   if (!trimmed) return undefined;
 

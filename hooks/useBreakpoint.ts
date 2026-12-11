@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const breakpoints = {
   xs: 0,
@@ -22,7 +22,7 @@ function getBreakpointFromWidth(width: number): Breakpoint {
 
 export function useBreakpoint() {
   const [currentBreakpoint, setCurrentBreakpoint] = useState<Breakpoint | null>(
-    null
+    null,
   );
 
   useEffect(() => {

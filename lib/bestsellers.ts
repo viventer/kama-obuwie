@@ -1,8 +1,8 @@
-import { orderByProductAvailability } from "@/helpers/availability";
 import type {
   ProductListingData,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
+import { orderByProductAvailability } from "@/helpers/availability";
 import { shuffleArray } from "./utils";
 
 export const bestsellersRootCategories = [

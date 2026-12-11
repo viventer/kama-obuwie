@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -10,15 +13,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState, useEffect } from "react";
-import { useToast } from "@/hooks/useToast";
-import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
-import ProductPageSizeSelector from "../product/ProductPageSizeSelector";
 import { Availability } from "@/firebase/schemas/offersSchemas";
 import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
+import { useToast } from "@/hooks/useToast";
+import ProductPageSizeSelector from "../product/ProductPageSizeSelector";
 
 export default function EditCartItemDialog({
   cartItem,
@@ -88,7 +88,7 @@ export default function EditCartItemDialog({
       const existingItem = findExistingItem(
         cartItem.item.offerId,
         cartItem.item.productId,
-        selectedSize
+        selectedSize,
       );
 
       if (existingItem) {
@@ -98,7 +98,7 @@ export default function EditCartItemDialog({
         if (newQuantity > maxForSize) {
           showToast(
             `Nie można dodać więcej. Maksymalna dostępna ilość dla rozmiaru ${selectedSize}: ${maxForSize}`,
-            "error"
+            "error",
           );
           return;
         }
@@ -107,7 +107,7 @@ export default function EditCartItemDialog({
         removeFromCart(cartItem.id);
         showToast(
           `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
-          "success"
+          "success",
         );
       } else {
         try {
@@ -127,7 +127,7 @@ export default function EditCartItemDialog({
           });
           showToast(
             `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
-            "success"
+            "success",
           );
         } catch (error) {
           showToast("Wystąpił błąd podczas aktualizacji produktu", "error");

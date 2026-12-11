@@ -15,5 +15,8 @@ export function sandboxDataPrefix(): string {
 }
 
 export function assertOwnSandboxId(id: string): void {
-  if (!OWN_PREFIX.test(id)) throw new Error("Sandbox object id must start with KT-<runId>- of this run");
+  if (!OWN_PREFIX.test(id))
+    throw new Error(
+      "Sandbox object id must start with KT-<runId>- of this run",
+    );
 }

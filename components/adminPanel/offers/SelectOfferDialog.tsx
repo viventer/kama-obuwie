@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -10,11 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import OfferSelector from "./OfferSelector";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
+import OfferSelector from "./OfferSelector";
 
 export default function SelectOfferDialog({
   triggerText = "Wybierz ofertę",

@@ -1,5 +1,7 @@
 "use server";
 
+import axios from "axios";
+import crypto from "crypto";
 import {
   RegisterTransactionData,
   SignParamsForRegistration,
@@ -9,8 +11,6 @@ import {
   VerifyTransactionData,
 } from "@/firebase/schemas/p24Schemas";
 import { computeP24Sign } from "@/helpers/p24Sign";
-import axios from "axios";
-import crypto from "crypto";
 import { handleP24ApiError } from "./errorHandlers";
 import { getP24Env, getP24Headers, P24_TIMEOUT_MS } from "./p24Internal";
 
@@ -18,7 +18,7 @@ function getSign(
   type: "registration" | "verification",
   sessionId: string,
   amount: number,
-  orderId?: number
+  orderId?: number,
 ): string {
   const { merchantId, crc } = getP24Env();
   let params: SignParamsForRegistration | SignParamsForVerification;
@@ -53,7 +53,7 @@ export async function registerTransaction(
     "amount" | "email" | "channel"
   >,
   orderId: string,
-  orderNumber: string
+  orderNumber: string,
 ): Promise<{
   token: string;
   sessionId: string;
@@ -85,7 +85,7 @@ export async function registerTransaction(
       {
         headers: getP24Headers(),
         timeout: P24_TIMEOUT_MS,
-      }
+      },
     );
 
     return {
@@ -93,7 +93,10 @@ export async function registerTransaction(
       sessionId,
     };
   } catch (err) {
-    handleP24ApiError(err, "Error while registering the transaction in Przelewy24.");
+    handleP24ApiError(
+      err,
+      "Error while registering the transaction in Przelewy24.",
+    );
   }
 }
 
@@ -101,7 +104,7 @@ export async function verifyTransaction(
   transactionData: Pick<
     VerifyTransactionData,
     "sessionId" | "amount" | "orderId"
-  >
+  >,
 ): Promise<{
   sessionId: string;
   status: string;
@@ -110,7 +113,7 @@ export async function verifyTransaction(
     "verification",
     transactionData.sessionId,
     transactionData.amount,
-    transactionData.orderId
+    transactionData.orderId,
   );
 
   const { merchantId, baseUrl } = getP24Env();
@@ -131,7 +134,7 @@ export async function verifyTransaction(
       {
         headers: getP24Headers(),
         timeout: P24_TIMEOUT_MS,
-      }
+      },
     );
 
     return {
@@ -139,6 +142,9 @@ export async function verifyTransaction(
       status: response.data.data.status,
     };
   } catch (err) {
-    handleP24ApiError(err, "Error while verifying the transaction in Przelewy24.");
+    handleP24ApiError(
+      err,
+      "Error while verifying the transaction in Przelewy24.",
+    );
   }
 }

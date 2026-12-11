@@ -1,4 +1,3 @@
-import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 import {
   Column,
   Heading,
@@ -7,6 +6,7 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 
 export default function OrderedItemsList({
   emailOrderData,

@@ -1,8 +1,8 @@
+import { InfoIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getShippingInfo } from "@/helpers/store";
 import { orderStatusTranslations } from "@/lib/constants";
-import { InfoIcon } from "lucide-react";
 
 export default function OrderInfo({ orderData }: { orderData: OrderWithId }) {
   const isCancelled = orderData.fulfillment!.status === "CANCELLED";

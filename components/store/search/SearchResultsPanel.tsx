@@ -2,24 +2,19 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import SearchResultRow from "./SearchResultRow";
-import { useStoreSearch } from "./StoreSearchContext";
-import SearchRootCategoryToggle from "./SearchRootCategoryToggle";
 import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
 import { cn } from "@/lib/utils";
+import SearchResultRow from "./SearchResultRow";
+import SearchRootCategoryToggle from "./SearchRootCategoryToggle";
+import { useStoreSearch } from "./StoreSearchContext";
 
 export default function SearchResultsPanel({
   className,
 }: {
   className?: string;
 }) {
-  const {
-    query,
-    results,
-    isSearching,
-    buildResultsHref,
-    closeSearch,
-  } = useStoreSearch();
+  const { query, results, isSearching, buildResultsHref, closeSearch } =
+    useStoreSearch();
 
   const trimmed = query.trim();
   const canSubmit = trimmed.length >= SEARCH_MIN_QUERY_LENGTH;

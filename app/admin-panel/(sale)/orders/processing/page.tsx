@@ -10,7 +10,7 @@ export default async function OrdersProcessingPage() {
     ref
       .where("fulfillment.status", "==", "PROCESSING")
       .orderBy("createdAt", "desc")
-      .limit(60)
+      .limit(60),
   );
 
   return (

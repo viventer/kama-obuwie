@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
-import { withRedisCommandLog } from "@/upstash/redis";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
+import { withRedisCommandLog } from "@/upstash/redis";
 import {
   GMC_SYNC_KEY,
   getSyncJobState,

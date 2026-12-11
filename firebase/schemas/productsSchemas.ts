@@ -62,7 +62,7 @@ export const SizingTableSchema = z.object({
     z.object({
       size: z.string(),
       insoleLength: z.number(),
-    })
+    }),
   ),
   sizingAccuracy: z
     .enum(["zaniżona", "normalna", "zawyżona"])
@@ -207,12 +207,12 @@ export const AllegroSizingTableSchema = z.object({
   headers: z.array(
     z.object({
       name: z.string(),
-    })
+    }),
   ),
   values: z.array(
     z.object({
       cells: z.array(z.string()), // np. ["46", "29.5"]
-    })
+    }),
   ),
 });
 
@@ -254,15 +254,17 @@ export type ProductWithStatus = ProductWithId & { isReady: boolean };
 
 export const SizingTableUpdateDataSchema = SizingTableSchema.partial()
   .extend({
-    sizingAccuracy:
-      SizingTableSchema.shape.sizingAccuracy.removeDefault().optional(),
+    sizingAccuracy: SizingTableSchema.shape.sizingAccuracy
+      .removeDefault()
+      .optional(),
   })
   .strict();
 
 export const CategoryUpdateDataSchema = CategorySchema.partial()
   .extend({
-    variantParameters:
-      CategorySchema.shape.variantParameters.removeDefault().optional(),
+    variantParameters: CategorySchema.shape.variantParameters
+      .removeDefault()
+      .optional(),
   })
   .strict();
 

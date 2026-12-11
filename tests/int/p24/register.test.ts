@@ -1,8 +1,16 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { readOrder } from "../../drivers/orders";
+import { postP24Register } from "../../drivers/p24";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { postP24Register } from "../../drivers/p24";
-import { readOrder } from "../../drivers/orders";
 import { expectClientRefusal, isolateTests } from "../orders/_fixtures";
 
 isolateTests();
@@ -22,7 +30,10 @@ const P24_ORDER_ID = 424242;
 async function seedUnpaidP24(): Promise<{ id: string; sessionId: string }> {
   const order = buildOrder("P24");
   const sessionId = order.P24Transactions?.[0]?.sessionId;
-  if (!sessionId) throw new Error("precondition: P24 fixture without an INITIATED transaction");
+  if (!sessionId)
+    throw new Error(
+      "precondition: P24 fixture without an INITIATED transaction",
+    );
   return { id: await seedOrder(order), sessionId };
 }
 
@@ -38,8 +49,11 @@ function holdRegister(): () => void {
 describe("P24 payment registration", () => {
   it("rejects a cash-on-delivery order and a P24 order that is not awaiting payment, without calling P24", async () => {
     const cod = await seedOrder(buildOrder("COD"));
-    const cancelled = await seedOrder(buildOrder("P24", { fulfillment: { status: "CANCELLED" } }));
-    const sessionsBefore = (await readOrder(cancelled))?.P24SessionIds?.length ?? 0;
+    const cancelled = await seedOrder(
+      buildOrder("P24", { fulfillment: { status: "CANCELLED" } }),
+    );
+    const sessionsBefore =
+      (await readOrder(cancelled))?.P24SessionIds?.length ?? 0;
 
     const codResult = await postP24Register({ orderId: cod });
     const cancelledResult = await postP24Register({ orderId: cancelled });
@@ -59,7 +73,10 @@ describe("P24 payment registration", () => {
     fake.mode.lookup = "down";
     const release = holdRegister();
 
-    const parallel = Promise.all([postP24Register({ orderId: id }), postP24Register({ orderId: id })]);
+    const parallel = Promise.all([
+      postP24Register({ orderId: id }),
+      postP24Register({ orderId: id }),
+    ]);
     await vi.waitFor(() => expect(fake.calls.register).toBe(2));
     release();
     const results = await parallel;
@@ -77,7 +94,10 @@ describe("P24 payment registration", () => {
     const pending = postP24Register({ orderId: racing.id });
     await vi.waitFor(() => expect(fake.calls.register).toBe(1));
     const { adminDB } = await import("@/firebase/firebaseAdmin");
-    await adminDB.collection("orders").doc(racing.id).update({ fulfillment: { status: "CANCELLED" } });
+    await adminDB
+      .collection("orders")
+      .doc(racing.id)
+      .update({ fulfillment: { status: "CANCELLED" } });
     releaseRacing();
 
     await expectClientRefusal(await pending);
@@ -89,21 +109,35 @@ describe("P24 payment registration", () => {
   it("records an earlier session that was already paid at P24 and answers 409 instead of opening a second payment", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const verified = await seedUnpaidP24();
-    fake.sessions.set(verified.sessionId, { status: 2, amount: 19900, orderId: P24_ORDER_ID });
+    fake.sessions.set(verified.sessionId, {
+      status: 2,
+      amount: 19900,
+      orderId: P24_ORDER_ID,
+    });
     const advance = await seedUnpaidP24();
-    fake.sessions.set(advance.sessionId, { status: 1, amount: 19900, orderId: P24_ORDER_ID });
+    fake.sessions.set(advance.sessionId, {
+      status: 1,
+      amount: 19900,
+      orderId: P24_ORDER_ID,
+    });
 
     const verifiedResult = await postP24Register({ orderId: verified.id });
     const advanceResult = await postP24Register({ orderId: advance.id });
     const replay = await postP24Register({ orderId: verified.id });
 
-    expect([verifiedResult.status, advanceResult.status, replay.status]).toEqual([409, 409, 409]);
+    expect([
+      verifiedResult.status,
+      advanceResult.status,
+      replay.status,
+    ]).toEqual([409, 409, 409]);
     expect(fake.calls.register).toBe(0);
     expect(fake.calls.verify).toBe(1);
     for (const { id, sessionId } of [verified, advance]) {
       const stored = await readOrder(id);
       expect(stored?.fulfillment?.status).toBe("NEW");
-      expect(stored?.P24Transactions).toEqual([expect.objectContaining({ sessionId, status: "COMPLETED" })]);
+      expect(stored?.P24Transactions).toEqual([
+        expect.objectContaining({ sessionId, status: "COMPLETED" }),
+      ]);
     }
     expect(fake.calls.emails).toBe(2);
   });

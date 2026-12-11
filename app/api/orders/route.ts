@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import {
   FrontendOrder,
   FrontendOrderSchema,
@@ -11,7 +12,6 @@ import {
   createOrder,
   transformFrontendOrderToOrder,
 } from "@/server-actions/orders/orders";
-import { NextRequest } from "next/server";
 
 const EMAIL_TIMEOUT_MS = 5000;
 

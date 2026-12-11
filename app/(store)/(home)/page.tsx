@@ -1,20 +1,20 @@
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { getProductsListingData } from "@/server-actions/products/products";
-import {
-  bestsellersSectionCategories,
-  homeSliderBanners,
-} from "@/lib/constants";
-import { orderByProductAvailability } from "@/helpers/availability";
 import TrustmateWidget, {
   TRUSTMATE_REVIEWS_WIDGET_ID,
 } from "@/components/store/global/TrustmateWidget";
-import AdvantagesBox from "@/components/store/product/AdvantagesBox";
 import HomeSlider from "@/components/store/home/HomeSlider";
 import ProductSeriesSection, {
   ProductSeriesCategory,
 } from "@/components/store/home/product-series/ProductSeriesSection";
+import AdvantagesBox from "@/components/store/product/AdvantagesBox";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
+import { orderByProductAvailability } from "@/helpers/availability";
 import { BestsellersRootCategory, getBestsellersData } from "@/lib/bestsellers";
+import {
+  bestsellersSectionCategories,
+  homeSliderBanners,
+} from "@/lib/constants";
+import { getProductsListingData } from "@/server-actions/products/products";
 
 export default async function Page() {
   // Pobierz kategorie z bazy danych

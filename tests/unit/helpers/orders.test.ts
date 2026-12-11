@@ -3,7 +3,10 @@ import type { Order } from "@/firebase/schemas/ordersSchemas";
 import { getOrderAmountInGrosze } from "@/helpers/orders";
 
 const orderWithTotal = (amount: string) =>
-  ({ summary: { totalToPay: { amount, currency: "PLN" } } }) as Pick<Order, "summary">;
+  ({ summary: { totalToPay: { amount, currency: "PLN" } } }) as Pick<
+    Order,
+    "summary"
+  >;
 
 describe("getOrderAmountInGrosze", () => {
   it("converts to grosze, rounding float artifacts (19.99 * 100 = 1998.9999...)", () => {

@@ -1,13 +1,13 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { redirect } from "next/navigation";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export type ReturnPolicy = {
   id: string;
@@ -31,7 +31,7 @@ export default function ReturnPolicySelector() {
     (async () => {
       try {
         const { data }: { data: ReturnPoliciesResponse } = await axios.get(
-          "/api/allegro/return-policies"
+          "/api/allegro/return-policies",
         );
         setAvailableReturnPolicies(data);
       } catch (err) {
@@ -40,8 +40,7 @@ export default function ReturnPolicySelector() {
     })();
   }, []);
 
-  return availableReturnPolicies &&
-    availableReturnPolicies.AL1.length > 0 ? (
+  return availableReturnPolicies && availableReturnPolicies.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Polityki zwrotów</h3>
       {allegroChannels.map((channel) => (
@@ -63,7 +62,7 @@ export default function ReturnPolicySelector() {
                   (policy) => ({
                     name: policy.name,
                     value: policy.id,
-                  })
+                  }),
                 )}
               />
             )}

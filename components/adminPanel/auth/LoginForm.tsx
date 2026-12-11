@@ -1,5 +1,10 @@
 "use client";
 
+import axios from "axios";
+import { signInWithPopup } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import GoogleIcon from "@/components/icons/GoogleIcon";
 import {
   Card,
   CardContent,
@@ -7,16 +12,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useToast } from "@/hooks/useToast";
 import { auth, googleAuthProvider } from "@/firebase/firebase";
-import { signInWithPopup } from "firebase/auth";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
-import Loader from "../global/Loader";
-import axios from "axios";
-import GoogleIcon from "@/components/icons/GoogleIcon";
+import { useToast } from "@/hooks/useToast";
 import { useUser } from "@/hooks/useUser";
+import Loader from "../global/Loader";
 
 export default function LoginForm() {
   const { showToast } = useToast();

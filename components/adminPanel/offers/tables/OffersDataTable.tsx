@@ -1,20 +1,20 @@
 "use client";
 
-import { TableAction } from "@/lib/dataTableColumns";
-import { DataTable } from "../../global/data-table/DataTable";
-import { useRouter } from "next/navigation";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { MoveRightIcon } from "lucide-react";
-import { salesChannels } from "@/lib/constants";
+import { useRouter } from "next/navigation";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
-import { useToast } from "@/hooks/useToast";
-import ChangePricesDialogContent from "../ChangePricesDialogContent";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   formatPLN,
   getLowestPrice30dReference,
   type PriceHistoryChannel,
 } from "@/helpers/prices";
+import { useToast } from "@/hooks/useToast";
+import { salesChannels } from "@/lib/constants";
+import { TableAction } from "@/lib/dataTableColumns";
+import { DataTable } from "../../global/data-table/DataTable";
+import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
+import ChangePricesDialogContent from "../ChangePricesDialogContent";
 
 const isPriceHistoryChannel = (
   channel: string,

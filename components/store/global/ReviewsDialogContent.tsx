@@ -1,6 +1,6 @@
-import { allegroReviews } from "@/lib/reviews";
 import { ThumbsUpIcon } from "lucide-react";
 import Image from "next/image";
+import { allegroReviews } from "@/lib/reviews";
 
 export default function ReviewsDialogContent() {
   return (

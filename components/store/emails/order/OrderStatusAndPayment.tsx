@@ -1,5 +1,5 @@
-import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 import { Heading, Link, Section } from "@react-email/components";
+import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 
 export default function OrderStatusAndPayment({
   emailOrderData,

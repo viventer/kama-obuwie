@@ -1,11 +1,15 @@
-import { PriceRange, parsePriceRangeKey, priceRangeToKey } from "@/helpers/prices";
+import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import {
+  PriceRange,
+  parsePriceRangeKey,
+  priceRangeToKey,
+} from "@/helpers/prices";
 import {
   ListingFiltersState,
   ListingSort,
   ROOT_CATEGORY_FROM_URL,
   ROOT_CATEGORY_URL_VALUES,
 } from "./types";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
 
 export const URL_KEYS = {
   sort: "sort",
@@ -122,8 +126,7 @@ export const parseListingFiltersFromSearch = (
   );
 
   const sortRaw = params.get(URL_KEYS.sort);
-  const sort: ListingSort =
-    (sortRaw && SORT_FROM_URL[sortRaw]) || "default";
+  const sort: ListingSort = (sortRaw && SORT_FROM_URL[sortRaw]) || "default";
 
   const priceRanges = decodeList(params.get(URL_KEYS.priceRanges))
     .map(parsePriceRangeKey)

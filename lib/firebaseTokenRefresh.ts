@@ -41,7 +41,7 @@ export async function refreshFirebaseIdToken(refreshToken: string) {
       },
       body,
       cache: "no-store",
-    }
+    },
   );
 
   if (!res.ok) {

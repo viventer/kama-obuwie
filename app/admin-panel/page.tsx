@@ -1,10 +1,4 @@
 import { Suspense } from "react";
-import OrdersStatusSection from "@/components/adminPanel/dashboard/OrdersStatusSection";
-import ProductStagesSection from "@/components/adminPanel/dashboard/ProductStagesSection";
-import QuickLinksWidget from "@/components/adminPanel/dashboard/QuickLinksWidget";
-import ReturnsSection from "@/components/adminPanel/dashboard/ReturnsSection";
-import SalesStatsSection from "@/components/adminPanel/dashboard/SalesStatsSection";
-import SalesValueChartSection from "@/components/adminPanel/dashboard/SalesValueChartSection";
 import {
   OrdersStatusSkeleton,
   ProductStagesSkeleton,
@@ -12,6 +6,12 @@ import {
   SalesStatsSkeleton,
   SalesValueChartSkeleton,
 } from "@/components/adminPanel/dashboard/DashboardSkeletons";
+import OrdersStatusSection from "@/components/adminPanel/dashboard/OrdersStatusSection";
+import ProductStagesSection from "@/components/adminPanel/dashboard/ProductStagesSection";
+import QuickLinksWidget from "@/components/adminPanel/dashboard/QuickLinksWidget";
+import ReturnsSection from "@/components/adminPanel/dashboard/ReturnsSection";
+import SalesStatsSection from "@/components/adminPanel/dashboard/SalesStatsSection";
+import SalesValueChartSection from "@/components/adminPanel/dashboard/SalesValueChartSection";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 
 export default function AdminDashboardPage() {

@@ -1,6 +1,10 @@
 "use server";
 
-import { requireUser } from "@/server-actions/auth/session";
+import { FieldPath } from "firebase-admin/firestore";
+import type { merchantapi_products_v1 } from "googleapis";
+import { google } from "googleapis";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -17,28 +21,23 @@ import {
   ProductParameters,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
+import { stripEmoji } from "@/helpers/encoding";
+import { getRequiredEnv } from "@/helpers/env";
 import {
-  GetFootwearProductPayload,
-  getMerchantCenterProductAvaiability,
-  getMerchantCenterFootwearProduct,
-  getMerchantCenterProductInputResourceName,
-  getMerchantApiDataSourceName,
   createGoogleMerchantServiceAccountAuth,
+  GetFootwearProductPayload,
+  getMerchantApiDataSourceName,
+  getMerchantCenterFootwearProduct,
+  getMerchantCenterProductAvaiability,
+  getMerchantCenterProductInputResourceName,
 } from "@/helpers/merchantCenter";
-import { google } from "googleapis";
-import { FieldPath } from "firebase-admin/firestore";
-
-import type { merchantapi_products_v1 } from "googleapis";
-import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { mapWithConcurrency } from "@/helpers/other";
 import { parseProductDescription } from "@/helpers/productInfo";
-import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
+import { parseSignature } from "@/helpers/signature";
+import { requireUser } from "@/server-actions/auth/session";
+import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
 import { updateOffer } from "../offers/offers";
-import { getRequiredEnv } from "@/helpers/env";
-import { mapWithConcurrency } from "@/helpers/other";
-import { stripEmoji } from "@/helpers/encoding";
-import { parseSignature } from "@/helpers/signature";
 
 export type ConvertOfferToMerchantCenterResult =
   | { ok: true; products: MerchantCenterFootwearProduct[] }
@@ -121,9 +120,7 @@ export async function convertOfferToMerchantCenterProducts(
   offer: OfferWithId,
 ): Promise<ConvertOfferToMerchantCenterResult> {
   if (!offer.SKU) {
-    return failConvert(
-      `Oferta (ID: ${offer.id}) nie ma ustawionego SKU.`,
-    );
+    return failConvert(`Oferta (ID: ${offer.id}) nie ma ustawionego SKU.`);
   }
 
   let product: ProductWithId | null = null;
@@ -192,9 +189,7 @@ export async function convertOfferToMerchantCenterProducts(
     }
 
     const manufacturerCode =
-      legacyProduct.manufacturerCode ||
-      parsedSignature.manufacturerCode ||
-      "";
+      legacyProduct.manufacturerCode || parsedSignature.manufacturerCode || "";
 
     let description = "";
     const { salesDescription } = parseProductDescription(
@@ -247,9 +242,7 @@ export async function convertOfferToMerchantCenterProducts(
     const imagesUrls =
       additionalPhotos.length === 0
         ? []
-        : await getImagesUrls(
-            additionalPhotos.map((photo) => photo.filePath),
-          );
+        : await getImagesUrls(additionalPhotos.map((photo) => photo.filePath));
     if (imagesUrls === null) {
       return failConvert(
         `Oferta (ID: ${offer.id}) ma zdjęcia, ale nie udało się pobrać adresów URL obrazów.`,

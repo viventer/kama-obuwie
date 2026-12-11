@@ -1,10 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
-import { useFullPageLoading } from "../global/FullPageLoader";
 import { resetLegacyOffersMerchantCenterFlags } from "@/server-actions/merchantCenter/manageProducts";
-import { useRouter } from "next/navigation";
+import { useFullPageLoading } from "../global/FullPageLoader";
 
 export default function ResetLegacyGMCFlagsButton() {
   const { showToast } = useToast();

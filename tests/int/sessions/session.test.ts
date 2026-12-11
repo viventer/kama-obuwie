@@ -13,7 +13,9 @@ import {
   storedUserRole,
 } from "../../drivers/auth";
 
-async function authorizationCode(promise: Promise<unknown>): Promise<string | undefined> {
+async function authorizationCode(
+  promise: Promise<unknown>,
+): Promise<string | undefined> {
   const error = await promise.catch((caught: unknown) => caught);
   expect(error).toBeInstanceOf(AuthorizationError);
   return (error as AuthorizationError).code;
@@ -23,8 +25,14 @@ describe("sessions", () => {
   it("login stores the session in Redis and requireUser returns the role from the user document", async () => {
     const session = await loginAs("ADMIN");
 
-    expect(await redisSession(session.sessionId)).toMatchObject({ userId: session.uid, role: "ADMIN" });
-    await expect(readRequiredUser(session)).resolves.toEqual({ userId: session.uid, role: "ADMIN" });
+    expect(await redisSession(session.sessionId)).toMatchObject({
+      userId: session.uid,
+      role: "ADMIN",
+    });
+    await expect(readRequiredUser(session)).resolves.toEqual({
+      userId: session.uid,
+      role: "ADMIN",
+    });
     expect(await storedUserRole(session.uid)).toBe("ADMIN");
   });
 
@@ -32,15 +40,24 @@ describe("sessions", () => {
     const session = await loginAs("UNVERIFIED");
 
     expect(await storedUserRole(session.uid)).toBe("UNVERIFIED");
-    await expect(readSessionUser(session)).resolves.toEqual({ userId: session.uid, role: "UNVERIFIED" });
-    expect(await authorizationCode(readRequiredUser(session))).toBe("FORBIDDEN");
+    await expect(readSessionUser(session)).resolves.toEqual({
+      userId: session.uid,
+      role: "UNVERIFIED",
+    });
+    expect(await authorizationCode(readRequiredUser(session))).toBe(
+      "FORBIDDEN",
+    );
   });
 
   it("VERIFIED passes the default role check but not an ADMIN-only one", async () => {
     const session = await loginAs("VERIFIED");
 
-    await expect(readRequiredUser(session)).resolves.toMatchObject({ role: "VERIFIED" });
-    expect(await authorizationCode(readRequiredUser(session, ["ADMIN"]))).toBe("FORBIDDEN");
+    await expect(readRequiredUser(session)).resolves.toMatchObject({
+      role: "VERIFIED",
+    });
+    expect(await authorizationCode(readRequiredUser(session, ["ADMIN"]))).toBe(
+      "FORBIDDEN",
+    );
   });
 
   it("a rejected token does not create a session", async () => {
@@ -52,7 +69,9 @@ describe("sessions", () => {
 
     expect((await logout(session)).status).toBe(200);
     expect(await sessionExists(session.sessionId)).toBe(false);
-    expect(await authorizationCode(readRequiredUser(session))).toBe("UNAUTHORIZED");
+    expect(await authorizationCode(readRequiredUser(session))).toBe(
+      "UNAUTHORIZED",
+    );
   });
 
   it("an expired idToken and a session revoked in Firebase are both rejected and removed", async () => {
@@ -62,7 +81,9 @@ describe("sessions", () => {
     await revokeUserSession(revoked);
 
     for (const session of [expired, revoked]) {
-      expect(await authorizationCode(readRequiredUser(session))).toBe("UNAUTHORIZED");
+      expect(await authorizationCode(readRequiredUser(session))).toBe(
+        "UNAUTHORIZED",
+      );
       expect(await sessionExists(session.sessionId)).toBe(false);
     }
   });

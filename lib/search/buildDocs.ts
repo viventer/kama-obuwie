@@ -1,13 +1,14 @@
+import { z } from "zod";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   CategoryWithId,
+  ParamValueSchema,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { getCategoryDisplayName } from "@/helpers/categories";
-import { ParamValueSchema } from "@/firebase/schemas/productsSchemas";
-import { z } from "zod";
+import { normalizeForSearch } from "@/helpers/text";
 import {
   chunkArray,
   collectOfferIdsFromProducts,
@@ -23,7 +24,6 @@ import {
   SearchDoc,
   SHOE_ROOT_CATEGORIES,
 } from "@/lib/search/types";
-import { normalizeForSearch } from "@/helpers/text";
 
 type ParamValue = z.infer<typeof ParamValueSchema>;
 
@@ -90,9 +90,7 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   const shoeCategories = categories.filter((c) =>
     isShoeRootCategory(c.rootCategory),
   );
-  const categoryById = new Map(
-    shoeCategories.map((c) => [c.id, c] as const),
-  );
+  const categoryById = new Map(shoeCategories.map((c) => [c.id, c] as const));
   const shoeCategoryIds = shoeCategories.map((c) => c.id);
 
   if (shoeCategoryIds.length === 0) {
@@ -115,20 +113,19 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   const offers = await getOffersByDocumentIds(offerIds);
   const offerById = new Map(offers.map((o) => [o.id, o]));
 
-  const legacyProducts =
-    (
-      await Promise.all(
-        productChunks.map(
-          (chunk) =>
-            getDocumentsFromAdminDB<LegacyProductWithId>(
-              "legacyProducts",
-              (ref) => ref.where("categoryId", "in", chunk),
-            ) ?? [],
-        ),
-      )
+  const legacyProducts = (
+    await Promise.all(
+      productChunks.map(
+        (chunk) =>
+          getDocumentsFromAdminDB<LegacyProductWithId>(
+            "legacyProducts",
+            (ref) => ref.where("categoryId", "in", chunk),
+          ) ?? [],
+      ),
     )
-      .flat()
-      .filter(Boolean) as LegacyProductWithId[];
+  )
+    .flat()
+    .filter(Boolean) as LegacyProductWithId[];
 
   const legacyById = new Map(legacyProducts.map((l) => [l.id, l] as const));
   const legacyOffersAll = await getLegacyOffersByLegacyProductIds(

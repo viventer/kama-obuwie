@@ -60,7 +60,10 @@ describe("rerankSearchResults", () => {
       docs,
       { category: "Baleriny" },
     );
-    expect(ranked.map((r) => [r.docId, r.score])).toEqual([["b", 6], ["a", 5]]);
+    expect(ranked.map((r) => [r.docId, r.score])).toEqual([
+      ["b", 6],
+      ["a", 5],
+    ]);
   });
 
   it("on a tie puts available products first and skips hits without a document", () => {

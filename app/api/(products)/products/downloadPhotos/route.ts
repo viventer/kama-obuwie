@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import archiver from "archiver";
+import { NextResponse } from "next/server";
 import { adminStorage } from "@/firebase/firebaseAdmin";
 import { guardRoute } from "@/server-actions/auth/session";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   if (!folderPath) {
     return NextResponse.json(
       { error: "Brak folderPath w zapytaniu" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 

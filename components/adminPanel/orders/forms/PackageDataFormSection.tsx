@@ -4,17 +4,17 @@ import { useFormContext } from "react-hook-form";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
-  availableParcelSizeTemplates,
-  CreateInpostShipmentData,
-  InpostServiceName,
-} from "@/firebase/schemas/inpost/shipmentsSchemas";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  availableParcelSizeTemplates,
+  CreateInpostShipmentData,
+  InpostServiceName,
+} from "@/firebase/schemas/inpost/shipmentsSchemas";
 
 export default function PackageDataFormSection() {
   const { control, watch } = useFormContext<CreateInpostShipmentData>();

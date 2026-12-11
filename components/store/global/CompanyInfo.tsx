@@ -1,7 +1,7 @@
-import { Button } from "@/components/ui/button";
-import { companyData } from "@/lib/constants";
 import Link from "next/link";
 import LinkText from "@/components/adminPanel/global/LinkText";
+import { Button } from "@/components/ui/button";
+import { companyData } from "@/lib/constants";
 
 export default function CompanyInfo({ className }: { className?: string }) {
   return (

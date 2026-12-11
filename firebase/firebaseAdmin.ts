@@ -1,7 +1,7 @@
 import {
-  initializeApp,
   cert,
   getApps,
+  initializeApp,
   ServiceAccount,
 } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -22,7 +22,7 @@ if (
   !NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
 ) {
   throw new Error(
-    "Brakuje jednej lub więcej zmiennych środowiskowych Firebase!"
+    "Brakuje jednej lub więcej zmiennych środowiskowych Firebase!",
   );
 }
 
@@ -49,4 +49,4 @@ const adminDB = process.env.FIRESTORE_DATABASE_ID
 const adminAuth = getAuth(adminApp);
 const adminStorage = getStorage(adminApp);
 
-export { adminApp, adminDB, adminAuth, adminStorage };
+export { adminApp, adminAuth, adminDB, adminStorage };

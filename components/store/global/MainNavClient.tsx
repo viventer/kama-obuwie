@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -8,7 +9,6 @@ import {
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
 import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import * as React from "react";
 import NavOptionContent from "./NavOptionContent";
 
 const mainCategories = [

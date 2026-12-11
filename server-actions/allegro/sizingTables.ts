@@ -2,16 +2,16 @@
 
 import axios from "axios";
 import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-} from "./auth";
-import { getSingleAllegroHeaders } from "./global";
-import {
   AllegroSizingTable,
   AllegroSizingTableSchema,
 } from "@/firebase/schemas/productsSchemas";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
+import {
+  getAllegroAccessTokensForBackgroundJob,
+  getAllegroUserAccessToken,
+} from "./auth";
+import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 

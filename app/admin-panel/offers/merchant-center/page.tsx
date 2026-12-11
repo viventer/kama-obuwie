@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import AddOfferToGMCButton from "@/components/adminPanel/offers/AddOfferToGMCButton";
 import ResetLegacyGMCFlagsButton from "@/components/adminPanel/offers/ResetLegacyGMCFlagsButton";
@@ -5,7 +6,6 @@ import OffersInGMCDataTable from "@/components/adminPanel/offers/tables/OffersIn
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { getExistingGcpRegistration } from "@/server-actions/merchantCenter/auth";
-import { notFound } from "next/navigation";
 
 export default async function GoogleMerchantCenterPage() {
   const offers = await getDocumentsFromAdminDB<OfferWithId>("offers");

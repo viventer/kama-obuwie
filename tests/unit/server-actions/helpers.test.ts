@@ -10,13 +10,21 @@ describe("generateOrderNumber", () => {
       DTC: generateOrderNumber("DTC"),
     };
     const shape = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}[1-4]$/;
-    expect(Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, shape.test(v)]))).toEqual({
+    expect(
+      Object.fromEntries(
+        Object.entries(numbers).map(([k, v]) => [k, shape.test(v)]),
+      ),
+    ).toEqual({
       AL1: true,
       AL2: true,
       POS: true,
       DTC: true,
     });
-    expect(Object.fromEntries(Object.entries(numbers).map(([k, v]) => [k, v.slice(-1)]))).toEqual({
+    expect(
+      Object.fromEntries(
+        Object.entries(numbers).map(([k, v]) => [k, v.slice(-1)]),
+      ),
+    ).toEqual({
       AL1: "1",
       AL2: "2",
       POS: "3",
@@ -27,7 +35,16 @@ describe("generateOrderNumber", () => {
 
 describe("isValidSKU", () => {
   it("accepts 4 base32 characters and rejects other alphabets, lengths and lower case", () => {
-    const inputs = ["AB3C", "6GY9", "AB0C", "AB1C", "ABOC", "ABC", "ABCDE", "ab3c"];
+    const inputs = [
+      "AB3C",
+      "6GY9",
+      "AB0C",
+      "AB1C",
+      "ABOC",
+      "ABC",
+      "ABCDE",
+      "ab3c",
+    ];
     expect(Object.fromEntries(inputs.map((s) => [s, isValidSKU(s)]))).toEqual({
       AB3C: true,
       "6GY9": true,

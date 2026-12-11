@@ -1,15 +1,14 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { FormField, FormLabel } from "@/components/ui/form";
-
-import { ProductParametersFormData } from "./EditProductParametersForm";
 import { ResponsibleProducersResponse } from "@/server-actions/allegro/responsibleProducers";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { redirect } from "next/navigation";
+import { ProductParametersFormData } from "./EditProductParametersForm";
 
 // Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
 const allegroChannels = ["AL1"] as const;
@@ -59,7 +58,7 @@ export default function ResponsibleProducerSelector({
                   (producer) => ({
                     name: producer.name,
                     value: producer.name,
-                  })
+                  }),
                 )}
                 disabled={disabled}
               />

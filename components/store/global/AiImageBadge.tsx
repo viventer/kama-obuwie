@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { SparklesIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 export default function AiImageBadge({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);

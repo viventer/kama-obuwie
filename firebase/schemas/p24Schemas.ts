@@ -50,7 +50,7 @@ const ShippingSchema = z.object({
     .enum(["0", "1", "2", "3"])
     .or(z.number().int().min(0).max(3))
     .describe(
-      "Delivery type: 0 - courier, 1 - delivery to a point, 2 - parcel locker, 3 - parcel in a shop"
+      "Delivery type: 0 - courier, 1 - delivery to a point, 2 - parcel locker, 3 - parcel in a shop",
     ),
   address: z.string().describe("Delivery address: street and number"),
   zip: z.string().describe("Postal code"),
@@ -66,7 +66,7 @@ const PSUSchema = z.object({
     .max(255)
     .optional()
     .describe(
-      "userAgent is a string identifying the browser and the operating system"
+      "userAgent is a string identifying the browser and the operating system",
     ),
 });
 
@@ -107,13 +107,9 @@ export const RegisterTransactionDataSchema = z.object({
     .max(2)
     .default("pl")
     .describe(
-      "One of the following ISO 639-1 language codes: bg, cs, de, en, es, fr, hr, hu, it, nl, pl, pt, se, sk, ro"
+      "One of the following ISO 639-1 language codes: bg, cs, de, en, es, fr, hr, hu, it, nl, pl, pt, se, sk, ro",
     ),
-  method: z
-    .number()
-    .int()
-    .optional()
-    .describe("Payment method identifier"),
+  method: z.number().int().optional().describe("Payment method identifier"),
   urlReturn: z
     .string()
     .max(250)
@@ -128,20 +124,20 @@ export const RegisterTransactionDataSchema = z.object({
     .int()
     .optional()
     .describe(
-      "Time limit for completing the transaction, 0 - no limit, max 99 (minutes)"
+      "Time limit for completing the transaction, 0 - no limit, max 99 (minutes)",
     ),
   channel: z
     .number()
     .int()
     .optional()
     .describe(
-      "1 - cards + ApplePay + GooglePay, 2 - transfers, 4 - traditional transfer, 8 - N/A, 16 - all 24/7, 32 - use prepayment, 64 - pay-by-link methods only, 128 - instalments, 256 - wallets, 4096 - cards, 8192 - BLIK, 16384 - all methods except BLIK"
+      "1 - cards + ApplePay + GooglePay, 2 - transfers, 4 - traditional transfer, 8 - N/A, 16 - all 24/7, 32 - use prepayment, 64 - pay-by-link methods only, 128 - instalments, 256 - wallets, 4096 - cards, 8192 - BLIK, 16384 - all methods except BLIK",
     ),
   waitForResult: z
     .boolean()
     .optional()
     .describe(
-      "Determines whether the user is redirected back to the shop right after the payment"
+      "Determines whether the user is redirected back to the shop right after the payment",
     ),
   shipping: z.number().int().optional().describe("Delivery cost"),
   transferLabel: z
@@ -149,47 +145,47 @@ export const RegisterTransactionDataSchema = z.object({
     .max(20)
     .optional()
     .describe(
-      "Description shown in the transfer title. Allowed characters: [a-z A-Z 0-9 ęółśążźćńĘÓŁŚĄŻŹĆŃ . /\\ :- ]"
+      "Description shown in the transfer title. Allowed characters: [a-z A-Z 0-9 ęółśążźćńĘÓŁŚĄŻŹĆŃ . /\\ :- ]",
     ),
   mobileLib: z
     .literal(1)
     .optional()
     .describe(
-      "Sending this parameter is required when using the SDK libraries"
+      "Sending this parameter is required when using the SDK libraries",
     ),
   sdkVersion: z
     .string()
     .max(10)
     .optional()
     .describe(
-      "Mobile library version. Determines whether the transaction is mobile"
+      "Mobile library version. Determines whether the transaction is mobile",
     ),
   sign: z
     .string()
     .max(100)
     .describe(
-      'Checksum of the parameters: {"sessionId":"str","merchantId":int,"amount":int,"currency":"str","crc":"str"} computed with sha384'
+      'Checksum of the parameters: {"sessionId":"str","merchantId":int,"amount":int,"currency":"str","crc":"str"} computed with sha384',
     ),
   encoding: z
     .string()
     .max(15)
     .optional()
     .describe(
-      "Encoding of the transmitted characters: ISO-8859-2, UTF-8, Windows-1250"
+      "Encoding of the transmitted characters: ISO-8859-2, UTF-8, Windows-1250",
     ),
   methodRefId: z
     .string()
     .max(250)
     .optional()
     .describe(
-      "Special parameter required by some payment flows, e.g. BLIK and one-click cards"
+      "Special parameter required by some payment flows, e.g. BLIK and one-click cards",
     ),
   cart: z.array(CartParametersSchema).optional().describe("Cart"),
   additional: AdditionalSchema.optional().describe(
-    "Additional data about the transaction and the payer"
+    "Additional data about the transaction and the payer",
   ),
   PSU: PSUSchema.optional().describe(
-    "Payment Service User. Required when using the blikChargeByCode or blikChargeByAlias methods"
+    "Payment Service User. Required when using the blikChargeByCode or blikChargeByAlias methods",
   ),
 });
 
@@ -209,7 +205,7 @@ export const VerifyTransactionDataSchema = z.object({
   sign: z
     .string()
     .describe(
-      'Checksum of the parameters: {"sessionId":"str","orderId":int,"amount":int,"currency":"str","crc":"str"} computed with sha384'
+      'Checksum of the parameters: {"sessionId":"str","orderId":int,"amount":int,"currency":"str","crc":"str"} computed with sha384',
     ),
 });
 
@@ -230,7 +226,7 @@ export const TransactionNotificationDataSchema = z.object({
     .number()
     .int()
     .describe(
-      "Transaction amount at token registration in grosz, e.g. 1.23 PLN = 123"
+      "Transaction amount at token registration in grosz, e.g. 1.23 PLN = 123",
     ),
   currency: z.string().max(3).describe("ISO currency code, e.g. PLN"),
   orderId: z
@@ -238,16 +234,13 @@ export const TransactionNotificationDataSchema = z.object({
     .int()
     .positive()
     .describe("Transaction number assigned by P24"),
-  methodId: z
-    .number()
-    .int()
-    .describe("Payment method used by the customer"),
+  methodId: z.number().int().describe("Payment method used by the customer"),
   statement: z.string().describe("Payment title"),
   sign: z
     .string()
     .min(1)
     .describe(
-      'Checksum of the parameters: {"merchantId":int,"posId":int,"sessionId":"string","amount":int,"originAmount":int,"currency":"string","orderId":int,"methodId":int,"statement":"string","crc":"string"} computed with sha384'
+      'Checksum of the parameters: {"merchantId":int,"posId":int,"sessionId":"string","amount":int,"originAmount":int,"currency":"string","orderId":int,"methodId":int,"statement":"string","crc":"string"} computed with sha384',
     ),
 });
 
@@ -255,7 +248,11 @@ export const TransactionNotificationDataSchema = z.object({
 // 2 - payment made (verified), 3 - payment returned.
 export const TransactionBySessionIdResponseSchema = z.object({
   data: z.object({
-    orderId: z.number().int().positive().describe("Transaction number assigned by P24"),
+    orderId: z
+      .number()
+      .int()
+      .positive()
+      .describe("Transaction number assigned by P24"),
     sessionId: z.string(),
     status: z.number().int(),
     amount: z.number().int().describe("Amount in grosz"),

@@ -1,10 +1,10 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
 import { FormField, FormLabel } from "@/components/ui/form";
-import { salesChannels } from "@/lib/constants";
 import { Input } from "@/components/ui/input";
+import { salesChannels } from "@/lib/constants";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export default function SellingPricesField() {
   const { control } = useFormContext<PostOfferFormValues>();

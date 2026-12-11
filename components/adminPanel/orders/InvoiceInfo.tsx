@@ -1,5 +1,5 @@
-import { Order } from "@/firebase/schemas/ordersSchemas";
 import React from "react";
+import { Order } from "@/firebase/schemas/ordersSchemas";
 
 export default function InvoiceInfo({ data }: { data: Order["invoice"] }) {
   if (!data) {

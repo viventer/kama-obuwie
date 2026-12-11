@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -7,9 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FormItem, FormControl, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 export interface RangeSizeString {
   from: string;
@@ -26,7 +26,7 @@ export default function RangeSizesFormItem({
   onChange,
 }: RangeSizesFormItemProps) {
   const [rows, setRows] = useState<RangeSizeString[]>(
-    value.length > 0 ? value : [{ from: "0", to: "0" }]
+    value.length > 0 ? value : [{ from: "0", to: "0" }],
   );
 
   useEffect(() => {
@@ -36,10 +36,10 @@ export default function RangeSizesFormItem({
   const handleUpdate = (
     index: number,
     key: keyof RangeSizeString,
-    raw: string
+    raw: string,
   ) => {
     const updated = rows.map((row, i) =>
-      i === index ? { ...row, [key]: raw } : row
+      i === index ? { ...row, [key]: raw } : row,
     );
     setRows(updated);
     onChange(updated);

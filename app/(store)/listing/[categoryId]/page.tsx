@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import CategoryProductsListing from "@/components/store/listing/CategoryProductsListing";
 import {
@@ -8,7 +9,6 @@ import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
 import { orderByProductAvailability } from "@/helpers/availability";
 import { getCategoryDisplayName } from "@/helpers/categories";
 import { getProductsListingData } from "@/server-actions/products/products";
-import { notFound } from "next/navigation";
 
 export const revalidate = 86400; // 24h (ISR)
 

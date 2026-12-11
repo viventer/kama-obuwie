@@ -22,11 +22,16 @@ describe("hasSelectedSizes", () => {
 
 describe("getVisibleListingSizeRange", () => {
   it("guarantees the category range, extends it with stock but never past the catalog", () => {
-    const edges = (range: string[] | null) => range && [range[0], range.at(-1), range.length];
+    const edges = (range: string[] | null) =>
+      range && [range[0], range.at(-1), range.length];
     expect({
       women: edges(getVisibleListingSizeRange("obuwie damskie", [])),
-      menExtended: edges(getVisibleListingSizeRange("obuwie męskie", ["38", "47", "60"])),
-      kidsNotNarrowed: edges(getVisibleListingSizeRange("obuwie dziecięce", ["30"])),
+      menExtended: edges(
+        getVisibleListingSizeRange("obuwie męskie", ["38", "47", "60"]),
+      ),
+      kidsNotNarrowed: edges(
+        getVisibleListingSizeRange("obuwie dziecięce", ["30"]),
+      ),
       noCategory: getVisibleListingSizeRange(undefined, ["38"]),
     }).toEqual({
       women: ["35", "43", 9],

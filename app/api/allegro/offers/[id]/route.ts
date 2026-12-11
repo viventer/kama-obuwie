@@ -1,11 +1,11 @@
+import { NextRequest } from "next/server";
 import { AllegroOffer } from "@/firebase/schemas/offersSchemas";
 import {
   editAllegroOffer,
   getAllegroOffer,
 } from "@/server-actions/allegro/offers";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export type PatchAllegroOfferBody = {
   offerPartial: Partial<AllegroOffer>;

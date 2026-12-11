@@ -1,10 +1,10 @@
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosForm";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { getImageUrl } from "@/server-actions/files/storageUrls";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosForm";
+import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {
   params: Promise<{ id: string }>;

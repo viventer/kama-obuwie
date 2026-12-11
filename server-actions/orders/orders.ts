@@ -1,24 +1,24 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { adminDB } from "@/firebase/firebaseAdmin";
-import { verifyUser } from "../auth/auth";
-import { requireUser } from "../auth/session";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/firebase/getters";
+import { PickupPointSchema } from "@/firebase/schemas/commonSchemas";
+import { Offer } from "@/firebase/schemas/offersSchemas";
 import {
   FrontendOrder,
   Order,
   OrderSchema,
 } from "@/firebase/schemas/ordersSchemas";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { syncOffersAvailabilityInternal } from "../offers/availability";
-import { generateOrderNumber } from "../helpers";
-import { Offer } from "@/firebase/schemas/offersSchemas";
-import { randomUUID } from "crypto";
-import { PickupPointSchema } from "@/firebase/schemas/commonSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { reconcileOrderSale } from "@/server-actions/stats/salesStats";
+import { verifyUser } from "../auth/auth";
+import { requireUser } from "../auth/session";
+import { generateOrderNumber } from "../helpers";
+import { syncOffersAvailabilityInternal } from "../offers/availability";
 
 async function syncOrderSaleStats(orderId: string) {
   try {
@@ -31,7 +31,7 @@ async function syncOrderSaleStats(orderId: string) {
   }
 }
 
-export const createOrder = async function (newOrder: Order) {
+export const createOrder = async (newOrder: Order) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   const orderToSave: Order = {
@@ -56,10 +56,7 @@ export const createOrder = async function (newOrder: Order) {
   return orderRef.id;
 };
 
-export const updateOrder = async function (
-  id: string,
-  updateData: Partial<Order>
-) {
+export const updateOrder = async (id: string, updateData: Partial<Order>) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   const orderRef = adminDB.collection("orders").doc(id);
@@ -90,7 +87,7 @@ export const updateOrder = async function (
   await syncOrderSaleStats(id);
 };
 
-export const getOrders = async function (lastOrderId?: string) {
+export const getOrders = async (lastOrderId?: string) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   if (lastOrderId) {
@@ -119,11 +116,11 @@ export const getOrders = async function (lastOrderId?: string) {
   });
 };
 
-export const getOrderByAllegroId = async function (allegroId: string) {
+export const getOrderByAllegroId = async (allegroId: string) => {
   await requireUser(["ADMIN", "VERIFIED"]);
 
   const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
-    ref.where("allegroId", "==", allegroId).limit(1)
+    ref.where("allegroId", "==", allegroId).limit(1),
   );
 
   if (!orders) {
@@ -133,9 +130,9 @@ export const getOrderByAllegroId = async function (allegroId: string) {
   return orders[0];
 };
 
-export const transformFrontendOrderToOrder = async function (
-  frontendOrder: FrontendOrder
-): Promise<Order> {
+export const transformFrontendOrderToOrder = async (
+  frontendOrder: FrontendOrder,
+): Promise<Order> => {
   const checkoutData = frontendOrder.checkoutData;
   const shoppingCartItems = frontendOrder.shoppingCartItems;
   const isCOD = checkoutData.paymentMethod === "COD";
@@ -147,7 +144,7 @@ export const transformFrontendOrderToOrder = async function (
     shoppingCartItems.map(async (item) => {
       const { data } = await getDocumentFromAdminDB<Offer>(
         "offers",
-        item.offerId
+        item.offerId,
       );
       if (!data) {
         console.error("oferta nie istnieje");
@@ -172,10 +169,10 @@ export const transformFrontendOrderToOrder = async function (
 
       if (!isValidQuantity) {
         console.error(
-          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`
+          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`,
         );
         throw new Error(
-          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`
+          `Niewystarczająca ilość produktu ${data.SKU} w rozmiarze ${item.size}.`,
         );
       }
 
@@ -198,7 +195,7 @@ export const transformFrontendOrderToOrder = async function (
         reconcilation: null,
         discount: null,
       };
-    })
+    }),
   );
 
   if (!isCourier) {

@@ -1,6 +1,22 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import {
+  ColumnFiltersState,
+  ExpandedState,
+  flexRender,
+  getCoreRowModel,
+  getExpandedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  RowSelectionState,
+  SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -9,26 +25,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ColumnFiltersState,
-  ExpandedState,
-  RowSelectionState,
-  SortingState,
-  flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Order, OrderPhase } from "@/firebase/schemas/ordersSchemas";
 import { useOrderActions } from "@/hooks/useOrderActions";
-import SalesChannelFilterSelector from "./SalesChannelFilterSelector";
 import { getOrdersColumns } from "./ordersColumns";
+import SalesChannelFilterSelector from "./SalesChannelFilterSelector";
 
 interface OrdersDataTableProps {
   orders: Order[];

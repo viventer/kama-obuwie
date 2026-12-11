@@ -1,3 +1,6 @@
+import { Check, ChevronsUpDown } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -7,14 +10,11 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { FormItem, FormLabel } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { useState } from "react";
 import { cn, truncateString } from "@/lib/utils";
 
 type Option = {
@@ -51,7 +51,7 @@ export default function MultipleSearchSelect({
   };
 
   const filtered = options.filter((opt) =>
-    opt.label.toLowerCase().includes(query.toLowerCase())
+    opt.label.toLowerCase().includes(query.toLowerCase()),
   );
 
   const selectedLabels = options
@@ -98,7 +98,7 @@ export default function MultipleSearchSelect({
                       <Check
                         className={cn(
                           "h-4 w-4",
-                          isSelected(opt.value) ? "opacity-100" : "opacity-0"
+                          isSelected(opt.value) ? "opacity-100" : "opacity-0",
                         )}
                       />
                       {opt.label}

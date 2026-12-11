@@ -1,13 +1,13 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import { ReturnBucketCount } from "@/lib/stats/sales";
 
 const chartConfig = {
@@ -28,7 +28,10 @@ export default function ReturnsWidget({
       {error ? (
         <p className="text-sm text-destructive">{error}</p>
       ) : (
-        <ChartContainer config={chartConfig} className="aspect-auto h-[220px] w-full">
+        <ChartContainer
+          config={chartConfig}
+          className="aspect-auto h-[220px] w-full"
+        >
           <BarChart
             data={buckets}
             layout="vertical"
@@ -42,7 +45,12 @@ export default function ReturnsWidget({
               tickLine={false}
               axisLine={false}
             />
-            <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
+            <XAxis
+              type="number"
+              allowDecimals={false}
+              tickLine={false}
+              axisLine={false}
+            />
             <ChartTooltip
               cursor={false}
               content={<ChartTooltipContent hideLabel />}

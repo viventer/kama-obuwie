@@ -1,5 +1,5 @@
-import type { Bestsellers, BestsellersRootCategory } from "@/lib/bestsellers";
 import { groupVariantsByProductId } from "@/helpers/listingVariants";
+import type { Bestsellers, BestsellersRootCategory } from "@/lib/bestsellers";
 import ProductFromList from "../ProductFromList";
 
 export default function BestsellersSection({

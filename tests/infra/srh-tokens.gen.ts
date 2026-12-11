@@ -5,10 +5,16 @@ export const SLOTS = 16;
 export const WORKERS_PER_SLOT = 9;
 export const REDIS_DATABASES = SLOTS * WORKERS_PER_SLOT;
 
-export const redisDb = (slot: number, worker: number): number => slot * WORKERS_PER_SLOT + worker;
-export const srhToken = (slot: number, worker: number): string => `s${slot}w${worker}`;
+export const redisDb = (slot: number, worker: number): number =>
+  slot * WORKERS_PER_SLOT + worker;
+export const srhToken = (slot: number, worker: number): string =>
+  `s${slot}w${worker}`;
 
-type TokenEntry = { srh_id: string; connection_string: string; max_connections: number };
+type TokenEntry = {
+  srh_id: string;
+  connection_string: string;
+  max_connections: number;
+};
 
 export function buildTokens(host = "redis"): Record<string, TokenEntry> {
   const tokens: Record<string, TokenEntry> = {};
@@ -25,6 +31,9 @@ export function buildTokens(host = "redis"): Record<string, TokenEntry> {
   return tokens;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop() ?? "")) {
+if (
+  process.argv[1] &&
+  import.meta.url.endsWith(process.argv[1].split("/").pop() ?? "")
+) {
   process.stdout.write(`${JSON.stringify(buildTokens(), null, 2)}\n`);
 }

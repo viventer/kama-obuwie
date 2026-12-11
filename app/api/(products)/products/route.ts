@@ -1,9 +1,9 @@
-import { Product } from "@/firebase/schemas/productsSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { createProduct } from "@/server-actions/products/products";
 import { NextRequest } from "next/server";
-import { apiResponse } from "@/server-actions/helpers";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { Product } from "@/firebase/schemas/productsSchemas";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
+import { createProduct } from "@/server-actions/products/products";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

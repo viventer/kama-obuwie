@@ -1,5 +1,10 @@
 "use client";
 
+import axios from "axios";
+import { LinkIcon } from "lucide-react";
+import { redirect, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -11,15 +16,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import LinkText from "./LinkText";
-import { Button } from "@/components/ui/button";
-import axios from "axios";
-import { redirect, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 import { useUser } from "@/hooks/useUser";
+import LinkText from "./LinkText";
 import MiniLoader from "./MiniLoader";
-import { LinkIcon } from "lucide-react";
-import { useEffect, useState } from "react";
 
 export default function AppSidebar() {
   const router = useRouter();
@@ -40,9 +40,7 @@ export default function AppSidebar() {
         const response = await axios.get("/api/allegro/status");
         setConnectedAccounts(response.data);
 
-        if (
-          !response.data.AL1 && user?.role === "ADMIN"
-        ) {
+        if (!response.data.AL1 && user?.role === "ADMIN") {
           redirect("/admin-auth/allegro-connect");
         }
       } catch (error) {

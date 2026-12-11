@@ -1,7 +1,13 @@
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
 import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
-import { seedCategory, seedOffer, seedProduct, seedSizingTable, seedUser } from "../../fixtures/seed";
+import {
+  seedCategory,
+  seedOffer,
+  seedProduct,
+  seedSizingTable,
+  seedUser,
+} from "../../fixtures/seed";
 import { buildUser } from "../../fixtures/user";
 import {
   ADMIN_EMAIL,
@@ -26,7 +32,10 @@ const ROWS = [
 
 export async function wipeAndSeed(): Promise<void> {
   const { adminDB, adminStorage } = await import("@/firebase/firebaseAdmin");
-  if (adminDB.databaseId !== DATABASE_ID) throw new Error(`Refusing: the Admin SDK opened database ${adminDB.databaseId}.`);
+  if (adminDB.databaseId !== DATABASE_ID)
+    throw new Error(
+      `Refusing: the Admin SDK opened database ${adminDB.databaseId}.`,
+    );
   for (const collection of await adminDB.listCollections()) {
     console.log(`wipe ${DATABASE_ID}/${collection.id}`);
     await adminDB.recursiveDelete(collection);
@@ -34,7 +43,9 @@ export async function wipeAndSeed(): Promise<void> {
 
   const file = adminStorage.bucket().file(STORAGE_OBJECT);
   await file.save(PNG, { contentType: "image/png", resumable: false });
-  await file.makePublic().catch(() => console.log("Storage: object overwritten, no public ACL."));
+  await file
+    .makePublic()
+    .catch(() => console.log("Storage: object overwritten, no public ACL."));
   const thumbnail = file.publicUrl();
 
   const categoryId = await seedCategory({
@@ -72,8 +83,15 @@ export async function wipeAndSeed(): Promise<void> {
   }
 
   await seedUser({
-    ...buildUser({ email: ADMIN_EMAIL, firstName: "E2E", lastName: "Admin", role: "ADMIN" }),
+    ...buildUser({
+      email: ADMIN_EMAIL,
+      firstName: "E2E",
+      lastName: "Admin",
+      role: "ADMIN",
+    }),
     id: ADMIN_UID,
   });
-  console.log(`seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, admin`);
+  console.log(
+    `seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, admin`,
+  );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { ColumnFiltersState } from "@tanstack/react-table";
+import { Dispatch, SetStateAction } from "react";
 import {
   Select,
   SelectContent,
@@ -7,8 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ColumnFiltersState } from "@tanstack/react-table";
-import { Dispatch, SetStateAction } from "react";
 
 export default function SalesChannelFilterSelector({
   salesChannelFilter,

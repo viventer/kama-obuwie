@@ -14,9 +14,9 @@ describe("removeDynamicSizeAndInsoleParameters", () => {
       { name: "Długość wkładki wew.", values: ["20"] },
       { name: "Kolor", values: ["czarny"] },
     ] as AllegroOfferParameters;
-    expect(removeDynamicSizeAndInsoleParameters(params).map((p) => p.name)).toEqual([
-      "Kolor",
-    ]);
+    expect(
+      removeDynamicSizeAndInsoleParameters(params).map((p) => p.name),
+    ).toEqual(["Kolor"]);
   });
 });
 
@@ -27,7 +27,10 @@ describe("replaceVariablesInAllegroOfferDescription", () => {
         sections: [
           {
             items: [
-              { type: "TEXT", content: "<p>r. {rozmiar}, wkładka {długość wkładki} cm</p>" },
+              {
+                type: "TEXT",
+                content: "<p>r. {rozmiar}, wkładka {długość wkładki} cm</p>",
+              },
               { type: "IMAGE", url: "https://example.invalid/{rozmiar}.jpg" },
             ],
           },
@@ -36,10 +39,15 @@ describe("replaceVariablesInAllegroOfferDescription", () => {
       variableValues: { rozmiar: "38", "długość wkładki": "24" },
     });
     const missing = replaceVariablesInAllegroOfferDescription({
-      description: { sections: [{ items: [{ type: "TEXT", content: "r. {rozmiar}" }] }] },
+      description: {
+        sections: [{ items: [{ type: "TEXT", content: "r. {rozmiar}" }] }],
+      },
       variableValues: {},
     });
-    expect(missing.sections[0].items[0]).toEqual({ type: "TEXT", content: "r. " });
+    expect(missing.sections[0].items[0]).toEqual({
+      type: "TEXT",
+      content: "r. ",
+    });
     expect(result.sections[0].items).toEqual([
       { type: "TEXT", content: "<p>r. 38, wkładka 24 cm</p>" },
       { type: "IMAGE", url: "https://example.invalid/{rozmiar}.jpg" },

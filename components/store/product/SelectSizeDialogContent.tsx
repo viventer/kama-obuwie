@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 import { Availability } from "@/firebase/schemas/offersSchemas";
 import ProductPageSizeSelector from "./ProductPageSizeSelector";
 

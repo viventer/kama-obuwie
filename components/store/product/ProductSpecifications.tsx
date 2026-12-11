@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import ExpandableElement from "@/components/ui/ExpandableElement";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { cn } from "@/lib/utils";
-import { useEffect } from "react";
 
 export default function ProductSpecifications({
   productParameters,

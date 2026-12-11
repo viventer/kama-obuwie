@@ -1,5 +1,5 @@
-import { PriceRange } from "@/helpers/prices";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import { PriceRange } from "@/helpers/prices";
 
 export type ListingSort = "default" | "priceAsc" | "priceDesc";
 

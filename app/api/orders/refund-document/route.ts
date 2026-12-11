@@ -1,11 +1,11 @@
+import { NextRequest } from "next/server";
+import puppeteer, { Browser } from "puppeteer";
 import { adminStorage } from "@/firebase/firebaseAdmin";
 import { RefundDocumentSchema } from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { formatDate } from "@/lib/utils";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
-import puppeteer, { Browser } from "puppeteer";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 // Wymuszamy Node.js runtime
 export const runtime = "nodejs";
@@ -159,7 +159,7 @@ export const POST = async (req: NextRequest) => {
         
         <div class="summary">
           <div><strong>Łączna wartość protokołu: ${totalBrutto.toFixed(
-            2
+            2,
           )} zł</strong></div>
           <div>Zmniejszenie sprzedaży brutto: ${totalBrutto.toFixed(2)} zł</div>
           <div>Zmniejszenie kwoty podatku PTU: ${totalVat.toFixed(2)} zł</div>
@@ -245,7 +245,7 @@ export const POST = async (req: NextRequest) => {
       "Nie udało się wygenerować dokumentu zwrotu wpłaty",
       500,
       null,
-      { step: "document_generation", originalMessage: error.message }
+      { step: "document_generation", originalMessage: error.message },
     );
   }
 };

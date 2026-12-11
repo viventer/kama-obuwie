@@ -1,7 +1,12 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import LinkText from "@/components/adminPanel/global/LinkText";
-import { CardDescription } from "@/components/ui/card";
 import { MailQuestionIcon } from "lucide-react";
+import LinkText from "@/components/adminPanel/global/LinkText";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function OrderContactInfo() {
   return (

@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
+import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import MiniLoader from "../../global/MiniLoader";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export default function EANsField({
   colorVariants,

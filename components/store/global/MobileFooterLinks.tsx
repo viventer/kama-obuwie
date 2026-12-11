@@ -1,12 +1,12 @@
+import LinkText from "@/components/adminPanel/global/LinkText";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { NavOption } from "./Footer";
-import LinkText from "@/components/adminPanel/global/LinkText";
 import { cn } from "@/lib/utils";
+import { NavOption } from "./Footer";
 
 export default function MobileFooterLinks({
   navOptions,

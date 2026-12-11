@@ -1,15 +1,15 @@
+import { ChevronDown } from "lucide-react";
 import React from "react";
-import { FormItem, FormLabel } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
   DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { ChevronDown } from "lucide-react";
-import { Option } from "./SingleSelect";
+import { FormItem, FormLabel } from "@/components/ui/form";
 import { truncateString } from "@/lib/utils";
+import { Option } from "./SingleSelect";
 
 interface MultiSelectProps {
   label: string;

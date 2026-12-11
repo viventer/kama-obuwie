@@ -1,23 +1,18 @@
 "use client";
 
-import IconButton from "@/components/adminPanel/global/IconButton";
 import { ChevronLeft } from "lucide-react";
+import IconButton from "@/components/adminPanel/global/IconButton";
+import SearchResultsPanel from "./SearchResultsPanel";
 import { useStoreSearch } from "./StoreSearchContext";
 import StoreSearchInput from "./StoreSearchInput";
-import SearchResultsPanel from "./SearchResultsPanel";
 
 /**
  * Self-contained fullscreen search for mobile. Does not depend on the sticky
  * header position or browser chrome measurements.
  */
 export default function MobileSearchScreen() {
-  const {
-    isOpen,
-    closeSearch,
-    query,
-    setQuery,
-    buildResultsHref,
-  } = useStoreSearch();
+  const { isOpen, closeSearch, query, setQuery, buildResultsHref } =
+    useStoreSearch();
 
   if (!isOpen) return null;
 

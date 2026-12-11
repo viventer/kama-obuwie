@@ -1,17 +1,17 @@
 "use client";
 
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { DataTable } from "../../global/data-table/DataTable";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { Button } from "@/components/ui/button";
 import {
   Category,
   CategoryWithAllegroCategoryName,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import axios from "axios";
 import { useToast } from "@/hooks/useToast";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { ColumnName, TableAction } from "@/lib/dataTableColumns";
+import { DataTable } from "../../global/data-table/DataTable";
 
 export default function CategoriesDataTable({
   data,
@@ -54,7 +54,7 @@ export default function CategoriesDataTable({
     if (connectedProducts && connectedProducts.length > 0) {
       showToast(
         "Nie można usunąć kategorii, ponieważ jest podłączona do produktów.",
-        "error"
+        "error",
       );
       return;
     }

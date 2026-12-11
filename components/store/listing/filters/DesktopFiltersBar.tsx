@@ -6,32 +6,32 @@ import {
   Funnel,
   Layers,
   Link2,
+  type LucideIcon,
   Palette,
   Ruler,
   Tag,
-  type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useStickyHeaderOffset } from "@/hooks/useStickyHeaderOffset";
+import CategoryStageFilters from "./CategoryStageFilters";
+import DesktopAllFiltersSheet from "./desktop/DesktopAllFiltersSheet";
+import DesktopFilterPopover, {
+  desktopFilterTriggerClass,
+} from "./desktop/DesktopFilterPopover";
 import FilterChipGroup, { type FilterChipOption } from "./FilterChipGroup";
+import { useListingFilters } from "./ListingFiltersContext";
 import PriceRangeChipGroup, {
   toChipOptions,
   toSizeChipOptions,
 } from "./PriceRangeChipGroup";
-import SortSelector from "./SortSelector";
 import SelectedFiltersContent from "./SelectedFiltersContent";
-import { useListingFilters } from "./ListingFiltersContext";
-import DesktopFilterPopover, {
-  desktopFilterTriggerClass,
-} from "./desktop/DesktopFilterPopover";
-import DesktopAllFiltersSheet from "./desktop/DesktopAllFiltersSheet";
-import CategoryStageFilters from "./CategoryStageFilters";
-import { Button } from "@/components/ui/button";
+import SortSelector from "./SortSelector";
 
 type ChipFilterId = "size" | "color" | "material" | "fastening";
 

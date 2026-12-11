@@ -9,6 +9,12 @@ describe("resolveSingleAvailabilityKey", () => {
       first: resolveSingleAvailabilityKey({ A: 1, B: 2 }),
       nullish: resolveSingleAvailabilityKey(null),
       empty: resolveSingleAvailabilityKey({}),
-    }).toEqual({ only: "X", preferZero: "0", first: "A", nullish: "0", empty: "0" });
+    }).toEqual({
+      only: "X",
+      preferZero: "0",
+      first: "A",
+      nullish: "0",
+      empty: "0",
+    });
   });
 });

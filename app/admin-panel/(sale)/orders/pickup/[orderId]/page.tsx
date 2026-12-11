@@ -1,10 +1,10 @@
+import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
 import RequestPickupForm from "@/components/adminPanel/orders/forms/RequestPickupForm";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getPickupProposals } from "@/server-actions/allegro/shipmentManagement";
-import { notFound, redirect } from "next/navigation";
 
 type Props = {
   params: Promise<{ orderId: string }>;

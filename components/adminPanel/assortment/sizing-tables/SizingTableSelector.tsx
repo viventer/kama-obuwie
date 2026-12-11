@@ -1,7 +1,7 @@
+import axios from "axios";
 import { useEffect, useState } from "react";
 import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
-import axios from "axios";
 import SingleSearchSelect from "../../global/form/SingleSearchSelect";
 
 export default function SizingTableSelector({
@@ -17,9 +17,8 @@ export default function SizingTableSelector({
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await axios.get<SizingTableWithId[]>(
-          `/api/sizing-tables`
-        );
+        const { data } =
+          await axios.get<SizingTableWithId[]>(`/api/sizing-tables`);
         setAllTables(Object.values(data));
       } catch (err) {
         showToast("Błąd pobierania tabel rozmiarów.", "error");

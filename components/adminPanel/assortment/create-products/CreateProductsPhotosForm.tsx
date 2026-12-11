@@ -1,5 +1,10 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent, Fragment, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   DescriptionVariable,
   EditedPhoto,
@@ -10,25 +15,20 @@ import {
   RawPhoto,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getColorVariantName } from "../helpers/productsHelpers";
-import ProductImagesUploader from "../ProductImagesUploader";
-import { FormEvent, Fragment, useEffect, useState } from "react";
-import axios from "axios";
+import { convertToAllegroDescription } from "@/helpers/allegroOffers";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { choosingSizeImageFilePath } from "@/lib/constants";
 import {
   deleteUnusedPhotosFromStorage,
-  getImageUrl,
   getImagesUrls,
+  getImageUrl,
 } from "@/server-actions/files/files";
-import { useProductTypeContext } from "../ProductsTypeContext";
-import MiniLoader from "../../global/MiniLoader";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { choosingSizeImageFilePath } from "@/lib/constants";
 import { useFullPageLoading } from "../../global/FullPageLoader";
-import { convertToAllegroDescription } from "@/helpers/allegroOffers";
+import MiniLoader from "../../global/MiniLoader";
+import { getColorVariantName } from "../helpers/productsHelpers";
+import ProductImagesUploader from "../ProductImagesUploader";
+import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPhotosForm({
   productData,

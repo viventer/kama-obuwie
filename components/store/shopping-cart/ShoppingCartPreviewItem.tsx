@@ -1,5 +1,5 @@
-import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
 import Image from "next/image";
+import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
 
 export default function ShoppingCartPreviewItem({
   item,

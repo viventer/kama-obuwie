@@ -2,14 +2,17 @@
 
 import { redis } from "@/upstash/redis";
 import { requireUser } from "../auth/session";
-import { generateUniqueSKU as generateUniqueSKUInternal, SKU_REDIS_SET } from "./skuInternal";
+import {
+  generateUniqueSKU as generateUniqueSKUInternal,
+  SKU_REDIS_SET,
+} from "./skuInternal";
 
 /**
  * Generates a unique SKU that doesn't exist in Redis (server action - wymaga sesji).
  * Wewnętrzna wersja bez sesji: generateUniqueSKU w ./skuInternal.
  */
 export const generateUniqueSKU = async (
-  maxAttempts: number = 100
+  maxAttempts: number = 100,
 ): Promise<string> => {
   await requireUser(["ADMIN", "VERIFIED"]);
   return generateUniqueSKUInternal(maxAttempts);
@@ -23,7 +26,7 @@ export const generateUniqueSKU = async (
  */
 export const generateUniqueSKUs = async (
   count: number,
-  maxAttempts: number = 100
+  maxAttempts: number = 100,
 ): Promise<string[]> => {
   const skus: string[] = [];
 

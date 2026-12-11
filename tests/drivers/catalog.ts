@@ -1,9 +1,7 @@
-import { deleteProductAction } from "@/modules/catalog/actions";
 import type { CategoryWithId } from "@/modules/catalog/schemas";
 import { getProductsListingData } from "@/modules/storefront/server/listing";
 import { getStoreProductPageData } from "@/modules/storefront/server/queries";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { asRole } from "../support/session";
 
 export type StoreCategory = {
   id: string;
@@ -67,7 +65,3 @@ export async function readStoreProduct(
     rootCategory: page.category.rootCategory,
   };
 }
-
-/** The same action the panel calls to delete a product. */
-export const deleteStoreProduct = (id: string) =>
-  asRole("ADMIN", () => deleteProductAction({ id }));

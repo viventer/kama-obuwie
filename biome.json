@@ -58,6 +58,8 @@
       },
       "suspicious": {
         "noExplicitAny": "warn",
+        "noFocusedTests": "error",
+        "noSkippedTests": "error",
         "noImportCycles": "error",
         "noArrayIndexKey": "warn",
         "noDoubleEquals": "warn",

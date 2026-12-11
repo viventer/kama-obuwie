@@ -11,7 +11,7 @@ Mało testów, tylko kluczowe zachowania: pieniądze, zamówienia, stany, uprawn
 | sandbox | `npm run test:sandbox` | nasze funkcje na prawdziwych API: Allegro, P24, InPost, GMC, Resend | emulatory + sandboxy z `.env.dev` |
 | e2e | `npm run test:e2e` | zakup za pobraniem, kategoria, wejście do panelu | działający dev-stack tego worktree na bazie `e2e-*` |
 
-- `npm run check` to bramka przed scaleniem: typy, lint (Biome), `test:check`, unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
+- `npm run check` to bramka przed scaleniem: typy, lint (Biome), unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
 - Wymagane: Node 22 i Docker. Inna wersja Node zatrzymuje testy z komunikatem.
 - Każdy przebieg `sandbox` zostawia w InPost jedną przesyłkę, bo opłaconej nie da się anulować. Test zatrzymuje się na stanie `offer_selected`, gdy na koncie testowym InPost skończą się środki (`debt_collection`).
 
@@ -22,9 +22,9 @@ tests/
   unit/ int/ sandbox/ e2e/   # testy
   drivers/                   # wspólne kroki kilku testów i lokalny zamiennik usług
   fixtures/                  # dane testowe, sprawdzane schematami Zod aplikacji
-  support/                   # emulatory, Redis, sesje, shimy Next, knownBug
+  support/                   # emulatory, Redis, sesje, shimy Next
   infra/                     # Compose i obraz emulatorów
-scripts/test/                # run.sh, infra.sh, check.sh, check-no-skip.sh, dzierżawa tokenu Allegro
+scripts/test/                # run.sh, infra.sh, check.sh, dzierżawa tokenu Allegro
 ```
 
 Test woła akcję, serwis albo route wprost. Sterownik powstaje dopiero, gdy kilka testów powtarza te same kroki.
@@ -60,7 +60,6 @@ Testy dostają tylko kopię tokenu dostępu AL1 (dzierżawa). Refresh token nigd
 
 `tests/int/auth-matrix` sam wykrywa wszystkie route'y i wszystkie pliki `"use server"` z `src/**/*.{ts,tsx}`. Każdy endpoint domyślnie wymaga dostępu do panelu: bez sesji dostaje 401 albo `UNAUTHORIZED`, a rola UNVERIFIED 403 albo `FORBIDDEN`. `policy.ts` wymienia tylko wyjątki: publiczne, z sesją lub podpisem QStash. Nowy endpoint nie wymaga wpisu, a otwarty z pominięciem uprawnień zatrzymuje testy.
 
-## 8. Znane błędy
+## 8. Pominięte testy
 
-- `knownBug("B12", ...)` opisuje poprawne zachowanie. Test jest zielony, dopóki błąd istnieje, a czerwony po naprawie albo gdy sam test się zepsuje. ID pochodzi z backlogu w `PLAN.md` §10.
-- `.skip`, `.only`, `.todo` i `.fails` są zakazane, pilnuje tego `npm run test:check`.
+`.skip`, `.only` i `skipIf` zatrzymuje lint (reguły Biome `noSkippedTests` i `noFocusedTests`). `.todo` i `.fails` nie są sprawdzane, ale ich nie używamy. Błędu, który właściciel odłożył, nie opisuje test, tylko `docs/NOTES.md`.

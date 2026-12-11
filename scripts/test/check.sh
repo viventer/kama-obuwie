@@ -17,7 +17,6 @@ fi
 
 npm run typecheck
 npm run lint
-npm run test:check
 npm run test:unit
 npm run test:int
 npm run build

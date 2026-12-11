@@ -41,6 +41,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Środowisko i testy
 
+- **Reguła importów `src/lib/**` w Biome jest łagodniejsza niż punkt 2.3** (2026-12-11): blokuje `@/server/**` i `@/modules/**`, bo `lib` importuje dziś stary kod serwerowy (`@/upstash`, `@/firebase/{firebaseAdmin,getters}`, `@/server-actions`, `firebase-admin`) w `lib/search/{indexCache,buildDocs}` i `lib/products/listingJoins`. Gdy te pliki przejdą do modułów, dopisz stare ścieżki do `biome.json`.
 - **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `src/firebase/schemas/productsSchemas.ts`.
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/server-actions/emails/orderEmails.ts`.
 - **Sandbox InPost odrzuca nowe przesyłki** (2026-12-11, `debt_collection`): najpewniej skończyły się środki na koncie testowym. Doładowuje je właściciel w panelu sandboxa. Do tego czasu test InPost nie przechodzi.

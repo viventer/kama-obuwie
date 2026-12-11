@@ -225,6 +225,8 @@ Kolejność: 2.1 → (2.2 ‖ 2.3) → 2.4.
 
 ### Etap 3: Szkielet architektury
 
+> Szczegóły i kolejność kroków etapu 3 i 4 opisuje `stage-3-architecture.md` (punkty 10 i 11). Tam, gdzie różni się od tego planu, obowiązuje tamten dokument.
+
 - 3.1 **ADR-y** (Architect, Opus, M):
   - struktura modułów i reguły zależności,
   - kontrakt `service(ctx, input)`, `createAction`, `withRoute`, model błędów i `Result`,
@@ -305,7 +307,7 @@ Równolegle:
 | D1 | Cache Components wyrzucone z zakresu |
 | D2 | GMC: osobne darmowe konto testowe |
 | D3 | Granice modułów: `noRestrictedImports` w Biome |
-| D4 | SWR tylko dla odświeżania w tle, axios usunięty |
+| D4 | SWR i axios usunięte (zmiana w 3.1: SWR używa tylko `useUser`) |
 | D5 | Walidacja Zod 4 na danych z projektu dev |
 | D6 | Biome zaakceptowany mimo utraty części reguł ESLint |
 | D7 | React Compiler jako ostatni etap |

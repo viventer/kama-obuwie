@@ -1,4 +1,4 @@
-# Etap 3.1: architektura (projekt do akceptacji)
+# Etap 3.1: architektura
 
 Stan kodu: commit `81ebd6e`, 2026-12-11. Dokument nie zmienia kodu. Liczby pochodzą z analizy importów, próbnych buildów w kopii roboczej i jednego odczytu bazy dev. Decyzje właściciela są w punkcie 11.
 
@@ -329,6 +329,21 @@ Właściciele plików: 3.3b ma `server/auth` i `server-actions/auth`; 3.4 ma `se
 - Sandbox jest bramką dla Allegro, P24 i InPost. Przed wydaniem `checkout` i `returns`: ręczny zakup i zwrot w sandboxie.
 
 ## 11. Decyzje właściciela
+### Ustalenia właściciela (2026-12-11, ważniejsze niż reszta dokumentu)
+| # | Decyzja |
+|---|---|
+| A1 | Krok 3.0 zrobiony na gałęzi refaktoru (`90b21c8`). Przeniesienie na `hotfix/auth`: bez decyzji |
+| A2 | **VERIFIED ma te same uprawnienia co ADMIN.** Wyjątkiem będzie dopiero przyszła konfiguracja w panelu, tylko dla ADMIN. Dzisiejsze zabezpieczenia „tylko ADMIN” obejmują więc obie role, także aktualizacja GMC |
+| A3 | Rola czytana z bazy przy każdym żądaniu |
+| A4 | Błąd e-maila nie wstrzymuje statusu w Allegro; panel pokazuje ostrzeżenie |
+| A5 | **Brak dowolnego wymaganego klucza: aplikacja nie startuje.** Dotyczy też integracji |
+| A6 | Nie w refaktorze. Naprawa synchronizacji w osobnym wątku, więc **krok 3.4 (`defineJob`) wypada z etapu 3** |
+| A7 | Bez decyzji, właściciel poprosił o wyjaśnienie |
+| A8 | Bez decyzji, właściciel poprosił o listę danych |
+| A9 | **Bez limitu żądań** |
+| A10 | Endpoint usuwania zamówienia do skasowania |
+
+### Pierwotne pytania i rekomendacje
 | # | Pytanie i opcje | Za i przeciw | Rekomendacja |
 |---|---|---|---|
 | **A1** | Krok 3.0: (a) teraz, z hotfixem; (b) z etapem 3 | (a) mała zmiana, ale hotfix trzeba ponownie przetestować. (b) produkcja czeka tygodnie | **(a)** |

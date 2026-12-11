@@ -1,0 +1,56 @@
+# Test infrastructure shared by the whole machine (design: docs/refactor/stage-1-test-infra.md §4).
+# Started by scripts/test/infra.sh. Isolation comes from namespaces chosen by the tests
+# (projectId demo-kama-s<slot>-w<worker>, Redis database per SRH token), not from containers.
+name: kama-test-infra
+
+services:
+  emulators:
+    image: kama-test-emulators:${TEST_INFRA_REV:-dev}
+    build:
+      context: ../..
+      dockerfile: tests/infra/emulator.Dockerfile
+    ports:
+      - "127.0.0.1:20901:20901"
+      - "127.0.0.1:20902:20902"
+      - "127.0.0.1:20903:20903"
+      - "127.0.0.1:20904:20904"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx768m -XX:+UseSerialGC
+    mem_limit: 1536m
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "Promise.all([20901,20902,20903,20904].map(p=>fetch('http://127.0.0.1:'+p+'/'))).then(()=>process.exit(0),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    # Redis database number = slot * 9 + worker (srh-tokens.gen.ts); no persistence.
+    command: ["redis-server", "--databases", "144", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # Upstash-compatible REST API; one token per (slot, worker), each bound to its own Redis database.
+  srh:
+    image: hiett/serverless-redis-http@sha256:5b0bb9239fce53abf87b2018a7a0deb9ec7bd900c5360738fe5fbeeb426f9150
+    environment:
+      SRH_MODE: file
+    volumes:
+      - ${TEST_INFRA_STATE_DIR:?set by infra.sh}/srh-tokens.json:/app/srh-config/tokens.json:ro
+    ports:
+      - "127.0.0.1:20905:80"
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header 'Authorization: Bearer s0w0' --header 'Content-Type: application/json' --post-data '[\"PING\"]' http://127.0.0.1:80/ || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20

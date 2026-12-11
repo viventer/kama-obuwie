@@ -38,7 +38,12 @@ export async function sendOrderEmail({
       from: isProduction
         ? "kama-obuwie.pl <email@powiadomienia.kama-obuwie.pl>"
         : "dev-kama <onboarding@resend.dev>",
-      to: isProduction ? [to] : ["studio.codebucket@gmail.com"],
+      to: isProduction
+        ? [to]
+        : [
+            process.env.EMAIL_NONPROD_RECIPIENT ||
+              "studio.codebucket@gmail.com",
+          ],
       subject: subject,
       react: emailTemplates[templateName]({ emailOrderData }),
     });

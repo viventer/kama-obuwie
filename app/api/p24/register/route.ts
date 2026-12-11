@@ -3,6 +3,7 @@ import {
   OrderWithId,
   P24Transaction,
 } from "@/firebase/schemas/ordersSchemas";
+import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   RegisterTransactionData,
   RegisterTransactionDataSchema,
@@ -10,16 +11,58 @@ import {
 import { getOrderAmountInGrosze } from "@/helpers/orders";
 import { z } from "zod";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { updateOrder } from "@/server-actions/orders/orders";
-import { registerTransaction } from "@/server-actions/p24";
+import { registerTransaction, verifyTransaction } from "@/server-actions/p24";
+import {
+  lookupP24Transaction,
+  recordVerifiedPayment,
+} from "@/server-actions/p24Internal";
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 
-// Kwota i email są ustalane po stronie serwera na podstawie zamówienia - nie ufamy klientowi.
+// Amount and e-mail are taken from the order on the server; the client is not trusted.
 const RegisterRequestSchema = z.object({
   orderId: z.string().min(1),
   channel: RegisterTransactionDataSchema.shape.channel,
 });
+
+const LOOKUP_TIMEOUT_MS = 5_000;
+
+/**
+ * A customer may have paid an earlier session whose notification never reached us.
+ * Asks P24 about every INITIATED session of the order and records the paid ones.
+ * A failed lookup is logged and does not block a new payment; a failure to record a paid session does.
+ * Returns true when the order turned out to be paid already.
+ */
+async function recordEarlierPayments(order: OrderWithId): Promise<boolean> {
+  const orderAmount = getOrderAmountInGrosze(order);
+  const sessions = (order.P24Transactions ?? []).filter(
+    (t) => t.status === "INITIATED" && t.amount === orderAmount,
+  );
+
+  const outcomes = await Promise.all(
+    sessions.map(async ({ sessionId, amount }): Promise<boolean> => {
+      let p24OrderId: number;
+      try {
+        const payment = await lookupP24Transaction(sessionId, amount, LOOKUP_TIMEOUT_MS);
+        if (payment.state === "unpaid") return false;
+        p24OrderId = payment.orderId;
+        if (payment.state === "unverified") {
+          const verification = await verifyTransaction({ sessionId, amount, orderId: p24OrderId });
+          if (verification.status !== "success") return false;
+        }
+      } catch (err) {
+        console.error(
+          `P24 register: could not check session ${sessionId} of order ${order.id}:`,
+          err,
+        );
+        return false;
+      }
+      await recordVerifiedPayment(order.id, sessionId, p24OrderId);
+      return true;
+    }),
+  );
+  return outcomes.includes(true);
+}
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -44,12 +87,39 @@ export async function POST(request: NextRequest) {
     );
     order = data;
     if (!order) {
-      throw new Error("Zamówienie nie istnieje");
+      throw new Error("Order not found");
     }
-  } catch (err) {
+  } catch {
     return apiErrorResponse("Zamówienie o podanym id nie istnieje", 400, null, {
       step: "get_order",
     });
+  }
+
+  if (order.paymentType !== "P24") {
+    return apiErrorResponse(
+      "To zamówienie nie jest opłacane przez Przelewy24.",
+      409,
+    );
+  }
+
+  if (order.fulfillment?.status !== "UNPAID") {
+    return apiErrorResponse("Zamówienie nie oczekuje na płatność.", 409);
+  }
+
+  try {
+    if (await recordEarlierPayments(order)) {
+      return apiErrorResponse(
+        "To zamówienie zostało już opłacone. Odśwież stronę, aby zobaczyć jego status.",
+        409,
+      );
+    }
+  } catch {
+    return apiErrorResponse(
+      "Nie udało się potwierdzić wcześniejszej płatności. Spróbuj ponownie za chwilę.",
+      503,
+      null,
+      { step: "earlier_payment" },
+    );
   }
 
   const transactionData: Pick<
@@ -71,7 +141,8 @@ export async function POST(request: NextRequest) {
       orderId,
       order.number
     );
-  } catch (err: any) {
+  } catch (err) {
+    console.error(`P24 register: registration failed for order ${orderId}:`, err);
     return apiErrorResponse(
       "Nie udało się zarejestrować transakcji",
       500,
@@ -82,28 +153,33 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const newTransaction: P24Transaction = {
+    sessionId: p24Response.sessionId,
+    amount: transactionData.amount,
+    status: "INITIATED",
+  };
+
+  // The order may have changed during the call to P24, so it is re-read here
+  // and only this one transaction is appended.
+  const orderRef = adminDB.collection("orders").doc(orderId);
   try {
-    const newTransaction: P24Transaction = {
-      sessionId: p24Response.sessionId,
-      amount: transactionData.amount,
-      status: "INITIATED",
-    };
-
-    const updatedTransactions = [
-      ...(order.P24Transactions || []),
-      newTransaction,
-    ];
-
-    const updatedSessionIds = [
-      ...(order.P24SessionIds || []),
-      p24Response.sessionId,
-    ];
-
-    await updateOrder(orderId, {
-      P24Transactions: updatedTransactions,
-      P24SessionIds: updatedSessionIds,
+    const stillUnpaid = await adminDB.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(orderRef);
+      const current = snapshot.data() as Order | undefined;
+      if (current?.fulfillment?.status !== "UNPAID") {
+        return false;
+      }
+      transaction.update(orderRef, {
+        P24Transactions: [...(current.P24Transactions || []), newTransaction],
+        P24SessionIds: [...(current.P24SessionIds || []), newTransaction.sessionId],
+      });
+      return true;
     });
+    if (!stillUnpaid) {
+      return apiErrorResponse("Zamówienie nie oczekuje na płatność.", 409);
+    }
   } catch (err) {
+    console.error(`P24 register: order update failed for order ${orderId}:`, err);
     return apiErrorResponse(
       "Nie udało się zaktualizować zamówienia o dane transakcji",
       500,

@@ -1,0 +1,62 @@
+import { POST as registerPost } from "@/app/api/p24/register/route";
+import { POST as statusPost } from "@/app/api/p24/status/route";
+import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
+import { vi } from "vitest";
+import { callRoute, type RouteHandler, type RouteResult } from "../support/route";
+
+export interface P24Notification {
+  merchantId: number;
+  posId: number;
+  sessionId: string;
+  amount: number;
+  originAmount: number;
+  currency: string;
+  orderId: number;
+  methodId: number;
+  statement: string;
+  sign: string;
+}
+
+/**
+ * The int layer forbids real P24_* variables, so the driver sets its own test
+ * credentials. The app reads them per call, so setting them here is early enough.
+ */
+const TEST_P24_CRC = "int-test-crc";
+process.env.P24_CRC = TEST_P24_CRC;
+process.env.P24_MERCHANT_ID = "1";
+process.env.P24_API_KEY = "int-test-api-key";
+
+/** P24 notification sign computed with the driver's test CRC. */
+export function notificationSign(input: Omit<P24Notification, "sign">): string {
+  return computeP24Sign(p24NotificationSignParams(input, TEST_P24_CRC));
+}
+
+export function postP24Status(body: P24Notification): Promise<RouteResult> {
+  return callRoute(statusPost as RouteHandler, {
+    method: "POST",
+    path: "/api/p24/status",
+    body,
+  });
+}
+
+/** Like postP24Status, plus the number of verifyTransaction calls made by this request. */
+export async function postP24StatusWatchingVerify(
+  body: P24Notification,
+): Promise<{ result: RouteResult; verifyCalls: number }> {
+  const p24 = await import("@/server-actions/p24");
+  const spy = vi.spyOn(p24, "verifyTransaction");
+  try {
+    const result = await postP24Status(body);
+    return { result, verifyCalls: spy.mock.calls.length };
+  } finally {
+    spy.mockRestore();
+  }
+}
+
+export function postP24Register(body: { orderId: string; channel?: number }): Promise<RouteResult> {
+  return callRoute(registerPost as RouteHandler, {
+    method: "POST",
+    path: "/api/p24/register",
+    body,
+  });
+}

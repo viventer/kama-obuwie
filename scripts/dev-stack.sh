@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # Runs a separate Docker Compose stack for the current git worktree.
 #
-#   scripts/dev-stack.sh setup    pick a port slot, write .env and .env.local, npm ci (no Docker)
-#   scripts/dev-stack.sh up       setup, start proxy and tunnel, start the stack, authorize the domain
-#   scripts/dev-stack.sh down     stop this worktree's stack (volumes stay)
-#   scripts/dev-stack.sh destroy  stop it, delete its volumes and remove the domain from Firebase Auth
-#   scripts/dev-stack.sh info     print the URL and ports
-#   scripts/dev-stack.sh prune    remove stacks whose worktree no longer exists
+#   scripts/dev-stack.sh setup [--shared-db]           pick a port slot, write .env and .env.local, npm ci (no Docker)
+#   scripts/dev-stack.sh up [--own-db [id]|--shared-db]  setup, start proxy and tunnel, start the stack, authorize the domain
+#   scripts/dev-stack.sh down                          stop this worktree's stack (volumes stay)
+#   scripts/dev-stack.sh destroy [--own-db [id]]       stop it, delete its volumes and remove the domain from Firebase Auth
+#   scripts/dev-stack.sh allegro-token                 lease an Allegro access token into FIRESTORE_DATABASE_ID
+#   scripts/dev-stack.sh info                          print the URL, ports and database
+#   scripts/dev-stack.sh prune                         remove stacks whose worktree no longer exists, list unused e2e-* databases
+#
+# --own-db uses a named Firestore database (default id: e2e-<slug>, or the id
+# already in .env.local). ensure refuses anything but the dev project and ^e2e-.
+# An e2e-* id already in .env.local is kept by every setup/up. --shared-db drops it
+# and returns the stack to the shared (default) database; the e2e-* database is not deleted.
+# allegro-token writes only the access token. The slot is TEST_SLOT, else DEV_SLOT from .env (0..15).
 #
 # The app is served at https://<slug>-dev.kama-obuwie.pl: Cloudflare Tunnel
 # (dev/tunnel) -> shared Traefik (dev/proxy) -> this stack's app container.
@@ -161,14 +168,32 @@ write_env() {
   env_set .env APP_PORT $((port_base + slot * 10))
   env_set .env QSTASH_PORT $((port_base + slot * 10 + 1))
 
-  # Sandbox keys are copied on every run, so changes in dev.env reach every worktree.
-  cp "$dev_env_file" .env.local
-  env_set .env.local NEXT_PUBLIC_BASE_URL "https://$host"
+  # Sandbox keys are copied on every run, so changes in .env.dev reach every worktree.
+  # An own e2e-* database id survives the copy. The new file is built aside and moved
+  # into place, so an aborted run never leaves the shared database behind.
+  local kept_id="" next=".env.local.next"
+  if [ "$shared_db_flag" = 0 ]; then kept_id="$(env_get .env.local FIRESTORE_DATABASE_ID)"; fi
+  cp "$dev_env_file" "$next"
+  env_set "$next" NEXT_PUBLIC_BASE_URL "https://$host"
+  if [[ "$kept_id" =~ ^e2e-[a-z0-9-]+$ ]]; then env_set "$next" FIRESTORE_DATABASE_ID "$kept_id"; fi
+  mv "$next" .env.local
+}
+
+# Prints which Firestore database this worktree uses.
+database_note() {
+  local id
+  id="$(env_get .env.local FIRESTORE_DATABASE_ID)"
+  if [[ "$id" =~ ^e2e-[a-z0-9-]+$ ]]; then
+    echo "Database: $id (own). Back to the shared one: scripts/dev-stack.sh up --shared-db"
+  else
+    echo "Database: ${id:-(default)} (shared with every stack)"
+  fi
 }
 
 setup() {
   require_dev_env
   write_env
+  database_note
   if [ ! -x node_modules/.bin/next ]; then
     # Host-side node_modules lets agents run tsc and lint without Docker.
     npm ci --no-audit --no-fund
@@ -181,18 +206,64 @@ authorized_domains() {
     node --env-file=.env.local --import tsx scripts/dev-stack/authorized-domains.ts "$@"
 }
 
+# Host Node 22. allegro-token must reach local Redis and .env.dev outside this worktree.
+run_node22() {
+  local node_bin=""
+  if command -v node >/dev/null 2>&1; then
+    case "$(node -v 2>/dev/null || true)" in
+      v22.*) node_bin="$(command -v node)" ;;
+    esac
+  fi
+  if [ -z "$node_bin" ] && [ -x "$HOME/.nvm/versions/node/v22.23.5/bin/node" ]; then
+    node_bin="$HOME/.nvm/versions/node/v22.23.5/bin/node"
+  fi
+  if [ -z "$node_bin" ]; then
+    echo "Node 22 is required (firebase-admin). Found: $(node -v 2>/dev/null || echo none)." >&2
+    exit 1
+  fi
+  "$node_bin" "$@"
+}
+
+own_db() {
+  run_node22 --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts "$@"
+}
+
+# Keeps an explicit id, then an existing e2e- id (kept by setup), then e2e-<slug>.
+resolve_own_database_id() {
+  local current
+  current="$(env_get .env.local FIRESTORE_DATABASE_ID)"
+  if [ -n "$database_id" ]; then
+    printf '%s' "$database_id"
+  elif [[ "$current" =~ ^e2e-[a-z0-9-]+$ ]]; then
+    printf '%s' "$current"
+  else
+    printf 'e2e-%s' "$(env_get .env DEV_SLUG)"
+  fi
+}
+
 info() {
   cat <<EOF
 Worktree:        $root
 Compose project: $(env_get .env COMPOSE_PROJECT_NAME)
 App:             https://$(env_get .env DEV_HOST)  (direct: http://localhost:$(env_get .env APP_PORT))
 QStash:          http://localhost:$(env_get .env QSTASH_PORT)
-Firestore:       shared dev project $(env_get .env.local NEXT_PUBLIC_FIREBASE_PROJECT_ID)
+Firestore:       $(env_get .env.local NEXT_PUBLIC_FIREBASE_PROJECT_ID) / $(env_get .env.local FIRESTORE_DATABASE_ID)
 EOF
 }
 
 up() {
   setup
+  if [ "$own_db_flag" = 1 ]; then
+    database_id="$(resolve_own_database_id)"
+    if [[ ! "$database_id" =~ ^e2e-[a-z0-9-]+$ ]]; then
+      echo "Refusing database id ${database_id} (must match ^e2e-). (default) was not changed." >&2
+      exit 1
+    fi
+    own_db ensure "$database_id"
+    own_db apply-indexes "$database_id"
+    env_set .env.local FIRESTORE_DATABASE_ID "$database_id"
+    database_note
+  fi
   if [ ! -f "$tunnel_env_file" ]; then
     echo "Missing $tunnel_env_file with TUNNEL_TOKEN=<Cloudflare tunnel token>." >&2
     exit 1
@@ -215,6 +286,31 @@ destroy() {
   if [ -n "$host" ] && [ -f .env.local ]; then
     authorized_domains remove "$host" || echo "Could not remove $host from Firebase Auth" >&2
   fi
+  if [ "$own_db_flag" = 1 ]; then
+    if [ -z "$database_id" ]; then
+      database_id="$(env_get .env.local FIRESTORE_DATABASE_ID)"
+    fi
+    if [[ ! "$database_id" =~ ^e2e-[a-z0-9-]+$ ]]; then
+      echo "destroy --own-db needs an ^e2e- database id. (default) was not changed." >&2
+      exit 1
+    fi
+    own_db delete "$database_id"
+  fi
+}
+
+allegro_token() {
+  local database slot="${TEST_SLOT:-$(env_get .env DEV_SLOT)}"
+  if [[ ! "$slot" =~ ^[0-9]+$ ]] || [ "$slot" -gt 15 ]; then
+    echo "allegro-token needs a slot 0..15 (TEST_SLOT or DEV_SLOT in .env), got '${slot:-none}'." >&2
+    exit 1
+  fi
+  export TEST_SLOT="$slot"
+  database="$(env_get .env.local FIRESTORE_DATABASE_ID)"
+  if [[ ! "$database" =~ ^e2e-[a-z0-9-]+$ ]]; then
+    echo "allegro-token needs FIRESTORE_DATABASE_ID matching ^e2e- in .env.local." >&2
+    exit 1
+  fi
+  run_node22 --import tsx scripts/test/allegro-token-lease.ts --target firestore --database "$database"
 }
 
 # Removes stacks whose worktree directory is gone, with their volumes and domains.
@@ -236,22 +332,86 @@ prune() {
     --format '{{.Label "com.docker.compose.project"}}' | sort -u | grep "^$compose_prefix" || true)
 }
 
-case "${1:-up}" in
+# Lists e2e-* databases that no worktree uses. Never deletes. A failure only warns.
+list_unused_databases() {
+  local listed path used="" id found=0
+  if ! listed="$(own_db list 2>/dev/null)"; then
+    echo "Warning: could not list e2e-* databases (no network or credentials). Skipped." >&2
+    return 0
+  fi
+  while read -r path; do
+    used="$used $(env_get "$path/.env.local" FIRESTORE_DATABASE_ID)"
+  done < <(worktree_paths)
+  while read -r id; do
+    [ -z "$id" ] && continue
+    case " $used " in *" $id "*) continue ;; esac
+    if [ "$found" = 0 ]; then echo "e2e-* databases no worktree uses (not deleted):"; found=1; fi
+    echo "  $id    delete: own-db.ts delete $id"
+  done <<<"$listed"
+  if [ "$found" = 0 ]; then echo "No unused e2e-* databases."; fi
+}
+
+command="${1:-up}"
+if [ $# -gt 0 ]; then shift; fi
+own_db_flag=0
+shared_db_flag=0
+database_id=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --own-db)
+      own_db_flag=1
+      shift
+      if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
+        database_id="$1"
+        shift
+      fi
+      ;;
+    --shared-db)
+      shared_db_flag=1
+      shift
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      echo "Usage: $0 [setup [--shared-db]|up [--own-db [id]|--shared-db]|down|destroy [--own-db [id]]|allegro-token|info|prune]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$shared_db_flag" = 1 ]; then
+  [ "$own_db_flag" = 0 ] || { echo "--own-db and --shared-db exclude each other" >&2; exit 2; }
+  case "$command" in setup | up) ;; *) echo "$command does not take --shared-db" >&2; exit 2 ;; esac
+fi
+
+case "$command" in
   setup)
+    [ "$own_db_flag" = 0 ] || { echo "setup does not take --own-db" >&2; exit 2; }
     setup
     info
     ;;
   up) up ;;
-  down) docker compose down ;;
+  down)
+    [ "$own_db_flag" = 0 ] || { echo "down does not take --own-db" >&2; exit 2; }
+    docker compose down
+    ;;
   destroy) destroy ;;
-  info) info ;;
+  allegro-token)
+    [ "$own_db_flag" = 0 ] || { echo "allegro-token does not take --own-db" >&2; exit 2; }
+    allegro_token
+    ;;
+  info)
+    [ "$own_db_flag" = 0 ] || { echo "info does not take --own-db" >&2; exit 2; }
+    info
+    ;;
   prune)
+    [ "$own_db_flag" = 0 ] || { echo "prune does not take --own-db" >&2; exit 2; }
     require_dev_env
     [ -f .env.local ] || cp "$dev_env_file" .env.local
     prune
+    list_unused_databases
     ;;
   *)
-    echo "Usage: $0 [setup|up|down|destroy|info|prune]" >&2
+    echo "Usage: $0 [setup [--shared-db]|up [--own-db [id]|--shared-db]|down|destroy [--own-db [id]]|allegro-token|info|prune]" >&2
     exit 2
     ;;
 esac

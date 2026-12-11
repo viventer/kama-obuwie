@@ -40,16 +40,19 @@ Przyciski w T3 Code odpowiadają komendom:
 
 | Komenda | Co robi |
 |---|---|
-| `scripts/dev-stack.sh setup` | Uruchamiane automatycznie przy tworzeniu worktree: slot portów, `.env`, `.env.local`, `npm ci`. Bez Dockera. |
-| `scripts/dev-stack.sh up` | Proxy i tunel, domena w Firebase Auth, budowa i start stacka. Adres liczony z aktualnej nazwy brancha. |
-| `scripts/dev-stack.sh info` | Adres, porty, projekt Firebase. |
+| `scripts/dev-stack.sh setup` | Uruchamiane automatycznie przy tworzeniu worktree: slot portów, `.env`, `.env.local`, `npm ci`. Bez Dockera. Wypisuje używaną bazę. |
+| `scripts/dev-stack.sh up` | Proxy i tunel, domena w Firebase Auth, budowa i start stacka. Adres liczony z aktualnej nazwy brancha. Baza bez zmian (patrz niżej). |
+| `scripts/dev-stack.sh up --own-db [id]` | Jak `up`, a stack dostaje własną bazę `e2e-<slug>` (albo podane `id`): tworzy ją, jeśli trzeba, i stosuje indeksy z `firestore.indexes.json`. |
+| `scripts/dev-stack.sh up --shared-db` | Jak `up`, ale wraca do wspólnej bazy `(default)`. Własna baza `e2e-*` zostaje, nie jest usuwana. Działa też z `setup`. |
+| `scripts/dev-stack.sh allegro-token` | Dzierżawi token dostępowy AL1 do bazy `e2e-*` tego stacka. Slot z `TEST_SLOT`, a bez niego z `DEV_SLOT` w `.env` (0–15). |
+| `scripts/dev-stack.sh info` | Adres, porty, projekt Firebase i baza. |
 | `scripts/dev-stack.sh down` | Zatrzymuje stack, dane Redis zostają. |
-| `scripts/dev-stack.sh destroy` | Usuwa stack, wolumeny i domenę z Firebase Auth. Wspólnego Firestore nie dotyka. |
-| `scripts/dev-stack.sh prune` | Usuwa stacki, których worktree już nie istnieje. |
+| `scripts/dev-stack.sh destroy [--own-db [id]]` | Usuwa stack, wolumeny i domenę z Firebase Auth. Wspólnego Firestore nie dotyka. Z `--own-db` usuwa też bazę `e2e-*` (użytkowników Auth i obiekty Storage tej bazy również). |
+| `scripts/dev-stack.sh prune` | Usuwa stacki, których worktree już nie istnieje. Potem wypisuje bazy `e2e-*`, których nie używa żaden worktree (bez usuwania). Brak sieci kończy się ostrzeżeniem. |
 
 - Slug pochodzi z nazwy brancha bez prefiksu `t3/`, `feature/`, `fix/`, `chore/`: `t3/fix-checkout` → `https://fix-checkout-dev.kama-obuwie.pl`. T3 nadaje branchowi nazwę po pierwszej wiadomości, więc `up` uruchamiaj po niej.
 - Bezpośredni dostęp bez tunelu: `http://localhost:<APP_PORT>` (porty od `21000`, po 10 na slot). Logowanie Google działa tylko pod domeną.
-- `.env.local` jest nadpisywany z `dev.env` przy każdym `setup`/`up`. Trwałe zmiany rób w `dev.env`.
+- `.env.local` jest nadpisywany z `.env.dev` (główny checkout) przy każdym `setup`/`up`. Trwałe zmiany rób w `.env.dev`. Wyjątek: `FIRESTORE_DATABASE_ID` zaczynające się od `e2e-` jest zachowywane, więc zwykłe `up` po restarcie nie wraca po cichu do wspólnej bazy. Skrypt zawsze wypisuje, której bazy używa. Powrót do wspólnej: `up --shared-db`.
 - Po zmergowaniu brancha: `destroy`, potem usunięcie wątku. Raz na jakiś czas `prune`.
 
 ## Synchronizacje (QStash)
@@ -58,7 +61,7 @@ Lokalny QStash woła workery przez sieć Dockera (`INTERNAL_BASE_URL=http://app:
 
 ## Ograniczenia
 
-- Wszystkie środowiska piszą do jednej bazy Firestore w projekcie dev. Zmiany schematu, statystyk sprzedaży i synchronizacji mogą wpływać na inne środowiska. Gdy to problem, środowisko może dostać własną nazwaną bazę (`FIRESTORE_DATABASE_ID`); automatyzacja tego (`up --own-db`, seed, indeksy, relay OAuth Allegro) jest odłożona do pierwszej potrzeby.
+- Wszystkie środowiska piszą do jednej bazy Firestore w projekcie dev. Zmiany schematu, statystyk sprzedaży i synchronizacji mogą wpływać na inne środowiska. Gdy to problem, środowisko może dostać własną nazwaną bazę `e2e-*` (`up --own-db`; tworzenie i indeksy są zautomatyzowane). Seed i relay OAuth Allegro nie są; token Allegro dzierżawi `allegro-token`.
 - Allegro jest jednokontowe (AL1). Konto AL2 zostało usunięte z aplikacji; sandbox AL2 nie jest potrzebny.
 - Środowiska działają tylko, gdy ta maszyna jest włączona.
 - **Pamięć Dockera.** Docker Desktop na tej maszynie ma limit 7,5 GB (Settings → Resources), niezależnie od 31 GB RAM hosta. Kompilacja tras w `next dev` potrzebuje 1,5–2 GB; gdy limit jest zajęty przez inne stacki (np. yt-comments), kontener `app` ginie z OOM (`docker inspect ... --format '{{.State.OOMKilled}}'`). Podnieś limit albo zatrzymuj nieużywane stacki.

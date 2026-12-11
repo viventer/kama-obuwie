@@ -1,3 +1,5 @@
+import "server-only";
+
 import { z } from "zod";
 import { normalizeForSearch } from "@/lib/text";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";

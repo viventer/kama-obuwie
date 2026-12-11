@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SEARCH_MIN_QUERY_LENGTH } from "../../search/constants";
+import { SEARCH_MIN_QUERY_LENGTH } from "@/modules/storefront/search/constants";
 import SearchResultRow from "./SearchResultRow";
 import SearchRootCategoryToggle from "./SearchRootCategoryToggle";
 import { useStoreSearch } from "./StoreSearchContext";

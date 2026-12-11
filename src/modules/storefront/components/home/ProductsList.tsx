@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { analytics } from "@/lib/firebase-client";
 import { ProductListingData } from "@/modules/catalog/schemas";
-import { groupVariantsByProductId } from "../../listingVariants";
+import { groupVariantsByProductId } from "@/modules/storefront/listingVariants";
 import ProductFromList from "./ProductFromList";
 
 export default function ProductsList({

@@ -138,10 +138,6 @@ export const policy: Record<string, PolicyEntry> = {
   "modules/catalog/server/products.ts#getProductsListingData": pub(
     "Storefront listing.",
   ),
-  "modules/storefront/server/getStoreProductPageData.ts#getStoreProductPageData":
-    pub("Storefront product page."),
-  "modules/storefront/server/searchProducts.ts#searchProducts":
-    pub("Storefront search."),
 
   ...fill(panel(), [
     "GET /api/categories/[id]",

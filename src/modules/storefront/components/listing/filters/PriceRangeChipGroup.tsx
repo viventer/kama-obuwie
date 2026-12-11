@@ -5,7 +5,7 @@ import {
   type PriceRange,
   priceRangeToKey,
 } from "@/modules/offers/prices";
-import type { ListingSizeFacet } from "../../../listingFilters/types";
+import type { ListingSizeFacet } from "@/modules/storefront/listingFilters/types";
 import FilterChipGroup, { type FilterChipOption } from "./FilterChipGroup";
 
 export const toChipOptions = (values: string[]): FilterChipOption[] =>

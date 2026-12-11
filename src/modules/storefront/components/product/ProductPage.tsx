@@ -23,12 +23,15 @@ import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
-import { useLiveProductAvailability } from "../../hooks/useLiveProductAvailability";
-import { applyProductAdsParams, buildProductPagePath } from "../../productUrl";
+import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
 import {
+  applyProductAdsParams,
+  buildProductPagePath,
+} from "@/modules/storefront/productUrl";
+import type {
   connectedOfferData,
   StoreProductDataForStore,
-} from "../../server/getStoreProductPageData";
+} from "@/modules/storefront/schemas";
 import AdvantagesBox from "./AdvantagesBox";
 import MobileProductPageShopAdvantages from "./MobileProductPageShopAdvantages";
 import ProductImagesSlider from "./ProductImagesSlider";

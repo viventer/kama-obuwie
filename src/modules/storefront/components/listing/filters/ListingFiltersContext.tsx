@@ -16,23 +16,23 @@ import { PriceRange, priceRangeToKey } from "@/modules/offers/prices";
 import {
   applyListingFilters,
   countActiveFilters,
-} from "../../../listingFilters/applyFilters";
-import { getListingFacets } from "../../../listingFilters/facets";
+} from "@/modules/storefront/listingFilters/applyFilters";
+import { getListingFacets } from "@/modules/storefront/listingFilters/facets";
 import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFacets,
   type ListingFiltersState,
   type ListingSort,
   PRODUCTS_PER_PAGE,
-} from "../../../listingFilters/types";
+} from "@/modules/storefront/listingFilters/types";
 import {
   PAGE_URL_KEY,
   parseListingFiltersFromSearch,
   parsePageFromSearch,
   serializeListingFiltersToSearchParams,
-} from "../../../listingFilters/url";
-import { groupVariantsByProductId } from "../../../listingVariants";
-import { SEARCH_MIN_QUERY_LENGTH } from "../../../search/constants";
+} from "@/modules/storefront/listingFilters/url";
+import { groupVariantsByProductId } from "@/modules/storefront/listingVariants";
+import { SEARCH_MIN_QUERY_LENGTH } from "@/modules/storefront/search/constants";
 
 type ListingFiltersContextValue = {
   state: ListingFiltersState;

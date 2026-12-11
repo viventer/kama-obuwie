@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getListingFacets } from "@/modules/storefront/listingFilters/facets";
-import { listingProduct } from "../../../fixtures/listing";
+import { listingProduct } from "../../../../fixtures/listing";
 
 describe("getListingFacets", () => {
   const products = [

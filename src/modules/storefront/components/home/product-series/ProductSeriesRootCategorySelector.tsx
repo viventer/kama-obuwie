@@ -1,5 +1,5 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BestsellersRootCategory } from "../../../bestsellers";
+import { BestsellersRootCategory } from "@/modules/storefront/bestsellers";
 
 export default function ProductSeriesRootCategorySelector({
   selectedRootCategory,

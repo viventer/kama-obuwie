@@ -341,8 +341,6 @@ export type OfferOptions = Record<
 /** The "Wystaw ofertę" form: one offer per color variant, the same prices and stock for all of them. */
 export type PostOfferFormValues = z.infer<typeof PostOfferFormSchema>;
 
-export type ShippingRate = z.infer<typeof shippingRateSchema>;
-export type ShippingRates = z.infer<typeof ShippingRatesSchema>;
 export type Availability = z.infer<typeof AvailabilitySchema>;
 export type PriceHistoryEntry = z.infer<typeof PriceHistoryEntrySchema>;
 export type PriceHistory = z.infer<typeof PriceHistorySchema>;

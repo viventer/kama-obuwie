@@ -102,23 +102,3 @@ export const hasSelectedSizes = (
 
   return selectedSizes.some((size) => formattedSizes.includes(size));
 };
-
-export const getAllListingSizes = (
-  products: ProductListingData[],
-): string[] => {
-  const sizesSet = new Set<string>();
-
-  products.forEach((product) => {
-    Object.keys(product.availability).forEach((size) => {
-      if (isRangeSize(size)) {
-        const { from, to } = parseRangeSize(size);
-        sizesSet.add(from);
-        sizesSet.add(to);
-        return;
-      }
-      sizesSet.add(size);
-    });
-  });
-
-  return Array.from(sizesSet).sort((a, b) => Number(a) - Number(b));
-};

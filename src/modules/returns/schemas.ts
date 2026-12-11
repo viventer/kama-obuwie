@@ -153,17 +153,8 @@ export const RecordTransferRefundSchema = z.object({
 
 export type AllegroReturn = z.infer<typeof allegroReturnSchema>;
 export type ReturnStatus = z.infer<typeof returnStatusSchema>;
-export type ReturnReasonType = z.infer<typeof returnReasonTypeSchema>;
-export type ReturnRejectionCode = z.infer<typeof returnRejectionCodeSchema>;
-export type CustomerReturnRefund = z.infer<typeof customerReturnRefundSchema>;
-export type CustomerReturnReturnParcel = z.infer<
-  typeof customerReturnReturnParcelSchema
->;
 export type CustomerBankAccountData = z.infer<
   typeof customerReturnRefundBankAccountSchema
->;
-export type CustomerReturnRejection = z.infer<
-  typeof customerReturnRejectionSchema
 >;
 export type ReturnFormItem = z.infer<typeof ReturnFormItemSchema>;
 export type CreateReturnForm = z.infer<typeof CreateReturnFormSchema>;

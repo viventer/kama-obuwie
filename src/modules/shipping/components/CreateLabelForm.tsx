@@ -10,17 +10,9 @@ import { useToast } from "@/hooks/useToast";
 import { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { createInpostShipmentAction } from "../actions";
-import type { CreateShipmentData, PackageData } from "../schemas";
 import PackageDataFormSection from "./PackageDataFormSection";
 import ReceiverAddressField from "./ReceiverAddressField";
 import { NO_RESPONSE, reportShipment } from "./reportShipment";
-
-export type CreateAllegroLabelFormValues = Pick<
-  CreateShipmentData,
-  "receiver" | "referenceNumber" | "additionalProperties"
-> & {
-  package: PackageData;
-};
 
 export default function CreateLabelForm({
   orderData,

@@ -187,15 +187,6 @@ export const appendPriceHistoryForChangedChannels = (
   return changed ? nextHistory : undefined;
 };
 
-export const addPercentToPrice = (amount: string, percent: number): string => {
-  const base = Number.parseFloat(amount);
-  if (!Number.isFinite(base)) return amount;
-
-  const value = base * (1 + percent / 100);
-  // 2 miejsca po przecinku, bez artefaktów float
-  return (Math.round((value + Number.EPSILON) * 100) / 100).toFixed(2);
-};
-
 export function getMedian(numbers: number[]): number {
   const sorted = [...numbers].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);

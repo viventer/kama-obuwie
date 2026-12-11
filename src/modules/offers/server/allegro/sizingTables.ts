@@ -13,14 +13,6 @@ import { AppError } from "@/server/errors";
 const PATH = "/sale/size-tables";
 const SHOES_TEMPLATE_NAME = "Obuwie - wkładka";
 
-export async function getAllegroSizingTables(): Promise<AllegroSizingTable[]> {
-  const { tables } = await allegroRequest<{ tables: AllegroSizingTable[] }>({
-    path: PATH,
-    errorMessage: "Błąd podczas pobierania tabel rozmiarów z Allegro",
-  });
-  return tables;
-}
-
 export async function getAllegroSizingTable(
   id: string,
   account: AllegroAccount = "AL1",

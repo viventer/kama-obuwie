@@ -13,7 +13,6 @@ import { CheckoutData } from "../schemas";
 
 interface InPostSelectorProps {
   form: UseFormReturn<CheckoutData>;
-  onPointSelect?: (point: any) => void;
 }
 
 interface PickupPoint {
@@ -35,10 +34,7 @@ interface PickupPoint {
   opening_hours: string;
 }
 
-export default function InPostSelector({
-  form,
-  onPointSelect,
-}: InPostSelectorProps) {
+export default function InPostSelector({ form }: InPostSelectorProps) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -108,10 +104,6 @@ export default function InPostSelector({
     setSelectedPickupPoint(point);
 
     setShowWidget(false);
-
-    if (onPointSelect) {
-      onPointSelect(point);
-    }
   };
 
   const handleChangePoint = () => {

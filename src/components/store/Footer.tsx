@@ -43,7 +43,6 @@ export default function Footer() {
               className="hidden md:flex"
             />
             <CookieSettingsTrigger className="mt-2 text-base" />
-            {/* <MobileFooterLinks navOptions={navOptions} className="md:hidden" /> */}
           </nav>
           <CompanyInfo className="shrink-0 lg:pr-16" />
         </div>

@@ -78,9 +78,9 @@ export const CategorySchema = z.object({
   variantParameters: z.array(z.string()).default([]),
 });
 
-export const CategorySchemaWithAllegroCategoryName = CategorySchema.merge(
-  z.object({ allegroCategoryName: z.string() })
-);
+export const CategorySchemaWithAllegroCategoryName = CategorySchema.extend({
+  allegroCategoryName: z.string(),
+});
 
 export const DescriptionElementSchema = z.object({
   content: z.string().optional(),
@@ -149,15 +149,17 @@ export const ProductSchema = z.object({
   manufacturerCode: z.string().max(32),
   productType: z.enum(["obuwie", "akcesoria"]),
   samplePhoto: z.string().optional(),
-  rawPhotos: z.array(RawPhotoSchema).default([]).optional(),
-  editedPhotos: z.array(EditedPhotoSchema).default([]).optional(),
-  colorVariants: z.array(ColorVariantSchema).default([]).optional(),
-  warrantyPeriod: z.number().max(240).default(0).optional(),
-  parameters: ProductParametersSchema.default({}),
-  matchingCategoriesIds: z.array(z.string()).default([]).optional(),
+  // Zod 3 never applied `.default()` under `.optional()`. Zod 4 would add the default to every product, so there is none.
+  rawPhotos: z.array(RawPhotoSchema).optional(),
+  editedPhotos: z.array(EditedPhotoSchema).optional(),
+  colorVariants: z.array(ColorVariantSchema).optional(),
+  warrantyPeriod: z.number().max(240).optional(),
+  // `prefault` parses the fallback, so its own defaults apply as they did in Zod 3. `default({})` would skip them.
+  parameters: ProductParametersSchema.prefault({}),
+  matchingCategoriesIds: z.array(z.string()).optional(),
   rangeSizes: z.array(rangeSizeSchema).optional(),
   suggestedPrice: z.number().min(0),
-  description: DescriptionSchema.default([]).optional(),
+  description: DescriptionSchema.optional(),
   purchasePrice: z.number().min(0),
   features: z.array(z.string()).optional(),
   otherInfo: z.string().max(128).optional(),
@@ -168,11 +170,17 @@ export const ProductSchema = z.object({
   accessoriesGroupId: z.string().optional(),
   brandInfoId: z.string().optional(),
   offersIds: OffersIdsSchema.optional(),
-  responsibleProducer: z.record(SalesChannelSchema, z.string()).optional(),
+  responsibleProducer: z
+    .partialRecord(SalesChannelSchema, z.string())
+    .optional(),
   SKU: z.record(z.string(), z.string()).optional(), // {"red": "AF12"}
 });
 
-export const ProductPartialSchema = ProductSchema.partial();
+// Zod 4 applies the default of a key made optional by `.partial()`, so a partial payload would gain fields.
+// The partial schemas below put these keys back as plain optionals, as Zod 3 treated them.
+export const ProductPartialSchema = ProductSchema.partial().extend({
+  parameters: ProductParametersSchema.optional(),
+});
 
 export const AccessoriesGroupSchema = z.object({
   id: z.string().optional(),
@@ -244,11 +252,21 @@ export type AllegroSizingTable = z.infer<typeof AllegroSizingTableSchema>;
 
 export type ProductWithStatus = ProductWithId & { isReady: boolean };
 
-export const SizingTableUpdateDataSchema = SizingTableSchema.partial().strict();
+export const SizingTableUpdateDataSchema = SizingTableSchema.partial()
+  .extend({
+    sizingAccuracy:
+      SizingTableSchema.shape.sizingAccuracy.removeDefault().optional(),
+  })
+  .strict();
 
-export const CategoryUpdateDataSchema = CategorySchema.partial().strict();
+export const CategoryUpdateDataSchema = CategorySchema.partial()
+  .extend({
+    variantParameters:
+      CategorySchema.shape.variantParameters.removeDefault().optional(),
+  })
+  .strict();
 
-export const ProductUpdateDataSchema = ProductSchema.partial().strict();
+export const ProductUpdateDataSchema = ProductPartialSchema.strict();
 
 export const AccessoriesGroupUpdateDataSchema =
   AccessoriesGroupSchema.partial().strict();

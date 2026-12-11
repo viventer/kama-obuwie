@@ -84,7 +84,7 @@ const RefundReasonSchema = z.enum([
 
 export const BuyerSchema = z.object({
   id: z.string().optional(),
-  email: z.string().email(),
+  email: z.email(),
   login: z.string().optional(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
@@ -171,7 +171,7 @@ export const InvoiceInfoSchema = z.object({
 export const OrderItemSchema = z.object({
   id: z.string(),
   offer: z.object({
-    thumbnail: z.string().url(),
+    thumbnail: z.url(),
     id: z.string().nullable(), // null in case of accessories
     allegroId: z.string().nullable(),
     name: z.string().nullable(),
@@ -365,7 +365,7 @@ export const EmailOrderDataSchema = z.object({
   }),
   paymentType: PaymentTypeSchema,
   buyer: z.object({
-    email: z.string().email(),
+    email: z.email(),
     phoneNumber: z.string(),
   }),
   delivery: z.object({

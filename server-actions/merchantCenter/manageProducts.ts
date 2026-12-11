@@ -61,7 +61,7 @@ function failConvert(reason: string): ConvertOfferToMerchantCenterResult {
   return { ok: false, reason };
 }
 
-function formatZodIssues(issues: { path: (string | number)[]; message: string }[]) {
+function formatZodIssues(issues: { path: PropertyKey[]; message: string }[]) {
   return issues
     .map((issue) => `${issue.path.join(".") || "payload"}: ${issue.message}`)
     .join("; ");

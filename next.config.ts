@@ -6,18 +6,20 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
     formats: ["image/avif", "image/webp"],
-    domains: [
-      "firebasestorage.googleapis.com",
-      "storage.googleapis.com",
-      "a.allegroimg.allegrosandbox.pl",
-      "a.allegroimg.pl",
-      "allegroimg.pl",
-      "a.allegroimg.com",
-      "allegro.pl.allegrosandbox.pl",
+    // Same hosts as the former `domains` list, https only. The Firebase download URL always lives under /v0/b/.
+    remotePatterns: [
+      { protocol: "https", hostname: "firebasestorage.googleapis.com", pathname: "/v0/b/**" },
+      { protocol: "https", hostname: "storage.googleapis.com" },
+      { protocol: "https", hostname: "a.allegroimg.allegrosandbox.pl" },
+      { protocol: "https", hostname: "a.allegroimg.pl" },
+      { protocol: "https", hostname: "allegroimg.pl" },
+      { protocol: "https", hostname: "a.allegroimg.com" },
+      { protocol: "https", hostname: "allegro.pl.allegrosandbox.pl" },
     ],
   },
-  // Keep WASM Snowball stemmer out of Turbopack/webpack bundles — its
-  // import.meta.url + readFileSync(wasm) path breaks when rewritten.
+  // Keep WASM Snowball stemmer out of the Turbopack bundles (default for build and dev) — its
+  // import.meta.url + readFileSync(wasm) path breaks when rewritten. `sharp` and `puppeteer` are
+  // already on Next's built-in list of external packages, so they need no entry.
   serverExternalPackages: ["multilingual-stemmer"],
   experimental: {
     serverActions: {

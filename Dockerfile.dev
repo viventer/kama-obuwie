@@ -21,4 +21,4 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.dev.sh
 EXPOSE 3000
 
 ENTRYPOINT ["docker-entrypoint.dev.sh"]
-CMD ["npx", "next", "dev", "--turbopack", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["npx", "next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]

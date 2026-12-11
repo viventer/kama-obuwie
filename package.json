@@ -6,10 +6,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
     "build": "NODE_OPTIONS=--max-old-space-size=6144 next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app components lib",
     "email": "email dev --dir ./components/store/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --import tsx scripts/rebuild-sales-daily.ts",
     "typecheck": "tsc --noEmit",

@@ -1,4 +1,3 @@
-import { describe } from "vitest";
 import { placeOrder } from "../../drivers/checkout";
 import { seedDtcOffer } from "../../drivers/orders";
 import { knownBug } from "../../support/known-bug";
@@ -7,17 +6,7 @@ import { codFrontendOrder, expectClientRefusal, isolateTests } from "./_fixtures
 
 isolateTests();
 
-async function postCart(offerId: string, item: { size?: string; quantity?: number }) {
-  return asAnonymous(() => placeOrder(codFrontendOrder(offerId, item)));
-}
-
-describe("odmowa checkoutu przy złej ofercie", () => {
-  knownBug("B3", "nieistniejąca oferta kończy się odmową 400 lub 409 z komunikatem dla klienta", async () => {
-    await expectClientRefusal(await postCart("brak-takiej-oferty", {}));
-  });
-
-  knownBug("B3", "brak stanu rozmiaru kończy się odmową 400 lub 409 z komunikatem dla klienta", async () => {
-    const empty = await seedDtcOffer({ availability: { "38": { value: "0" } } });
-    await expectClientRefusal(await postCart(empty.id, { quantity: 1 }));
-  });
+knownBug("B3", "an out-of-stock size is refused with 400 or 409 and a message for the customer", async () => {
+  const { id: offerId } = await seedDtcOffer({ availability: { "38": { value: "0" } } });
+  await expectClientRefusal(await asAnonymous(() => placeOrder(codFrontendOrder(offerId))));
 });

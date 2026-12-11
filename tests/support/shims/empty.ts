@@ -1,2 +1,2 @@
-// Alias dla "server-only": w Vitest import ma być no-op.
+// Alias for "server-only": a no-op import under Vitest.
 export {};

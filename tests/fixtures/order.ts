@@ -6,7 +6,7 @@ export type OrderOverrides = Partial<z.input<typeof OrderSchema>>;
 
 const price = (amount: string) => ({ amount, currency: "PLN" as const });
 
-/** Zamówienie DTC. COD zaczyna jako NEW; P24 jako UNPAID z transakcją INITIATED (kwota w groszach). */
+/** DTC order. COD starts as NEW; P24 as UNPAID with an INITIATED transaction (amount in grosze). */
 export function buildOrder(paymentType: Extract<PaymentType, "COD" | "P24"> = "COD", overrides: OrderOverrides = {}) {
   const sessionId = nextId("p24-session");
   const isP24 = paymentType === "P24";

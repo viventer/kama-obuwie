@@ -28,14 +28,14 @@ export type StoreProductView = {
   rootCategory: string;
 };
 
-/** Kategoria, którą strona listingu sklepu ładuje przed produktami. */
+/** The category the storefront listing page loads before the products. */
 export async function readStoreCategory(id: string): Promise<StoreCategory | null> {
   const { data } = await getDocumentFromAdminDB<CategoryWithId>("categories", id);
   if (!data) return null;
   return { id: data.id, name: data.name, rootCategory: data.rootCategory };
 }
 
-/** Listing kategorii używany przez home i `/listing/[categoryId]`. */
+/** Category listing used by the home page and `/listing/[categoryId]`. */
 export async function listStoreCategory(categoryId: string): Promise<StoreListingRow[]> {
   const byCategory = await getProductsListingData([categoryId]);
   return (byCategory[categoryId] ?? []).map((row) => ({
@@ -47,7 +47,7 @@ export async function listStoreCategory(categoryId: string): Promise<StoreListin
   }));
 }
 
-/** Strona produktu w sklepie. `null` = brak danych (sklep woła `notFound`). */
+/** Storefront product page. `null` = no data (the storefront calls `notFound`). */
 export async function readStoreProduct(id: string): Promise<StoreProductView | null> {
   const page = await getStoreProductPageData({ id });
   if (!page) return null;
@@ -60,7 +60,7 @@ export async function readStoreProduct(id: string): Promise<StoreProductView | n
   };
 }
 
-/** Ten sam `DELETE /api/products/[id]`, którego używa panel. */
+/** The same `DELETE /api/products/[id]` the panel uses. */
 export async function deleteStoreProduct(id: string): Promise<{ status: number }> {
   return asRole("ADMIN", async (session) => {
     const result = await callRoute(deleteProductRoute as RouteHandler, {

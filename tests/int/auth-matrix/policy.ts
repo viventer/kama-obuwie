@@ -1,29 +1,26 @@
 /**
- * Polityka dostępu macierzy 1.3b. Stan początkowy: docs/refactor/inventory/auth-hotfix.md.
- * Klucz akcji: `server-actions/...ts#eksport`. Klucz trasy: `METODA /api/...` (segmenty dynamiczne w nawiasach).
- * Brak klucza albo klucz bez elementu w kodzie = czerwony test kompletności.
+ * Access policy for every server action and API route. Action key: `server-actions/...ts#export`.
+ * Route key: `METHOD /api/...` (dynamic segments in brackets). Initial state: docs/refactor/inventory/auth-hotfix.md.
  *
- * ADMIN w inwentarzu (guardRoute bez listy ról) to tutaj ADMIN_OR_VERIFIED.
- * ADMIN (tylko rola ADMIN): invalidateAllegroTokenCache, reset GMC, GET /api/auth/allegro.
+ * ADMIN_OR_VERIFIED is `requireUser()` / `guardRoute()` with the default roles; ADMIN is an explicit `["ADMIN"]`.
+ * `bug` marks an action that is KNOWINGLY unprotected today; matrix.test.ts requires that list to match reality exactly.
  */
-export type Access = "PUBLIC" | "ADMIN" | "ADMIN_OR_VERIFIED" | "SESSION" | "QSTASH" | "OAUTH";
+export type Access = "PUBLIC" | "ADMIN" | "ADMIN_OR_VERIFIED" | "SESSION" | "QSTASH";
 
-export type PolicyBug = "B11" | "B15" | "B18" | "NEW-1.3b-2";
+/** B11: verifyUser ignores its result. B15: export of a use-server file without a session check. B29: argument destructured before the guard. */
+export type PolicyBug = "B11" | "B15" | "B29";
 
 export interface PolicyEntry {
   access: Access;
-  reason?: string;
-  /** B11: verifyUser ignoruje wynik. B15: eksport bez sprawdzenia sesji. B18: opis przy trasie statusu. */
   bug?: PolicyBug;
+  reason?: string;
 }
 
-const av = (bug?: PolicyBug, reason?: string): PolicyEntry => ({ access: "ADMIN_OR_VERIFIED", ...(bug ? { bug } : {}), ...(reason ? { reason } : {}) });
-const admin = (bug?: PolicyBug, reason?: string): PolicyEntry => ({ access: "ADMIN", ...(bug ? { bug } : {}), ...(reason ? { reason } : {}) });
-const pub = (reason: string): PolicyEntry => ({ access: "PUBLIC", reason });
-
-function fill(entry: PolicyEntry, keys: string[]): Record<string, PolicyEntry> {
-  return Object.fromEntries(keys.map((key) => [key, entry]));
-}
+const entry = (access: Access, bug?: PolicyBug, reason?: string): PolicyEntry => ({ access, ...(bug && { bug }), ...(reason && { reason }) });
+const av = (bug?: PolicyBug, reason?: string) => entry("ADMIN_OR_VERIFIED", bug, reason);
+const admin = (bug?: PolicyBug, reason?: string) => entry("ADMIN", bug, reason);
+const pub = (reason: string) => entry("PUBLIC", undefined, reason);
+const fill = (value: PolicyEntry, keys: string[]): Record<string, PolicyEntry> => Object.fromEntries(keys.map((key) => [key, value]));
 
 export const policy: Record<string, PolicyEntry> = {
   ...fill(av(), [
@@ -74,15 +71,8 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/stats/dashboard.ts#getProductStageCounts",
     "server-actions/stats/dashboard.ts#getReturnsStatusCounts",
   ]),
-  "server-actions/offers/offers.ts#getPostOfferBody": {
-    access: "ADMIN_OR_VERIFIED",
-    bug: "NEW-1.3b-2",
-    reason: "requireUser jest w treści, ale destrukturyzacja argumentu wyprzedza guard. Wywołanie bez argumentów rzuca TypeError.",
-  },
-  "server-actions/orders/orders.ts#createOrder": av(
-    "B11",
-    "verifyUser ignoruje wynik. Publiczny jest checkout POST /api/orders, nie ta akcja.",
-  ),
+  "server-actions/offers/offers.ts#getPostOfferBody": av("B29", "requireUser is there, but destructuring the argument runs first, so a call without arguments throws TypeError."),
+  "server-actions/orders/orders.ts#createOrder": av("B11", "The public checkout is POST /api/orders, not this action."),
   ...fill(admin("B11"), [
     "server-actions/merchantCenter/manageProducts.ts#syncOffersWithGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#syncAllOffersWithGoogleMerchantCenter",
@@ -90,12 +80,7 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#changeIndividualSizeMerchantCenterAvailability",
     "server-actions/merchantCenter/manageProducts.ts#insertNewOfferToMerchantCenter",
   ]),
-  ...fill(
-    av(
-      "B15",
-      "eksport z pliku use server bez sprawdzenia sesji; docelowo server-only (PLAN B15).",
-    ),
-    [
+  ...fill(av("B15"), [
       "server-actions/allegro/afterSalesServices.ts#getAllegroReturnPolicies",
       "server-actions/allegro/afterSalesServices.ts#getAllegroImpliedWarranties",
       "server-actions/allegro/afterSalesServices.ts#getAllegroWarranties",
@@ -130,7 +115,7 @@ export const policy: Record<string, PolicyEntry> = {
       "server-actions/products/SKU.ts#clearAllUsedSKUs",
     ],
   ),
-  ...fill(admin("B15", "getter tokenu albo rejestracja GMC bez sesji (PLAN B15)."), [
+  ...fill(admin("B15", "Token getter or GMC registration without a session."), [
     "server-actions/allegro/auth.ts#getAllegroClientAccessToken",
     "server-actions/allegro/auth.ts#getAllegroUserAccessTokens",
     "server-actions/allegro/auth.ts#getAllegroUserAccessToken",
@@ -144,19 +129,15 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "server-actions/auth/auth.ts#verifyUser": pub("predykat sesji: brak sesji zwraca false, zła rola robi redirect; to nie jest akcja panelu."),
-  "server-actions/auth/auth.ts#getCurrentUserId": pub("zwraca null bez sesji i nie ujawnia cudzych danych."),
-  "server-actions/emails/orderEmails.ts#sendOrderEmail": pub(
-    "wołają ją checkout gościa i webhook P24; relay zamyka trasa POST /api/email/send.",
-  ),
-  "server-actions/files/files.ts#getImageUrl": pub("jawnie publiczny URL pliku, bez I/O i sekretów."),
-  "server-actions/files/files.ts#getImagesUrls": pub("jawnie publiczny URL pliku, bez I/O i sekretów."),
-  "server-actions/orders/orders.ts#transformFrontendOrderToOrder": pub(
-    "konwersja koszyka w publicznym checkoutcie; zapis zamówienia jest w createOrder.",
-  ),
-  "server-actions/products/products.ts#getProductsListingData": pub("listing storefrontu, bez sesji."),
-  "server-actions/store/getStoreProductPageData.ts#getStoreProductPageData": pub("karta produktu w storefroncie, bez sesji."),
-  "server-actions/store/searchProducts.ts#searchProducts": pub("wyszukiwarka storefrontu, bez sesji."),
+  "server-actions/auth/auth.ts#verifyUser": pub("Session predicate: no session returns false, a wrong role redirects; not a panel action."),
+  "server-actions/auth/auth.ts#getCurrentUserId": pub("Returns null without a session and exposes nothing."),
+  "server-actions/emails/orderEmails.ts#sendOrderEmail": pub("Called by guest checkout and the P24 webhook; the relay is closed by POST /api/email/send."),
+  "server-actions/files/files.ts#getImageUrl": pub("Explicitly public file URL, no I/O, no secrets."),
+  "server-actions/files/files.ts#getImagesUrls": pub("Explicitly public file URL, no I/O, no secrets."),
+  "server-actions/orders/orders.ts#transformFrontendOrderToOrder": pub("Cart conversion in the public checkout; the order write is in createOrder."),
+  "server-actions/products/products.ts#getProductsListingData": pub("Storefront listing."),
+  "server-actions/store/getStoreProductPageData.ts#getStoreProductPageData": pub("Storefront product page."),
+  "server-actions/store/searchProducts.ts#searchProducts": pub("Storefront search."),
 
   ...fill(av(), [
     "GET /api/categories/[id]",
@@ -216,26 +197,20 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
-  "GET /api/allegro/status": av(undefined, "B18: przy skonfigurowanym AL1 status czyta tylko cache Redis, nie Firestore."),
+  "GET /api/allegro/status": av(undefined, "B18: with AL1 configured the status reads only the Redis cache, not Firestore."),
   "GET /api/auth/allegro": admin(),
-  "POST /api/orders": pub("checkout gościa."),
-  "POST /api/p24/register": pub("rejestracja płatności; kwota liczona z zamówienia."),
-  "POST /api/p24/status": pub("webhook P24."),
-  "GET /api/offers/[id]": pub("dostępność oferty w storefroncie."),
-  "GET /api/store/search": pub("wyszukiwarka storefrontu."),
-  "GET /api/inpost/geowidget/token": pub("token geowidgetu dla koszyka."),
-  "POST /api/auth/login": pub("logowanie."),
-  "POST /api/auth/logout": pub("wylogowanie."),
-  "GET /api/auth/me": pub("brak sesji zwraca user: null, nie 401."),
-  "POST /api/auth/refresh/firebase-token": {
-    access: "SESSION",
-    reason: "bez ciasteczka sesji 401; rola nie jest sprawdzana, niezgodny uid tokenu daje 403.",
-  },
-  "GET /api/auth/allegro/callback": {
-    access: "SESSION",
-    reason: "bez sesji w Redis 401, zanim wymieni kod. state = sessionId (B6).",
-  },
-  ...fill({ access: "QSTASH" }, [
+  "POST /api/orders": pub("Guest checkout."),
+  "POST /api/p24/register": pub("Payment registration; the amount comes from the order."),
+  "POST /api/p24/status": pub("P24 webhook."),
+  "GET /api/offers/[id]": pub("Offer availability in the storefront."),
+  "GET /api/store/search": pub("Storefront search."),
+  "GET /api/inpost/geowidget/token": pub("Geowidget token for the cart."),
+  "POST /api/auth/login": pub("Login."),
+  "POST /api/auth/logout": pub("Logout."),
+  "GET /api/auth/me": pub("Without a session it returns user: null, not 401."),
+  "POST /api/auth/refresh/firebase-token": entry("SESSION", undefined, "Any logged-in role; without a session 401."),
+  "GET /api/auth/allegro/callback": entry("SESSION", undefined, "Without a Redis session 401, before the code is exchanged (B6)."),
+  ...fill(entry("QSTASH"), [
     "POST /api/sync/allegro-offers",
     "POST /api/sync/allegro-offers/worker",
     "POST /api/sync/allegro-orders",

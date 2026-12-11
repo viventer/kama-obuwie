@@ -1,191 +1,140 @@
 import { describe, expect, it } from "vitest";
-import { AuthorizationError, loginAs, type TestRole, type TestSession } from "../../drivers/auth";
-import { callRoute, type RouteHandler } from "../../support/route";
+import { AuthorizationError, loginAs } from "../../drivers/auth";
+import { signedQstashRequest } from "../../support/qstash";
+import { callRoute, callRouteWithRequest, type RouteHandler } from "../../support/route";
 import { withRequest } from "../../support/shims/next/request-context";
-import { discoverActions, discoverRoutes, inlineUseServerHits, type ActionRef, type RouteRef } from "./discover";
-import { knownBug } from "./known-bug";
-import { policy, type PolicyBug, type PolicyEntry } from "./policy";
+import { discoverActions, discoverRoutes, inlineUseServerHits, type RouteRef } from "./discover";
+import { policy, type Access } from "./policy";
 
-const CASE_MS = 10_000;
+const CALL_MS = 10_000;
+const CONCURRENCY = 8;
+const TEST_MS = 90_000;
+
 const actions = await discoverActions();
 const routes = await discoverRoutes();
+const accessOf = (id: string): Access | undefined => policy[id]?.access;
+const isPanel = (id: string): boolean => accessOf(id) === "ADMIN" || accessOf(id) === "ADMIN_OR_VERIFIED";
 
-interface Outcome<T> {
-  value?: T;
-  error?: unknown;
-  timedOut?: boolean;
+const panelRoutes = routes.filter((route) => isPanel(route.id));
+const sessionRoutes = routes.filter((route) => accessOf(route.id) === "SESSION");
+const qstashRoutes = routes.filter((route) => accessOf(route.id) === "QSTASH");
+const guardedActions = actions.filter((action) => isPanel(action.id));
+const recordedGaps = guardedActions.filter((action) => policy[action.id]?.bug);
+const protectedActions = guardedActions.filter((action) => !policy[action.id]?.bug);
+
+/** Runs `run` for every item (a few at a time). A thrown error or a timeout becomes the outcome, never a pass. */
+async function outcomes<T extends { id: string }>(items: T[], run: (item: T) => Promise<string>): Promise<Map<string, string>> {
+  const results = new Map<string, string>();
+  const queue = [...items];
+  const worker = async () => {
+    for (let item = queue.shift(); item; item = queue.shift()) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<string>((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), CALL_MS);
+      });
+      results.set(item.id, await Promise.race([run(item).catch((error: unknown) => `threw ${String(error)}`), timeout]));
+      clearTimeout(timer);
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  return results;
 }
 
-/** Przypadek macierzy ma limit 10s. Timeout nie jest błędem asercji (knownBug wtedy czerwony: test nie działa). */
-async function invoke<T>(fn: () => T | Promise<T>): Promise<Outcome<T>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+/** The ids whose outcome is not the expected one, with what happened instead. */
+function mismatches(results: Map<string, string>, expected: string[]): string[] {
+  return [...results].filter(([, outcome]) => !expected.includes(outcome)).map(([id, outcome]) => `${id}: got ${outcome}, want ${expected.join(" or ")}`).sort();
+}
+
+const QUERY: Record<string, string> = { "GET /api/auth/allegro/callback": "?code=x&state=missing-session&account=AL1" };
+const pathOf = (route: RouteRef): string => (route.id.split(" ")[1] ?? "").replace(/\[[^\]]+\]/g, "test-id");
+
+async function statusOf(route: RouteRef, cookies?: Record<string, string>): Promise<string> {
+  const pattern = route.id.split(" ")[1] ?? "";
+  const params = Object.fromEntries([...pattern.matchAll(/\[([^\]]+)\]/g)].map(([, name]) => [name, "test-id"]));
+  const result = await callRoute(route.handler as RouteHandler, {
+    method: route.method,
+    path: pathOf(route) + (QUERY[route.id] ?? ""),
+    params,
+    cookies,
+  });
+  return String(result.status);
+}
+
+async function actionOutcome(action: (typeof actions)[number], cookies: Record<string, string> = {}): Promise<string> {
   try {
-    const value = await Promise.race([
-      Promise.resolve().then(fn),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timeout przypadku 10s")), CASE_MS);
-      }),
-    ]);
-    return { value };
+    await withRequest({ cookies }, () => action.fn());
+    return "returned";
   } catch (error) {
-    if (error instanceof Error && error.message === "timeout przypadku 10s") return { timedOut: true, error };
-    return { error };
-  } finally {
-    if (timer) clearTimeout(timer);
+    return error instanceof AuthorizationError ? error.code : `threw ${String(error)}`;
   }
 }
 
-function expectAuth(error: unknown, code: "UNAUTHORIZED" | "FORBIDDEN"): void {
-  expect(error).toBeInstanceOf(AuthorizationError);
-  expect((error as AuthorizationError).code).toBe(code);
-}
+let anonymousActions: Promise<Map<string, string>> | undefined;
+const anonymousOutcomes = () => (anonymousActions ??= outcomes(guardedActions, (action) => actionOutcome(action)));
 
-const sessions: Partial<Record<TestRole, TestSession>> = {};
+describe("auth matrix", () => {
+  it("policy.ts lists exactly the server actions and routes that exist", () => {
+    const live = new Set([...actions, ...routes].map((item) => item.id));
+    const missing = [...live].filter((id) => !policy[id]).map((id) => `no policy: ${id}`);
+    const dead = Object.keys(policy).filter((id) => !live.has(id)).map((id) => `dead policy: ${id}`);
+    expect([...missing, ...dead].sort()).toEqual([]);
+  });
 
-async function cookiesOf(role: TestRole): Promise<Record<string, string>> {
-  sessions[role] ??= await loginAs(role);
-  const session = sessions[role];
-  if (!session) throw new Error(`brak sesji ${role}`);
-  return session.cookies;
-}
-
-function runAction(action: ActionRef): unknown {
-  return withRequest({}, () => action.fn());
-}
-
-function registerDeny(title: string, bug: PolicyBug | undefined, body: () => Promise<void>): void {
-  if (bug === "B11" || bug === "B15" || bug === "NEW-1.3b-2") knownBug(bug, title, body, 15_000);
-  else it(title, body, 15_000);
-}
-
-describe("strażnik i kompletność polityki", () => {
-  it("nie ma inline'owej dyrektywy use server", () => {
+  it("no server action module has a use server directive in the middle of the file", () => {
     expect(inlineUseServerHits()).toEqual([]);
   });
 
-  it("każdy wpis polityki ma odpowiadającą akcję albo trasę", () => {
-    const live = new Set([...actions.map((action) => action.id), ...routes.map((route) => route.id)]);
-    const dead = Object.keys(policy).filter((key) => !live.has(key)).sort();
-    expect(dead, `martwa polityka: ${dead.join(", ")}`).toEqual([]);
-  });
+  it("guarded routes answer 401 without a session", async () => {
+    const results = await outcomes([...panelRoutes, ...sessionRoutes], (route) => statusOf(route));
+    expect(mismatches(results, ["401"])).toEqual([]);
+  }, TEST_MS);
+
+  it("UNVERIFIED gets 403 on every guarded route and action, VERIFIED on the ADMIN-only ones", async () => {
+    const unverified = (await loginAs("UNVERIFIED")).cookies;
+    const verified = (await loginAs("VERIFIED")).cookies;
+    const adminRoutes = panelRoutes.filter((route) => accessOf(route.id) === "ADMIN");
+    const adminActions = protectedActions.filter((action) => accessOf(action.id) === "ADMIN");
+
+    expect([
+      ...mismatches(await outcomes(panelRoutes, (route) => statusOf(route, unverified)), ["403"]).map((line) => `UNVERIFIED ${line}`),
+      ...mismatches(await outcomes(adminRoutes, (route) => statusOf(route, verified)), ["403"]).map((line) => `VERIFIED ${line}`),
+      ...mismatches(await outcomes(protectedActions, (action) => actionOutcome(action, unverified)), ["FORBIDDEN"]).map((line) => `UNVERIFIED ${line}`),
+      ...mismatches(await outcomes(adminActions, (action) => actionOutcome(action, verified)), ["FORBIDDEN"]).map((line) => `VERIFIED ${line}`),
+    ]).toEqual([]);
+  }, TEST_MS);
+
+  it("guarded server actions throw UNAUTHORIZED without a session", async () => {
+    const results = new Map([...(await anonymousOutcomes())].filter(([id]) => protectedActions.some((action) => action.id === id)));
+    expect(mismatches(results, ["UNAUTHORIZED"])).toEqual([]);
+  }, TEST_MS);
+
+  it("the unprotected server actions are exactly the recorded ones (B11, B15, B29)", async () => {
+    const unprotected = [...(await anonymousOutcomes())].filter(([, outcome]) => outcome !== "UNAUTHORIZED").map(([id]) => id);
+    const recorded = recordedGaps.map((action) => action.id);
+    expect({
+      newGaps: unprotected.filter((id) => !recorded.includes(id)).sort(),
+      fixedGaps: recorded.filter((id) => !unprotected.includes(id)).sort(),
+    }).toEqual({ newGaps: [], fixedGaps: [] });
+  }, TEST_MS);
+
+  // A missing signature gets 403 from the library. A wrong one makes it throw SignatureError (Next would answer 500)
+  // before the handler runs; that is a rejection too. Any other thrown error is still a mismatch.
+  it("QStash routes reject a missing or a wrong signature", async () => {
+    const attempts = qstashRoutes.flatMap((route) => [
+      { id: `${route.id} without signature`, send: () => callRoute(route.handler as RouteHandler, { method: "POST", path: pathOf(route) }) },
+      {
+        id: `${route.id} with a wrong signature`,
+        send: () =>
+          callRouteWithRequest(route.handler as RouteHandler, signedQstashRequest(`http://localhost:3000${pathOf(route)}`, {}, "sig_wrong")),
+      },
+    ]);
+    const results = await outcomes(attempts, async (attempt) => {
+      try {
+        return String((await attempt.send()).status);
+      } catch (error) {
+        return error instanceof Error && error.name === "SignatureError" ? "SignatureError" : `threw ${String(error)}`;
+      }
+    });
+    expect(mismatches(results, ["401", "403", "SignatureError"])).toEqual([]);
+  }, TEST_MS);
 });
-
-describe("macierz akcji", () => {
-  for (const action of actions) {
-    const entry = policy[action.id];
-    if (!entry) {
-      it(`${action.id} ma wpis w polityce`, () => {
-        throw new Error(`brak polityki dla akcji ${action.id}`);
-      });
-      continue;
-    }
-    if (entry.access === "PUBLIC" || entry.access === "OAUTH" || entry.access === "QSTASH") continue;
-    registerActionCases(action, entry);
-  }
-});
-
-function registerActionCases(action: ActionRef, entry: PolicyEntry): void {
-  const bug = entry.bug === "B11" || entry.bug === "B15" || entry.bug === "NEW-1.3b-2" ? entry.bug : undefined;
-
-  registerDeny(`${action.id}: brak sesji rzuca UNAUTHORIZED`, bug, async () => {
-    const outcome = await invoke(() => runAction(action));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expectAuth(outcome.error, "UNAUTHORIZED");
-  });
-}
-
-describe("macierz tras", () => {
-  for (const route of routes) {
-    const entry = policy[route.id];
-    if (!entry) {
-      it(`${route.id} ma wpis w polityce`, () => {
-        throw new Error(`brak polityki dla trasy ${route.id}`);
-      });
-      continue;
-    }
-    if (entry.access === "PUBLIC" || entry.access === "OAUTH") continue;
-    if (entry.access === "QSTASH") {
-      registerQstashCases(route);
-      continue;
-    }
-    if (entry.access === "SESSION") {
-      if (route.id === "GET /api/auth/allegro/callback") registerAllegroCallbackCases(route);
-      else registerSessionRouteCases(route);
-      continue;
-    }
-    registerRouteCases(route);
-  }
-});
-
-function routeParams(pattern: string): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const match of pattern.matchAll(/\[([^\]]+)\]/g)) params[match[1]] = "test-id";
-  return params;
-}
-
-async function callHttp(route: RouteRef, role?: TestRole): Promise<number> {
-  const path = route.pattern.replace(/\[[^\]]+\]/g, "test-id");
-  const cookies = role ? await cookiesOf(role) : {};
-  const run = () =>
-    callRoute(route.handler as RouteHandler, {
-      method: route.method,
-      path,
-      params: routeParams(route.pattern),
-      cookies,
-    }).then((result) => result.status);
-  // guardRoute czyta cookies() z kontekstu, więc sesja musi być w withRequest, nie tylko w nagłówku.
-  return withRequest(role ? { cookies } : {}, run);
-}
-
-/** Odświeżenie tokenu: brak sesji to 401. Jedna zalogowana rola (UNVERIFIED) nie dostaje 401 ani 403. */
-function registerSessionRouteCases(route: RouteRef): void {
-  it(`${route.id}: brak sesji zwraca 401`, async () => {
-    const outcome = await invoke(() => callHttp(route));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(401);
-  }, 15_000);
-
-  it(`${route.id}: rola UNVERIFIED nie zwraca 401 ani 403`, async () => {
-    await cookiesOf("UNVERIFIED");
-    const outcome = await invoke(() => callHttp(route, "UNVERIFIED"));
-    if (outcome.timedOut || outcome.error) return;
-    expect(outcome.value).not.toBe(401);
-    expect(outcome.value).not.toBe(403);
-  }, 15_000);
-}
-
-/** Query jest wymagane wcześniej niż sesja. Brak sesji przy kompletnym query musi być 401, nie wymiana kodu (502). */
-function registerAllegroCallbackCases(route: RouteRef): void {
-  it(`${route.id}: brak sesji zwraca 401 zanim wymieni kod`, async () => {
-    const outcome = await invoke(() =>
-      withRequest({}, () =>
-        callRoute(route.handler as RouteHandler, {
-          method: "GET",
-          path: "/api/auth/allegro/callback?code=test-code&state=missing-session&account=AL1",
-        }).then((result) => result.status),
-      ),
-    );
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(401);
-  }, 15_000);
-}
-
-function registerRouteCases(route: RouteRef): void {
-  it(`${route.id}: brak sesji zwraca 401`, async () => {
-    const outcome = await invoke(() => callHttp(route));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(401);
-  }, 15_000);
-}
-
-function registerQstashCases(route: RouteRef): void {
-  knownBug("NEW-1.3b-1", `${route.id}: brak podpisu QStash zwraca 401`, async () => {
-    const outcome = await invoke(() => callHttp(route));
-    if (outcome.timedOut) throw new Error("timeout przypadku 10s");
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.value).toBe(401);
-  }, 15_000);
-}

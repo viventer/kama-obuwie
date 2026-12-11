@@ -5,10 +5,7 @@ import type { CategorySchema, ProductSchema, SizingTableSchema } from "@/firebas
 import type { UserSchema } from "@/firebase/schemas/usersSchemas";
 import { nextId } from "./build";
 
-/**
- * Zapis fixture'ów do Firestore emulatora BIEŻĄCEGO workera (adminDB z env/int.ts). `id` opcjonalne;
- * pole `id` nie jest zapisywane w dokumencie (aplikacja bierze je z doc.id). Zwraca id dokumentu.
- */
+/** Writes a fixture to the current worker's Firestore emulator. `id` is optional and not stored in the document (the app reads it from doc.id). Returns the document id. */
 async function seed<T extends { id?: string }>(collection: string, prefix: string, data: T): Promise<string> {
   const { adminDB } = await import("@/firebase/firebaseAdmin");
   const { id: given, ...doc } = data;
@@ -22,5 +19,5 @@ export const seedOffer = (o: z.output<typeof OfferSchema>) => seed("offers", "of
 export const seedCategory = (c: z.output<typeof CategorySchema>) => seed("categories", "category", c);
 export const seedSizingTable = (s: z.output<typeof SizingTableSchema>) => seed("sizingTables", "sizing", s);
 export const seedOrder = (o: z.output<typeof OrderSchema>) => seed("orders", "order", o);
-/** Dokument użytkownika bez konta w Auth; do sesji użyj `asRole` (tests/support/session.ts). */
+/** A user document without an Auth account; for sessions use `asRole` (tests/support/session.ts). */
 export const seedUser = (u: z.output<typeof UserSchema> & { id: string }) => seed("users", "user", u);

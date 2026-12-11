@@ -4,7 +4,7 @@ import { parseFixture } from "./build";
 
 export type OfferOverrides = Partial<z.input<typeof OfferSchema>>;
 
-/** Oferta DTC (cena 199.00) z dostępnością po 2 szt. w rozmiarach 38 i 39. `availability[rozmiar].value` to string. */
+/** DTC offer (price 199.00) with 2 pairs in sizes 38 and 39. `availability[size].value` is a string. */
 export function buildOffer(overrides: OfferOverrides = {}) {
   return parseFixture("offer", OfferSchema, {
     title: "Sneakersy Marka czarne",

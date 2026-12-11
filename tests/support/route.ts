@@ -1,4 +1,3 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { NextRequest } from "next/server";
 import { createRequestContext, getRequestContext, withRequest, type RequestContext } from "./shims/next/request-context";
 
@@ -7,10 +6,10 @@ export type RouteHandler = (req: NextRequest, ctx: { params: Promise<RouteParams
 
 export interface CallRouteOptions {
   method?: string;
-  /** Ścieżka z query, np. "/api/orders?x=1". */
+  /** Path with query, e.g. "/api/orders?x=1". */
   path?: string;
   params?: RouteParams;
-  /** Obiekt -> JSON (Content-Type ustawiany automatycznie); string/FormData/Blob przekazywane bez zmian. */
+  /** Objects are sent as JSON; string, FormData and Blob are passed through. */
   body?: unknown;
   headers?: Record<string, string>;
   cookies?: Record<string, string>;
@@ -21,21 +20,16 @@ export interface RouteResult {
   status: number;
   json<T = unknown>(): Promise<T>;
   text(): Promise<string>;
-  /** Kontekst żądania po wykonaniu: `setCookies`, `revalidations`. */
+  /** Request context after the call (`setCookies`). */
   context: RequestContext;
 }
 
-/** Ciasteczka wejściowe: te z bieżącego kontekstu (np. z `asRole`) plus `extra`. */
-function inheritedCookies(extra?: Record<string, string>): Record<string, string> {
-  return { ...Object.fromEntries(getRequestContext()?.cookies ?? []), ...extra };
-}
-
-/** Buduje prawdziwy `NextRequest` (używane też przez `signedQstashRequest`). */
+/** Builds a real `NextRequest`. Cookies from the surrounding context (`asRole`) are merged with `options.cookies`. */
 export function buildRequest(
   options: Pick<CallRouteOptions, "method" | "path" | "body" | "headers" | "cookies"> = {},
 ): NextRequest {
   const headers = new Headers(options.headers);
-  const cookies = inheritedCookies(options.cookies);
+  const cookies = { ...Object.fromEntries(getRequestContext()?.cookies ?? []), ...options.cookies };
   const cookieHeader = Object.entries(cookies).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ");
   if (cookieHeader && !headers.has("cookie")) headers.set("cookie", cookieHeader);
 
@@ -55,19 +49,19 @@ export function buildRequest(
   });
 }
 
-/** Woła handler trasy w procesie (bez routingu Next) wewnątrz kontekstu żądania. */
-export async function callRoute(handler: RouteHandler, options: CallRouteOptions = {}): Promise<RouteResult> {
+/** Calls a route handler in-process (no Next routing), inside a request context carrying the request's cookies. */
+export function callRoute(handler: RouteHandler, options: CallRouteOptions = {}): Promise<RouteResult> {
   return callRouteWithRequest(handler, buildRequest(options), options.params);
 }
 
-/** Jak `callRoute`, ale z gotowym żądaniem (np. podpisanym przez `signedQstashRequest`). */
+/** Like `callRoute`, with a prepared request (e.g. from `signedQstashRequest`). */
 export async function callRouteWithRequest(
   handler: RouteHandler,
   request: NextRequest,
   params: RouteParams = {},
 ): Promise<RouteResult> {
-  const cookies = inheritedCookies();
-  const context = createRequestContext({ cookies, headers: request.headers });
+  const cookies = Object.fromEntries(request.cookies.getAll().map(({ name, value }) => [name, value]));
+  const context = createRequestContext({ cookies });
   const response = await withRequest(context, () => handler(request, { params: Promise.resolve(params) }));
   return {
     response,
@@ -76,77 +70,4 @@ export async function callRouteWithRequest(
     text: () => response.clone().text(),
     context,
   };
-}
-
-export interface ServedRoutes {
-  url: string;
-  close(): Promise<void>;
-}
-
-function headerMap(headers: IncomingMessage["headers"]): Record<string, string> {
-  const mapped: Record<string, string> = {};
-  for (const [name, value] of Object.entries(headers)) {
-    if (value !== undefined) mapped[name] = Array.isArray(value) ? value.join(", ") : value;
-  }
-  return mapped;
-}
-
-async function readBody(req: IncomingMessage): Promise<string | undefined> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  const raw = Buffer.concat(chunks);
-  return raw.length > 0 ? raw.toString("utf8") : undefined;
-}
-
-async function writeResponse(res: ServerResponse, result: RouteResult): Promise<void> {
-  const headers: Record<string, string> = {};
-  result.response.headers.forEach((value, name) => {
-    headers[name] = value;
-  });
-  res.writeHead(result.status, headers);
-  res.end(Buffer.from(await result.response.arrayBuffer()));
-}
-
-/**
- * Efemeryczny serwer HTTP w procesie testu. Klucz mapy: `METHOD /ścieżka`.
- * `qstash dev` (profil `qstash`) woła go przez `host.docker.internal`.
- * Nie zmienia `callRoute`: każde żądanie przechodzi przez ten sam helper.
- */
-export function serveRoutes(routes: Record<string, RouteHandler>): Promise<ServedRoutes> {
-  const server = createServer(async (req, res) => {
-    try {
-      const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
-      const method = req.method ?? "GET";
-      const handler = routes[`${method} ${url.pathname}`];
-      if (!handler) {
-        res.writeHead(404);
-        res.end();
-        return;
-      }
-      const result = await callRoute(handler, {
-        method,
-        path: `${url.pathname}${url.search}`,
-        headers: headerMap(req.headers),
-        body: await readBody(req),
-      });
-      await writeResponse(res, result);
-    } catch {
-      if (!res.headersSent) res.writeHead(500);
-      res.end();
-    }
-  });
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        reject(new Error("serveRoutes: brak portu"));
-        return;
-      }
-      resolve({
-        url: `http://127.0.0.1:${address.port}`,
-        close: () => new Promise((done, stop) => server.close((error) => (error ? stop(error) : done()))),
-      });
-    });
-  });
 }

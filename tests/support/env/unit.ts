@@ -3,9 +3,9 @@ import { assertNodeVersion } from "./guards";
 assertNodeVersion();
 
 /**
- * Env warstwy `unit`: atrapy + wszystkie hosty/URL-e wskazują zamknięty port 127.0.0.1:9,
- * więc przypadkowe I/O kończy się natychmiast głośnym ECONNREFUSED zamiast ruchu w sieci.
- * Nie czytamy żadnych plików .env*. Ten plik musi być setupFile (przed importem kodu aplikacji).
+ * Env of the `unit` layer: dummies, and every host/URL points to the closed port 127.0.0.1:9,
+ * so accidental I/O fails at once with a loud ECONNREFUSED instead of network traffic.
+ * No .env* file is read. This file must be a setupFile (runs before app code is imported).
  */
 const DEAD = "127.0.0.1:9";
 

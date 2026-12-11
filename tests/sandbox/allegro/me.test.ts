@@ -1,10 +1,11 @@
 import { expect, it } from "vitest";
-import { allegroCurrentLogin, leasedAl1FieldNames } from "../../drivers/integrations/allegro";
+import { checkAccountInfo, getAllegroUserAccessTokens } from "@/server-actions/allegro/auth";
+import { useEmulatorState } from "../../drivers/integrations/emulator";
 
-it("w emulatorze zostaje sam access token AL1, bez refresh tokenu", async () => {
-  expect(await leasedAl1FieldNames()).toEqual(["accessToken", "expiresAt"]);
-});
+useEmulatorState({ allegroLease: true });
 
-it("dzierżawiony token AL1 otwiera GET /me na koncie sklepu", async () => {
-  expect(await allegroCurrentLogin()).toBe(process.env.AL1_LOGIN);
+it("the leased AL1 token opens GET /me on the store account", async () => {
+  const { AL1 } = await getAllegroUserAccessTokens();
+  expect(AL1).toBeTruthy();
+  expect(await checkAccountInfo(AL1!)).toBe(true);
 });

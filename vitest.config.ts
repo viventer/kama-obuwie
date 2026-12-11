@@ -57,7 +57,8 @@ export default defineConfig({
           maxWorkers: 1,
           testTimeout: 30_000,
           hookTimeout: 180_000,
-          retry: 1,
+          // A paid InPost shipment cannot be cancelled, so a retry would leave a second one.
+          retry: area === "inpost" ? 0 : 1,
           include: [`tests/sandbox/${area}/**/*.test.ts`],
           setupFiles: ["tests/support/env/sandbox.ts"],
         },

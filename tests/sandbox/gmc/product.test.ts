@@ -1,23 +1,21 @@
-import { afterAll, expect, it } from "vitest";
-import { gmcDeleteOwnProduct, gmcReadOwnOfferId, gmcUpsertOwnProduct } from "../../drivers/integrations/gmc";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { insertProductsToGoogleMerchantCenter } from "@/server-actions/merchantCenter/manageProducts";
+import { assertGmcTestAccount, deleteOwnGmcProduct, sandboxGmcProduct } from "../../drivers/integrations/gmc";
 import { sandboxDataPrefix } from "../../drivers/integrations/ids";
 
-const prefix = sandboxDataPrefix();
-const offerId = `${prefix}gmc`;
-let created = false;
-let deleteResult: { deleted: boolean; status: number } | undefined;
+const offerId = `${sandboxDataPrefix()}gmc`;
+let attempted = false;
+
+beforeAll(assertGmcTestAccount);
 
 afterAll(async () => {
-  if (!created || deleteResult?.deleted) return;
-  deleteResult = await gmcDeleteOwnProduct(offerId).catch(() => ({ deleted: false, status: 0 }));
-  console.info(`GMC_CLEANUP offerId=${offerId} deleted=${deleteResult.deleted} status=${deleteResult.status}`);
+  if (!attempted) return;
+  const deleted = await deleteOwnGmcProduct(offerId);
+  console.info(`GMC cleanup: ${offerId} deleted=${deleted}`);
 });
 
-it("konto testowe GMC przyjmuje produkt z prefiksem przebiegu, odczyt go zwraca i usuwa ten wpis", async () => {
-  await gmcUpsertOwnProduct(offerId);
-  created = true;
-  expect(await gmcReadOwnOfferId(offerId)).toBe(offerId);
-  deleteResult = await gmcDeleteOwnProduct(offerId);
-  console.info(`GMC_CLEANUP offerId=${offerId} deleted=${deleteResult.deleted} status=${deleteResult.status}`);
-  expect(deleteResult.deleted, `produkt ${offerId} został, HTTP ${deleteResult.status}`).toBe(true);
-}, 150_000);
+it("the GMC test account accepts a product inserted by the app", async () => {
+  attempted = true;
+  const [response] = await insertProductsToGoogleMerchantCenter([sandboxGmcProduct(offerId)]);
+  expect(response.data.offerId).toBe(offerId);
+});

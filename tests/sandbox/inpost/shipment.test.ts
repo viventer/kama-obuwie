@@ -1,28 +1,18 @@
-import { afterAll, expect, it } from "vitest";
-import { inpostCancelShipment, inpostCreateLabeledShipment, inpostTrackedShipmentIds } from "../../drivers/integrations/inpost";
+import { expect, it } from "vitest";
+import { createInpostShipment, getInpostShipmentData, getInpostShipmentLabel } from "@/server-actions/inpost/shipment";
+import { useEmulatorState } from "../../drivers/integrations/emulator";
 import { sandboxDataPrefix } from "../../drivers/integrations/ids";
+import { sandboxLockerShipment } from "../../drivers/integrations/inpost";
+import { asRole } from "../../support/session";
 
-const prefix = sandboxDataPrefix();
-const reference = `${prefix}paczka`;
-let cleaned: boolean | undefined;
-let shipmentId: number | undefined;
+useEmulatorState();
 
-afterAll(async () => {
-  if (cleaned === true) return;
-  for (const id of inpostTrackedShipmentIds()) {
-    const cancel = await inpostCancelShipment(id).catch(() => undefined);
-    if (cancel?.cancelled) cleaned = true;
-  }
-});
-
-it("sandbox ShipX tworzy jedną przesyłkę, oddaje etykietę PDF i próbuje ją anulować", async () => {
-  const result = await inpostCreateLabeledShipment(reference);
-  shipmentId = result.shipmentId;
-  cleaned = result.cancelled;
-  console.info(
-    `INPOST_CLEANUP id=${result.shipmentId} cancelled=${result.cancelled} cancelStatus=${result.cancelStatus} shipmentStatus=${result.shipmentStatus}`,
-  );
-  expect(result.reference).toBe(reference);
-  expect(result.labelStatus).toBe(200);
-  expect(result.pdf).toBe(true);
-}, 150_000);
+// A paid InPost shipment cannot be cancelled: every run leaves one in the sandbox.
+it("creates a shipment and fetches its PDF label", async () => {
+  await asRole("ADMIN", async () => {
+    const { id } = await createInpostShipment(await sandboxLockerShipment(`${sandboxDataPrefix()}parcel`));
+    await expect.poll(async () => (await getInpostShipmentData(id)).status, { timeout: 40_000, interval: 3_000 }).toBe("confirmed");
+    const label = await getInpostShipmentLabel(id);
+    expect(label.subarray(0, 4).toString("ascii")).toBe("%PDF");
+  });
+}, 90_000);

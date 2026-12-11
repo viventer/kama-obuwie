@@ -1,32 +1,20 @@
-import { BASE_URL } from "./constants";
+import { BASE_URL, DATABASE_ID } from "./constants";
 import { flushStackRedis } from "./flush-redis";
 import { leaseAllegroToken } from "./lease";
-import { applyE2eEnv } from "./own-db-guard";
-
-async function assertAppUp(): Promise<void> {
-  try {
-    const response = await fetch(BASE_URL, { redirect: "manual", signal: AbortSignal.timeout(5_000) });
-    if (response.status >= 500) throw new Error(`Aplikacja na ${BASE_URL} zwraca HTTP ${response.status}.`);
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Aplikacja")) throw error;
-    throw new Error(`Aplikacja na ${BASE_URL} nie odpowiada. Nie czyszczę bazy ani Redisa.`);
-  }
-}
+import { assertSafeToWipe } from "./own-db-guard";
 
 async function main(): Promise<void> {
-  applyE2eEnv();
-  await assertAppUp();
+  assertSafeToWipe();
   await flushStackRedis();
   const { wipeAndSeed } = await import("./seed-runner");
   await wipeAndSeed();
-  console.log("seed ok");
   leaseAllegroToken();
   const { loginAndWarm } = await import("./auth");
   await loginAndWarm();
+  console.log(`e2e ready on ${BASE_URL} (database ${DATABASE_ID})`);
 }
 
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : "Przygotowanie E2E nie powiodło się.";
-  console.error(message);
+  console.error(error instanceof Error ? error.message : "E2E preparation failed.");
   process.exit(1);
 });

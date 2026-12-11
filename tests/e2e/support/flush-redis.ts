@@ -1,18 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { BASE_URL, COMPOSE_PROJECT } from "./constants";
+import { BASE_URL, COMPOSE_PROJECT, ROOT } from "./constants";
 
-function docker(args: string[], host: string | undefined): void {
-  const prefix = host ? ["-H", host] : [];
-  execFileSync("docker", [...prefix, ...args], { stdio: "inherit" });
-}
-
-function flush(host: string | undefined): void {
-  docker(["compose", "-p", COMPOSE_PROJECT, "exec", "-T", "redis", "redis-cli", "FLUSHALL"], host);
-}
-
-function restartApp(host: string | undefined): void {
-  docker(["compose", "-p", COMPOSE_PROJECT, "restart", "app"], host);
+function compose(...args: string[]): void {
+  execFileSync("docker", ["compose", "-p", COMPOSE_PROJECT, "--project-directory", ROOT, ...args], { stdio: "inherit" });
 }
 
 async function waitForApp(): Promise<void> {
@@ -22,33 +12,16 @@ async function waitForApp(): Promise<void> {
       const response = await fetch(BASE_URL, { redirect: "manual", signal: AbortSignal.timeout(5_000) });
       if (response.status < 500) return;
     } catch {
-      // Kontener jeszcze wstaje.
+      // The container is still starting.
     }
     await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
-  throw new Error(`Aplikacja na ${BASE_URL} nie wstała po restarcie.`);
+  throw new Error(`The app at ${BASE_URL} did not come back after the restart.`);
 }
 
-/**
- * FLUSHALL Redisa stacku i restart aplikacji. Next trzyma token Allegro w pamięci procesu,
- * więc samo FLUSHALL zostawia status „niepołączone”, dopóki proces nie wstanie od nowa.
- * Nie zmienia kontekstu Dockera.
- */
+/** FLUSHALL on this stack's Redis, then restart the app: Next keeps the Allegro token in process memory. */
 export async function flushStackRedis(): Promise<void> {
-  const sock = `${process.env.HOME}/.docker/desktop/docker.sock`;
-  const host = existsSync("/var/run/docker.sock") ? undefined : existsSync(sock) ? `unix://${sock}` : null;
-  if (host === null) {
-    throw new Error("FLUSHALL nie doszedł do skutku: demon Dockera nie jest dostępny. Kontekstu Dockera nie zmieniam.");
-  }
-  try {
-    flush(host);
-    restartApp(host);
-  } catch (error) {
-    if (host) throw error;
-    const fallback = `unix://${sock}`;
-    if (!existsSync(sock)) throw error;
-    flush(fallback);
-    restartApp(fallback);
-  }
+  compose("exec", "-T", "redis", "redis-cli", "FLUSHALL");
+  compose("restart", "app");
   await waitForApp();
 }

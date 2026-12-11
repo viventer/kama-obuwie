@@ -20,7 +20,7 @@
     "test:infra:down": "scripts/test/infra.sh stop",
     "test:infra:status": "scripts/test/infra.sh status",
     "test:check": "scripts/test/check-no-skip.sh",
-    "test:e2e": "scripts/test/e2e.sh",
+    "test:e2e": "scripts/test/run.sh e2e",
     "check": "scripts/test/check.sh"
   },
   "dependencies": {

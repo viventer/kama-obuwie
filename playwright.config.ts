@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { BASE_URL } from "./tests/e2e/support/constants";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -12,7 +13,7 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   reporter: "list",
   use: {
-    baseURL: "http://localhost:21040",
+    baseURL: BASE_URL,
     trace: "on-first-retry",
     viewport: { width: 1280, height: 800 },
   },

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a test layer: Node 22 check, infrastructure, per-worktree lock, then the runner.
-#   run.sh int|sandbox [vitest args]     run.sh e2e [playwright args]
+#   run.sh int|sandbox [vitest args]     run.sh e2e [playwright args]   (e2e needs this worktree's dev stack running)
 #   run.sh exec <command...>             any command under the same guards (used to prove the infra)
 # Slot comes from TEST_SLOT, else DEV_SLOT in the worktree .env; with neither the run is refused.
 set -euo pipefail
@@ -21,6 +21,11 @@ if [ -z "$slot" ]; then
 fi
 [[ "$slot" =~ ^([0-9]|1[0-5])$ ]] || { echo "run.sh: slot must be 0..15, got '$slot'" >&2; exit 1; }
 export TEST_SLOT="$slot"
+
+# Docker Desktop keeps its socket in the home directory when the system socket is absent.
+if [ ! -S /var/run/docker.sock ] && [ -S "$HOME/.docker/desktop/docker.sock" ]; then
+  export DOCKER_HOST="unix://$HOME/.docker/desktop/docker.sock"
+fi
 
 scripts/test/infra.sh ensure
 

@@ -6,10 +6,11 @@ import { buildUser } from "../../fixtures/user";
 import {
   ADMIN_EMAIL,
   ADMIN_UID,
+  BRAND,
+  CATEGORY_ID,
   DATABASE_ID,
-  PRODUCT_BRAND,
   PRODUCT_ID,
-  PROJECT_ID,
+  SECOND_PRODUCT_ID,
   STORAGE_OBJECT,
 } from "./constants";
 
@@ -18,83 +19,61 @@ const PNG = Buffer.from(
   "base64",
 );
 
-async function admin() {
-  const loaded = await import("@/firebase/firebaseAdmin");
-  if (loaded.adminDB.databaseId !== DATABASE_ID) {
-    throw new Error(`Odmowa: Admin SDK otworzył bazę ${loaded.adminDB.databaseId}.`);
-  }
-  if (loaded.adminApp.options.projectId && loaded.adminApp.options.projectId !== PROJECT_ID) {
-    throw new Error("Odmowa: Admin SDK wskazuje inny projekt niż kama-obuwie-ap.");
-  }
-  if (process.env.FIRESTORE_EMULATOR_HOST) {
-    throw new Error("Odmowa: FIRESTORE_EMULATOR_HOST jest ustawione.");
-  }
-  return loaded;
-}
+const ROWS = [
+  { color: "czarny", code: "MC-E2E-1", productId: PRODUCT_ID },
+  { color: "brązowy", code: "MC-E2E-2", productId: SECOND_PRODUCT_ID },
+] as const;
 
 export async function wipeAndSeed(): Promise<void> {
-  const { adminDB, adminStorage } = await admin();
-  const collections = await adminDB.listCollections();
-  for (const collection of collections) {
+  const { adminDB, adminStorage } = await import("@/firebase/firebaseAdmin");
+  if (adminDB.databaseId !== DATABASE_ID) throw new Error(`Refusing: the Admin SDK opened database ${adminDB.databaseId}.`);
+  for (const collection of await adminDB.listCollections()) {
     console.log(`wipe ${DATABASE_ID}/${collection.id}`);
     await adminDB.recursiveDelete(collection);
   }
 
   const file = adminStorage.bucket().file(STORAGE_OBJECT);
   await file.save(PNG, { contentType: "image/png", resumable: false });
-  try {
-    await file.makePublic();
-  } catch {
-    console.log("Storage: obiekt nadpisany, bez publicznego ACL.");
-  }
+  await file.makePublic().catch(() => console.log("Storage: object overwritten, no public ACL."));
   const thumbnail = file.publicUrl();
 
-  const categoryId = await seedCategory(
-    buildCategory({ name: "półbuty", rootCategory: "obuwie męskie" }),
-  );
+  const categoryId = await seedCategory({
+    ...buildCategory({ name: "półbuty", rootCategory: "obuwie męskie" }),
+    id: CATEGORY_ID,
+  });
   const sizingTableId = await seedSizingTable(buildSizingTable());
 
-  const rows = [
-    { color: "czarny", code: "MC-E2E-1", productId: PRODUCT_ID },
-    { color: "brązowy", code: "MC-E2E-2", productId: "e2e-product-MC-E2E-2" },
-  ] as const;
-
-  for (const row of rows) {
-    const productId = row.productId;
-    const offerId = `e2e-offer-${row.code}`;
+  for (const { color, code, productId } of ROWS) {
+    const offerId = `e2e-offer-${code}`;
     await seedOffer(
       buildOffer({
         id: offerId,
-        title: `Półbuty ${PRODUCT_BRAND} ${row.color}`,
+        title: `Półbuty ${BRAND} ${color}`,
         productId,
-        signature: `${PRODUCT_BRAND} ${row.code} ${row.color}`,
-        colorVariantName: row.color,
+        signature: `${BRAND} ${code} ${color}`,
+        SKU: code,
+        colorVariantName: color,
         thumbnail,
       }),
     );
     await seedProduct(
       buildProduct({
         id: productId,
-        brand: PRODUCT_BRAND,
-        manufacturerCode: row.code,
+        brand: BRAND,
+        manufacturerCode: code,
         categoryId,
         sizingTableId,
         rootCategory: "obuwie męskie",
-        colorVariants: [{ color: row.color }],
-        offersIds: { [row.color]: offerId },
-        editedPhotos: [{ colorVariantName: row.color, filePath: STORAGE_OBJECT }],
+        colorVariants: [{ color }],
+        offersIds: { [color]: offerId },
+        editedPhotos: [{ colorVariantName: color, filePath: STORAGE_OBJECT }],
       }),
     );
   }
 
   await seedUser({
-    ...buildUser({
-      email: ADMIN_EMAIL,
-      firstName: "E2E",
-      lastName: "Admin",
-      role: "ADMIN",
-    }),
+    ...buildUser({ email: ADMIN_EMAIL, firstName: "E2E", lastName: "Admin", role: "ADMIN" }),
     id: ADMIN_UID,
   });
-  console.log(`seed ${DATABASE_ID}: 1 kategoria, 1 tabela, 2 produkty, 2 oferty DTC, admin`);
+  console.log(`seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, admin`);
 }

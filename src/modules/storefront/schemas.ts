@@ -21,7 +21,6 @@ export type StoreProductDataForStore = {
   description?:
     | ProductWithId["description"]
     | LegacyProductWithId["allegroDescription"];
-  connectedOffers?: connectedOfferData[];
 };
 
 export type connectedOfferData = {

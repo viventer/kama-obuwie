@@ -350,14 +350,5 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B27 | **Zamknięte 2026-12-11: nie dotyczy klientów.** Formularz wysyła pusty numer mieszkania jako `""`, więc zamówienie się zapisuje (potwierdzone zakupem P24 i E2E). Błąd 500 wychodzi tylko przy bezpośrednim wywołaniu API bez tego pola | `transformFrontendOrderToOrder` | przy okazji 4B `checkout` |
 | B28 | **Zamknięte (D4): żądanie jest odrzucane, zostaje bez zmian.** Brak nagłówka `Upstash-Signature` daje 403, nie 401. | `upstash/qstashRoute.ts` | razem z B2, etap 3.4 |
 | B29 | `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. | `server-actions/allegro/offers.ts` | 4A, razem z B15 |
-| B30 | Klient zapłacił przez P24, nasz zapis po weryfikacji padł, a klient nie wrócił na stronę: zamówienie zostaje nieopłacone. Aplikacja sprawdza status w P24 tylko przy ponownym powiadomieniu i przy „Ponów płatność” | `app/api/p24/*` | zadanie cykliczne sprawdzające zamówienia UNPAID, etap 3.4 (`jobs`) |
-| B31 | Bez `EMAIL_NONPROD_RECIPIENT` dev-stack wysyła maile zamówień na zaszyty w kodzie adres gmail. E2E ustawia bezpieczny adres samo | wysyłka e-maili | 4A `resend` |
-| B32 | Klient może opłacić jedno zamówienie dwa razy, jeśli otworzy dwie strony płatności P24 przed zapłaceniem pierwszej: każda to osobna transakcja P24. Potwierdzone w sandboxie 2026-12-11: druga wpłata 13 s po opłaceniu zamówienia została przyjęta. Kolejna próba po opłaceniu jest blokowana. Druga wpłata ma `isRedundant: true` i wpis `P24 PAYMENT NOT APPLIED` w logu, strona zamówienia obiecuje zwrot nadpłaty, ale nikt go nie zleca. To samo dotyczy wpłaty do zamówienia już anulowanego | `server-actions/p24Internal.ts` (`reportUnappliedPayment`) | osobna funkcja: obsługa zwrotów P24 w panelu (decyzja właściciela 2026-12-11, bez maila). Automatyczny zwrot powinien objąć też te dwa przypadki |
-| B33 | Formularz zwrotu dla zamówienia ze sklepu (DTC) zapisuje zwrot i pokazuje „Wpłata została zwrócona.”, ale niczego nie zleca w P24. Pieniądze wracają tylko przy zamówieniach Allegro | `components/adminPanel/orders/forms/SendRefundForm.tsx` | jak B32. Do tego czasu zwrot trzeba zrobić ręcznie w panelu P24 |
 
-## 11. Warunki przed pierwszym wdrożeniem refaktoru na produkcję
-
-- [ ] **Nadpłaty P24 (B32):** albo działa automatyczny zwrot przez API P24, albo sklep wysyła właścicielowi mail o wpłacie do zwrotu (druga wpłata, wpłata do anulowanego zamówienia). Miejsce w kodzie: `reportUnappliedPayment` w `server-actions/p24Internal.ts`. Adres poda właściciel. Decyzja z 2026-12-11.
-- [ ] **Sekrety produkcyjne:** `QSTASH_*_SIGNING_KEY` i `P24_CRC` są ustawione. Bez `P24_CRC` webhook odpowiada 503, a bez kluczy QStash synchronizacje są odrzucane.
-- [ ] **Logowanie przez Google** do panelu sprawdzone ręcznie (testy go nie obejmują).
-- [ ] **Rollout na backend dev i smoke** (§8).
+Sprawy wykraczające poza refaktor (wdrożenie, płatności i zwroty, środowisko) są w `docs/NOTES.md`.

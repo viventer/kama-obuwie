@@ -12,6 +12,14 @@ Online shoe store with its own CRM and integration with Allegro.
 
 New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` before working on it.
 
+## Shared notes
+
+`docs/NOTES.md` is the notebook shared by all agents, for every kind of work on this app.
+
+- Before planning or starting a task, read the sections that concern it.
+- Add a note when you learn something a later task will need and the code does not show it.
+- Delete a note in the same commit that makes it obsolete. Fix or delete notes you find outdated.
+
 ## Technical decisions
 
 - Next.js App Router

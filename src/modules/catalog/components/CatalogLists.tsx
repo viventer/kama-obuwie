@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Actor } from "@/server/auth/permissions";
+import { logError } from "@/server/errors";
 import {
   getShoeColors,
   listCategories,
@@ -23,7 +24,12 @@ export default async function CatalogLists({
   const [categories, sizingTables, shoeColors] = await Promise.all([
     need.includes("categories") ? listCategories(actor) : undefined,
     need.includes("sizingTables") ? listSizingTables(actor) : undefined,
-    need.includes("shoeColors") ? getShoeColors(actor) : undefined,
+    need.includes("shoeColors")
+      ? getShoeColors(actor).catch((error) => {
+          logError("catalog.getShoeColors", error);
+          return null;
+        })
+      : undefined,
   ]);
   return (
     <CatalogListsProvider

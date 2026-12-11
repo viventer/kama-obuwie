@@ -10,7 +10,8 @@ import type {
 type CatalogLists = {
   categories?: CategoryWithId[];
   sizingTables?: SizingTableWithId[];
-  shoeColors?: AllegroShoeColors;
+  /** `null` when Allegro did not answer. */
+  shoeColors?: AllegroShoeColors | null;
 };
 
 const CatalogListsContext = createContext<CatalogLists>({});
@@ -29,8 +30,10 @@ export function CatalogListsProvider({
 
 export function useCatalogList<K extends keyof CatalogLists>(
   name: K,
-): NonNullable<CatalogLists[K]> {
+): Exclude<CatalogLists[K], undefined> {
   const list = useContext(CatalogListsContext)[name];
-  if (!list) throw new Error(`CatalogListsProvider has no "${name}".`);
-  return list;
+  if (list === undefined) {
+    throw new Error(`CatalogListsProvider has no "${name}".`);
+  }
+  return list as Exclude<CatalogLists[K], undefined>;
 }

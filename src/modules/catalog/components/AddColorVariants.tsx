@@ -13,8 +13,9 @@ export default function AddColorVariants({
   value?: ColorVariant[];
   onChange: (value: ColorVariant[]) => void;
 }) {
-  const { colors, additionalColors, colorsWithShades } =
-    useCatalogList("shoeColors");
+  const shoeColors = useCatalogList("shoeColors");
+  if (!shoeColors) return <p>Błąd pobierania kolorów.</p>;
+  const { colors, additionalColors, colorsWithShades } = shoeColors;
 
   const addEmpty = () => {
     onChange([...value, { color: "", additionalColor: "", shade: "" }]);

@@ -1,20 +1,21 @@
 /**
- * Dzierżawa access tokenu AL1 (T4 = B). Nie zapisuje refresh tokenu.
+ * Leases the AL1 access token (T4 = B). Never copies the refresh token.
  *
  *   node --import tsx scripts/test/allegro-token-lease.ts --target emulator|firestore --database <id>
  *
- * Odświeżenie (tylko gdy token wygasł) idzie przez getAllegroUserAccessTokens do bazy (default)
- * projektu dev. Ten proces NIE ustawia FIRESTORE_EMULATOR_HOST. Redis to lokalny SRH
- * (127.0.0.1:20905), baza slotu TEST_SLOT i workera 0. Do celu trafia wyłącznie
- * AL1.accessToken + AL1.expiresAt, zapisywane w osobnym procesie.
- * Gdy token jeszcze żyje, ale zostało mu < 45 min, proces kończy się komunikatem
- * „spróbuj po HH:MM” i nic nie rotuje.
+ * A refresh (only when the token has expired) goes through getAllegroUserAccessTokens against
+ * the (default) database of the dev project. This process does NOT set FIRESTORE_EMULATOR_HOST.
+ * Redis is the local SRH (127.0.0.1:20905), database of slot TEST_SLOT and worker 0. Only
+ * AL1.accessToken + AL1.expiresAt reach the target, written by a separate process.
+ * When the token is still valid but has < 45 min left, the process exits with
+ * "try again after HH:MM" and rotates nothing.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseEnv } from "node:util";
 import { isAxiosError } from "axios";
 import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
 import { srhToken } from "../../tests/infra/srh-tokens.gen";
@@ -23,7 +24,7 @@ const MIN_TTL_SECONDS = 45 * 60;
 const EMULATOR_HOST = "127.0.0.1:20901";
 const REDIS_URL = "http://127.0.0.1:20905";
 
-/** Klucze, które loader sandboxu może wziąć z .env.dev. Firebase i Upstash nigdy. */
+/** Keys the sandbox loader may take from .env.dev. Never Firebase or Upstash. */
 export const SANDBOX_KEY_RULES: readonly RegExp[] = [
   /^AL1_/,
   /^ALLEGRO_/,
@@ -58,36 +59,14 @@ export function devEnvFilePath(): string {
   return `${dirname(common)}/.env.dev`;
 }
 
-function unquote(raw: string): string {
-  if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
-    return raw.slice(1, -1).replace(/\\(.)/g, (_, ch: string) => (ch === "n" ? "\n" : ch === "r" ? "\r" : ch === "t" ? "\t" : ch));
-  }
-  if (raw.length >= 2 && raw.startsWith("'") && raw.endsWith("'")) return raw.slice(1, -1);
-  return raw;
-}
-
 export function parseEnvFile(text: string): Record<string, string> {
-  const entries: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const body = trimmed.startsWith("export ") ? trimmed.slice(7) : trimmed;
-    const eq = body.indexOf("=");
-    if (eq <= 0) continue;
-    entries[body.slice(0, eq).trim()] = unquote(body.slice(eq + 1));
-  }
-  return entries;
+  return Object.fromEntries(Object.entries(parseEnv(text)).map(([key, value]) => [key, value ?? ""]));
 }
 
-/** Niepuste klucze z allowlisty. Puste (brak GMC, INPOST_GEOWIDGET) zostają nieustawione. */
+/** Non-empty allowlisted keys. Empty ones (no GMC, INPOST_GEOWIDGET) stay unset. */
 export function readAllowlistedDevEnv(): Record<string, string> {
   const all = parseEnvFile(readFileSync(devEnvFilePath(), "utf8"));
-  const picked: Record<string, string> = {};
-  for (const [key, value] of Object.entries(all)) {
-    if (!value) continue;
-    if (SANDBOX_KEY_RULES.some((rule) => rule.test(key))) picked[key] = value;
-  }
-  return picked;
+  return Object.fromEntries(Object.entries(all).filter(([key, value]) => value && SANDBOX_KEY_RULES.some((rule) => rule.test(key))));
 }
 
 function fail(message: string): never {
@@ -98,22 +77,19 @@ function fail(message: string): never {
 function safeMessage(error: unknown): string {
   if (isAxiosError(error)) return `HTTP ${error.response?.status ?? "?"}`;
   if (!(error instanceof Error)) return "Error";
-  if (/ECONNREFUSED|ENOTFOUND|fetch failed|20905/.test(error.message)) return "lokalny Redis SRH jest niedostępny (127.0.0.1:20905)";
-  if (error.message.startsWith("Brak ") || error.message.includes("nie jest skonfigurowane")) return error.message;
+  if (/ECONNREFUSED|ENOTFOUND|fetch failed|20905/.test(error.message)) return "the local Redis SRH is unavailable (127.0.0.1:20905)";
+  if (/^(Brak|Missing) |nie jest skonfigurowane|not configured/.test(error.message)) return error.message;
   if (error.message.length < 300 && !/Bearer |access_token|refresh_token|eyJ|private_key/i.test(error.message)) return error.message;
   return error.name;
 }
 
 function clock(unixSeconds: number): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  return new Date(unixSeconds * 1000).toLocaleTimeString("en-GB", {
     timeZone: "Europe/Warsaw",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).formatToParts(new Date(unixSeconds * 1000));
-  const hour = parts.find((part) => part.type === "hour")?.value ?? "00";
-  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
-  return `${hour}:${minute}`;
+  });
 }
 
 function parseArgs(argv: string[]): { apply: boolean; target: Target; database: string } {
@@ -125,37 +101,33 @@ function parseArgs(argv: string[]): { apply: boolean; target: Target; database: 
     if (arg === "--apply") apply = true;
     else if (arg === "--target") target = argv[++i];
     else if (arg === "--database") database = argv[++i];
-    else fail(`Nieznany argument: ${arg}`);
+    else fail(`Unknown argument: ${arg}`);
   }
-  if (target !== "emulator" && target !== "firestore") fail("Użycie: --target emulator|firestore --database <id>");
-  if (!database) fail("Użycie: --database <id>");
-  if (target === "emulator" && !/^demo-[a-z0-9-]+$/.test(database)) fail("--database emulatora musi pasować do ^demo-[a-z0-9-]+$");
+  if (target !== "emulator" && target !== "firestore") fail("Usage: --target emulator|firestore --database <id>");
+  if (!database) fail("Usage: --database <id>");
+  if (target === "emulator" && !/^demo-[a-z0-9-]+$/.test(database)) fail("--database for the emulator must match ^demo-[a-z0-9-]+$");
   if (target === "firestore" && !/^e2e-[a-z0-9-]+$/.test(database)) {
-    fail("--database Firestore musi być nazwaną bazą ^e2e-[a-z0-9-]+$ (nigdy (default))");
+    fail("--database for Firestore must be a named database ^e2e-[a-z0-9-]+$ (never (default))");
   }
   return { apply, target, database };
 }
 
-function clearInheritedTargets(): void {
-  for (const name of [
-    "FIRESTORE_EMULATOR_HOST",
-    "FIREBASE_AUTH_EMULATOR_HOST",
-    "FIREBASE_STORAGE_EMULATOR_HOST",
-    "FIRESTORE_DATABASE_ID",
-    "GOOGLE_APPLICATION_CREDENTIALS",
-    "UPSTASH_REDIS_URL",
-    "UPSTASH_REDIS_TOKEN",
-    "UPSTASH_REDIS_REST_URL",
-    "UPSTASH_REDIS_REST_TOKEN",
-  ]) {
-    delete process.env[name];
-  }
-}
+const INHERITED_TARGET_VARS = [
+  "FIRESTORE_EMULATOR_HOST",
+  "FIREBASE_AUTH_EMULATOR_HOST",
+  "FIREBASE_STORAGE_EMULATOR_HOST",
+  "FIRESTORE_DATABASE_ID",
+  "GOOGLE_APPLICATION_CREDENTIALS",
+  "UPSTASH_REDIS_URL",
+  "UPSTASH_REDIS_TOKEN",
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
+];
 
 function useLocalRedis(): void {
   const slot = Number(process.env.TEST_SLOT);
   if (!Number.isInteger(slot) || slot < 0 || slot > 15) {
-    fail("TEST_SLOT (0..15) jest wymagany: cache tokenu idzie do lokalnego SRH tego slotu (worker 0).");
+    fail("TEST_SLOT (0..15) is required: the token cache goes to the local SRH of this slot (worker 0).");
   }
   process.env.UPSTASH_REDIS_URL = REDIS_URL;
   process.env.UPSTASH_REDIS_TOKEN = srhToken(slot, 0);
@@ -165,17 +137,17 @@ function loadRefreshCredentials(): void {
   const file = parseEnvFile(readFileSync(devEnvFilePath(), "utf8"));
   for (const key of REFRESH_KEYS) delete process.env[key];
   const missing = REFRESH_KEYS.filter((key) => !file[key]);
-  if (missing.length > 0) fail(`W .env.dev brakuje kluczy do odświeżenia: ${missing.join(", ")}`);
+  if (missing.length > 0) fail(`.env.dev lacks keys needed for the refresh: ${missing.join(", ")}`);
   for (const key of REFRESH_KEYS) process.env[key] = file[key];
   if (!DEV_FIREBASE_PROJECT_IDS.includes(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "")) {
-    fail("Odmowa: odświeżenie tylko wobec projektu Firebase dev.");
+    fail("Refused: refresh only against the Firebase dev project.");
   }
 }
 
 function assertRefreshIsIsolated(): void {
-  if (process.env.FIRESTORE_EMULATOR_HOST) fail("Odświeżenie przerwane: FIRESTORE_EMULATOR_HOST jest ustawione.");
-  if (process.env.FIRESTORE_DATABASE_ID) fail("Odświeżenie przerwane: FIRESTORE_DATABASE_ID jest ustawione.");
-  if (process.env.UPSTASH_REDIS_URL !== REDIS_URL) fail("Odświeżenie przerwane: Redis nie jest lokalnym SRH.");
+  if (process.env.FIRESTORE_EMULATOR_HOST) fail("Refresh aborted: FIRESTORE_EMULATOR_HOST is set.");
+  if (process.env.FIRESTORE_DATABASE_ID) fail("Refresh aborted: FIRESTORE_DATABASE_ID is set.");
+  if (process.env.UPSTASH_REDIS_URL !== REDIS_URL) fail("Refresh aborted: Redis is not the local SRH.");
 }
 
 async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
@@ -186,7 +158,7 @@ async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
   const now = Math.floor(Date.now() / 1000);
   if (typeof record.accessToken !== "string" || typeof record.expiresAt !== "number" || record.expiresAt <= now) return "refresh";
   if (record.expiresAt - now < MIN_TTL_SECONDS) {
-    console.error(`spróbuj po ${clock(record.expiresAt)}`);
+    console.error(`try again after ${clock(record.expiresAt)}`);
     return "too-soon";
   }
   return { accessToken: record.accessToken, expiresAt: record.expiresAt };
@@ -197,7 +169,7 @@ async function refreshLease(): Promise<Lease> {
   const { allegroTokenState } = await import("../../server-actions/allegro/tokenCache");
   const tokens = await getAllegroUserAccessTokens();
   const expiresAt = allegroTokenState.tokens?.expiresAt;
-  if (!tokens.AL1 || typeof expiresAt !== "number") fail("Odświeżenie nie zwróciło access tokenu AL1.");
+  if (!tokens.AL1 || typeof expiresAt !== "number") fail("The refresh returned no AL1 access token.");
   return { accessToken: tokens.AL1, expiresAt };
 }
 
@@ -233,29 +205,23 @@ function applyChildEnv(target: Target, database: string): NodeJS.ProcessEnv {
 }
 
 function writeThroughChild(target: Target, database: string, lease: Lease): void {
-  const child = spawnSync(process.execPath, ["--import", "tsx", filePath(), "--apply", "--target", target, "--database", database], {
-    cwd: repoRoot(),
+  const cwd = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const script = fileURLToPath(import.meta.url);
+  const child = spawnSync(process.execPath, ["--import", "tsx", script, "--apply", "--target", target, "--database", database], {
+    cwd,
     encoding: "utf8",
     input: JSON.stringify(lease),
     env: applyChildEnv(target, database),
   });
-  if (child.status !== 0) fail((child.stderr || "Zapis dzierżawy nie powiódł się.").trim());
-}
-
-function repoRoot(): string {
-  return execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-}
-
-function filePath(): string {
-  return fileURLToPath(import.meta.url);
+  if (child.status !== 0) fail((child.stderr || "Writing the lease failed.").trim());
 }
 
 async function readStdinLease(): Promise<Lease> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
   const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Partial<Lease>;
-  if (typeof parsed.accessToken !== "string" || parsed.accessToken.length < 20) fail("Zapis odrzucony: brak access tokenu.");
-  if (typeof parsed.expiresAt !== "number" || !Number.isFinite(parsed.expiresAt)) fail("Zapis odrzucony: brak expiresAt.");
+  if (typeof parsed.accessToken !== "string" || parsed.accessToken.length < 20) fail("Write rejected: no access token.");
+  if (typeof parsed.expiresAt !== "number" || !Number.isFinite(parsed.expiresAt)) fail("Write rejected: no expiresAt.");
   return { accessToken: parsed.accessToken, expiresAt: parsed.expiresAt };
 }
 
@@ -271,12 +237,12 @@ async function applyLease(target: Target, database: string): Promise<void> {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const clientEmail = process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  if (!projectId || !clientEmail || !privateKey) fail("Zapis odrzucony: brak danych Firebase.");
+  if (!projectId || !clientEmail || !privateKey) fail("Write rejected: Firebase credentials are missing.");
   if (target === "emulator" && process.env.FIRESTORE_EMULATOR_HOST !== EMULATOR_HOST) {
-    fail("Zapis do emulatora wymaga FIRESTORE_EMULATOR_HOST.");
+    fail("Writing to the emulator requires FIRESTORE_EMULATOR_HOST.");
   }
   if (target === "firestore" && process.env.FIRESTORE_EMULATOR_HOST) {
-    fail("Zapis do nazwanej bazy nie może iść przez emulator.");
+    fail("Writing to a named database must not go through the emulator.");
   }
   const app = initializeApp({
     credential: cert({ projectId, clientEmail, privateKey }),
@@ -285,31 +251,23 @@ async function applyLease(target: Target, database: string): Promise<void> {
   const db = target === "firestore" ? getFirestore(app, database) : getFirestore(app);
   const doc = db.collection("allegroAuthData").doc("tokens");
   const payload = { AL1: { accessToken: lease.accessToken, expiresAt: lease.expiresAt } };
+  const isClean = (data: Record<string, unknown> | undefined) =>
+    Object.keys((data?.AL1 ?? {}) as object).sort().join(",") === "accessToken,expiresAt" && !containsRefreshToken(data);
   await doc.set(payload, { merge: true });
-  let saved = (await doc.get()).data();
-  const clean = (data: Record<string, unknown> | undefined) => {
-    const keys = Object.keys((data?.AL1 ?? {}) as object).sort();
-    return keys.join(",") === "accessToken,expiresAt" && !containsRefreshToken(data);
-  };
-  if (!clean(saved)) {
-    await doc.set(payload);
-    saved = (await doc.get()).data();
-  }
-  if (!clean(saved)) fail("Zapis dzierżawy zawierał inne pola niż accessToken i expiresAt.");
+  if (!isClean((await doc.get()).data())) await doc.set(payload);
+  if (!isClean((await doc.get()).data())) fail("The written lease had fields other than accessToken and expiresAt.");
 }
 
 async function lease(target: Target, database: string): Promise<void> {
-  clearInheritedTargets();
+  for (const name of INHERITED_TARGET_VARS) delete process.env[name];
   loadRefreshCredentials();
   useLocalRedis();
   assertRefreshIsIsolated();
   const existing = await currentLease();
   if (existing === "too-soon") process.exit(1);
-  assertRefreshIsIsolated();
   const next = existing === "refresh" ? await refreshLease() : existing;
-  assertRefreshIsIsolated();
   writeThroughChild(target, database, next);
-  console.log("dzierżawa AL1: zapisano access token");
+  console.log("AL1 lease: access token written");
 }
 
 function invokedDirectly(): boolean {
@@ -329,7 +287,7 @@ function rerunAsServer(): void {
 }
 
 if (invokedDirectly()) {
-  // Odświeżenie importuje akcje z "server-only". Bez tego warunku Node traktuje je jak Client Component.
+  // The refresh imports "server-only" actions. Without this condition Node treats them as Client Components.
   rerunAsServer();
   const args = parseArgs(process.argv.slice(2));
   const run = args.apply ? applyLease(args.target, args.database) : lease(args.target, args.database);

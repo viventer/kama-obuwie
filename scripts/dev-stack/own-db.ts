@@ -6,6 +6,7 @@
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts apply-indexes <id>
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts wipe <id>
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts delete <id>
+ *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts list
  *
  * ensure refuses a project outside DEV_FIREBASE_PROJECT_IDS and a name that
  * does not match ^e2e-. (default) is only read (location, index metadata).
@@ -117,7 +118,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 function errorMessage(body: unknown): string {
   const error = asRecord(asRecord(body).error);
   const message = typeof error.message === "string" ? error.message : "";
-  return redact(message || "nieznany błąd");
+  return redact(message || "unknown error");
 }
 
 function permissionFrom(body: unknown): { permission: string; resource: string } | null {
@@ -128,7 +129,7 @@ function permissionFrom(body: unknown): { permission: string; resource: string }
     if (typeof metadata.permission === "string") {
       return {
         permission: metadata.permission,
-        resource: typeof metadata.resource === "string" ? metadata.resource : "(nieznany zasób)",
+        resource: typeof metadata.resource === "string" ? metadata.resource : "(unknown resource)",
       };
     }
   }
@@ -137,23 +138,23 @@ function permissionFrom(body: unknown): { permission: string; resource: string }
 
 function stopForPermission(body: unknown, fallback: string): never {
   const found = permissionFrom(body);
-  const permission = found?.permission ?? "(nieznane)";
-  const resource = found?.resource ?? "(nieznany zasób)";
+  const permission = found?.permission ?? "(unknown)";
+  const resource = found?.resource ?? "(unknown resource)";
   throw new StopError(
-    `STOP: brak uprawnienia ${permission} na ${resource}. ${errorMessage(body) || fallback} Baza (default) nie została zmieniona. Role nie zostały nadane.`,
+    `STOP: missing permission ${permission} on ${resource}. ${errorMessage(body) || fallback} The (default) database was not changed. No roles were granted.`,
   );
 }
 
 function assertProject(projectId: string): void {
   if (!DEV_FIREBASE_PROJECT_IDS.includes(projectId)) {
-    throw new StopError(`Odmowa: ${projectId} nie jest projektem Firebase dev. Baza (default) nie została zmieniona.`);
+    throw new StopError(`Refused: ${projectId} is not a Firebase dev project. The (default) database was not changed.`);
   }
 }
 
 function assertDatabaseId(databaseId: string): void {
   if (databaseId === "(default)" || !DATABASE_ID.test(databaseId)) {
     throw new StopError(
-      `Odmowa: nazwa bazy musi pasować do ^e2e- (otrzymano ${databaseId}). Baza (default) nie została zmieniona.`,
+      `Refused: the database name must match ^e2e- (got ${databaseId}). The (default) database was not changed.`,
     );
   }
 }
@@ -171,7 +172,7 @@ async function accessToken(env: Env): Promise<string> {
     privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   });
   const token = await credential.getAccessToken();
-  if (!token.access_token) throw new StopError("Konto serwisowe nie zwróciło tokenu dostępu.");
+  if (!token.access_token) throw new StopError("The service account returned no access token.");
   return token.access_token;
 }
 
@@ -204,8 +205,8 @@ async function listPages<T>(token: string, url: string, field: string): Promise<
     const parsed = new URL(url);
     if (pageToken) parsed.searchParams.set("pageToken", pageToken);
     const { status, body } = await api(token, parsed.toString());
-    if (status === 401 || status === 403) stopForPermission(body, `odczyt ${parsed.pathname}`);
-    if (status !== 200) throw new StopError(`Odczyt nie powiódł się (${status}): ${errorMessage(body)}`);
+    if (status === 401 || status === 403) stopForPermission(body, `read ${parsed.pathname}`);
+    if (status !== 200) throw new StopError(`Read failed (${status}): ${errorMessage(body)}`);
     const record = asRecord(body);
     const page = record[field];
     if (Array.isArray(page)) items.push(...(page as T[]));
@@ -223,7 +224,7 @@ async function testIamPermissions(token: string, projectId: string): Promise<str
   );
   if (status === 401 || status === 403) return "unavailable";
   if (status !== 200) {
-    console.log(`testIamPermissions niedostępne (${status}): ${errorMessage(body)}`);
+    console.log(`testIamPermissions unavailable (${status}): ${errorMessage(body)}`);
     return "unavailable";
   }
   const permissions = asRecord(body).permissions;
@@ -239,7 +240,7 @@ async function getDatabase(token: string, projectId: string, databaseId: string)
   );
   if (status === 404) return { kind: "missing" };
   if (status === 401 || status === 403) return { kind: "denied", body };
-  if (status !== 200) throw new StopError(`Odczyt bazy ${databaseId} nie powiódł się (${status}): ${errorMessage(body)}`);
+  if (status !== 200) throw new StopError(`Reading database ${databaseId} failed (${status}): ${errorMessage(body)}`);
   return { kind: "ok", database: body as Database };
 }
 
@@ -251,7 +252,7 @@ async function readDefaultLocation(token: string, projectId: string): Promise<Da
   if (direct.kind === "denied") {
     const found = permissionFrom(direct.body);
     console.log(
-      `Odczyt (default) odrzucony (${found?.permission ?? "brak uprawnienia"} na ${found?.resource ?? "projects/" + projectId + "/databases/(default)"}). Lista baz, tylko metadane.`,
+      `Read of (default) denied (${found?.permission ?? "no permission"} on ${found?.resource ?? "projects/" + projectId + "/databases/(default)"}). Listing databases, metadata only.`,
     );
   }
   const databases = await listPages<Database>(
@@ -262,9 +263,9 @@ async function readDefaultLocation(token: string, projectId: string): Promise<Da
   const database = databases.find((item) => item.name?.endsWith("/databases/(default)"));
   if (!database?.locationId || database.type !== "FIRESTORE_NATIVE") {
     throw new StopError(
-      "STOP: nie udało się odczytać lokalizacji bazy (default). Brakujące uprawnienie: datastore.databases.get na projects/" +
+      "STOP: could not read the location of the (default) database. Missing permission: datastore.databases.get on projects/" +
         projectId +
-        "/databases/(default). Baza (default) nie została zmieniona. Role nie zostały nadane.",
+        "/databases/(default). The (default) database was not changed. No roles were granted.",
     );
   }
   return database;
@@ -274,18 +275,18 @@ async function waitOperation(token: string, name: string): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const { status, body } = await api(token, `https://firestore.googleapis.com/v1/${name}`);
-    if (status === 401 || status === 403) stopForPermission(body, `operacja ${name}`);
-    if (status !== 200) throw new StopError(`Odczyt operacji nie powiódł się (${status}): ${errorMessage(body)}`);
+    if (status === 401 || status === 403) stopForPermission(body, `operation ${name}`);
+    if (status !== 200) throw new StopError(`Reading the operation failed (${status}): ${errorMessage(body)}`);
     const operation = body as Operation;
     if (operation.done) {
       if (operation.error && operation.error.code !== 6) {
-        throw new StopError(`Operacja Firestore nie powiodła się: ${redact(operation.error.message ?? "nieznany błąd")}`);
+        throw new StopError(`Firestore operation failed: ${redact(operation.error.message ?? "unknown error")}`);
       }
       return;
     }
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 3000));
   }
-  throw new StopError("Przekroczono czas oczekiwania na operację Firestore.");
+  throw new StopError("Timed out waiting for the Firestore operation.");
 }
 
 async function ensure(env: Env, token: string, databaseId: string): Promise<void> {
@@ -293,25 +294,25 @@ async function ensure(env: Env, token: string, databaseId: string): Promise<void
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const granted = await testIamPermissions(token, projectId);
   if (granted === "unavailable") {
-    console.log("testIamPermissions na projekcie niedostępne. Warunki IAM i tak wymagają realnej próby utworzenia bazy.");
+    console.log("testIamPermissions is unavailable on the project. IAM conditions still require a real attempt to create the database.");
   } else {
-    console.log(`testIamPermissions (bez warunków IAM): ${granted.length ? granted.join(", ") : "(żadne z pytanych)"}`);
+    console.log(`testIamPermissions (without IAM conditions): ${granted.length ? granted.join(", ") : "(none of the requested)"}`);
     if (!granted.includes("datastore.databases.create")) {
       console.log(
-        "datastore.databases.create nie jest przyznane bezwarunkowo. Próba utworzenia bazy e2e- (warunek na resource.name).",
+        "datastore.databases.create is not granted unconditionally. Trying to create an e2e- database (condition on resource.name).",
       );
     }
   }
 
   const existing = await getDatabase(token, projectId, databaseId);
   if (existing.kind === "ok") {
-    console.log(`Baza ${databaseId} już istnieje (${existing.database.locationId ?? "?"}, ${existing.database.type ?? "?"}).`);
+    console.log(`Database ${databaseId} already exists (${existing.database.locationId ?? "?"}, ${existing.database.type ?? "?"}).`);
     return;
   }
   if (existing.kind === "denied") {
     const found = permissionFrom(existing.body);
     console.log(
-      `Odczyt ${databaseId} odrzucony (${found?.permission ?? "nieznane uprawnienie"}). Próba utworzenia, bez zmian w (default).`,
+      `Read of ${databaseId} denied (${found?.permission ?? "unknown permission"}). Trying to create it, no changes to (default).`,
     );
   }
 
@@ -326,19 +327,19 @@ async function ensure(env: Env, token: string, databaseId: string): Promise<void
     { method: "POST", body: JSON.stringify(createBody) },
   );
   if (status === 409) {
-    console.log(`Baza ${databaseId} już istnieje.`);
+    console.log(`Database ${databaseId} already exists.`);
     return;
   }
   if (status !== 200 && status !== 201) {
-    if (status === 401 || status === 403) stopForPermission(body, "utworzenie bazy");
+    if (status === 401 || status === 403) stopForPermission(body, "database creation");
     throw new StopError(
-      `Utworzenie bazy ${databaseId} nie powiodło się (${status}): ${errorMessage(body)} Baza (default) nie została zmieniona.`,
+      `Creating database ${databaseId} failed (${status}): ${errorMessage(body)} The (default) database was not changed.`,
     );
   }
   const name = (body as Operation).name;
-  if (!name) throw new StopError("Utworzenie bazy nie zwróciło operacji. Baza (default) nie została zmieniona.");
+  if (!name) throw new StopError("Database creation returned no operation. The (default) database was not changed.");
   await waitOperation(token, name);
-  console.log(`Utworzono ${databaseId} (FIRESTORE_NATIVE, ${source.locationId}). Baza (default) nie została zmieniona.`);
+  console.log(`Created ${databaseId} (FIRESTORE_NATIVE, ${source.locationId}). The (default) database was not changed.`);
 }
 
 function tail(name: string | undefined, marker: string): string {
@@ -419,7 +420,7 @@ async function exportIndexes(env: Env, token: string): Promise<void> {
     .sort((a, b) => `${a.collectionGroup}/${a.fieldPath}`.localeCompare(`${b.collectionGroup}/${b.fieldPath}`));
   const file: IndexesFile = { indexes, fieldOverrides };
   writeFileSync(INDEXES_PATH, `${JSON.stringify(file, null, 2)}\n`);
-  console.log(`Zapisano ${indexes.length} indeksów i ${fieldOverrides.length} fieldOverrides do firestore.indexes.json. Baza (default) nie została zmieniona.`);
+  console.log(`Wrote ${indexes.length} indexes and ${fieldOverrides.length} fieldOverrides to firestore.indexes.json. The (default) database was not changed.`);
 }
 
 function desiredComposite(index: FileIndex): Record<string, unknown> {
@@ -434,10 +435,10 @@ async function createComposite(token: string, projectId: string, databaseId: str
   const url = `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}/collectionGroups/${encodeURIComponent(index.collectionGroup)}/indexes`;
   const { status, body } = await api(token, url, { method: "POST", body: JSON.stringify(desiredComposite(index)) });
   if (status === 409) return;
-  if (status === 401 || status === 403) stopForPermission(body, `utworzenie indeksu ${index.collectionGroup}`);
-  if (status !== 200 && status !== 201) throw new StopError(`Indeks ${index.collectionGroup} (${status}): ${errorMessage(body)}`);
+  if (status === 401 || status === 403) stopForPermission(body, `index creation ${index.collectionGroup}`);
+  if (status !== 200 && status !== 201) throw new StopError(`Index ${index.collectionGroup} (${status}): ${errorMessage(body)}`);
   const name = (body as Operation).name;
-  if (name) console.log(`indeks przyjęty: ${index.collectionGroup}`);
+  if (name) console.log(`index accepted: ${index.collectionGroup}`);
 }
 
 async function applyFieldOverride(token: string, projectId: string, databaseId: string, field: FieldOverride): Promise<void> {
@@ -512,7 +513,7 @@ async function waitForIndexes(token: string, projectId: string, databaseId: stri
   for (;;) {
     const existing = await listPages<ApiIndex>(token, `${root}/indexes`, "indexes");
     const broken = existing.filter((index) => index.state === "NEEDS_REPAIR").map((index) => tail(index.name, "/collectionGroups/"));
-    if (broken.length > 0) throw new StopError(`Indeks wymaga naprawy: ${broken.join(", ")}`);
+    if (broken.length > 0) throw new StopError(`Index needs repair: ${broken.join(", ")}`);
     const pending = compositeReady(existing, file.indexes);
     const fields =
       file.fieldOverrides.length === 0
@@ -524,13 +525,13 @@ async function waitForIndexes(token: string, projectId: string, databaseId: stri
           );
     const pendingFields = pendingOverrides(fields, file.fieldOverrides);
     if (pending.length === 0 && pendingFields.length === 0) {
-      console.log(`Indeksy ${databaseId}: READY (${file.indexes.length} złożonych, ${file.fieldOverrides.length} fieldOverrides).`);
+      console.log(`Indexes ${databaseId}: READY (${file.indexes.length} composite, ${file.fieldOverrides.length} fieldOverrides).`);
       return;
     }
     if (Date.now() > deadline) {
-      throw new StopError(`Indeksy nie osiągnęły READY: ${[...pending, ...pendingFields].slice(0, 8).join(", ")}`);
+      throw new StopError(`Indexes did not reach READY: ${[...pending, ...pendingFields].slice(0, 8).join(", ")}`);
     }
-    console.log(`Indeksy ${databaseId}: czekam, złożone ${pending.length}, fieldOverrides ${pendingFields.length}.`);
+    console.log(`Indexes ${databaseId}: waiting, composite ${pending.length}, fieldOverrides ${pendingFields.length}.`);
     await new Promise((resolvePromise) => setTimeout(resolvePromise, 10000));
   }
 }
@@ -567,13 +568,13 @@ async function wipe(env: Env, databaseId: string): Promise<void> {
     console.log(`wipe ${databaseId}/${collection.id}`);
     await db.recursiveDelete(collection);
   }
-  console.log(`Wyczyszczono ${databaseId} (${collections.length} kolekcji).`);
+  console.log(`Wiped ${databaseId} (${collections.length} collections).`);
 }
 
 function slugOf(databaseId: string): string {
   const slug = databaseId.slice("e2e-".length);
   if (!slug || slug.includes("/") || slug.includes("..")) {
-    throw new StopError(`Odmowa: nieprawidłowy slug bazy ${databaseId}.`);
+    throw new StopError(`Refused: invalid database slug ${databaseId}.`);
   }
   return slug;
 }
@@ -586,36 +587,48 @@ async function deleteDatabase(env: Env, token: string, databaseId: string): Prom
   for (const uid of [`${databaseId}-admin`, `${databaseId}-unverified`]) {
     try {
       await auth.deleteUser(uid);
-      console.log(`Usunięto użytkownika Auth ${uid}.`);
+      console.log(`Deleted Auth user ${uid}.`);
     } catch (error) {
       const code = asRecord(error).code;
       if (code === "auth/user-not-found") {
-        console.log(`Użytkownik Auth ${uid} nie istnieje.`);
+        console.log(`Auth user ${uid} does not exist.`);
         continue;
       }
       throw error;
     }
   }
   if (!env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) {
-    throw new StopError("Brak NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET. Baza nie została usunięta.");
+    throw new StopError("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is missing. The database was not deleted.");
   }
   const prefix = `e2e/${slug}/`;
   await getStorage(app).bucket().deleteFiles({ prefix, force: true });
-  console.log(`Usunięto obiekty Storage ${prefix}.`);
+  console.log(`Deleted Storage objects ${prefix}.`);
 
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
   const { status, body } = await api(token, `https://firestore.googleapis.com/v1/${databaseResource(projectId, databaseId)}`, {
     method: "DELETE",
   });
   if (status === 404) {
-    console.log(`Baza ${databaseId} już nie istnieje.`);
+    console.log(`Database ${databaseId} no longer exists.`);
     return;
   }
-  if (status === 401 || status === 403) stopForPermission(body, "usunięcie bazy");
-  if (status !== 200) throw new StopError(`Usunięcie bazy ${databaseId} nie powiodło się (${status}): ${errorMessage(body)}`);
+  if (status === 401 || status === 403) stopForPermission(body, "database deletion");
+  if (status !== 200) throw new StopError(`Deleting database ${databaseId} failed (${status}): ${errorMessage(body)}`);
   const name = (body as Operation).name;
   if (name) await waitOperation(token, name);
-  console.log(`Usunięto bazę ${databaseId}. Baza (default) nie została zmieniona.`);
+  console.log(`Deleted database ${databaseId}. The (default) database was not changed.`);
+}
+
+async function listDatabases(env: Env, token: string): Promise<void> {
+  const databases = await listPages<Database>(
+    token,
+    `https://firestore.googleapis.com/v1/projects/${env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}/databases`,
+    "databases",
+  );
+  for (const database of databases) {
+    const id = tail(database.name, "/databases/");
+    if (DATABASE_ID.test(id)) console.log(id);
+  }
 }
 
 async function main(): Promise<void> {
@@ -623,16 +636,20 @@ async function main(): Promise<void> {
   const env = loadEnv();
   const token = await accessToken(env);
   if (command === "export-indexes") {
-    if (databaseId) throw new StopError("export-indexes nie przyjmuje id bazy: czyta wyłącznie (default).");
+    if (databaseId) throw new StopError("export-indexes takes no database id: it only reads (default).");
     await exportIndexes(env, token);
     return;
   }
-  if (!databaseId) throw new StopError("Użycie: ensure|apply-indexes|wipe|delete <id> albo export-indexes");
+  if (command === "list") {
+    if (databaseId) throw new StopError("list takes no database id.");
+    return listDatabases(env, token);
+  }
+  if (!databaseId) throw new StopError("Usage: ensure|apply-indexes|wipe|delete <id>, export-indexes or list");
   if (command === "ensure") return ensure(env, token, databaseId);
   if (command === "apply-indexes") return applyIndexes(env, token, databaseId);
   if (command === "wipe") return wipe(env, databaseId);
   if (command === "delete") return deleteDatabase(env, token, databaseId);
-  throw new StopError(`Nieznana komenda: ${command ?? "(brak)"}`);
+  throw new StopError(`Unknown command: ${command ?? "(none)"}`);
 }
 
 main().catch((error: unknown) => {

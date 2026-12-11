@@ -109,6 +109,11 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 - **Story:** dla wariantu generuję zdjęcie w użyciu i opcjonalnie miniaturę. Domyślnie 0–2 zdjęcia AI na wariant, można wygenerować więcej. Porównuję wynik z oryginałem, poprawiam promptem i akceptuję.
 - **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu.
 
+### F9. Akcje w tle
+
+- **Story:** zlecam akcję na wielu elementach i robię coś innego. W jednej zakładce widzę, co trwa, co się udało, co nie i dlaczego, oraz ponawiam nieudane.
+- **Implementacja:** wspólny moduł na QStash i Redis oraz zakładka. Korzystają z niego wystawianie, usuwanie tła, zestawy i wyróżnienia. Szczegóły: [F9](features/F9-akcje-w-tle/spec.md).
+
 ## 6. Kolejność i szacunki
 
 Szacunki są orientacyjne. Wąskim gardłem jest czas użytkownika, nie agentów.
@@ -117,20 +122,22 @@ Szacunki są orientacyjne. Wąskim gardłem jest czas użytkownika, nie agentów
 |---|---|---|---|
 | P0 infrastruktura makiet | 0,5 h | 1–2 h | — |
 | F1 nowy proces wystawiania | 4–6 h | 12–18 h | 3–4 h |
+| F9 akcje w tle | 1–2 h | 8–12 h | 2–3 h |
 | F1b usuwanie tła | 0,5 h | 3–5 h | 1 h |
 | F0 fundament AI | 1 h | 4–6 h | 1 h |
 | F2 parametry | 1–2 h | 4–6 h | 1–2 h |
 | F3 tytuły | 0,5–1 h | 2–3 h | 0,5 h |
 | F4 opisy | 1–2 h | 5–7 h | 1–2 h |
 | F5 zdjęcia AI | 1 h | 4–6 h | 1–2 h |
-| **Razem** | **~10–14 h** | **~35–53 h** | **~9–13 h** |
+| **Razem** | **~11–16 h** | **~43–65 h** | **~11–16 h** |
 
 **Makiety:** P0, potem F1 (cały przepływ z miejscami na AI), potem szczegóły F2–F5.
 
 **Implementacja:**
-1. F1, F0 i F1b równolegle.
-2. Potem F2, F3 i F4 równolegle.
-3. Na końcu F5.
+1. F9 (akcje w tle), bo korzystają z niego F1, F1b i F7.
+2. F1, F0 i F1b równolegle.
+3. Potem F2, F3 i F4 równolegle.
+4. Na końcu F5.
 
 ## 7. Później (poza tą wersją)
 
@@ -152,3 +159,5 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-09 | Pierwsza wersja planu | — | użytkownik |
 | 2026-12-11 | F7 (wyróżnienia ofert na Allegro) wchodzi do nowej wersji | plan i makieta D zaakceptowane, bez AI, niezależne od F0 | użytkownik |
 | 2026-12-11 | Akcje grupowe w tle jako zasada dla wszystkich funkcji ([AGENTS.md](AGENTS.md) §6) | pracownik nie czeka na stronie | użytkownik |
+| 2026-12-11 | F9: zakładka „Akcje w tle” i wspólny moduł, przed F1 i F7. Publikacja w F1 korzysta z modułu zamiast własnego zadania | wystawianie najbardziej potrzebuje kontroli przebiegu | użytkownik |
+| 2026-12-11 | F9: plan i makieta D zaakceptowane, gotowe do implementacji | – | użytkownik |

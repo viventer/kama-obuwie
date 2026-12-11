@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>F9 Akcje w tle: wariant C</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="akcje-c.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="f9.js"></script>
+  <script src="akcje-c.js" defer></script>
+</head>
+<!-- Panele stanów są puste: akcje-c.js rysuje w aktywnym ten sam panel w danym momencie pracy.
+     Wskaźnik, podgląd, okna i komunikaty są w #wspolne, bo należą do każdej strony panelu. -->
+<body data-variants="akcje-a.html,akcje-b.html,akcje-c.html,akcje-d.html">
+<div id="wspolne"></div>
+<main class="panel-main">
+  <section data-screen="Akcje w tle">
+    <div data-states="pełna lista,tylko trwające,brak akcji,filtr bez wyników,ładowanie,błąd odczytu">
+      <div data-when="pełna lista"></div>
+      <div data-when="tylko trwające"></div>
+      <div data-when="brak akcji"></div>
+      <div data-when="filtr bez wyników"></div>
+      <div data-when="ładowanie"></div>
+      <div data-when="błąd odczytu"></div>
+    </div>
+  </section>
+  <section data-screen="Nieudane">
+    <div data-states="różne powody,100 nieudanych,udane z ostrzeżeniem,po ponowieniu,oznaczanie jako załatwione">
+      <div data-when="różne powody"></div>
+      <div data-when="100 nieudanych"></div>
+      <div data-when="udane z ostrzeżeniem"></div>
+      <div data-when="po ponowieniu"></div>
+      <div data-when="oznaczanie jako załatwione"></div>
+    </div>
+  </section>
+  <section data-screen="Wymaga sprawdzenia">
+    <div data-states="element,ostrzeżenie przed ponowieniem,po decyzji „Wykonało się”">
+      <div data-when="element"></div>
+      <div data-when="ostrzeżenie przed ponowieniem"></div>
+      <div data-when="po decyzji „Wykonało się”"></div>
+    </div>
+  </section>
+  <section data-screen="Trwające">
+    <div data-states="w toku z błędem,potwierdzenie zatrzymania,po zatrzymaniu">
+      <div data-when="w toku z błędem"></div>
+      <div data-when="potwierdzenie zatrzymania"></div>
+      <div data-when="po zatrzymaniu"></div>
+    </div>
+  </section>
+  <section data-screen="Wystawianie modelu">
+    <div data-states="w toku,częściowo nieudane,udane">
+      <div data-when="w toku"></div>
+      <div data-when="częściowo nieudane"></div>
+      <div data-when="udane"></div>
+    </div>
+  </section>
+  <section data-screen="Wskaźnik">
+    <div data-states="nic się nie dzieje,trwa,nieudane i trwa,rozwinięta lista,inna strona panelu">
+      <div data-when="nic się nie dzieje"></div>
+      <div data-when="trwa"></div>
+      <div data-when="nieudane i trwa"></div>
+      <div data-when="rozwinięta lista"></div>
+      <div data-when="inna strona panelu"></div>
+    </div>
+  </section>
+  <section data-screen="Komunikat">
+    <div data-states="udana z wynikiem,z błędami">
+      <div data-when="udana z wynikiem"></div>
+      <div data-when="z błędami"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

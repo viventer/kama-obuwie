@@ -12,18 +12,18 @@ Stan na 2026-12-11: spec, punktacja i makieta D zaakceptowane, kodu brak. Refakt
 4. struktura kodu: `docs/refactor/stage-3-architecture.md`, `stage-4.md` i kod w `main`,
 5. podział pracy: ten plik.
 
-Warianty A, B i C są odrzucone, nie wzoruj się na nich. Ekran „Akcje w tle” z makiety D to szkic: **nie implementuj go** (§5, S2).
+Warianty A, B i C są odrzucone, nie wzoruj się na nich. Ekran „Akcje w tle” z makiety D to nieaktualny szkic: **nie implementuj go**. Wspólny moduł i zakładkę daje [F9](../F9-akcje-w-tle/spec.md), które powstaje przed F7.
 
 ## 1. Warunki startu
 
-Koordynator sprawdza je przed uruchomieniem pierwszego agenta. Niespełniony warunek 1 albo 2 = stop i informacja dla użytkownika.
+Koordynator sprawdza je przed uruchomieniem pierwszego agenta. Niespełniony warunek 1, 2 albo 4 = stop i informacja dla użytkownika.
 
 | # | Warunek | Jak sprawdzić |
 |---|---|---|
 | 1 | Etap 4 refaktoru jest w `main`. Etapy 5 i 6 nie są potrzebne | `docs/refactor/LOG.md` w `main`, jest `src/integrations/allegro/client.ts` i nie ma `src/server-actions` |
 | 2 | `npm run check` przechodzi na czystym `main` | uruchomić |
 | 3 | Nikt inny nie zmienia `modules/offers`, `integrations/allegro` ani menu panelu | `git worktree list`, świeże gałęzie |
-| 4 | Czy wspólny moduł akcji w tle już istnieje (mogła go zbudować F1 albo F6) | `src/modules/background-actions`. Jeśli jest, S2 tylko uzupełnia braki |
+| 4 | Wspólny moduł i zakładka akcji w tle (F9) są w `main` | `src/server/background-actions` i `src/modules/background-actions`, kontrakt w [F9](../F9-akcje-w-tle/implementation.md) §6 |
 | 5 | Czy agent ma token sandboxa Allegro | `scripts/dev-stack.sh allegro-token`. Brak nie blokuje, ale sprawdzenia z §5 A0 przechodzą wtedy na odbiór |
 
 **Co można zrobić wcześniej, za osobną zgodą użytkownika:** A0 (sprawdzenie API) i A2 (zasady). Nie dotykają kodu, który zmienia refaktor. Skraca to późniejszą falę 0 tylko wtedy, gdy API zachowa się inaczej, niż zakłada spec.
@@ -40,9 +40,9 @@ Zadaj je **raz, w jednej wiadomości**, pomijając te, na które odpowiada promp
 
 ## 3. Warianty zrównoleglenia
 
-| | A. Dwóch agentów | B. Pięciu agentów (rekomendowany) | C. Ośmiu agentów |
+| | A. Dwóch agentów | B. Czterech agentów (rekomendowany) | C. Siedmiu agentów |
 |---|---|---|---|
-| Podział | serwer, ekran | dane, akcje w tle, włączanie, lista, okno i stan | osobny agent na każde źródło danych i komponent |
+| Podział | serwer, ekran | dane, włączanie, lista, okno i stan | osobny agent na każde źródło danych i komponent |
 | Konflikty | małe | małe: każdy plik ma jednego właściciela | duże: wspólne typy listy i wspólny stan zaznaczenia |
 | Orientacyjny czas pracy agentów | 8–12 h | **5–7 h** | 5–7 h |
 | Koszt | najniższy | średni | najwyższy |
@@ -57,8 +57,7 @@ Fala 0   A0 sprawdzenie API    ┐
          A1 wspólne podstawy   ├  3 agentów równolegle
          A2 zasady doboru      ┘
 Fala 1   S1 dane               ┐
-         S2 akcje w tle        │
-         S3 włączanie          ├  5 agentów równolegle
+         S3 włączanie          ├  4 agentów równolegle
          U1 lista              │
          U2 okno i stan        ┘
 Fala 2   scalenie                koordynator
@@ -73,10 +72,10 @@ Fala 1 startuje, gdy skończy A1. Na A0 i A2 nie czeka: A2 ma ustalone sygnatury
 | Rola | Model | Dlaczego |
 |---|---|---|
 | Koordynator | Opus 5.5 | briefy, scalanie, pełne testy, rozmowa z użytkownikiem. Nie pisze kodu poza konfliktami i drobnymi poprawkami |
-| A1, S2, S3, R1 | Opus 5.5 | kontrakty, powtarzanie żądań i pieniądze |
+| A1, S3, R1 | Opus 5.5 | kontrakty, powtarzanie żądań i pieniądze |
 | A0, A2, S1, U1, U2, R2, V1 | Sonnet 5.5 | |
 
-Podczas fali 1 pracuje pięciu agentów. Jeśli koordynator nie nadąża albo brakuje pamięci, pierwsi startują S1, S2 i U1, bo są najdłuższe.
+Podczas fali 1 pracuje czterech agentów. Jeśli koordynator nie nadąża albo brakuje pamięci, pierwsi startują S1 i U1, bo są najdłuższe. Dawna część S2 (moduł akcji w tle) to teraz osobna funkcja F9.
 
 **Gałęzie.** Główna: `feature/F7-wyroznienia` od aktualnego `main`. Agenci: `feature/F7-<część>`, np. `feature/F7-S1`, każdy w osobnym worktree. Fala 1 powstaje **z gałęzi głównej po scaleniu A1**. Agent na początku sprawdza, czy ma jej pliki. Bez push i bez PR.
 
@@ -88,7 +87,7 @@ Podczas fali 1 pracuje pięciu agentów. Jeśli koordynator nie nadąża albo br
 
 ## 5. Zakres i własność plików
 
-**Jeden plik ma jednego właściciela.** Kto potrzebuje zmiany w cudzym pliku, zgłasza ją koordynatorowi. Ścieżki `promotions/…` oznaczają `src/modules/promotions/…`, a `background-actions/…` `src/modules/background-actions/…`.
+**Jeden plik ma jednego właściciela.** Kto potrzebuje zmiany w cudzym pliku, zgłasza ją koordynatorowi. Ścieżki `promotions/…` oznaczają `src/modules/promotions/…`. Modułu `src/modules/background-actions` F7 nie zmienia, tylko rejestruje w nim swoją operację (S3).
 
 ### Fala 0
 
@@ -105,13 +104,13 @@ Na sandboxie, najwyżej 3 własne oferty testowe:
 
 Jeśli 1 albo 2 wyjdzie inaczej niż w spec §5, koordynator zatrzymuje S3 i pyta użytkownika. Reszta pracuje dalej.
 
-**A1. Wspólne podstawy.** Najmniej, ile trzeba, żeby pięciu agentów nie czekało na siebie:
+**A1. Wspólne podstawy.** Najmniej, ile trzeba, żeby czterech agentów nie czekało na siebie:
 
 1. `promotions/schemas.ts`: kontrakty z §6 i wejście akcji włączania.
 2. `promotions/fixtures.ts`: dane z `mockup/f7.js` w kształcie kontraktów, razem z wszystkimi stanami makiety. Tylko do testów i do pracy U1 i U2. Nie wchodzi do produkcji.
-3. Puste, otypowane funkcje z błędem „niezaimplementowane”: `promotions/server/{service,queries}.ts`, `background-actions/server/{service,queries}.ts`, sygnatury zasad w `promotions/rules/index.ts`.
-4. `actions.ts` obu modułów przez `createAction`, wpisy w `tests/int/auth-matrix/policy.ts`, uprawnienie `panel.access`.
-5. Strona `src/app/admin-panel/offers/highlights/page.tsx` z `requirePageUser()`, link „Wyróżnienia” w menu panelu w grupie „Oferty”, wejścia workerów `src/app/api/jobs/{background-actions,promotions-refresh}/route.ts` z podpisem QStash.
+3. Puste, otypowane funkcje z błędem „niezaimplementowane”: `promotions/server/{service,queries}.ts`, sygnatury zasad w `promotions/rules/index.ts`.
+4. `promotions/actions.ts` przez `createAction`, wpisy w `tests/int/auth-matrix/policy.ts`, uprawnienie `panel.access`.
+5. Strona `src/app/admin-panel/offers/highlights/page.tsx` z `requirePageUser()`, link „Wyróżnienia” w menu panelu w grupie „Oferty”, wejście workera `src/app/api/jobs/promotions-refresh/route.ts` z podpisem QStash.
 6. Komponenty, których brakuje w `components/ui`: Badge, Switch (Q1), Alert. Pasek postępu jako zwykły element z `role="progressbar"`.
 
 Koniec: `npm run check` przechodzi, R1 sprawdził kontrakty, scalone do gałęzi głównej. Późniejszą zmianę kontraktu robi koordynator i informuje wszystkich, których dotyczy.
@@ -123,8 +122,7 @@ Koniec: `npm run check` przechodzi, R1 sprawdził kontrakty, scalone do gałęzi
 | Agent | Zakres | Pliki |
 |---|---|---|
 | **S1. Dane** | Pobranie z Allegro ofert aktywnych, opcji promowania, zamówień i rozliczeń. Połączenie oferty Allegro z kolorem i rozmiarem. Zapis kompletu danych, odczyt dla strony, „Odśwież”, zadanie nocne, historia wyróżnień, wykrycie wyróżnień, które odnowią się płatnie | `integrations/allegro/promotions.ts`, `promotions/server/{snapshot,refresh,history,queries}.ts`, route `promotions-refresh`, testy |
-| **S2. Akcje w tle** | Wspólny moduł według AGENTS.md §6 i kontraktu z §6 poniżej: utworzenie, wykonanie po jednym elemencie, automatyczne powtórzenie, ponowienie ręczne, odczyt postępu i nieudanych | `background-actions/**`, route `background-actions`, testy |
-| **S3. Włączanie** | Operacja na jednej ofercie (niżej), sprawdzenie przed utworzeniem akcji, zapis do historii, ponowienie samego wyłączenia odnowienia | `promotions/server/{service,enable-highlight}.ts`, `integrations/allegro/promo-options.ts`, testy |
+| **S3. Włączanie** | Operacja na jednej ofercie (niżej), sprawdzenie przed utworzeniem akcji, zapis do historii, ponowienie samego wyłączenia odnowienia, rejestracja operacji w module F9 | `promotions/server/{service,enable-highlight}.ts`, `integrations/allegro/promo-options.ts`, testy |
 
 **S1, zasady:**
 - Błąd dowolnej strony albo źródła = całe odświeżenie nieudane, zostaje poprzedni komplet. Nie używać `getAllAllegroOffers`: przy błędzie oddaje niepełną listę. Wyjątkiem są rozliczenia bez uprawnienia (§8).
@@ -133,13 +131,6 @@ Koniec: `npm run check` przechodzi, R1 sprawdził kontrakty, scalone do gałęzi
 - Oferta łączy się z kolorem przez `allegroOffersIds.AL1` w dokumencie `offers`, a w drugiej kolejności przez sygnaturę z `external.id`. Niepołączonych nie zgadywać: policzyć i zalogować. Powyżej 2% aktywnych ofert obuwia zgłosić koordynatorowi.
 - Z zamówień zapisać tylko identyfikator oferty, datę zakupu i liczbę zamówień. Żadnych danych kupujących w bazie ani w logach.
 - Zakres zamówień: 100 dni, żeby policzyć sprzedaż w trakcie wyróżnień z ostatnich 90 dni.
-
-**S2, zasady:**
-- Jeden element = jedna wiadomość QStash. `flowControl` ogranicza równoległość w ramach typu akcji.
-- Identyfikator akcji tworzy przeglądarka (`crypto.randomUUID()`), więc podwójne kliknięcie daje tę samą akcję. Ten sam element nie może być w dwóch niezakończonych akcjach tego samego typu.
-- Element wykonuje się pod dzierżawą zapisaną w transakcji. Wiadomość dostarczona drugi raz nie wykonuje niczego, a przerwany element po wygaśnięciu dzierżawy zaczyna się od sprawdzenia, czy operacja już się wykonała.
-- Moduł nie importuje funkcji, które go używają. Operacje rejestruje route workera.
-- **Widoku „Akcje w tle” nie budować:** jego wygląd wymaga osobnej akceptacji. Gotowy ma być odczyt `listFailedItems`. Do czasu widoku nieudane są widoczne na stronie Wyróżnienia.
 
 **S3, kolejność operacji dla jednej oferty.** To jedyne miejsce, które wydaje pieniądze:
 1. Odczytaj opcje promowania oferty. Trwa **jakikolwiek** pakiet podstawowy, którego nie włączyła ta akcja: zakończ jako „już wyróżniona”, bez żądania `CHANGE`.
@@ -162,7 +153,7 @@ Odmowa Allegro (4xx) nie jest powtarzana i pokazuje powód z `AllegroError`.
 - Strona jest serwerowa i daje gotowy komplet danych. Klienckie są lista i okno, bo zaznaczanie, filtr i sortowanie działają bez zapytań.
 - Wybór żyje tylko w stanie strony. Nie zapisuje się po odświeżeniu.
 - Pozostałe oferty rysować partiami po 50 kolorów, dociąganymi przy przewijaniu. Filtr, sortowanie i liczniki działają na całości. Bez nowej biblioteki do wirtualizacji.
-- Postęp: odczyt co 2 s, tylko gdy trwa akcja i karta jest widoczna. Bez SWR.
+- Postęp: odczyt ze wspólnego modułu według F9 §5.4 (co 5 s, gdy trwa akcja i karta jest widoczna). Bez SWR.
 - Teksty z makiety D dosłownie. Nazwy klas i kod makiety nie są wzorem.
 
 ### Brief dla każdego agenta
@@ -180,9 +171,9 @@ A1 zapisuje je jako schematy Zod. Nazwy pól może doprecyzować, znaczenia nie 
 | `PromotionView` | kolory, identyfikatory propozycji (nowe, sprawdzone), data danych, ostrzeżenia. Ocenę i rozbicie liczą `rules`, nie są zapisywane |
 | `scoreOffer(colour, size, date)` | ocena, punkty za kryteria, niespełnione warunki albo powód czekania |
 | `pickProposals(colours, date)` | propozycje według spec §2.4 |
-| `defineBackgroundAction` | `type`, schemat elementu, `perform(item)`, `verify(item)` → wykonane, niewykonane, nie wiadomo, rodzaj błędu: powtarzalny albo stały |
+| `BackgroundOperation` (F9) | `type`, schemat elementu, `perform(item)`, `verify(item)` → wykonane, niewykonane, nie wiadomo, rodzaj błędu: powtarzalny albo stały |
 | Stan elementu | czeka, w toku, ponawianie, udany, nieudany, udany z ostrzeżeniem, wymaga sprawdzenia |
-| `startBackgroundAction(actor, {id, type, items})`, `retryItems`, `getAction`, `listFailedItems` | wspólne dla wszystkich funkcji |
+| `startBackgroundAction`, `getActiveItems`, pas akcji `ActionBlock` | daje je F9, obowiązują sygnatury z `main`. Zlecanie: `src/server/background-actions`. Rejestr operacji: `src/modules/background-actions/server/operations.ts` |
 
 **Nowe kolekcje Firestore** (niczego w istniejących nie zmieniamy):
 
@@ -190,7 +181,6 @@ A1 zapisuje je jako schematy Zod. Nazwy pól może doprecyzować, znaczenia nie 
 |---|---|
 | `promotionSnapshots` z częściami i dokument wskaźnika | komplet danych dla strony. Część ma mniej niż 1 MiB |
 | `promotionHighlights` | oferta, kolor, rozmiar, start, koniec, potwierdzone wygaśnięcie, źródło (panel, Allegro, rozliczenia), koszt, akcja |
-| `backgroundActions` z elementami | typ, kto, kiedy, stan i liczba prób każdego elementu, powód błędu |
 
 **Kryteria ze spec §8 i kto za nie odpowiada** (każde ma test):
 
@@ -198,13 +188,12 @@ A1 zapisuje je jako schematy Zod. Nazwy pól może doprecyzować, znaczenia nie 
 |---|---|
 | A2 | warunki, kolejność i udział nowych, suma 100, rozpisanie oceny, reguła modelu osobno w grupach, różne rozmiary, powrót po 7 dniach |
 | S1 | niepełne pobranie nie zastępuje danych, zamówienia z datą zakupu razem z anulowanymi i zwróconymi, wykrycie płatnego odnowienia |
-| S2 | podwójne kliknięcie i podwójna wiadomość wykonują element raz, błąd jednego nie zatrzymuje reszty, brak odpowiedzi nie powoduje powtórzenia w ciemno |
 | S3 | nigdy dwie opłaty, ponowne sprawdzenie na serwerze, każde wyróżnienie ma potwierdzone wygaśnięcie albo ostrzeżenie |
 | U1, U2 | stany makiety D, oferta usunięta w potwierdzeniu nie jest wysyłana ani liczona, powrót na stronę pokazuje postęp. Bez testów komponentów, sprawdza je V1 i jeden test E2E pisany przez U2 |
 
 ## 7. Scalenie, review, odbiór
 
-**Scalanie** po kolei: A2, S2, S1, S3, U1, U2. Po każdej części `typecheck` i `test:unit`, po ostatniej pełne `npm run check`. Nie może zostać żadne „niezaimplementowane”, a `fixtures.ts` nie może być importowane poza testami.
+**Scalanie** po kolei: A2, S1, S3, U1, U2. Po każdej części `typecheck` i `test:unit`, po ostatniej pełne `npm run check`. Nie może zostać żadne „niezaimplementowane”, a `fixtures.ts` nie może być importowane poza testami.
 
 | | Zakres |
 |---|---|
@@ -242,9 +231,9 @@ Wdróż funkcję F7: zakładkę Wyróżnienia ofert na Allegro.
 Jesteś koordynatorem. Przeczytaj główny AGENTS.md, docs/new-version/AGENTS.md oraz
 docs/new-version/features/F7-wyroznienia/implementation.md i spec.md.
 
-Pracuj dokładnie według implementation.md, wariant B: fala 0 (A0, A1, A2), potem pięciu
-agentów równolegle (S1–S3, U1–U2), potem recenzenci i sprawdzenie w aplikacji. Jeśli
-etap 4 refaktoru nie jest jeszcze w main (§1), zatrzymaj się i napisz, czego brakuje.
+Pracuj dokładnie według implementation.md, wariant B: fala 0 (A0, A1, A2), potem czterech
+agentów równolegle (S1, S3, U1, U2), potem recenzenci i sprawdzenie w aplikacji. Jeśli
+etap 4 refaktoru albo F9 nie jest jeszcze w main (§1), zatrzymaj się i napisz, czego brakuje.
 
 Zgadzam się na:
 - uruchamianie agentów równolegle, każdy w osobnym worktree, z modelami z §4,

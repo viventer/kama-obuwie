@@ -136,18 +136,18 @@ Użytkownik zrezygnował z podpowiedzi AI 2026-12-11. Propozycje wybiera wyłąc
 
 ## 8. Plan realizacji
 
-Start po etapie 4 refaktoru. F7 nie zależy od F0 ani F1. Podział na agentów, kontrakty, nowe kolekcje i prompt startowy: [implementation.md](implementation.md).
+Start po etapie 4 refaktoru i po [F9](../F9-akcje-w-tle/spec.md). F7 nie zależy od F0 ani F1. Podział na agentów, kontrakty, nowe kolekcje i prompt startowy: [implementation.md](implementation.md).
 
 | Etap | Wynik |
 |---|---|
 | 1. Sprawdzenie API na sandboxie, wspólne podstawy, zasady doboru | rozstrzygnięte niewiadome, oceny i propozycje z testami |
-| 2. Dane, akcje w tle, włączanie, ekran (równolegle) | działająca zakładka na sandboxie |
+| 2. Dane, włączanie, ekran (równolegle) | działająca zakładka na sandboxie |
 | 3. Scalenie, review, sprawdzenie, odbiór | wersja do wdrożenia |
 | 4. Test na prawdziwych danych, po wdrożeniu | poprawione punkty i próg 45 |
 
 Test na prawdziwych danych jest po wdrożeniu, bo agenci nie mają dostępu do produkcji. Samo otwarcie zakładki niczego nie włącza, więc przez pierwsze sesje użytkownik porównuje propozycje z własnym wyborem.
 
-Wspólny moduł akcji w tle powstaje przy F7, jeśli nie zbuduje go wcześniej inna funkcja. Bez widoku „Akcje w tle”, dopóki jego wygląd nie jest ustalony.
+Wspólny moduł akcji w tle i zakładkę „Akcje w tle” daje F9. F7 dostarcza tylko swoją operację, sprawdzenie i teksty.
 
 **Przy wdrożeniu:** starsze kolory, nigdy niewyróżnione, zapchałyby kolejkę nowych. Na start wchodzą do niej tylko wystawione w ostatnich 30 dniach, a starsze trafiają do sprawdzonych bez punktów za efekt wyróżnienia.
 
@@ -208,6 +208,7 @@ Brak otwartych pytań przed kodem. Decyzje techniczne do potwierdzenia przy star
 | 2026-12-11 | Wariant D zaakceptowany |
 | 2026-12-11 | Reguła „najpierw jeden kolor z każdego modelu” liczona osobno dla nowych i sprawdzonych |
 | 2026-12-11 | Włączanie w tle i automatyczne powtórzenie, jako zasada dla całej nowej wersji, z wyjątkami z AGENTS.md §6. Wygląd widoku „Akcje w tle” do ustalenia |
+| 2026-12-11 | Moduł i zakładka akcji w tle to osobna funkcja F9, przed F7. Stan akcji w Redis, 2 automatyczne powtórki (razem 3 próby) |
 | 2026-12-11 | Zamówienia anulowane i zwrócone liczą się jak pozostałe |
 | 2026-12-11 | Marża na razie nie wpływa na ocenę |
 | 2026-12-11 | Kategorie spoza arkusza dostają sezon z podobnej kategorii |

@@ -4,20 +4,19 @@ import { allegroRequest } from "@/integrations/allegro/client";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
-import { readDocument } from "@/server/read-document";
 import { transformOrderToEmailOrderData } from "../emailData";
 import {
   type ChangeOrderStatus,
   type ChangeOrderStatusResult,
   type FulfillmentStatus,
   type Order,
-  OrderSchema,
   type OrderShipment,
   type Refund,
   type StoredOrder,
 } from "../schemas";
 import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
+import { requireOrder } from "./queries";
 import { updateOrder } from "./updateOrder";
 
 export { syncAllegroOrders } from "./allegroOrders";
@@ -41,7 +40,7 @@ export async function changeOrderStatus(
 ): Promise<ChangeOrderStatusResult> {
   authorize(actor, "panel.access");
 
-  const before = await requireOrder(orderId);
+  const before = await requireOrder(actor, orderId);
 
   const patch: Partial<Order> = { fulfillment: { status } };
   if (before.fulfillment?.status !== status) {
@@ -81,7 +80,7 @@ export async function markMessageRead(
   orderId: string,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { messageToSeller } = await requireOrder(orderId);
+  const { messageToSeller } = await requireOrder(actor, orderId);
   if (!messageToSeller) {
     throw new AppError("INVALID", "Zamówienie nie ma wiadomości.");
   }
@@ -95,7 +94,7 @@ export async function markInvoiceAdded(
   orderId: string,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { invoice } = await requireOrder(orderId);
+  const { invoice } = await requireOrder(actor, orderId);
   if (!invoice) {
     throw new AppError("INVALID", "Zamówienie nie wymaga faktury.");
   }
@@ -144,12 +143,6 @@ export async function updateAllegroOrderStatus(
     body: { status },
     errorMessage: "Błąd podczas zmiany statusu zamówienia w Allegro",
   });
-}
-
-async function requireOrder(orderId: string): Promise<StoredOrder> {
-  const order = await readDocument<StoredOrder>("orders", orderId, OrderSchema);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  return order;
 }
 
 async function sendStatusEmail(

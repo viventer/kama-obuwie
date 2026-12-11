@@ -15,9 +15,10 @@ import {
   AllegroOrder,
   Order,
   OrderDeliveryData,
-  OrderWithId,
+  StoredOrder,
 } from "../schemas";
 import { createOrder } from "./createOrder";
+import { getOrdersByAllegroIds } from "./queries";
 import { updateOrder } from "./updateOrder";
 
 type AllegroOrderEvent = {
@@ -76,7 +77,7 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
   if (allegroIds.length === 0) return;
 
   const existingOrders = new Map(
-    (await getExistingOrdersByAllegroIds(allegroIds)).map((order) => [
+    (await getOrdersByAllegroIds(actor, allegroIds)).map((order) => [
       order.allegroId,
       order,
     ]),
@@ -97,22 +98,6 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
   console.log(
     `Processed ${allegroIds.length - existingOrders.size} new orders and ${existingOrders.size} existing orders`,
   );
-}
-
-async function getExistingOrdersByAllegroIds(
-  allegroIds: string[],
-): Promise<OrderWithId[]> {
-  // Firestore ma limit 10 elementów w zapytaniu "in", więc dzielimy na batche
-  const batches = [];
-  for (let i = 0; i < allegroIds.length; i += 10) {
-    const batch = allegroIds.slice(i, i + 10);
-    batches.push(
-      getDocumentsFromAdminDB<OrderWithId>("orders", (colRef) =>
-        colRef.where("allegroId", "in", batch),
-      ),
-    );
-  }
-  return (await Promise.all(batches)).flatMap((orders) => orders ?? []);
 }
 
 async function createNewOrder(checkoutFormId: string) {
@@ -139,7 +124,7 @@ async function createNewOrder(checkoutFormId: string) {
 
 async function updateExistingOrder(
   checkoutFormId: string,
-  existingOrder: OrderWithId,
+  existingOrder: StoredOrder,
 ) {
   try {
     const allegroOrder = await getAllegroOrderDetails(checkoutFormId);
@@ -317,7 +302,7 @@ async function transformAllegroToOrder(
 
 function transformAllegroToOrderUpdate(
   allegroOrder: AllegroOrder,
-  existingOrder: Order,
+  existingOrder: StoredOrder,
 ): Partial<Order> {
   // Przekształć adres Allegro na format Order
   const delivery = convertAllegroDeliveryToOrderDelivery(allegroOrder.delivery);

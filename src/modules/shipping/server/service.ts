@@ -14,7 +14,7 @@ import {
 import type { InpostShipment } from "@/integrations/inpost/schemas";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import type { StoredOrder } from "@/modules/orders/schemas";
-import { getOrder } from "@/modules/orders/server/queries";
+import { requireOrder } from "@/modules/orders/server/queries";
 import { saveShipment } from "@/modules/orders/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { getInpostEnv } from "@/server/env";
@@ -57,7 +57,7 @@ export async function createInpostShipment(
   { orderId, data }: CreateInpostShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(actor, orderId);
+  const order = await requireOrder(actor, orderId);
 
   // A locker template fixes the weight at 25 kg. For a courier InPost ignores the form weight when a template is sent.
   const body =
@@ -101,7 +101,7 @@ export async function createAllegroShipment(
   { orderId, carrierId, data }: CreateAllegroShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(actor, orderId);
+  const order = await requireOrder(actor, orderId);
   assertAllegroOrder(order);
 
   let commandId: string;
@@ -144,7 +144,7 @@ export async function requestPickup(
   { orderId, shipmentId, pickupDateProposalId, pickupDate }: RequestPickupInput,
 ): Promise<RequestPickupResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(actor, orderId);
+  const order = await requireOrder(actor, orderId);
   assertAllegroOrder(order);
   const { shipment } = order;
   if (!shipment) throw new AppError("INVALID", "Zamówienie nie ma przesyłki.");
@@ -212,7 +212,7 @@ export async function getLabelUrl(
   orderId: string,
 ): Promise<string> {
   authorize(actor, "panel.access");
-  const order = await readOrder(actor, orderId);
+  const order = await requireOrder(actor, orderId);
 
   const path =
     order.shipment?.labelFilePath ?? (await restoreLabel(actor, order));
@@ -250,12 +250,6 @@ async function restoreLabel(actor: Actor, order: StoredOrder): Promise<string> {
     updatedAt: getCurrentDateTimeInPoland(),
   }).catch((error) => logError("shipping.getLabelUrl.order", error, order.id));
   return labelFilePath;
-}
-
-async function readOrder(actor: Actor, orderId: string): Promise<StoredOrder> {
-  const order = await getOrder(actor, orderId);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  return order;
 }
 
 /** The AL2 account is closed: its orders never reach the Allegro API. */

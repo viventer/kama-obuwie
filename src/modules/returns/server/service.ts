@@ -4,7 +4,7 @@ import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { AllegroError } from "@/integrations/allegro/client";
 import { changeAvailability } from "@/modules/offers/server/service";
 import type { Refund, StoredOrder } from "@/modules/orders/schemas";
-import { getOrder } from "@/modules/orders/server/queries";
+import { requireOrder } from "@/modules/orders/server/queries";
 import {
   saveRefund,
   updateAllegroOrderStatus,
@@ -204,12 +204,6 @@ export async function createReturnForm(
   });
   const margin = { top: "20px", bottom: "20px", left: "20px", right: "20px" };
   return (await createPdf("return-forms", html, { margin })).url;
-}
-
-async function requireOrder(actor: Actor, id: string): Promise<StoredOrder> {
-  const order = await getOrder(actor, id);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  return order;
 }
 
 const sumGrosze = (lineItems: NonNullable<Refund["lineItems"]>): number =>

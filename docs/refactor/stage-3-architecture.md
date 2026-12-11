@@ -105,46 +105,16 @@ Czego Biome **nie** sprawdzi:
 | Odświeżanie | Dane sklepu: serwis przez `server/storefront-cache`. Ekran panelu: `refresh()` w akcji. |
 
 ### 3.2. Jedyny helper akcji
-Sprawdzony: przechodzi `tsc` i build, klient może go wywołać, a w manifeście jest tylko eksportowana akcja.
-```ts
-export function createAction<S extends z.ZodType, T>(
-  schema: S, run: (actor: Actor, input: z.output<S>) => Promise<T>,
-) {
-  return async (raw: z.input<S>): Promise<ActionResult<T>> => {
-    try {
-      const actor = await requireUser();              // najpierw sesja, potem dane
-      const parsed = schema.safeParse(raw);
-      if (!parsed.success) throw new AppError("INVALID", "Nieprawidłowe dane.");
-      return { ok: true, data: await run(actor, parsed.data) };
-    } catch (error) {
-      unstable_rethrow(error);                        // redirect() i notFound()
-      return toActionError(error);                    // AppError → kod; reszta → log + INTERNAL
-    }
-  };
-}
-```
+`createAction(name, schema, run)` w `src/server/action.ts`: najpierw sesja, potem kształt danych, potem serwis. `name` (np. `"orders.changeStatus"`) trafia do logu, bo nazwa funkcji po minifikacji jest niepewna. `AppError` zamienia się w `{ code, message }`, każdy inny wyjątek w log i `INTERNAL`. Błędy loguje `logError` z `src/server/errors.ts`: wypisuje stos, nigdy obiekt błędu, bo błąd axios niesie token i pełną odpowiedź.
 
-### 3.3. Przykład: zmiana statusu zamówienia
-```ts
-// modules/orders/actions.ts
-"use server";
-export const changeOrderStatusAction = createAction(ChangeStatusSchema, changeOrderStatus);
+### 3.3. Wzorzec: zmiana statusu zamówienia (zrobiona w 3.3c)
+Skopiuj układ z `src/modules/orders`: `schemas.ts`, `actions.ts`, `server/service.ts`, do tego jeden plik testów int i wpis w `tests/int/auth-matrix/policy.ts`. Wywołanie w panelu: `src/hooks/useOrderActions.ts`.
 
-// modules/orders/server/service.ts
-export async function changeOrderStatus(actor: Actor, { orderId, status }: ChangeStatus) {
-  authorize(actor, "orders.write");
-  const order = await getOrder(orderId);
-  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-  await saveStatus(orderId, status);
-  const warnings: Warning[] = [];
-  if (status === "SENT" || status === "CANCELLED")
-    await sendStatusEmail(order, status).catch(warn(warnings, "email"));
-  if (order.salesChannel === "AL1" && order.allegroId)
-    await setAllegroStatus(order.allegroId, status).catch(warn(warnings, "allegro"));
-  return { warnings };
-}
-```
-Zastępuje wywołania PATCH, GET, e-mail i Allegro z `useOrderActions.ts`. Kontynuacja po błędzie e-maila zmienia zachowanie (A4). Przekierowanie do etykiety lub zwrotu zostaje w kliencie.
+- Akcja woła serwis, a potem `refresh()`, więc klient nie woła `router.refresh()`.
+- E-mail dostaje zamówienie z **nowym** statusem, nie to odczytane przed zapisem.
+- Odczyt: `readDocument` z `src/server/read-document.ts` i typ `StoredOrder`. Zamówienie bez `number` lub `paymentType` (2025) nie dostaje e-maila, tylko ostrzeżenie.
+- Klient obsługuje trzy wyniki: odrzucone wywołanie (sieć, stara karta po wdrożeniu), `ok: false` i `ok: true` z ostrzeżeniami.
+- `updateOrder` nadal zmienia status przy zwrocie i synchronizacji Allegro. Znika w fali `orders`.
 
 ### 3.4. Przykład: webhook P24
 Route zostaje zwykłym plikiem. Nie ma użytkownika, ma własny podpis i własne kody odpowiedzi (200, 400, 503):

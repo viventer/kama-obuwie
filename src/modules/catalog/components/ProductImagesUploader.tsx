@@ -3,8 +3,10 @@
 import { useParams } from "next/navigation";
 import { Dispatch, useEffect, useState } from "react";
 import MultipleImageUploader from "@/components/admin/uploaders/MultipleImageUploader";
+import { useRunAction } from "@/hooks/useRunAction";
+import { useToast } from "@/hooks/useToast";
+import { deleteRawPhotoAction } from "../actions";
 import { ColorVariant, EditedPhoto, RawPhoto } from "../schemas";
-import { deleteRawPhoto } from "../server/files";
 import { getColorVariantName } from "./helpers/productsHelpers";
 
 export default function ProductImagesUploader({
@@ -25,6 +27,8 @@ export default function ProductImagesUploader({
   lockAiTogglesForExistingPhotos?: boolean;
 }) {
   const params = useParams();
+  const { showToast } = useToast();
+  const run = useRunAction();
   const { id } = params as { id: string };
 
   const colorVariantName = variant ? getColorVariantName(variant) : "";
@@ -94,7 +98,10 @@ export default function ProductImagesUploader({
         folderPath={folderPath}
         setIsUploading={setIsUploading}
         onImageDelete={async (filePath) => {
-          await deleteRawPhoto(filePath, id);
+          await run(
+            deleteRawPhotoAction({ filePath, productId: id }),
+            "Nie udało się usunąć zdjęcia",
+          );
           setAiPaths((prev) => {
             if (!prev.has(filePath)) return prev;
             const next = new Set(prev);

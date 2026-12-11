@@ -12,7 +12,7 @@ import {
   deleteImageFromStorage,
   getImageUrl,
   uploadImageToStorage,
-} from "@/modules/catalog/server/files";
+} from "@/modules/catalog/actions";
 
 interface ImageUploaderProps {
   setFilePath: (filePath: string) => void;

@@ -1,17 +1,17 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
+import { moveProductStageAction } from "@/modules/catalog/actions";
 import {
-  Product,
   ProductCreationStage,
   ProductWithId,
   ProductWithStatus,
-} from "../../schemas";
+} from "@/modules/catalog/schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPhotosDataTable({
@@ -74,6 +74,7 @@ export default function CreateProductsPhotosDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -100,16 +101,19 @@ export default function CreateProductsPhotosDataTable({
         }
 
         try {
-          const updateData: Partial<Product> = {
-            creationStage:
-              creationStage == "photosEdit" ? "parameters" : "photosEdit",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+          const moved = await run(
+            moveProductStageAction({
+              id: id ?? "",
+              stage:
+                creationStage == "photosEdit" ? "parameters" : "photosEdit",
+            }),
+            "Nie można przenieść produktu",
+          );
+          if (!moved) return;
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
             "success",
           );
-          router.refresh();
         } catch (err) {
           showToast(`Nie można przenieść produktu: ${err}`, "error");
         }
@@ -119,15 +123,18 @@ export default function CreateProductsPhotosDataTable({
       name: "Cofnij do poprzedniego etapu",
       onClick: async (id) => {
         try {
-          const updateData: Partial<Product> = {
-            creationStage: creationStage == "photosEdit" ? "photos" : "new",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+          const moved = await run(
+            moveProductStageAction({
+              id: id ?? "",
+              stage: creationStage == "photosEdit" ? "photos" : "new",
+            }),
+            "Nie można przenieść produktu",
+          );
+          if (!moved) return;
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
             "success",
           );
-          router.refresh();
           setFilteredData(filteredData);
         } catch (err) {
           showToast(`Nie można przenieść produktu: ${err}`, "error");

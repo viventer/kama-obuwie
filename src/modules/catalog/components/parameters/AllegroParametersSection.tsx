@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import MiniLoader from "@/components/admin/MiniLoader";
@@ -10,8 +9,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ProductWithId } from "../../schemas";
-import { AllegroProductParameter } from "../../server/allegroProducts";
+import { useRunAction } from "@/hooks/useRunAction";
+import { getAllegroParametersAction } from "@/modules/catalog/actions";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import type { AllegroProductParameter } from "@/modules/catalog/server/allegroProducts";
 import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
 
 export const allegroParametersToSkip = [
@@ -38,6 +39,7 @@ export default function AllegroParametersSection({
   const [requiredParameters, setRequiredParameters] =
     useState<AllegroProductParameter[]>();
 
+  const run = useRunAction();
   const { control, watch, setValue } = useFormContext<ProductWithId>();
   const currentParams = watch("parameters") || { required: {}, optional: {} };
 
@@ -59,11 +61,13 @@ export default function AllegroParametersSection({
 
     const fetchParameters = async () => {
       try {
-        const { data } = await axios.get(
-          `/api/allegro/parameters/${allegroCategoryId}`,
+        const result = await run(
+          getAllegroParametersAction({ allegroCategoryId }),
+          "Nie udało się pobrać parametrów Allegro",
         );
+        if (!result) return;
 
-        const listData: AllegroProductParameter[] = Object.values(data);
+        const listData: AllegroProductParameter[] = Object.values(result.data);
         const optional = listData.filter(
           (p) =>
             (p.required === false || p.name === "EAN (GTIN)") &&

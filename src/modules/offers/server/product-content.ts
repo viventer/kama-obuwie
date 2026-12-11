@@ -8,8 +8,8 @@ import type {
   ProductWithId,
 } from "@/modules/catalog/schemas";
 import { getProductParametersNames } from "@/modules/catalog/server/allegroProducts";
-import { deleteUnusedPhotosFromStorage } from "@/modules/catalog/server/files";
-import { updateProduct } from "@/modules/catalog/server/products";
+import { deleteUnusedPhotos } from "@/modules/catalog/server/files";
+import { updateProduct } from "@/modules/catalog/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import {
@@ -70,13 +70,14 @@ export async function saveProductPhotos(
   }
 
   await updateProduct(
+    actor,
     productId,
     input.kind === "raw-photos"
       ? { rawPhotos: input.photos }
       : { editedPhotos: input.photos },
   );
   try {
-    await deleteUnusedPhotosFromStorage(productId, input.kind);
+    await deleteUnusedPhotos(actor, productId, input.kind);
   } catch (error) {
     const reason = reportFailure("offers.unusedPhotos", error, productId);
     warnings.push(`Nie usunięto nieużywanych zdjęć: ${reason}`);
@@ -107,7 +108,7 @@ export async function saveProductDescription(
         })
       : [];
 
-  await updateProduct(productId, { description, editedPhotos: photos });
+  await updateProduct(actor, productId, { description, editedPhotos: photos });
   return { warnings };
 }
 
@@ -130,7 +131,7 @@ export async function saveProductParameters(
         )
       : [];
 
-  await updateProduct(productId, withoutUndefined(changes));
+  await updateProduct(actor, productId, withoutUndefined(changes));
   return { warnings };
 }
 

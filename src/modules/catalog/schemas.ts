@@ -275,6 +275,18 @@ export const AccessoriesGroupUpdateDataSchema =
 
 export const BrandInfoUpdateDataSchema = BrandInfoSchema.partial().strict();
 
+export type AllegroColorWithShades = {
+  color: string;
+  shades: string[];
+};
+
+/** The color dictionaries of the Allegro shoe parameters. */
+export type AllegroShoeColors = {
+  colors: string[];
+  additionalColors: string[];
+  colorsWithShades: AllegroColorWithShades[];
+};
+
 export type ListingFilterAttributes = {
   /** Base color from colorVariant.color (not shade/additional) */
   color?: string;

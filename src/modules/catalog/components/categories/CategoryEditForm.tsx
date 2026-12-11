@@ -20,13 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { CategoryWithId } from "../../schemas";
 import {
-  AllegroLeafCategory,
-  getAllegroCategories,
-} from "../../server/allegroCategories";
-import { updateCategory } from "../../server/categories";
+  getAllegroCategoriesAction,
+  updateCategoryAction,
+} from "@/modules/catalog/actions";
+import { CategoryWithId } from "@/modules/catalog/schemas";
 import RootCategorySelector from "./RootCategorySelector";
 
 export default function CategoryEditForm({
@@ -35,7 +35,7 @@ export default function CategoryEditForm({
   oldData: CategoryWithId;
 }) {
   const [allegroCategories, setAllegroCategories] = useState<
-    AllegroLeafCategory[]
+    { id: string; name: string }[]
   >([]);
 
   const form = useForm<CategoryWithId>({
@@ -48,32 +48,36 @@ export default function CategoryEditForm({
   });
 
   const selectedRootCategory = form.watch("rootCategory");
+  const { showToast } = useToast();
+  const run = useRunAction();
 
   useEffect(() => {
     (async () => {
-      const resp = await getAllegroCategories(
-        selectedRootCategory || "obuwie męskie",
+      const result = await run(
+        getAllegroCategoriesAction({
+          rootCategory: selectedRootCategory || "obuwie męskie",
+        }),
+        "Nie udało się pobrać kategorii Allegro",
       );
-      setAllegroCategories(resp);
+      if (result) setAllegroCategories(result.data);
     })();
   }, [selectedRootCategory]);
 
   const params = useParams() as { id: string };
   const { id } = params;
 
-  const { showToast } = useToast();
   const router = useRouter();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const data = form.getValues();
-    try {
-      await updateCategory(id, data);
-      showToast("Kategoria została zaktualizowana.", "success");
-      router.push("/admin-panel/categories");
-    } catch (err) {
-      showToast(`Błąd aktualizacji kategorii: ${err}`, "error");
-    }
+    const result = await run(
+      updateCategoryAction({ id, data }),
+      "Błąd aktualizacji kategorii",
+    );
+    if (!result) return;
+    showToast("Kategoria została zaktualizowana.", "success");
+    router.push("/admin-panel/categories");
   };
 
   return (

@@ -1,8 +1,7 @@
-import axios from "axios";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { Dispatch, SetStateAction, useEffect } from "react";
 import SingleSelect from "@/components/admin/form/SingleSelect";
-import { useToast } from "@/hooks/useToast";
-import { CategoryWithId, RootCategory } from "../../schemas";
+import { RootCategory } from "@/modules/catalog/schemas";
+import { useCatalogList } from "../CatalogListsProvider";
 
 export default function CategorySelector({
   value,
@@ -17,27 +16,9 @@ export default function CategorySelector({
   setAllegroCategoryId: Dispatch<SetStateAction<string | undefined>>;
   disabled?: boolean;
 }) {
-  const { showToast } = useToast();
-  const [categories, setCategories] = useState<CategoryWithId[]>([]);
-
-  useEffect(() => {
-    (async () => {
-      if (!rootCategory) return;
-
-      const { data } = await axios.get<CategoryWithId[]>(`/api/categories`);
-
-      if (!data) {
-        showToast("Błąd pobierania kategorii.", "error");
-        return;
-      }
-
-      const filteredCategories = Object.values(data)?.filter((category) => {
-        return category.rootCategory === rootCategory;
-      });
-
-      setCategories(filteredCategories);
-    })();
-  }, [rootCategory]);
+  const categories = useCatalogList("categories").filter(
+    (category) => rootCategory && category.rootCategory === rootCategory,
+  );
 
   useEffect(() => {
     const allegroCategoryId = categories.find(

@@ -1,5 +1,5 @@
 import SingleSelect from "@/components/admin/form/SingleSelect";
-import { RootCategory, RootCategoryValues } from "../../schemas";
+import { RootCategory, RootCategoryValues } from "@/modules/catalog/schemas";
 
 export default function RootCategorySelector({
   onChange,

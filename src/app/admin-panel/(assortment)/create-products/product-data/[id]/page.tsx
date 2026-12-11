@@ -3,16 +3,9 @@ import LongProductInfo from "@/modules/catalog/components/LongProductInfo";
 import PhotosReorder from "@/modules/catalog/components/PhotosReorder";
 import PhotosDownloadButton from "@/modules/catalog/components/products/PhotosDownloadButton";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
-import {
-  CategoryWithId,
-  EditedPhotoWithUrl,
-  ProductWithId,
-} from "@/modules/catalog/schemas";
+import { EditedPhotoWithUrl } from "@/modules/catalog/schemas";
+import { getProduct, listCategories } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/server/firestore";
 import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
@@ -27,27 +20,19 @@ export async function generateMetadata() {
 }
 
 export default async function ProductDataPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   if (!data) {
     notFound();
   }
 
-  const category = data.categoryId
-    ? await getDocumentFromAdminDB<CategoryWithId>(
-        "categories",
-        data.categoryId || "",
-      )
-    : null;
-  const allCategories =
-    await getDocumentsFromAdminDB<CategoryWithId>("categories");
-
-  if (!allCategories) {
+  const allCategories = await listCategories(actor);
+  if (allCategories.length === 0) {
     notFound();
   }
+  const category = allCategories.find((c) => c.id === data.categoryId);
 
   const matchingCategories = data?.matchingCategoriesIds?.map((categoryId) => {
     const foundCategory = allCategories.find((cat) => cat.id === categoryId);
@@ -96,7 +81,7 @@ export default async function ProductDataPage(props: Props) {
       </section>
       <LongProductInfo
         product={data}
-        category={category?.data || undefined}
+        category={category}
         matchingCategories={matchingCategories}
       />
     </div>

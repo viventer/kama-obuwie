@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ProductType, RootCategory } from "../../schemas";
+import { ProductType, RootCategory } from "@/modules/catalog/schemas";
 
 const rootCategoryOptionsByProductType: Record<
   ProductType,

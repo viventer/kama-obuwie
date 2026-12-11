@@ -7,8 +7,8 @@ import { useFormContext } from "react-hook-form";
 import SingleSelect from "@/components/admin/form/SingleSelect";
 import { FormItem } from "@/components/ui/form";
 import { choosingSizeImageFilePath } from "@/lib/constants";
-import { EditedPhotoWithUrl } from "../../schemas";
-import { getImageUrl } from "../../server/files";
+import { getImageUrl } from "@/modules/catalog/actions";
+import { EditedPhotoWithUrl } from "@/modules/catalog/schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function DescriptionElementImageSelector({

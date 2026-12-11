@@ -1,7 +1,7 @@
 import InputFormItem from "@/components/admin/form/InputFormItem";
 import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
 import SingleSearchSelect from "@/components/admin/form/SingleSearchSelect";
-import { AllegroProductParameter } from "../../server/allegroProducts";
+import type { AllegroProductParameter } from "@/modules/catalog/server/allegroProducts";
 
 export default function AllegroParametersSectionFormItem({
   parameter,

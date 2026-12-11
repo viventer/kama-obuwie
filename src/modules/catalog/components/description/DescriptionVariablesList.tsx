@@ -1,7 +1,7 @@
 "use client";
 
 import { useToast } from "@/hooks/useToast";
-import { DescriptionVariables } from "../../schemas";
+import { DescriptionVariables } from "@/modules/catalog/schemas";
 
 export default function DescriptionVariablesList() {
   const { showToast } = useToast();

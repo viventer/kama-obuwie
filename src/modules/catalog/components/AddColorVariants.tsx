@@ -1,16 +1,9 @@
 "use client";
 
-import axios from "axios";
-import { useEffect, useState } from "react";
-import type {
-  AllegroColorWithShades,
-  AllegroColorWithShadesResponse,
-} from "@/app/api/allegro/parameters/shoeColors/route";
-import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
 import { FormItem, FormLabel } from "@/components/ui/form";
-import { useToast } from "@/hooks/useToast";
 import { ColorVariant } from "../schemas";
+import { useCatalogList } from "./CatalogListsProvider";
 import ColorVariantValuesSelector from "./ColorVariantValuesSelector";
 
 export default function AddColorVariants({
@@ -20,45 +13,9 @@ export default function AddColorVariants({
   value?: ColorVariant[];
   onChange: (value: ColorVariant[]) => void;
 }) {
-  const [colorOptions, setColorOptions] = useState<string[]>([]);
-  const [additionalColorOptions, setAdditionalColorOptions] = useState<
-    string[]
-  >([]);
-  const [colorsWithShades, setColorsWithShades] = useState<
-    AllegroColorWithShades[]
-  >([]);
-  const [loading, setLoading] = useState(true);
-
-  const { showToast } = useToast();
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await axios.get<AllegroColorWithShadesResponse>(
-        `/api/allegro/parameters/shoeColors`,
-      );
-
-      const {
-        colors: allegroColors,
-        additionalColors: allegroAdditionalColors,
-        colorsWithShades: allegroColorsWithShades,
-      } = data;
-
-      if (
-        !allegroColors ||
-        !allegroAdditionalColors ||
-        !allegroColorsWithShades
-      ) {
-        showToast("Błąd pobierania kolorów.", "error");
-        return;
-      }
-
-      setColorOptions(allegroColors);
-      setAdditionalColorOptions(allegroAdditionalColors);
-      setColorsWithShades(allegroColorsWithShades);
-
-      setLoading(false);
-    })();
-  }, []);
+  const shoeColors = useCatalogList("shoeColors");
+  if (!shoeColors) return <p>Błąd pobierania kolorów.</p>;
+  const { colors, additionalColors, colorsWithShades } = shoeColors;
 
   const addEmpty = () => {
     onChange([...value, { color: "", additionalColor: "", shade: "" }]);
@@ -67,22 +24,18 @@ export default function AddColorVariants({
   return (
     <FormItem>
       <FormLabel>Warianty kolorystyczne</FormLabel>
-      {loading ? (
-        <MiniLoader />
-      ) : (
-        value.map((colorVariant, index) => (
-          <ColorVariantValuesSelector
-            key={index}
-            index={index}
-            value={value}
-            onChange={onChange}
-            colorOptions={colorOptions}
-            additionalColorOptions={additionalColorOptions}
-            colorsWithShades={colorsWithShades}
-          />
-        ))
-      )}
-      {!loading && <Button onClick={addEmpty}>Dodaj wariant</Button>}
+      {value.map((colorVariant, index) => (
+        <ColorVariantValuesSelector
+          key={index}
+          index={index}
+          value={value}
+          onChange={onChange}
+          colorOptions={colors}
+          additionalColorOptions={additionalColors}
+          colorsWithShades={colorsWithShades}
+        />
+      ))}
+      <Button onClick={addEmpty}>Dodaj wariant</Button>
     </FormItem>
   );
 }

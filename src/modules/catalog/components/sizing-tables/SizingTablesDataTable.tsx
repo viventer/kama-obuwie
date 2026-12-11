@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
@@ -13,9 +12,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { ProductWithId, SizingTable, SizingTableWithId } from "../../schemas";
+import {
+  createSizingTableAction,
+  deleteSizingTableAction,
+} from "@/modules/catalog/actions";
+import { SizingTable, SizingTableWithId } from "@/modules/catalog/schemas";
 
 export default function SizingTablesDataTable({
   data,
@@ -30,6 +34,7 @@ export default function SizingTablesDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -52,28 +57,18 @@ export default function SizingTablesDataTable({
 
   const { showDialog } = useConfirmDialog();
 
-  const handleDeleteSizingTable = async (id: string) => {
-    const resp = await axios.get(`/api/products?sizingTableId=${id}`);
-    const connectedProducts: ProductWithId[] | null = Object.values(resp.data);
-
-    if (connectedProducts && connectedProducts.length > 0) {
-      showToast(
-        "Nie można usunąć tabeli rozmiarów, ponieważ jest podłączona do produktów.",
-        "error",
-      );
-      return;
-    }
-
+  const handleDeleteSizingTable = (id: string) => {
     showDialog({
       message: "Czy na pewno chcesz usunąć tę tabelę rozmiarów?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        try {
-          await axios.delete(`/api/sizing-tables/${id}`);
+        if (
+          await run(
+            deleteSizingTableAction({ id }),
+            "Nie udało się usunąć tabeli rozmiarów",
+          )
+        ) {
           showToast("Tabela rozmiarów została usunięta", "success");
-          router.refresh();
-        } catch (err) {
-          showToast(`Nie udało się usunąć tabeli rozmiarów: ${err}`, "error");
         }
       },
     });
@@ -101,20 +96,18 @@ export default function SizingTablesDataTable({
   };
 
   const handleCreateSizingTable = async () => {
-    try {
-      const newSizingTable: SizingTable = {
-        name: "",
-        insoleLengths: [],
-        sizingAccuracy: "normalna",
-      };
+    const newSizingTable: SizingTable = {
+      name: "",
+      insoleLengths: [],
+      sizingAccuracy: "normalna",
+    };
 
-      const resp = await axios.post("/api/sizing-tables", newSizingTable);
-      const id = resp.data.id;
-      router.push(`/admin-panel/sizing-tables/${id}`);
-    } catch (err) {
-      showToast(`Nie udało się utworzyć tabeli rozmiarów: ${err}`, "error");
-      return;
-    }
+    const result = await run(
+      createSizingTableAction(newSizingTable),
+      "Nie udało się utworzyć tabeli rozmiarów",
+    );
+    if (!result) return;
+    router.push(`/admin-panel/sizing-tables/${result.data.id}`);
   };
 
   return (

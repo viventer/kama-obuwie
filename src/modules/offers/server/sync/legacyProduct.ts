@@ -5,7 +5,7 @@ import type {
   CategoryWithId,
   ProductParameters,
 } from "@/modules/catalog/schemas";
-import { createSizingTable } from "@/modules/catalog/server/sizingTables";
+import { createSizingTable } from "@/modules/catalog/server/service";
 import { normalizeAllegroParamName } from "@/modules/offers/allegroOffers";
 import type {
   AllegroOffer,
@@ -17,6 +17,7 @@ import {
   legacyProductIdFromSignature,
   type parseSignature,
 } from "@/modules/offers/signature";
+import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
 import { getAllegroOffer } from "../allegro/offers";
 import { getResponsibleProducerName } from "../allegro/responsibleProducers";
@@ -98,7 +99,10 @@ export const maybeEnrichLegacyForAl1Signature = async (params: {
                 id: allegroSizingTableId,
               });
 
-              sizingTableId = await createSizingTable(sizingTable);
+              sizingTableId = await createSizingTable(
+                await requireUser(),
+                sizingTable,
+              );
             }
           }
         } catch (e) {

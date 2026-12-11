@@ -1,39 +1,18 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
 import AddSizingTableButton from "@/modules/catalog/components/products/AddSizingTableButton";
-import { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
-import { SizingTableWithId } from "@/modules/catalog/schemas";
-import { requirePageUser } from "@/server/auth/guards";
 import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/server/firestore";
+  listLegacyProductsWithoutSizingTable,
+  listSizingTables,
+} from "@/modules/catalog/server/queries";
+import { requirePageUser } from "@/server/auth/guards";
 
 export default async function SizingTablesFix() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const products =
-    await getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts");
-  const productsWithoutSizingTable = [];
-
-  if (!products) notFound();
-
-  for (const product of products) {
-    if (!product.sizingTableId) {
-      productsWithoutSizingTable.push(product);
-      continue;
-    }
-
-    const { data: sizingTable } =
-      await getDocumentFromAdminDB<SizingTableWithId>(
-        "sizingTables",
-        product.sizingTableId,
-      );
-
-    if (!sizingTable) {
-      productsWithoutSizingTable.push(product);
-    }
-  }
+  const [productsWithoutSizingTable, sizingTables] = await Promise.all([
+    listLegacyProductsWithoutSizingTable(actor),
+    listSizingTables(actor),
+  ]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,7 +29,10 @@ export default async function SizingTablesFix() {
           <div>
             {product?.brand && <p>{product.brand}</p>}
             <p>{product.manufacturerCode}</p>
-            <AddSizingTableButton productId={product.id} />
+            <AddSizingTableButton
+              productId={product.id}
+              sizingTables={sizingTables}
+            />
           </div>
         </div>
       ))}

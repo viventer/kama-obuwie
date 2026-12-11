@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -17,8 +16,13 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { Product, ProductWithId } from "../../schemas";
+import {
+  createProductAction,
+  updateProductAction,
+} from "@/modules/catalog/actions";
+import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import AddColorVariants from "../AddColorVariants";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
@@ -29,6 +33,7 @@ export default function ProductCreateForm({
 }) {
   const { productType, setProductType } = useProductTypeContext();
   const { showToast } = useToast();
+  const run = useRunAction();
   const router = useRouter();
 
   const form = useForm<ProductWithId>({
@@ -57,23 +62,13 @@ export default function ProductCreateForm({
     data.purchasePrice = Number(data.purchasePrice);
     data.suggestedPrice = Number(data.suggestedPrice);
     data.productType = productType;
-    try {
-      if (oldData) {
-        const resp = await axios.patch(`/api/products/${oldData.id}`, data);
-        if (resp.status !== 200) {
-          throw new Error("Nie udało się edytować produktu.");
-        }
-      } else {
-        const resp = await axios.post("/api/products", data);
-        if (resp.status !== 201) {
-          throw new Error("Nie udało się utworzyć produktu.");
-        }
-      }
-      showToast("Produkt został pomyślnie utworzony.", "success");
-      router.push("/admin-panel/create-products/new");
-    } catch (error) {
-      showToast(`Wystąpił błąd podczas tworzenia produktu: ${error}`, "error");
-    }
+    const failure = "Wystąpił błąd podczas tworzenia produktu";
+    const result = oldData
+      ? await run(updateProductAction({ id: oldData.id, data }), failure)
+      : await run(createProductAction(data), failure);
+    if (!result) return;
+    showToast("Produkt został pomyślnie utworzony.", "success");
+    router.push("/admin-panel/create-products/new");
   };
 
   const { showDialog } = useConfirmDialog();

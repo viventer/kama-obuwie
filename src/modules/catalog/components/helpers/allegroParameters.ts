@@ -1,5 +1,5 @@
+import { ColorVariant } from "@/modules/catalog/schemas";
 import { AllegroOfferParameters, Offer } from "@/modules/offers/schemas";
-import { ColorVariant } from "../../schemas";
 import { getColorVariantName } from "./productsHelpers";
 
 /**

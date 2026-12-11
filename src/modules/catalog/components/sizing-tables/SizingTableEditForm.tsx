@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -23,15 +22,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
+import { saveSizingTableAction } from "@/modules/catalog/actions";
 import {
-  AllegroSizingTable,
-  SizingTable,
   SizingTableWithId,
   sizingAccuracyType,
   sizingAccuracyValues,
-} from "../../schemas";
-import { updateSizingTable } from "../../server/sizingTables";
+} from "@/modules/catalog/schemas";
 
 type FormValues = {
   name: string;
@@ -50,6 +48,7 @@ export default function SizingTableEditForm({
   const { id } = useParams() as { id: string };
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const form = useForm<FormValues>({
     defaultValues: {
@@ -122,45 +121,20 @@ export default function SizingTableEditForm({
       sizingAccuracy: data.sizingAccuracy as sizingAccuracyType,
     };
 
-    try {
-      await updateSizingTable(id, payload);
-      await postChangesToAllegro(payload);
-      showToast("Tabela rozmiarów została zaktualizowana.", "success");
-      router.push("/admin-panel/sizing-tables");
-    } catch (err) {
-      showToast(`Błąd aktualizacji tabeli rozmiarów: ${err}`, "error");
-    }
-  };
-
-  const postChangesToAllegro = async (payload: SizingTable) => {
-    const allegroSizingTable = getFormattedAllegroSizingTable(payload);
-
-    if (!oldData.allegroId) {
-      const resp = await axios.post(
-        "/api/allegro/sizing-tables",
-        allegroSizingTable,
+    const result = await run(
+      saveSizingTableAction({ id, data: payload }),
+      "Błąd aktualizacji tabeli rozmiarów",
+    );
+    if (!result) return;
+    if (result.data.warnings.includes("allegro")) {
+      showToast(
+        "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
+        "error",
       );
-      await updateSizingTable(id, {
-        allegroId: resp.data.id,
-      });
     } else {
-      await axios.put(`/api/allegro/sizing-tables/${oldData.allegroId}`, {
-        id: oldData.allegroId,
-        ...allegroSizingTable,
-      });
+      showToast("Tabela rozmiarów została zaktualizowana.", "success");
     }
-  };
-
-  const getFormattedAllegroSizingTable = (
-    payload: SizingTable,
-  ): Omit<AllegroSizingTable, "template"> => {
-    return {
-      name: payload.name,
-      headers: [{ name: "długość wkładki (cm)" }, { name: "rozmiar EU" }],
-      values: payload.insoleLengths.map(({ size, insoleLength }) => ({
-        cells: [insoleLength.toString(), size.toString()],
-      })),
-    };
+    router.push("/admin-panel/sizing-tables");
   };
 
   return (

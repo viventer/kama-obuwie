@@ -1,8 +1,6 @@
-import axios from "axios";
-import { useEffect, useState } from "react";
 import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
-import { useToast } from "@/hooks/useToast";
-import { CategoryWithId, RootCategory } from "../../schemas";
+import { RootCategory } from "@/modules/catalog/schemas";
+import { useCatalogList } from "../CatalogListsProvider";
 
 export default function MatchingCategoriesSelector({
   value,
@@ -15,30 +13,12 @@ export default function MatchingCategoriesSelector({
   rootCategory: RootCategory | undefined;
   mainCategoryId: string | undefined;
 }) {
-  const { showToast } = useToast();
-  const [categories, setCategories] = useState<CategoryWithId[]>([]);
-
-  useEffect(() => {
-    (async () => {
-      if (!rootCategory) return;
-
-      const { data } = await axios.get<CategoryWithId[]>(`/api/categories`);
-
-      if (!data) {
-        showToast("Błąd pobierania kategorii.", "error");
-        return;
-      }
-
-      const filteredCategories = Object.values(data)?.filter((category) => {
-        return (
-          category.rootCategory === rootCategory &&
-          category.id !== mainCategoryId
-        );
-      });
-
-      setCategories(filteredCategories);
-    })();
-  }, [rootCategory, mainCategoryId]);
+  const categories = useCatalogList("categories").filter(
+    (category) =>
+      rootCategory &&
+      category.rootCategory === rootCategory &&
+      category.id !== mainCategoryId,
+  );
 
   return (
     <div className={`${categories.length > 0 ? "block" : "hidden"}`}>

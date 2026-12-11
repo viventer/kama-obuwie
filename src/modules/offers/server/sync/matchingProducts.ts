@@ -2,9 +2,10 @@ import "server-only";
 
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import type { ProductWithId } from "@/modules/catalog/schemas";
-import { updateProduct } from "@/modules/catalog/server/products";
+import { updateProduct } from "@/modules/catalog/server/service";
 import type { Offer } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
+import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
 
 // Products of the catalog that the synced offer belongs to.
@@ -122,7 +123,7 @@ export const updateSkuForMatchingProductsStep = async (params: {
         updatedSKU,
       );
 
-      await updateProduct(product.id, {
+      await updateProduct(await requireUser(), product.id, {
         SKU: updatedSKU,
       });
 
@@ -186,7 +187,7 @@ const updateProductOffersIds = async (
         updatedOffersIds,
       );
 
-      await updateProduct(product.id, {
+      await updateProduct(await requireUser(), product.id, {
         offersIds: updatedOffersIds,
       });
 

@@ -9,8 +9,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getCategoryDisplayName } from "../../categories";
-import { CategoryWithId, ProductType, RootCategory } from "../../schemas";
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
+import {
+  CategoryWithId,
+  ProductType,
+  RootCategory,
+} from "@/modules/catalog/schemas";
 import { getRootCategoriesForProductType } from "./RootCategoryFilterSelector";
 
 export default function CategoryFilterSelector({

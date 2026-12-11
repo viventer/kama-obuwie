@@ -1,12 +1,12 @@
 "use client";
 
-import axios from "axios";
-import React from "react";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
+import { useRunAction } from "@/hooks/useRunAction";
 import { getProductDownloadName, getProductFolderPath } from "@/lib/files";
 import { cn } from "@/lib/utils";
-import { ProductWithId } from "../../schemas";
+import { createPhotosArchiveAction } from "@/modules/catalog/actions";
+import { ProductWithId } from "@/modules/catalog/schemas";
 
 export default function PhotosDownloadButton({
   className,
@@ -29,6 +29,8 @@ export default function PhotosDownloadButton({
     imagesType,
   });
 
+  const run = useRunAction();
+
   const downloadName = getProductDownloadName({
     manufacturerCode,
     imagesType,
@@ -37,22 +39,11 @@ export default function PhotosDownloadButton({
   const downloadPhotos = async () => {
     startLoading();
     try {
-      const queryString = new URLSearchParams({
-        folderPath,
-        downloadName,
-      }).toString();
-
-      const response = await axios.get(
-        `/api/products/downloadPhotos?${queryString}`,
+      const result = await run(
+        createPhotosArchiveAction({ folderPath, downloadName }),
+        "Nie udało się pobrać zdjęć",
       );
-      const downloadUrl = response.data.downloadUrl;
-      if (downloadUrl) {
-        window.location.href = downloadUrl;
-      } else {
-        throw new Error("Brak URL do pobrania");
-      }
-    } catch (err) {
-      console.error("Błąd podczas pobierania zdjęć:", err);
+      if (result) window.location.href = result.data.downloadUrl;
     } finally {
       stopLoading();
     }

@@ -1,20 +1,26 @@
 "use client";
 
-import axios from "axios";
 import { useForm } from "react-hook-form";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
+import { updateLegacyProductAction } from "@/modules/catalog/actions";
+import type { SizingTableWithId } from "@/modules/catalog/schemas";
+import { CatalogListsProvider } from "../CatalogListsProvider";
 import SizingTableSelector from "../sizing-tables/SizingTableSelector";
 
 export default function AddSizingTableButton({
   productId,
+  sizingTables,
 }: {
   productId: string;
+  sizingTables: SizingTableWithId[];
 }) {
   const { openDialog } = useDialogWindow();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const form = useForm({
     defaultValues: {
@@ -27,33 +33,31 @@ export default function AddSizingTableButton({
       title: "Dodaj tabelę rozmiarów",
       content: (
         <div className="min-h-[500px]">
-          <Form {...form}>
-            <FormField
-              control={form.control}
-              name="sizingTableId"
-              render={({ field }) => (
-                <SizingTableSelector
-                  onChange={field.onChange}
-                  value={field.value}
-                />
-              )}
-            />
-          </Form>
+          <CatalogListsProvider sizingTables={sizingTables}>
+            <Form {...form}>
+              <FormField
+                control={form.control}
+                name="sizingTableId"
+                render={({ field }) => (
+                  <SizingTableSelector
+                    onChange={field.onChange}
+                    value={field.value}
+                  />
+                )}
+              />
+            </Form>
+          </CatalogListsProvider>
         </div>
       ),
       onConfirm: async () => {
         const data = form.getValues();
         const sizingTableId = data.sizingTableId;
 
-        try {
-          await axios.patch(`/api/products/${productId}?isLegacy=true`, {
-            sizingTableId,
-          });
-          showToast("Tabela rozmiarów została dodana.", "success");
-        } catch (err) {
-          console.error("Błąd podczas dodawania tabeli rozmiarów:", err);
-          showToast("Nie udało się dodać tabeli rozmiarów.", "error");
-        }
+        const result = await run(
+          updateLegacyProductAction({ id: productId, data: { sizingTableId } }),
+          "Nie udało się dodać tabeli rozmiarów",
+        );
+        if (result) showToast("Tabela rozmiarów została dodana.", "success");
       },
     });
   };

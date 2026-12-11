@@ -1,9 +1,10 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState } from "react";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { Description, ProductWithId } from "../../schemas";
+import { listProductsForDescriptionImportAction } from "@/modules/catalog/actions";
+import { Description, ProductWithId } from "@/modules/catalog/schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 import SelectProductDialog from "../SelectProductDialog";
 
@@ -18,13 +19,15 @@ export default function ImportProductDescription({
   );
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const { showToast } = useToast();
+  const run = useRunAction();
 
   useEffect(() => {
     (async () => {
-      const resp = await axios.get(
-        `/api/products?creationStage=postOffer,done&type=${productType}`,
+      const result = await run(
+        listProductsForDescriptionImportAction({ type: productType }),
+        "Nie udało się pobrać produktów",
       );
-      setAvailableProducts(Object.values(resp.data) || []);
+      if (result) setAvailableProducts(result.data);
     })();
   }, []);
 

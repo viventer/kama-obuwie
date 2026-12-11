@@ -7,7 +7,7 @@ import type {
   EditedPhoto,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { updateProduct } from "@/modules/catalog/server/products";
+import { updateProduct } from "@/modules/catalog/server/service";
 import { generateUniqueSKU } from "@/modules/catalog/server/skuInternal";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
@@ -101,7 +101,11 @@ export async function postOffer(
     }
 
     await patchOffer(offer.id, { allegroOffersIds: { AL1: ids } });
-    await updateProduct(product.id, { offersIds, SKU, creationStage: "done" });
+    await updateProduct(actor, product.id, {
+      offersIds,
+      SKU,
+      creationStage: "done",
+    });
 
     if (values.addToMerchantCenter) {
       const title = values.merchantCenterTitle?.[name]?.trim() ?? offer.title;

@@ -1,17 +1,20 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { Button } from "@/components/ui/button";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
+  createCategoryAction,
+  deleteCategoryAction,
+} from "@/modules/catalog/actions";
+import {
   Category,
   CategoryWithAllegroCategoryName,
-  ProductWithId,
-} from "../../schemas";
+} from "@/modules/catalog/schemas";
 
 export default function CategoriesDataTable({
   data,
@@ -25,6 +28,7 @@ export default function CategoriesDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
+  const run = useRunAction();
 
   const actions: TableAction[] = [
     {
@@ -47,28 +51,18 @@ export default function CategoriesDataTable({
 
   const { showDialog } = useConfirmDialog();
 
-  const handleDeleteCategory = async (id: string) => {
-    const resp = await axios.get(`/api/products?categoryId=${id}`);
-    const connectedProducts: ProductWithId[] | null = Object.values(resp.data);
-
-    if (connectedProducts && connectedProducts.length > 0) {
-      showToast(
-        "Nie można usunąć kategorii, ponieważ jest podłączona do produktów.",
-        "error",
-      );
-      return;
-    }
-
+  const handleDeleteCategory = (id: string) => {
     showDialog({
       message: "Czy na pewno chcesz usunąć tę kategorię?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        try {
-          await axios.delete(`/api/categories/${id}`);
+        if (
+          await run(
+            deleteCategoryAction({ id }),
+            "Nie udało się usunąć kategorii",
+          )
+        ) {
           showToast("Kategoria została usunięta", "success");
-          router.refresh();
-        } catch (err) {
-          showToast(`Nie udało się usunąć kategorii: ${err}`, "error");
         }
       },
     });
@@ -90,22 +84,20 @@ export default function CategoriesDataTable({
   };
 
   const handleCreateCategory = async () => {
-    try {
-      const newCategory: Category = {
-        name: "Nowa kategoria",
-        allegroCategoryId: "",
-        variantParameters: [],
-        rootCategory: "obuwie męskie",
-      };
+    const newCategory: Category = {
+      name: "Nowa kategoria",
+      allegroCategoryId: "",
+      variantParameters: [],
+      rootCategory: "obuwie męskie",
+    };
 
-      const resp = await axios.post("/api/categories", newCategory);
-      const id = resp.data.id;
-      router.push(`/admin-panel/categories/${id}`);
-      showToast("Kategoria została utworzona", "success");
-    } catch (err) {
-      showToast(`Nie udało się utworzyć kategorii: ${err}`, "error");
-      return;
-    }
+    const result = await run(
+      createCategoryAction(newCategory),
+      "Nie udało się utworzyć kategorii",
+    );
+    if (!result) return;
+    router.push(`/admin-panel/categories/${result.data.id}`);
+    showToast("Kategoria została utworzona", "success");
   };
 
   return (

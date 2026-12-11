@@ -1,16 +1,15 @@
 "use server";
 
 import axios from "axios";
+import { getAllegroEnv } from "@/server/env";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
-
 export async function getAllegroReturnPolicies() {
   const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/after-sales-service-conditions/return-policies`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/after-sales-service-conditions/return-policies`;
 
   try {
     const AL1Response = await axios.get(url, { headers });
@@ -29,7 +28,7 @@ export async function getAllegroReturnPolicies() {
 export async function getAllegroImpliedWarranties() {
   const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/after-sales-service-conditions/implied-warranties`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/after-sales-service-conditions/implied-warranties`;
 
   try {
     const AL1Response = await axios.get(url, { headers });
@@ -45,7 +44,7 @@ export async function getAllegroImpliedWarranties() {
 export async function getAllegroWarranties() {
   const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/after-sales-service-conditions/warranties`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/after-sales-service-conditions/warranties`;
 
   try {
     const AL1Response = await axios.get(url, { headers });

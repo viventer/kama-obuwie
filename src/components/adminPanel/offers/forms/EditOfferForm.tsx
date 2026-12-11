@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
+import { publicEnv } from "@/lib/public-env";
 import { useFullPageLoading } from "../../global/FullPageLoader";
 import { convertOfferPartialToAllegroOfferPartial } from "../helpers/offers";
 import { validateOfferForm } from "../helpers/validation";
@@ -93,7 +94,7 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
       if (
         oldData?.isAddedToMerchantCenter &&
         oldData.SKU &&
-        process.env.NEXT_PUBLIC_NODE_ENV === "production"
+        publicEnv.nodeEnv === "production"
       ) {
         await axios.patch(`/api/merchant-center/offer/${oldData.id}`);
       }

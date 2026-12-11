@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { publicEnv } from "@/lib/public-env";
 
 export const TRUSTMATE_INVITATION_COMPANY_UUID =
   "73701a69-f534-4964-a410-06986fc96239";
@@ -17,7 +18,7 @@ export default function TrustmateReviewInvitation({
   userEmail,
   orderNumber,
 }: TrustmateReviewInvitationProps) {
-  if (process.env.NEXT_PUBLIC_NODE_ENV !== "production") {
+  if (publicEnv.nodeEnv !== "production") {
     return null;
   }
 

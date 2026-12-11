@@ -1,3 +1,5 @@
+import { publicEnv } from "@/lib/public-env";
+
 export type FirebaseRefreshTokenResponse = {
   access_token: string;
   expires_in: string;
@@ -12,14 +14,14 @@ export type FirebaseRefreshTokenResponse = {
 // ignored when NEXT_PUBLIC_NODE_ENV is "production".
 function secureTokenBaseUrl(): string {
   const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-  if (emulatorHost && process.env.NEXT_PUBLIC_NODE_ENV !== "production") {
+  if (emulatorHost && publicEnv.nodeEnv !== "production") {
     return `http://${emulatorHost}/securetoken.googleapis.com`;
   }
   return "https://securetoken.googleapis.com";
 }
 
 export async function refreshFirebaseIdToken(refreshToken: string) {
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  const apiKey = publicEnv.firebase.apiKey;
   if (!apiKey) {
     throw new Error("Missing NEXT_PUBLIC_FIREBASE_API_KEY");
   }

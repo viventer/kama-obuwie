@@ -7,32 +7,26 @@ import {
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, initializeFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
+import {
+  assertEmulatorsOnlyWithDemoProject,
+  getFirebaseEnv,
+} from "@/server/env";
+
+assertEmulatorsOnlyWithDemoProject();
 
 const {
   NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  FIREBASE_PRIVATE_KEY,
-  NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-} = process.env;
-
-if (
-  !NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-  !FIREBASE_PRIVATE_KEY ||
-  !NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL ||
-  !NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-) {
-  throw new Error(
-    "Brakuje jednej lub więcej zmiennych środowiskowych Firebase!",
-  );
-}
-
-const formattedPrivateKey = FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n");
+  FIREBASE_PRIVATE_KEY,
+  FIREBASE_CLIENT_EMAIL,
+  FIRESTORE_DATABASE_ID,
+} = getFirebaseEnv();
 
 const serviceAccount = {
   type: "service_account",
   project_id: NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  private_key: formattedPrivateKey,
-  client_email: NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+  private_key: FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+  client_email: FIREBASE_CLIENT_EMAIL,
 } as ServiceAccount;
 
 const adminApp = !getApps().length
@@ -43,8 +37,8 @@ const adminApp = !getApps().length
   : getApps()[0];
 
 // Dev environments may use their own named database in the dev project.
-const adminDB = process.env.FIRESTORE_DATABASE_ID
-  ? getFirestore(adminApp, process.env.FIRESTORE_DATABASE_ID)
+const adminDB = FIRESTORE_DATABASE_ID
+  ? getFirestore(adminApp, FIRESTORE_DATABASE_ID)
   : getFirestore(adminApp);
 const adminAuth = getAuth(adminApp);
 const adminStorage = getStorage(adminApp);

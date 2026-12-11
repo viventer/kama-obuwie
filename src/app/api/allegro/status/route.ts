@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAl1Credentials } from "@/server/env";
 import { guardRoute } from "@/server-actions/auth/session";
 import { redis } from "@/upstash/redis";
 
@@ -11,7 +12,7 @@ export async function GET() {
 
     // Konto bez danych aplikacji nie może zostać podłączone, więc nie blokuje panelu.
     const configured = {
-      AL1: Boolean(process.env.AL1_CLIENT_ID && process.env.AL1_CLIENT_SECRET),
+      AL1: getAl1Credentials() !== null,
     };
 
     return NextResponse.json({

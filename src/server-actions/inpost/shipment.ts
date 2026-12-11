@@ -6,12 +6,10 @@ import {
   CreateInpostShipmentDataSchema,
   InpostShipment,
 } from "@/firebase/schemas/inpost/shipmentsSchemas";
+import { getInpostEnv } from "@/server/env";
 import { verifyUser } from "../auth/auth";
 import { handleInpostApiError } from "../errorHandlers";
 import { getInpostHeaders } from "./global";
-
-const INPOST_API_BASE_URL = process.env.NEXT_PUBLIC_INPOST_API_BASE_URL!;
-const INPOST_ORGANIZATION_ID = process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID!;
 
 export async function createInpostShipment(
   createShipmentData: CreateInpostShipmentData,
@@ -32,9 +30,14 @@ export async function createInpostShipment(
         }
       : createShipmentData;
 
+  const {
+    NEXT_PUBLIC_INPOST_API_BASE_URL,
+    NEXT_PUBLIC_INPOST_ORGANIZATION_ID,
+  } = getInpostEnv();
+
   try {
     const response = await axios.post(
-      `${INPOST_API_BASE_URL}/v1/organizations/${INPOST_ORGANIZATION_ID}/shipments`,
+      `${NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/organizations/${NEXT_PUBLIC_INPOST_ORGANIZATION_ID}/shipments`,
       shipmentPayload,
       {
         headers: getInpostHeaders(),
@@ -51,7 +54,7 @@ export async function getInpostShipmentData(
 ): Promise<InpostShipment> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
-  const url = `${INPOST_API_BASE_URL}/v1/shipments/${shipmentId}`;
+  const url = `${getInpostEnv().NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/shipments/${shipmentId}`;
 
   try {
     const response = await axios.get(url, {
@@ -72,7 +75,7 @@ export async function getInpostShipmentLabel(
 ): Promise<Buffer> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
-  const url = `${INPOST_API_BASE_URL}/v1/shipments/${shipmentId}/label`;
+  const url = `${getInpostEnv().NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/shipments/${shipmentId}/label`;
 
   const headers = getInpostHeaders();
 

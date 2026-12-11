@@ -10,6 +10,7 @@ import {
   Text,
 } from "@react-email/components";
 import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
+import { publicEnv } from "@/lib/public-env";
 import ContactSection from "../ContactSection";
 import EmailFooter from "../EmailFooter";
 import EmailHeader from "../EmailHeader";
@@ -17,8 +18,7 @@ import OrderAdditionalInfo from "./OrderAdditionalInfo";
 import OrderedItemsList from "./OrderedItemsList";
 
 // W emailach muszą być pełne URL-e z domeną
-const baseUrl =
-  process.env.NEXT_PUBLIC_BASE_URL || "https://f57aba20dc1d.ngrok-free.app/";
+const baseUrl = publicEnv.baseUrl || "https://f57aba20dc1d.ngrok-free.app/";
 
 // Kolory z globals.css (light theme - lepsze dla emaili)
 const emailTailwindConfig = {

@@ -8,6 +8,7 @@ import { DialogWindowProvider } from "@/app/providers/DialogWindowProvider";
 import { FullPageLoaderProvider } from "@/components/adminPanel/global/FullPageLoader";
 import GlobalDialogWindow from "@/components/adminPanel/global/GlobalDialogWindow";
 import CookieConsentBanner from "@/components/store/global/cookie-consent/CookieConsentBanner";
+import { publicEnv } from "@/lib/public-env";
 import { AuthProvider } from "./providers/AuthProvider";
 
 const ubuntuSans = Ubuntu({
@@ -33,7 +34,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const isProduction = process.env.NEXT_PUBLIC_NODE_ENV === "production";
+  const isProduction = publicEnv.nodeEnv === "production";
   const googleTagManagerId = "GTM-W5BW5CCQ";
 
   return (

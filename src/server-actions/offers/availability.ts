@@ -5,6 +5,7 @@ import { adminDB } from "@/firebase/firebaseAdmin";
 import { Offer } from "@/firebase/schemas/offersSchemas";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { SalesChannel } from "@/lib/constants";
+import { publicEnv } from "@/lib/public-env";
 import { editAllegroOffer } from "../allegro/offers";
 import { changeIndividualSizeMerchantCenterAvailability } from "../merchantCenter/manageProducts";
 
@@ -81,7 +82,7 @@ export const syncOffersAvailabilityInternal = async (
       if (
         offer?.isAddedToMerchantCenter &&
         offer.SKU &&
-        process.env.NEXT_PUBLIC_NODE_ENV === "production"
+        publicEnv.nodeEnv === "production"
       ) {
         const isAvailable = newAvailability > 0 ? true : false;
         try {

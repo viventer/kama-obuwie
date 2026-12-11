@@ -12,6 +12,7 @@ import {
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { parseExternalId } from "@/helpers/externalId";
 import { AllegroSalesChannel } from "@/lib/constants";
+import { getAllegroEnv } from "@/server/env";
 import { createOrder, updateOrder } from "@/server-actions/orders/orders";
 import { redis } from "@/upstash/redis";
 import { handleAllegroApiError } from "../errorHandlers";
@@ -19,8 +20,6 @@ import { generateOrderNumber } from "../helpers";
 import { getAllegroUserAccessToken } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 import { getAllegroOffer } from "./offers";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type lastEventId = {
   AL1?: string;
@@ -34,7 +33,7 @@ export async function updateAllegroOrderStatus(
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
 
-  const url = `${ALLEGRO_API_BASE_URL}/order/checkout-forms/${orderId}/fulfillment`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/order/checkout-forms/${orderId}/fulfillment`;
 
   await axios.put(url, { status }, { headers });
 }
@@ -51,7 +50,7 @@ export async function getAllegroOrderEvents(): Promise<{
 }> {
   const AL1AccessToken = await getAllegroUserAccessToken("AL1");
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  let url = `${ALLEGRO_API_BASE_URL}/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&limit=500`;
+  let url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&limit=500`;
   const lastEventId: lastEventId | null = await redis.hgetall(
     "allegro:lastEventId",
   );
@@ -103,7 +102,7 @@ export async function getAllegroOrderDetails(
 ): Promise<AllegroOrder | undefined> {
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/order/checkout-forms/${checkoutFormId}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/order/checkout-forms/${checkoutFormId}`;
 
   try {
     const response = await axios.get(url, { headers: headers });

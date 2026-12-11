@@ -1,3 +1,5 @@
+import { getAllegroEnv } from "@/server/env";
+
 export type AllegroHeaders = {
   "Content-Type": string;
   Accept: string;
@@ -14,6 +16,6 @@ export const getSingleAllegroHeaders = (
     Accept: "application/vnd.allegro.public.v1+json",
     "Accept-Language": "pl-PL",
     Authorization: `Bearer ${accessToken}`,
-    "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+    "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
   };
 };

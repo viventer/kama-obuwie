@@ -5,6 +5,7 @@ import {
   AllegroSizingTable,
   AllegroSizingTableSchema,
 } from "@/firebase/schemas/productsSchemas";
+import { getAllegroEnv } from "@/server/env";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
 import {
@@ -13,16 +14,15 @@ import {
 } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
-
-const url = `${ALLEGRO_API_BASE_URL}/sale/size-tables`;
+const sizeTablesUrl = () =>
+  `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/size-tables`;
 
 export async function getAllegroSizingTables(account: "AL1" = "AL1") {
   const accessToken = await getAllegroUserAccessToken(account);
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   try {
-    const response = await axios.get(url, {
+    const response = await axios.get(sizeTablesUrl(), {
       headers: allegroHeaders,
     });
     return response.data.tables;
@@ -54,7 +54,7 @@ export async function getAllegroSizingTable(
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   try {
-    const response = await axios.get(`${url}/${id}`, {
+    const response = await axios.get(`${sizeTablesUrl()}/${id}`, {
       headers: allegroHeaders,
     });
     return AllegroSizingTableSchema.parse(response.data);
@@ -77,7 +77,7 @@ export async function createAllegroSizingTable(
   AllegroSizingTableSchema.partial().parse(allegroSizingTable);
 
   try {
-    const templatesResp = await axios.get(`${url}-templates`, {
+    const templatesResp = await axios.get(`${sizeTablesUrl()}-templates`, {
       headers: allegroHeaders,
     });
 
@@ -96,7 +96,7 @@ export async function createAllegroSizingTable(
     }
 
     const response = await axios.post(
-      url,
+      sizeTablesUrl(),
       { ...allegroSizingTable, template: { id: shoesTemplate.id } },
       {
         headers: allegroHeaders,
@@ -123,7 +123,7 @@ export async function updateAllegroSizingTable(
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   try {
-    const response = await axios.put(`${url}/${id}`, updateData, {
+    const response = await axios.put(`${sizeTablesUrl()}/${id}`, updateData, {
       headers: allegroHeaders,
     });
     return response.data;

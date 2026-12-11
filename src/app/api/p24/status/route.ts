@@ -11,6 +11,7 @@ import {
   p24NotificationSignParams,
   p24SignsEqual,
 } from "@/helpers/p24Sign";
+import { getP24Env } from "@/server/env";
 import { verifyTransaction } from "@/server-actions/p24";
 import {
   lookupP24Transaction,
@@ -73,9 +74,11 @@ async function isPaymentVerified(
 }
 
 export async function POST(request: NextRequest) {
-  const crc = process.env.P24_CRC;
-  if (!crc) {
-    console.error("P24 status: P24_CRC is not configured");
+  let crc: string;
+  try {
+    crc = getP24Env().P24_CRC;
+  } catch (error) {
+    console.error("P24 status:", error);
     return status(503);
   }
 

@@ -22,6 +22,7 @@ import {
   parseSignature,
 } from "@/helpers/signature";
 import { extractSizeFromTitle, removeSizeFromTitle } from "@/helpers/titles";
+import { getAllegroEnv } from "@/server/env";
 import { verifyUser } from "../../auth/auth";
 import { createOffer, updateOffer } from "../../offers/offers";
 import { updateProduct } from "../../products/products";
@@ -52,8 +53,6 @@ import {
   updateOfferInDB,
   updateProductOffersIds,
 } from "./syncOffersHelpers";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export const getAllAllegroOffers = async (
   channel: "AL1",
@@ -86,13 +85,16 @@ export const getAllAllegroOffers = async (
         `📥 Fetching offers ${offset}-${offset + limit} for ${channel}`,
       );
 
-      const response = await axios.get(`${ALLEGRO_API_BASE_URL}/sale/offers`, {
-        params: {
-          limit: limit,
-          offset: offset,
+      const response = await axios.get(
+        `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/offers`,
+        {
+          params: {
+            limit: limit,
+            offset: offset,
+          },
+          headers,
         },
-        headers,
-      });
+      );
 
       const offers = response.data.offers;
 

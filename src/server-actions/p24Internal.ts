@@ -6,25 +6,15 @@ import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { TransactionBySessionIdResponseSchema } from "@/firebase/schemas/p24Schemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { transformOrderToEmailOrderData } from "@/helpers/orders";
+import { getP24Env } from "@/server/env";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
 import { handleP24ApiError } from "@/server-actions/errorHandlers";
 import { reconcileOrderSale } from "@/server-actions/stats/salesStats";
 
 export const P24_TIMEOUT_MS = 10_000;
 
-// Read per call, so the int tests can point the module at a local server and set their own CRC.
-export function getP24Env() {
-  return {
-    merchantId: process.env.P24_MERCHANT_ID!,
-    crc: process.env.P24_CRC!,
-    baseUrl: process.env.NEXT_PUBLIC_P24_API_BASE_URL!,
-    apiKey: process.env.P24_API_KEY!,
-    appBaseUrl: process.env.NEXT_PUBLIC_BASE_URL!,
-  };
-}
-
 export function getP24Headers() {
-  const { merchantId, apiKey } = getP24Env();
+  const { P24_MERCHANT_ID: merchantId, P24_API_KEY: apiKey } = getP24Env();
   const credentials = Buffer.from(`${merchantId}:${apiKey}`).toString("base64");
 
   return {
@@ -48,7 +38,7 @@ export async function lookupP24Transaction(
   amount: number,
   timeoutMs: number = P24_TIMEOUT_MS,
 ): Promise<P24Payment> {
-  const { baseUrl } = getP24Env();
+  const { NEXT_PUBLIC_P24_API_BASE_URL: baseUrl } = getP24Env();
   let body: unknown;
   try {
     const response = await axios.get(

@@ -27,6 +27,7 @@ import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { buildExternalId } from "@/helpers/externalId";
 import { choosingSizeImageFilePath, safetyInformation } from "@/lib/constants";
 import { getFormattedSizingTable } from "@/lib/utils";
+import { getAllegroEnv } from "@/server/env";
 import { requireUser } from "@/server-actions/auth/session";
 import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
@@ -45,8 +46,6 @@ import {
   type ResponsibleProducer,
   resolveAllegroResponsibleProducerName,
 } from "./responsibleProducers";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 type Primitive = string | number | boolean | string[] | number[];
 
@@ -96,7 +95,7 @@ export const editAllegroOffer = async (
 
   const headers = getSingleAllegroHeaders(accessToken);
 
-  const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
 
   try {
     await axios.patch(url, data, { headers });
@@ -124,7 +123,7 @@ export const getAllegroOffer = async (
   }
   const headers = getSingleAllegroHeaders(accessToken);
 
-  const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
 
   try {
     const response = await axios.get(url, { headers });
@@ -162,7 +161,7 @@ export const postAllegroOffer = async (
   const AL1AccessToken = await getAllegroUserAccessToken("AL1");
   const allegroHeaders = { AL1: getSingleAllegroHeaders(AL1AccessToken) };
 
-  const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
   const insoleLengths = sizingTable?.insoleLengths || [];
   const hasSizes = insoleLengths.length > 0;
 
@@ -357,7 +356,7 @@ export async function postIndividualAllegroOffer(
         description: safetyInformation,
       },
       responsiblePerson: {
-        name: process.env.RESPONSIBLE_PERSON_NAME!,
+        name: getAllegroEnv().RESPONSIBLE_PERSON_NAME,
       },
       product: {
         name: `${offer.title}${insoleLength?.size ? ` ${insoleLength.size}` : ""}`,
@@ -564,7 +563,7 @@ export async function postIndividualAllegroOfferFromLegacy(params: {
         description: safetyInformation,
       },
       responsiblePerson: {
-        name: process.env.RESPONSIBLE_PERSON_NAME!,
+        name: getAllegroEnv().RESPONSIBLE_PERSON_NAME,
       },
       product: {
         name: `${offer.title} ${size ? size : ""}`.trim(),

@@ -15,6 +15,7 @@ import type {
 } from "@/firebase/schemas/productsSchemas";
 import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { parseSignature } from "@/helpers/signature";
+import { getAllegroEnv } from "@/server/env";
 import {
   formatAllegroProductParameters,
   postIndividualAllegroOffer,
@@ -279,7 +280,7 @@ export async function POST(request: NextRequest) {
           sizeTableAllegroId = legacySizingTable.allegroId;
         }
 
-        const url = `${process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
+        const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
         const allegroHeaders = (
           await import("@/server-actions/allegro/global")
         ).getSingleAllegroHeaders(
@@ -452,7 +453,7 @@ export async function POST(request: NextRequest) {
         : {}),
     };
 
-    const url = `${process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
+    const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
 
     const allegroOfferId = await postIndividualAllegroOffer(
       {

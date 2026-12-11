@@ -2,6 +2,7 @@ import "server-only";
 
 import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { AllegroError } from "@/integrations/allegro/client";
+import { pln, toGrosze } from "@/lib/money";
 import { changeAvailability } from "@/modules/offers/server/service";
 import type { Refund, StoredOrder } from "@/modules/orders/schemas";
 import { requireOrder } from "@/modules/orders/server/queries";
@@ -27,12 +28,6 @@ import {
   startRefundAttempt,
   unlockRefundAttempt,
 } from "./refund-attempt";
-
-const pln = (grosze: number) => ({
-  amount: (grosze / 100).toFixed(2),
-  currency: "PLN" as const,
-});
-const toGrosze = (amount: string) => Math.round(Number(amount) * 100);
 
 /** What the user reads when a step after the saved refund fails. */
 const WARNINGS = {

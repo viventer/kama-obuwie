@@ -33,6 +33,8 @@ export default defineConfig({
       {
         resolve: { alias },
         oxc: { jsx: { runtime: "automatic" } },
+        // Panel pages import a stylesheet; Vite cannot load the Tailwind PostCSS config written for Next.
+        css: { postcss: { plugins: [] } },
         test: {
           name: "int",
           environment: "node",

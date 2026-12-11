@@ -5,6 +5,7 @@ import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -18,6 +19,8 @@ export async function generateMetadata() {
 }
 
 export default async function CreateLabelPage(props: Props) {
+  await requirePageUser();
+
   const { orderId } = await props.params;
   const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
 

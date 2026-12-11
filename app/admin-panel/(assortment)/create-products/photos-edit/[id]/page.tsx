@@ -5,6 +5,7 @@ import PhotosDownloadButton from "@/components/adminPanel/assortment/products/Ph
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {
@@ -19,6 +20,8 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
   const { data } = result;

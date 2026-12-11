@@ -5,9 +5,12 @@ import ResetLegacyGMCFlagsButton from "@/components/adminPanel/offers/ResetLegac
 import OffersInGMCDataTable from "@/components/adminPanel/offers/tables/OffersInGMCDataTable";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 import { getExistingGcpRegistration } from "@/server-actions/merchantCenter/auth";
 
 export default async function GoogleMerchantCenterPage() {
+  await requirePageUser();
+
   const offers = await getDocumentsFromAdminDB<OfferWithId>("offers");
 
   if (!offers) {

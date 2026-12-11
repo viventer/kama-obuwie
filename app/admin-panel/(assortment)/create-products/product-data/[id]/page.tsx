@@ -12,6 +12,7 @@ import {
   EditedPhotoWithUrl,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 import { getImagesUrls } from "@/server-actions/files/storageUrls";
 
 type Props = {
@@ -26,6 +27,8 @@ export async function generateMetadata() {
 }
 
 export default async function ProductDataPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
   const { data } = result;

@@ -1,7 +1,10 @@
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import DownloadAllegroCustomersButton from "@/components/adminPanel/reports/DownloadAllegroCustomersButton";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
-export default function ReportsPage() {
+export default async function ReportsPage() {
+  await requirePageUser();
+
   return (
     <section>
       <SubpageHeading text="Raporty" />

@@ -6,8 +6,11 @@ import {
   CategoryWithId,
 } from "@/firebase/schemas/productsSchemas";
 import { getAllegroCategoryById } from "@/server-actions/allegro/categories";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export default async function CategoriesPage() {
+  await requirePageUser();
+
   const categories =
     await getDocumentsFromAdminDB<CategoryWithId>("categories");
 

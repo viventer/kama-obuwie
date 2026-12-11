@@ -12,29 +12,7 @@ import { computeP24Sign } from "@/helpers/p24Sign";
 import axios from "axios";
 import crypto from "crypto";
 import { handleP24ApiError } from "./errorHandlers";
-
-// Read per call, so the int tests can point the module at a local server and set their own CRC.
-function getP24Env() {
-  return {
-    merchantId: process.env.P24_MERCHANT_ID!,
-    crc: process.env.P24_CRC!,
-    baseUrl: process.env.NEXT_PUBLIC_P24_API_BASE_URL!,
-    apiKey: process.env.P24_API_KEY!,
-    appBaseUrl: process.env.NEXT_PUBLIC_BASE_URL!,
-  };
-}
-
-function getP24Headers() {
-  const { merchantId, apiKey } = getP24Env();
-  const credentials = Buffer.from(`${merchantId}:${apiKey}`).toString(
-    "base64"
-  );
-
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Basic ${credentials}`,
-  };
-}
+import { getP24Env, getP24Headers, P24_TIMEOUT_MS } from "./p24Internal";
 
 function getSign(
   type: "registration" | "verification",
@@ -106,6 +84,7 @@ export async function registerTransaction(
       requestBody,
       {
         headers: getP24Headers(),
+        timeout: P24_TIMEOUT_MS,
       }
     );
 
@@ -151,6 +130,7 @@ export async function verifyTransaction(
       requestBody,
       {
         headers: getP24Headers(),
+        timeout: P24_TIMEOUT_MS,
       }
     );
 

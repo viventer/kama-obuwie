@@ -11,7 +11,11 @@ import {
 import { getOrderAmountInGrosze } from "@/helpers/orders";
 import { z } from "zod";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { registerTransaction } from "@/server-actions/p24";
+import { registerTransaction, verifyTransaction } from "@/server-actions/p24";
+import {
+  lookupP24Transaction,
+  recordVerifiedPayment,
+} from "@/server-actions/p24Internal";
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 
@@ -20,6 +24,45 @@ const RegisterRequestSchema = z.object({
   orderId: z.string().min(1),
   channel: RegisterTransactionDataSchema.shape.channel,
 });
+
+const LOOKUP_TIMEOUT_MS = 5_000;
+
+/**
+ * A customer may have paid an earlier session whose notification never reached us.
+ * Asks P24 about every INITIATED session of the order and records the paid ones.
+ * A failed lookup is logged and does not block a new payment; a failure to record a paid session does.
+ * Returns true when the order turned out to be paid already.
+ */
+async function recordEarlierPayments(order: OrderWithId): Promise<boolean> {
+  const orderAmount = getOrderAmountInGrosze(order);
+  const sessions = (order.P24Transactions ?? []).filter(
+    (t) => t.status === "INITIATED" && t.amount === orderAmount,
+  );
+
+  const outcomes = await Promise.all(
+    sessions.map(async ({ sessionId, amount }): Promise<boolean> => {
+      let p24OrderId: number;
+      try {
+        const payment = await lookupP24Transaction(sessionId, amount, LOOKUP_TIMEOUT_MS);
+        if (payment.state === "unpaid") return false;
+        p24OrderId = payment.orderId;
+        if (payment.state === "unverified") {
+          const verification = await verifyTransaction({ sessionId, amount, orderId: p24OrderId });
+          if (verification.status !== "success") return false;
+        }
+      } catch (err) {
+        console.error(
+          `P24 register: could not check session ${sessionId} of order ${order.id}:`,
+          err,
+        );
+        return false;
+      }
+      await recordVerifiedPayment(order.id, sessionId, p24OrderId);
+      return true;
+    }),
+  );
+  return outcomes.includes(true);
+}
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -61,6 +104,22 @@ export async function POST(request: NextRequest) {
 
   if (order.fulfillment?.status !== "UNPAID") {
     return apiErrorResponse("Zamówienie nie oczekuje na płatność.", 409);
+  }
+
+  try {
+    if (await recordEarlierPayments(order)) {
+      return apiErrorResponse(
+        "To zamówienie zostało już opłacone. Odśwież stronę, aby zobaczyć jego status.",
+        409,
+      );
+    }
+  } catch {
+    return apiErrorResponse(
+      "Nie udało się potwierdzić wcześniejszej płatności. Spróbuj ponownie za chwilę.",
+      503,
+      null,
+      { step: "earlier_payment" },
+    );
   }
 
   const transactionData: Pick<

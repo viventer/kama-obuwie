@@ -22,7 +22,6 @@ import {
   checkCartItemsAvailability,
 } from "@/helpers/checkCartAvailability";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { handleApiError } from "@/server-actions/errorHandlers";
 import { useEffect, useState } from "react";
 import { analytics } from "@/firebase/firebase";
 import { logEvent } from "firebase/analytics";
@@ -225,7 +224,10 @@ export default function CheckoutForms() {
         });
         window.location.href = p24Response.url;
       } catch (err) {
-        handleApiError(err, "Błąd podczas rejestracji transakcji P24.");
+        handleError(err, "Błąd podczas rejestracji transakcji P24.");
+        if (axios.isAxiosError(err) && err.response?.status === 409) {
+          router.replace(`/order/thank-you/${response.data.id}`);
+        }
         return;
       } finally {
         stopLoading();

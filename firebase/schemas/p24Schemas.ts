@@ -251,6 +251,18 @@ export const TransactionNotificationDataSchema = z.object({
     ),
 });
 
+// GET /transaction/by/sessionId/{sessionId}. Status: 0 - no payment, 1 - advance payment (not verified),
+// 2 - payment made (verified), 3 - payment returned.
+export const TransactionBySessionIdResponseSchema = z.object({
+  data: z.object({
+    orderId: z.number().int().positive().describe("Transaction number assigned by P24"),
+    sessionId: z.string(),
+    status: z.number().int(),
+    amount: z.number().int().describe("Amount in grosz"),
+    currency: z.string(),
+  }),
+});
+
 // Przelewy24 error code dictionary (P24 texts, kept in Polish)
 export const P24ErrorCodes = {
   err00: "Nieprawidłowe wywołanie skryptu",

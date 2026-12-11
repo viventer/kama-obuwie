@@ -1,0 +1,101 @@
+import { createServer, type IncomingMessage } from "node:http";
+
+/**
+ * Local stand-in for P24 and Resend, the one approved exception to the no-mocks rule.
+ * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
+ * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
+ * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
+ * (inside vi.hoisted).
+ */
+export interface P24Fake {
+  url: string;
+  calls: { verify: number; lookup: number; register: number; emails: number };
+  sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
+  mode: {
+    /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
+    verify: "ok" | "lost" | "reject" | "unexpected" | "down";
+    lookup: "ok" | "down";
+    emails: "ok" | "down";
+  };
+  /** When set, /transaction/register answers only after the gate resolves. */
+  registerGate: Promise<void> | null;
+  reset(): void;
+  close(): Promise<void>;
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString("utf8");
+  return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+}
+
+export async function startP24Fake(): Promise<P24Fake> {
+  const fake: P24Fake = {
+    url: "",
+    calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
+    sessions: new Map(),
+    mode: { verify: "ok", lookup: "ok", emails: "ok" },
+    registerGate: null,
+    reset() {
+      fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
+      fake.sessions.clear();
+      fake.mode = { verify: "ok", lookup: "ok", emails: "ok" };
+      fake.registerGate = null;
+    },
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+
+  const server = createServer(async (req, res) => {
+    const body = await readJson(req);
+    const send = (status: number, payload: object) => {
+      res.statusCode = status;
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(payload));
+    };
+    const url = req.url ?? "";
+    const lookupPrefix = "/transaction/by/sessionId/";
+
+    if (req.method === "PUT" && url === "/transaction/verify") {
+      fake.calls.verify += 1;
+      const sessionId = String(body.sessionId);
+      const session = fake.sessions.get(sessionId);
+      if (fake.mode.verify === "down") return send(500, {});
+      if (fake.mode.verify === "reject") return send(400, { error: "Transaction already verified", code: "err" });
+      if (fake.mode.verify === "unexpected") return send(200, { data: { status: "failed" } });
+      if (session) session.status = 2;
+      if (fake.mode.verify === "lost") return void req.socket.destroy();
+      return send(200, { data: { status: "success" } });
+    }
+    if (req.method === "GET" && url.startsWith(lookupPrefix)) {
+      fake.calls.lookup += 1;
+      if (fake.mode.lookup === "down") return send(500, {});
+      const sessionId = decodeURIComponent(url.slice(lookupPrefix.length));
+      const session = fake.sessions.get(sessionId);
+      if (!session) return send(404, { error: "Transaction not found", responseCode: 0 });
+      return send(200, {
+        data: { sessionId, currency: "PLN", ...session },
+        responseCode: 0,
+      });
+    }
+    if (req.method === "POST" && url === "/transaction/register") {
+      fake.calls.register += 1;
+      await fake.registerGate;
+      return send(200, { data: { token: `token-${String(body.sessionId)}` } });
+    }
+    if (req.method === "POST" && url === "/emails") {
+      fake.calls.emails += 1;
+      if (fake.mode.emails === "down") return send(500, { name: "application_error", message: "down" });
+      return send(200, { id: "email-1" });
+    }
+    return send(404, {});
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("fake P24: no port");
+  fake.url = `http://127.0.0.1:${address.port}`;
+  process.env.RESEND_BASE_URL = fake.url;
+  process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;
+  return fake;
+}

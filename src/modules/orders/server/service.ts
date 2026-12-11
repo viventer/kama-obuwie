@@ -1,19 +1,24 @@
 import "server-only";
 
+import { allegroRequest } from "@/integrations/allegro/client";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import { readDocument } from "@/server/read-document";
-import type {
-  ChangeOrderStatus,
-  ChangeOrderStatusResult,
-  StoredOrder,
-} from "../change-status";
 import { transformOrderToEmailOrderData } from "../emailData";
-import { type Order, OrderSchema } from "../schemas";
-import { updateAllegroOrderStatus } from "./allegroOrders";
+import {
+  type ChangeOrderStatus,
+  type ChangeOrderStatusResult,
+  type FulfillmentStatus,
+  type Order,
+  OrderSchema,
+  type OrderShipment,
+  type Refund,
+  type StoredOrder,
+} from "../schemas";
 import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
+import { updateOrder } from "./updateOrder";
 
 /**
  * Saves the status, then tells the customer and Allegro. The saved status stays when one of those two fails
@@ -52,7 +57,7 @@ export async function changeOrderStatus(
   }
   // The AL2 account is closed: its orders change only in the app.
   if (order.salesChannel === "AL1" && order.allegroId) {
-    await updateAllegroOrderStatus(order.allegroId, status, "AL1").catch(
+    await updateAllegroOrderStatus(actor, order.allegroId, status).catch(
       warn("allegro"),
     );
   }
@@ -63,6 +68,48 @@ export async function changeOrderStatus(
     warnings,
     order: { id, salesChannel, allegroId, allegroPayment, refund, shipment },
   };
+}
+
+/** Replaces the whole `shipment` field. */
+export async function saveShipment(
+  actor: Actor,
+  orderId: string,
+  shipment: OrderShipment,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await updateOrder(orderId, { shipment });
+}
+
+/**
+ * Replaces the whole `refund` field. `cancelOrder` also cancels the order, in the same write and without an e-mail;
+ * Allegro gets that status from `updateAllegroOrderStatus`, called by the refund service after its own Allegro step.
+ */
+export async function saveRefund(
+  actor: Actor,
+  orderId: string,
+  refund: Refund,
+  { cancelOrder = false }: { cancelOrder?: boolean } = {},
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await updateOrder(orderId, {
+    refund,
+    ...(cancelOrder && { fulfillment: { status: "CANCELLED" } }),
+  });
+}
+
+/** Only for AL1 orders: the AL2 account is closed. `allegroOrderId` is the order's `allegroId`. */
+export async function updateAllegroOrderStatus(
+  actor: Actor,
+  allegroOrderId: string,
+  status: FulfillmentStatus,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await allegroRequest({
+    method: "PUT",
+    path: `/order/checkout-forms/${allegroOrderId}/fulfillment`,
+    body: { status },
+    errorMessage: "Błąd podczas zmiany statusu zamówienia w Allegro",
+  });
 }
 
 async function sendStatusEmail(

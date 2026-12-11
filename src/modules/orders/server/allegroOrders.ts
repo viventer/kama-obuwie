@@ -21,24 +21,11 @@ import {
   OrderDeliveryData,
 } from "../schemas";
 import { createOrder } from "./createOrder";
-import { updateOrder } from "./orders";
+import { updateOrder } from "./updateOrder";
 
 export type lastEventId = {
   AL1?: string;
 };
-
-export async function updateAllegroOrderStatus(
-  orderId: string,
-  status: string,
-  account: "AL1",
-): Promise<void> {
-  const accessToken = await getAllegroUserAccessToken(account);
-  const headers = getSingleAllegroHeaders(accessToken);
-
-  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/order/checkout-forms/${orderId}/fulfillment`;
-
-  await axios.put(url, { status }, { headers });
-}
 
 type AllegroOrderEvent = {
   id?: string;

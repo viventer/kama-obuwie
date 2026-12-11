@@ -1,7 +1,6 @@
 import { DELETE } from "@/app/api/orders/[id]/route";
 import { changeOrderStatusAction } from "@/modules/orders/actions";
-import type { ChangeOrderStatus } from "@/modules/orders/change-status";
-import type { Order } from "@/modules/orders/schemas";
+import type { ChangeOrderStatus, Order } from "@/modules/orders/schemas";
 import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { nextId } from "../fixtures/build";
 import { buildOffer, type OfferOverrides } from "../fixtures/offer";

@@ -1,9 +1,11 @@
 import "server-only";
 
-import { revalidatePath } from "next/cache";
-import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
+import {
+  invalidateSearchIndex,
+  revalidateProductPage as revalidatePage,
+} from "@/server/storefront-cache";
 import {
   appendPriceHistoryForChangedChannels,
   buildInitialPriceHistory,
@@ -28,7 +30,7 @@ export async function insertOffer(newOffer: Partial<Offer>): Promise<string> {
     offer.priceHistory = buildInitialPriceHistory(data.sellingPrices);
   }
   await ref.set(offer);
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
   return ref.id;
 }
 
@@ -47,7 +49,7 @@ export async function patchOffer(
     data.sellingPrices,
   );
   await ref.update(priceHistory ? { ...data, priceHistory } : data);
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
   revalidateProductPage(id, current.productId);
 }
 
@@ -56,7 +58,7 @@ export function revalidateProductPage(
   offerId: string,
   productId: Offer["productId"] | undefined,
 ): void {
-  revalidatePath(`/product/${productId?.trim() ? productId : offerId}`);
+  revalidatePage(productId?.trim() ? productId : offerId);
 }
 
 function checkOffer(offer: Partial<Offer>): Partial<Offer> {
@@ -86,7 +88,7 @@ export async function saveConnections(
     batch.update(doc.ref, { connectedOffers: connectedOffers.get(doc.id) });
   }
   await batch.commit();
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
   for (const doc of existing) {
     revalidateProductPage(doc.id, (doc.data() as Offer).productId);
   }

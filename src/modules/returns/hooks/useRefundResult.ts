@@ -6,7 +6,8 @@ import type { RefundResult } from "../schemas";
 const WARNINGS: Record<RefundResult["warnings"][number], string> = {
   allegroStatus:
     "Allegro nie dostało statusu „anulowane”. Zmień go w panelu Allegro.",
-  stock: "stan magazynowy się nie zmienił. Popraw go w ofercie.",
+  stock:
+    "stan magazynowy nie zmienił się wszędzie (sklep, Allegro lub Google). Sprawdź go w ofercie.",
   document:
     "potwierdzenie nie powstało. Pobierz je z menu zamówienia („Potwierdzenie zwrotu wpłaty”).",
 };

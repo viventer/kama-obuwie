@@ -2,8 +2,8 @@ import "server-only";
 
 import type { AllegroOfferFromListing } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
-import { revalidateStorefrontListings } from "@/modules/storefront/server/revalidate";
 import { type Actor, authorize } from "@/server/auth/permissions";
+import { revalidateStorefrontListings } from "@/server/storefront-cache";
 import { getAllAllegroOffers } from "./allegroListing";
 import { maybeEnrichLegacyForAl1Signature } from "./legacyProduct";
 import {

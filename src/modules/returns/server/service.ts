@@ -2,7 +2,7 @@ import "server-only";
 
 import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { AllegroError } from "@/integrations/allegro/client";
-import { syncOffersAvailabilityInternal } from "@/modules/offers/server/availability";
+import { changeAvailability } from "@/modules/offers/server/service";
 import type { Refund, StoredOrder } from "@/modules/orders/schemas";
 import { getOrder } from "@/modules/orders/server/queries";
 import {
@@ -318,11 +318,13 @@ async function finishRefund(
     )?.quantity;
     return quantity ? { ...item, quantity } : [];
   });
-  await syncOffersAvailabilityInternal(
-    returned,
-    order.salesChannel,
-    "return",
-  ).catch(warn("stock"));
+  // Each failed item is already logged there.
+  const stock = await changeAvailability(actor, {
+    items: returned,
+    salesChannel: order.salesChannel,
+    eventType: "return",
+  });
+  if (stock.warnings.length > 0) warnings.push("stock");
 
   const documentUrl = await createRefundDocument(actor, order, refund).catch(
     warn("document"),

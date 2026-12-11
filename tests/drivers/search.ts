@@ -1,6 +1,6 @@
 import { GET as searchRoute } from "@/app/api/store/search/route";
 import type { SearchProductsResult } from "@/modules/storefront/schemas";
-import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
+import { invalidateSearchIndex } from "@/server/storefront-cache";
 import { callRoute } from "../support/route";
 
 export type StoreSearchHit = {
@@ -16,7 +16,7 @@ export async function searchStore(
   query: string,
   options: { plec?: string } = {},
 ): Promise<StoreSearchHit[]> {
-  await invalidateSearchIndexCache();
+  await invalidateSearchIndex();
   const params = new URLSearchParams({ q: query });
   if (options.plec) params.set("plec", options.plec);
   const result = await callRoute(searchRoute, {

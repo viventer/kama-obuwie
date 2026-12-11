@@ -86,9 +86,7 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/returns/actions.ts#hasAllegroReturnAction",
   ]),
 
-  ...fill(panel(), [
-    "PATCH /api/products/[id]",
-  ]),
+  ...fill(panel(), ["PATCH /api/products/[id]"]),
   "GET /api/allegro/status": panel(),
   "GET /api/auth/allegro": panel(),
   "POST /api/orders": pub("Guest checkout."),

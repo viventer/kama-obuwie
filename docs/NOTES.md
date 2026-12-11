@@ -47,7 +47,6 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Sklep
 
-- **Indeks wyszukiwarki w pamięci instancji nie wygasa** (2026-12-11, z czytania kodu, nie sprawdzone na kilku instancjach): zapis oferty czyści Redis i pamięć tylko instancji, która go obsłużyła. Pozostałe serwują stary indeks do restartu. Miejsce: `src/modules/storefront/search/indexCache.ts`, unieważnianie w `src/server/storefront-cache.ts`.
 
 ## Środowisko i testy
 

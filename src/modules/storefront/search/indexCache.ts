@@ -26,7 +26,7 @@ type CachedBundle = {
 };
 
 let memoryCache: CachedBundle | null = null;
-let memoryVersion = 0;
+let memoryVersion: number | null = null;
 
 export const createEmptyMiniSearch = (): MiniSearch<SearchDoc> =>
   new MiniSearch<SearchDoc>({
@@ -75,7 +75,10 @@ const buildBundle = async (): Promise<CachedBundle> => {
   return { index, docsById, lexicon, stemmed: isSearchStemmerReady() };
 };
 
-const persistBundle = async (bundle: CachedBundle): Promise<void> => {
+const persistBundle = async (
+  bundle: CachedBundle,
+  version: number,
+): Promise<void> => {
   if (bundle.docsById.size === 0) return;
 
   try {
@@ -87,6 +90,7 @@ const persistBundle = async (bundle: CachedBundle): Promise<void> => {
       redis.set(
         SEARCH_INDEX_KEYS.docs,
         {
+          version,
           docs,
           lexicon: serializeLexicon(bundle.lexicon),
           stemmed: bundle.stemmed,
@@ -99,7 +103,9 @@ const persistBundle = async (bundle: CachedBundle): Promise<void> => {
   }
 };
 
-const loadBundleFromRedis = async (): Promise<CachedBundle | null> => {
+const loadBundleFromRedis = async (
+  version: number,
+): Promise<CachedBundle | null> => {
   try {
     await ensureSearchStemmer();
     const [indexJson, docsPayload] = await Promise.all([
@@ -113,6 +119,9 @@ const loadBundleFromRedis = async (): Promise<CachedBundle | null> => {
       typeof docsPayload === "string" ? JSON.parse(docsPayload) : docsPayload;
     const indexData =
       typeof indexJson === "string" ? JSON.parse(indexJson) : indexJson;
+
+    // Built before the last invalidation.
+    if (parsedDocs.version !== version) return null;
 
     const docs = (parsedDocs.docs || []) as SearchDoc[];
     if (docs.length === 0) return null;
@@ -151,18 +160,20 @@ const loadBundleFromRedis = async (): Promise<CachedBundle | null> => {
 
 export const getSearchBundle = async (): Promise<CachedBundle> => {
   await ensureSearchStemmer();
-  const version = getSearchIndexVersion();
+  const version = await getSearchIndexVersion();
 
   if (
     memoryCache &&
-    memoryVersion === version &&
+    // Without Redis an old index is better than building it for every search.
+    (version === null || memoryVersion === version) &&
     memoryCache.docsById.size > 0 &&
     memoryCache.stemmed === isSearchStemmerReady()
   ) {
     return memoryCache;
   }
 
-  const fromRedis = await loadBundleFromRedis();
+  const fromRedis =
+    version === null ? null : await loadBundleFromRedis(version);
   if (fromRedis) {
     memoryCache = fromRedis;
     memoryVersion = version;
@@ -172,7 +183,7 @@ export const getSearchBundle = async (): Promise<CachedBundle> => {
   const bundle = await buildBundle();
   memoryCache = bundle;
   memoryVersion = version;
-  await persistBundle(bundle);
+  if (version !== null) await persistBundle(bundle, version);
   return bundle;
 };
 

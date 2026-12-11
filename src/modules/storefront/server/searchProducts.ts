@@ -1,37 +1,15 @@
-"use server";
+import "server-only";
 
-import { z } from "zod";
-import { RootCategory } from "@/modules/catalog/schemas";
-import { getSearchBundle } from "../search/indexCache";
+import type { RootCategory } from "@/modules/catalog/schemas";
 import {
-  extractSearchIntent,
-  type RankedSearchHit,
-  rerankSearchResults,
-} from "../search/ranking";
+  type SearchHitsByRoot,
+  SearchProductsInputSchema,
+  type SearchProductsResult,
+} from "../schemas";
+import { getSearchBundle } from "../search/indexCache";
+import { extractSearchIntent, rerankSearchResults } from "../search/ranking";
 import { expandQueryWithSynonyms } from "../search/synonyms";
 import { isShoeRootCategory, SHOE_ROOT_CATEGORIES } from "../search/types";
-
-const SearchProductsInputSchema = z.object({
-  query: z.string().trim().min(1).max(200),
-  rootCategory: z
-    .enum(["obuwie męskie", "obuwie damskie", "obuwie dziecięce"])
-    .optional(),
-  limit: z.number().int().positive().max(500).optional(),
-  /** Top `limit` hits per shoe root, so overlay gender toggles need no refetch. */
-  groupByRoot: z.boolean().optional(),
-});
-
-export type SearchHitsByRoot = Record<
-  (typeof SHOE_ROOT_CATEGORIES)[number],
-  RankedSearchHit[]
->;
-
-export type SearchProductsResult = {
-  results: RankedSearchHit[];
-  query: string;
-  expandedQuery: string;
-  byRootCategory?: SearchHitsByRoot;
-};
 
 export const searchProducts = async (input: {
   query: string;

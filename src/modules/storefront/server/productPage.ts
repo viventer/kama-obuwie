@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
@@ -14,35 +14,11 @@ import type { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
-
-export type StoreProductDataForStore = {
-  id: string;
-  brand?: string;
-  manufacturerCode: string;
-  colorVariants: ColorVariant[];
-  parameters: ProductParameters;
-  description?:
-    | ProductWithId["description"]
-    | LegacyProductWithId["allegroDescription"];
-  connectedOffers?: connectedOfferData[];
-};
-
-export type connectedOfferData = {
-  offerId: string;
-  thumbnail: string;
-  colorVariantName: string;
-};
-
-export type StoreProductPageData = {
-  imagesUrls: Record<string, string[]>;
-  aiCoCreatedImageUrls: Record<string, string[]>;
-  category: CategoryWithId;
-  offersData: Record<string, OfferWithId>;
-  sizingTable?: SizingTableWithId;
-  productData: StoreProductDataForStore;
-  choosingSizeImageUrl?: string;
-  connectedOffers?: connectedOfferData[];
-};
+import type {
+  connectedOfferData,
+  StoreProductDataForStore,
+  StoreProductPageData,
+} from "../schemas";
 
 async function getChoosingSizeImageUrl(): Promise<string | undefined> {
   try {

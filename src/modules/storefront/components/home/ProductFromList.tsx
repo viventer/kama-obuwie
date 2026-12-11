@@ -8,7 +8,7 @@ import AiImageBadge from "@/components/store/AiImageBadge";
 import { Card } from "@/components/ui/card";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { ProductListingData } from "@/modules/catalog/schemas";
-import { buildProductPagePath } from "../../productUrl";
+import { buildProductPagePath } from "@/modules/storefront/productUrl";
 import ProductPrice from "../product/ProductPrice";
 import ProductFromListHoverDetails from "./ProductFromListHoverDetails";
 

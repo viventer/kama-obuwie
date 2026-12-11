@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatPLN } from "@/modules/offers/prices";
-import type { RankedSearchHit } from "../../search/ranking";
+import type { RankedSearchHit } from "@/modules/storefront/search/ranking";
 
 export default function SearchResultRow({
   product,

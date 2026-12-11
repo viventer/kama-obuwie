@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { OfferWithId } from "@/modules/offers/schemas";
 
@@ -42,8 +41,14 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
       try {
         const results = await Promise.all(
           entries.map(async ([variantName, offer]) => {
-            const response = await axios.get(`/api/offers/${offer.id}`);
-            const fresh = extractOfferFromResponse(response.data, offer.id);
+            const response = await fetch(`/api/offers/${offer.id}`);
+            if (!response.ok) {
+              throw new Error(`Offer ${offer.id}: HTTP ${response.status}`);
+            }
+            const fresh = extractOfferFromResponse(
+              await response.json(),
+              offer.id,
+            );
             return [variantName, fresh ?? offer] as const;
           }),
         );

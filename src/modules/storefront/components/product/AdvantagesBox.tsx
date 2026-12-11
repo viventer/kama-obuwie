@@ -1,4 +1,4 @@
-import { CreditCardIcon, PackageIcon, TruckIcon, UndoIcon } from "lucide-react";
+import { PackageIcon, TruckIcon, UndoIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 

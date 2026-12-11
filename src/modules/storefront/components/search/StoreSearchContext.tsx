@@ -13,15 +13,15 @@ import {
   useState,
 } from "react";
 import { RootCategory } from "@/modules/catalog/schemas";
-import { ROOT_CATEGORY_FROM_URL } from "../../listingFilters/types";
-import { rootCategoryToUrlSlug } from "../../listingFilters/url";
+import { ROOT_CATEGORY_FROM_URL } from "@/modules/storefront/listingFilters/types";
+import { rootCategoryToUrlSlug } from "@/modules/storefront/listingFilters/url";
 import {
   SEARCH_DEBOUNCE_MS,
   SEARCH_INSTANT_DISPLAY_LIMIT,
   SEARCH_MIN_QUERY_LENGTH,
-} from "../../search/constants";
-import type { RankedSearchHit } from "../../search/ranking";
-import { isShoeRootCategory } from "../../search/types";
+} from "@/modules/storefront/search/constants";
+import type { RankedSearchHit } from "@/modules/storefront/search/ranking";
+import { isShoeRootCategory } from "@/modules/storefront/search/types";
 
 type StoreSearchContextValue = {
   isOpen: boolean;

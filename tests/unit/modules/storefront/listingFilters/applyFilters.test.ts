@@ -4,7 +4,7 @@ import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFiltersState,
 } from "@/modules/storefront/listingFilters/types";
-import { listingProduct } from "../../../fixtures/listing";
+import { listingProduct } from "../../../../fixtures/listing";
 
 const state = (patch: Partial<ListingFiltersState>): ListingFiltersState => ({
   ...DEFAULT_LISTING_FILTERS_STATE,

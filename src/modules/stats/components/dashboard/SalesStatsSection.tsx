@@ -1,4 +1,4 @@
-import { getSalesDaily } from "../../server/dashboard";
+import { getSalesDaily } from "@/modules/stats/server/queries";
 import SalesStatsWidget from "./SalesStatsWidget";
 
 export default async function SalesStatsSection() {

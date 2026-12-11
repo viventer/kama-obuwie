@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { SEARCH_MIN_QUERY_LENGTH } from "../../search/constants";
+import { SEARCH_MIN_QUERY_LENGTH } from "@/modules/storefront/search/constants";
 
 export default function StoreSearchInput({
   value,

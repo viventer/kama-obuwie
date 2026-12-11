@@ -1,7 +1,7 @@
 import "server-only";
 
 import { syncOffersAvailabilityInternal } from "@/modules/offers/server/availability";
-import { reconcileOrderSale } from "@/modules/stats/server/salesStats";
+import { reconcileOrderSale } from "@/modules/stats/server/service";
 import { adminDB } from "@/server/firebase";
 import { Order, OrderSchema } from "../schemas";
 

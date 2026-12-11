@@ -2,8 +2,8 @@
 
 import { Suspense } from "react";
 import { ProductListingData, RootCategory } from "@/modules/catalog/schemas";
-import { PRODUCTS_PER_PAGE } from "../../listingFilters/types";
-import { groupVariantsByProductId } from "../../listingVariants";
+import { PRODUCTS_PER_PAGE } from "@/modules/storefront/listingFilters/types";
+import { groupVariantsByProductId } from "@/modules/storefront/listingVariants";
 import DesktopFiltersBar from "./filters/DesktopFiltersBar";
 import {
   ListingFiltersProvider,

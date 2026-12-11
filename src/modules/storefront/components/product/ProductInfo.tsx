@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { parseProductDescription } from "@/modules/catalog/productInfo";
-import { StoreProductDataForStore } from "../../server/getStoreProductPageData";
+import type { StoreProductDataForStore } from "@/modules/storefront/schemas";
 import ProductAdvantages from "./ProductAdvantages";
 import ProductSalesDescription from "./ProductSalesDescription";
 import ProductSpecifications from "./ProductSpecifications";

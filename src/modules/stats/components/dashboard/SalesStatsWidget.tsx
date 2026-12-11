@@ -19,7 +19,7 @@ import {
   SalesChannelTotals,
   SalesDailyPoint,
   SalesPeriod,
-} from "../../sales";
+} from "@/modules/stats/sales";
 import DashboardCard from "./DashboardCard";
 
 const PERIODS: { value: SalesPeriod; label: string }[] = [

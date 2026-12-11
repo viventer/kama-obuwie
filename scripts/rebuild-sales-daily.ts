@@ -17,7 +17,7 @@ import {
   type StatsSalesChannel,
   salesDayFromCreatedAt,
 } from "@/modules/stats/sales";
-import { resolveOrderEconomics } from "@/modules/stats/server/salesStats";
+import { resolveOrderEconomics } from "@/modules/stats/server/service";
 import { adminDB } from "@/server/firebase";
 
 const PAGE_SIZE = 200;

@@ -54,7 +54,8 @@ export const senderAddress: CreateShipmentData["sender"] = {
   postalCode: "32-700",
   countryCode: "PL",
   email: "biuro@kama-obuwie.pl",
-  phone: "664097737",
+  // Allegro rejects a phone number without the country prefix (since 2026-10-01).
+  phone: "+48664097737",
 };
 
 export const bankAccountData = {

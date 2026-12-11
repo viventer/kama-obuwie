@@ -4,10 +4,13 @@ import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { syncAllegroOrders } from "@/server-actions/allegro/orders";
 import { redirect } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export const revalidate = 0;
 
 export default async function OrdersNewPage() {
+  await requirePageUser();
+
   try {
     await syncAllegroOrders();
   } catch (err) {

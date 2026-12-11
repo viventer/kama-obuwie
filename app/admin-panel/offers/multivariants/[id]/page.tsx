@@ -10,6 +10,7 @@ import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import Image from "next/image";
 import ConnectOffer from "@/components/adminPanel/offers/ConnectOffer";
 import DisconnectOffer from "@/components/adminPanel/offers/DisconnectOffer";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -23,6 +24,8 @@ export async function generateMetadata() {
 }
 
 export default async function Multivariants(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   const { data: offerData } = offerResp;

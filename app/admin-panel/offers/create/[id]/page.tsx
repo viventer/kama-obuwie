@@ -7,6 +7,7 @@ import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { notFound } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -20,6 +21,8 @@ export async function generateMetadata() {
 }
 
 export default async function CreateOfferPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   const { data } = result;

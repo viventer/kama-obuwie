@@ -6,8 +6,11 @@ import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { getExistingGcpRegistration } from "@/server-actions/merchantCenter/auth";
 import { notFound } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export default async function GoogleMerchantCenterPage() {
+  await requirePageUser();
+
   const offers = await getDocumentsFromAdminDB<OfferWithId>("offers");
 
   if (!offers) {

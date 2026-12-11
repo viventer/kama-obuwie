@@ -7,8 +7,11 @@ import { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export default async function SizingTablesFix() {
+  await requirePageUser();
+
   const products =
     await getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts");
   const productsWithoutSizingTable = [];

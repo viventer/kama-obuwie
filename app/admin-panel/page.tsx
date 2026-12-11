@@ -13,8 +13,11 @@ import {
   SalesValueChartSkeleton,
 } from "@/components/adminPanel/dashboard/DashboardSkeletons";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  await requirePageUser();
+
   return (
     <>
       <SubpageHeading text="Dashboard" />

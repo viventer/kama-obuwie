@@ -8,6 +8,7 @@ import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -21,6 +22,8 @@ export async function generateMetadata() {
 }
 
 export default async function OfferEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
   const { data: oldData } = offerResp;

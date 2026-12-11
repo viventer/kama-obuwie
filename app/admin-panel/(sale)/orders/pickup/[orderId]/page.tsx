@@ -5,6 +5,7 @@ import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { getPickupProposals } from "@/server-actions/allegro/shipmentManagement";
 import { notFound, redirect } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -18,6 +19,8 @@ export async function generateMetadata() {
 }
 
 export default async function RequestPickupPage(props: Props) {
+  await requirePageUser();
+
   const { orderId } = await props.params;
   const searchParams = await props.searchParams;
   const shipmentId = searchParams.shipmentId as string;

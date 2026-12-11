@@ -4,6 +4,7 @@ import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { notFound } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -17,6 +18,8 @@ export async function generateMetadata() {
 }
 
 export default async function SendRefundPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", id);
 

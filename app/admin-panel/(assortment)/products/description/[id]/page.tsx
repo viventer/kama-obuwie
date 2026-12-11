@@ -9,6 +9,7 @@ import {
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { getImagesUrls } from "@/server-actions/files/storageUrls";
 import { notFound } from "next/navigation";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -22,6 +23,8 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
   const { data } = result;

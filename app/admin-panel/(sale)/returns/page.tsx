@@ -2,10 +2,13 @@ import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getAllegroReturns } from "@/server-actions/allegro/returns";
 import { notFound, redirect } from "next/navigation";
 import ReturnsDataTable from "@/components/adminPanel/returns/tables/ReturnsDataTable";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 export const revalidate = 0;
 
 export default async function ReturnsPage() {
+  await requirePageUser();
+
   let returnsResponse;
 
   try {

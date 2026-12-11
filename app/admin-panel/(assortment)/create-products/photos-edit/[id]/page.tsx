@@ -7,6 +7,7 @@ import Image from "next/image";
 
 import { notFound } from "next/navigation";
 import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
+import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -20,6 +21,8 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
+  await requirePageUser();
+
   const { id } = await props.params;
   const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
   const { data } = result;

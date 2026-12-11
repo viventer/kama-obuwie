@@ -1,9 +1,7 @@
 "use client";
 
-import axios from "axios";
 import { LinkIcon } from "lucide-react";
-import { redirect, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -17,46 +15,32 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/useToast";
-import { useUser } from "@/hooks/useUser";
+import type { Role } from "@/server/auth/permissions";
 import LinkText from "./LinkText";
-import MiniLoader from "./MiniLoader";
 
-export default function AppSidebar() {
+export default function AppSidebar({
+  email,
+  role,
+  allegroConnected,
+}: {
+  email: string;
+  role: Role;
+  allegroConnected: boolean;
+}) {
   const router = useRouter();
   const { showToast } = useToast();
-  const { user, loading } = useUser();
   const { setOpen } = useSidebar();
-  const [connectedAccounts, setConnectedAccounts] = useState<{
-    AL1: boolean;
-  } | null>(null);
 
   const handleLinkClick = () => {
     setOpen(false);
   };
 
-  useEffect(() => {
-    const fetchAllegroStatus = async () => {
-      try {
-        const response = await axios.get("/api/allegro/status");
-        setConnectedAccounts(response.data);
-
-        if (!response.data.AL1 && user?.role === "ADMIN") {
-          redirect("/admin-auth/allegro-connect");
-        }
-      } catch (error) {
-        redirect("/admin-auth/allegro-connect");
-      }
-    };
-
-    if (user) {
-      fetchAllegroStatus();
-    }
-  }, [user]);
-
   const logout = async () => {
     try {
-      await axios.post("/api/auth/logout");
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       router.push("/admin-auth/login");
+      router.refresh(); // drops the cached panel of this user
       showToast("Pomyślnie wylogowano.", "success");
     } catch (error) {
       console.error("Logout error:", error);
@@ -201,43 +185,37 @@ export default function AppSidebar() {
         </SidebarGroup> */}
       </SidebarContent>
       <SidebarFooter className="mb-4">
-        {!loading && user ? (
-          <div className="text-sm px-3 py-2">
-            <p className="font-medium">{user.name || user.email}</p>
-            <p className="opacity-75">
-              Rola: {user.role?.toLowerCase() || "nieznana"}
-            </p>
-            {connectedAccounts?.AL1 ? (
-              <div className="flex items-center gap-2 mt-4">
-                <LinkIcon className="size-4 text-success" />
-                <p className="font-medium">Podłączono konto Allegro</p>
-              </div>
-            ) : user.role === "ADMIN" ? (
-              <div className="flex items-center gap-2 mt-4">
-                <LinkIcon className="size-4 text-destructive" />
-                <LinkText
-                  href={`/admin-auth/allegro-connect`}
-                  className="font-medium"
-                  onClick={handleLinkClick}
-                >
-                  Połącz konto Allegro
-                </LinkText>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 mt-4">
-                <LinkIcon className="text-destructive min-w-4" />
-                <p>
-                  <span className="font-medium">
-                    Konto Allegro nie jest połączone.
-                  </span>{" "}
-                  Skontaktuj się z administratorem.
-                </p>
-              </div>
-            )}
-          </div>
-        ) : (
-          <MiniLoader />
-        )}
+        <div className="text-sm px-3 py-2">
+          <p className="font-medium">{email}</p>
+          <p className="opacity-75">Rola: {role.toLowerCase()}</p>
+          {allegroConnected ? (
+            <div className="flex items-center gap-2 mt-4">
+              <LinkIcon className="size-4 text-success" />
+              <p className="font-medium">Podłączono konto Allegro</p>
+            </div>
+          ) : role === "ADMIN" ? (
+            <div className="flex items-center gap-2 mt-4">
+              <LinkIcon className="size-4 text-destructive" />
+              <LinkText
+                href={`/admin-auth/allegro-connect`}
+                className="font-medium"
+                onClick={handleLinkClick}
+              >
+                Połącz konto Allegro
+              </LinkText>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mt-4">
+              <LinkIcon className="text-destructive min-w-4" />
+              <p>
+                <span className="font-medium">
+                  Konto Allegro nie jest połączone.
+                </span>{" "}
+                Skontaktuj się z administratorem.
+              </p>
+            </div>
+          )}
+        </div>
         <Button onClick={logout} variant={"destructive"}>
           Wyloguj się
         </Button>

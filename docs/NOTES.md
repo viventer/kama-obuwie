@@ -43,6 +43,8 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Środowisko i testy
 
+- **Allegro cytuje token w treści błędu OAuth** (2026-12-11, sprawdzone w sandboxie): odmowa odświeżenia ma `error_description: "Invalid refresh token: <token>"`. Nie loguj i nie pokazuj `error_description` z Allegro, wystarczy pole `error`.
+- **Równoległe odświeżenie tokenu Allegro** (2026-12-11): w emulatorze odczyt w transakcji nie wstrzymuje drugiej instancji, obie pytają Allegro, a druga po odmowie bierze token z Firestore. Na prawdziwym Firestore niesprawdzone. Miejsce: `refreshInTransaction` w `src/integrations/allegro/auth.ts`.
 - **Reguła importów `src/lib/**` w Biome jest łagodniejsza niż punkt 2.3** (2026-12-11): blokuje `@/server/**` i `@/modules/**`, bo `lib` importuje dziś stary kod serwerowy (`@/upstash`, `@/firebase/{firebaseAdmin,getters}`, `@/server-actions`, `firebase-admin`) w `lib/search/{indexCache,buildDocs}` i `lib/products/listingJoins`. Gdy te pliki przejdą do modułów, dopisz stare ścieżki do `biome.json`.
 - **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `src/modules/catalog/schemas.ts`.
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/modules/orders/server/orderEmails.ts`.

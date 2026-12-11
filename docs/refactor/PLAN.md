@@ -354,3 +354,10 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B31 | Bez `EMAIL_NONPROD_RECIPIENT` dev-stack wysyła maile zamówień na zaszyty w kodzie adres gmail. E2E ustawia bezpieczny adres samo | wysyłka e-maili | 4A `resend` |
 | B32 | Klient może opłacić jedno zamówienie dwa razy, jeśli otworzy dwie strony płatności P24 przed zapłaceniem pierwszej: każda to osobna transakcja P24. Potwierdzone w sandboxie 2026-12-11: druga wpłata 13 s po opłaceniu zamówienia została przyjęta. Kolejna próba po opłaceniu jest blokowana. Druga wpłata ma `isRedundant: true` i wpis `P24 PAYMENT NOT APPLIED` w logu, strona zamówienia obiecuje zwrot nadpłaty, ale nikt go nie zleca. To samo dotyczy wpłaty do zamówienia już anulowanego | `server-actions/p24Internal.ts` (`reportUnappliedPayment`) | osobna funkcja: obsługa zwrotów P24 w panelu (decyzja właściciela 2026-12-11, bez maila). Automatyczny zwrot powinien objąć też te dwa przypadki |
 | B33 | Formularz zwrotu dla zamówienia ze sklepu (DTC) zapisuje zwrot i pokazuje „Wpłata została zwrócona.”, ale niczego nie zleca w P24. Pieniądze wracają tylko przy zamówieniach Allegro | `components/adminPanel/orders/forms/SendRefundForm.tsx` | jak B32. Do tego czasu zwrot trzeba zrobić ręcznie w panelu P24 |
+
+## 11. Warunki przed pierwszym wdrożeniem refaktoru na produkcję
+
+- [ ] **Nadpłaty P24 (B32):** albo działa automatyczny zwrot przez API P24, albo sklep wysyła właścicielowi mail o wpłacie do zwrotu (druga wpłata, wpłata do anulowanego zamówienia). Miejsce w kodzie: `reportUnappliedPayment` w `server-actions/p24Internal.ts`. Adres poda właściciel. Decyzja z 2026-12-11.
+- [ ] **Sekrety produkcyjne:** `QSTASH_*_SIGNING_KEY` i `P24_CRC` są ustawione. Bez `P24_CRC` webhook odpowiada 503, a bez kluczy QStash synchronizacje są odrzucane.
+- [ ] **Logowanie przez Google** do panelu sprawdzone ręcznie (testy go nie obejmują).
+- [ ] **Rollout na backend dev i smoke** (§8).

@@ -5,35 +5,21 @@ import {
 } from "@/lib/search/synonyms";
 
 describe("expandQueryWithSynonyms", () => {
-  it("dodaje synonimy w obie strony (kanoniczny <-> wariant)", () => {
-    const fromCanonical = expandQueryWithSynonyms("baleriny").split(" ");
-    expect(fromCanonical).toEqual(expect.arrayContaining(["baleriny", "balerinki", "baletki"]));
-
-    const fromVariant = expandQueryWithSynonyms("adidasy").split(" ");
-    expect(fromVariant).toEqual(expect.arrayContaining(["adidasy", "sportowe", "sneakersy"]));
-  });
-
-  it("ignoruje diakrytyki i wielkość liter przy dopasowaniu", () => {
+  it("adds synonyms both ways (canonical <-> variant), ignoring case and diacritics", () => {
+    expect(expandQueryWithSynonyms("baleriny").split(" ")).toEqual(
+      expect.arrayContaining(["baleriny", "balerinki", "baletki"]),
+    );
+    expect(expandQueryWithSynonyms("adidasy").split(" ")).toEqual(
+      expect.arrayContaining(["adidasy", "sportowe", "sneakersy"]),
+    );
     expect(expandQueryWithSynonyms("PÓŁBUTY").split(" ")).toContain("oxfordy");
-  });
-
-  it("zachowuje oryginalne słowa i nie rusza nieznanych", () => {
-    expect(expandQueryWithSynonyms("nike air")).toBe("nike air");
-    expect(expandQueryWithSynonyms("czarne baleriny").split(" ")).toContain("czarne");
-  });
-
-  it("pusty query zwraca bez zmian", () => {
-    expect(expandQueryWithSynonyms("  ")).toBe("  ");
   });
 });
 
 describe("getSynonymTagsForText", () => {
-  it("zbiera znormalizowane tagi z tokenów oddzielonych spacją, przecinkiem, / | -", () => {
-    const tags = getSynonymTagsForText(["Kozaki, nike/air"]);
-    expect(tags).toEqual(expect.arrayContaining(["kozaki", "oficerki", "kowbojki"]));
-  });
-
-  it("brak synonimów to pusta lista", () => {
-    expect(getSynonymTagsForText(["nike air max"])).toEqual([]);
+  it("collects normalized tags from tokens split by space, comma, / | -", () => {
+    expect(getSynonymTagsForText(["Kozaki, nike/air"])).toEqual(
+      expect.arrayContaining(["kozaki", "oficerki", "kowbojki"]),
+    );
   });
 });

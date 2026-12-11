@@ -102,7 +102,7 @@ scripts/dev-stack/own-db.ts
 
 **Nazewnictwo**
 - `*.test.ts` dla Vitest, `*.spec.ts` dla Playwright.
-- Opis testu po polsku, jako zachowanie: `it("usunięcie zamówienia przywraca stan oferty")`.
+- Cały kod po angielsku: tytuły testów, komentarze, komunikaty, logi. Tytuł opisuje zachowanie: `it("restores offer stock when an order is deleted")`. Po polsku zostają tylko dane domenowe (teksty sklepu, parametry Allegro, frazy wyszukiwania).
 - Znany błąd: tytuł z prefiksem `[BUG B1]` nadawanym przez helper (§8).
 - Dane w sandboksach: prefiks `KT-<runId>-` (np. `KT-1209T1530-a7f3-`), `runId` z `tests/support/ids.ts`.
 

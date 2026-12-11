@@ -2,6 +2,8 @@
 
 Data: 2026-12-10. Zakres: `git diff main...HEAD` (merge-base `d75b4bc`, HEAD `8c37e78`, 139 plików, +9881 linii).
 
+**Zatwierdzone przez właściciela 2026-12-11:** cała lista oraz D1a, D2a, D3a, D4a, D5a. Przed merge robimy wszystko oprócz R18, R20, R23 i R24.
+
 ## 1. Werdykt
 
 **Jeszcze nie scalać.** Merge przejdzie bez konfliktów (`git merge-tree` czysty), kod aplikacji to mały diff, a testy są zielone. Dwie rzeczy blokują:

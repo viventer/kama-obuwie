@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo infrastruktury makiet: wariant B</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <script src="../../../shared/mockup.js"></script>
+  <style>
+    .form-card { max-width: none; }
+    .two-col.mockup-active { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 1.5rem; }
+    .two-col > .span { grid-column: 1 / -1; }
+    .ai-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .proposal { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .anchor { position: relative; display: inline-block; }
+    .anchor > .popover { position: absolute; top: calc(100% + 4px); left: 0; }
+  </style>
+</head>
+<body data-variants="formularz-a.html,formularz-b.html">
+<main class="panel-main stack gap-6">
+  <p class="mockup-note">Makieta demonstracyjna infrastruktury (P0). Nie jest projektem żadnej funkcji.
+    Wariant B: dwie kolumny, propozycja AI w osobnej karcie obok pola.</p>
+
+  <section data-screen="Formularz" class="two-col">
+    <div class="row between span">
+      <h1 class="text-2xl font-medium">Nowy model</h1>
+      <div class="tabs">
+        <div class="tabs-list">
+          <button class="tabs-trigger" data-tab="dane" data-state="active">Dane</button>
+          <button class="tabs-trigger" data-tab="rozmiary" data-state="inactive">Rozmiary</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card form-card">
+      <div class="card-header">
+        <div class="card-title">Dane i parametry</div>
+        <div class="card-description">Model: Sneakersy damskie Lavora, 3 warianty kolorystyczne.</div>
+        <div class="card-action"><span class="badge badge-outline">Wersja robocza</span></div>
+      </div>
+      <div class="card-content stack gap-6">
+        <div class="field">
+          <label class="label" for="name">Nazwa modelu</label>
+          <input class="input" id="name" value="Sneakersy damskie Lavora">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <span class="label">Kategoria Allegro</span>
+            <div class="anchor">
+              <button class="select" data-open="category-list"><span>Sneakersy</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button>
+              <div class="popover select-content" id="category-list" hidden style="width: 100%; padding: 0.25rem;">
+                <div class="select-label">Obuwie damskie</div>
+                <div class="select-item" aria-selected="true" data-close>Sneakersy</div>
+                <div class="select-item" data-close>Półbuty</div>
+                <div class="select-item" data-close>Botki</div>
+              </div>
+            </div>
+            <span class="field-description">Moda › Obuwie › Obuwie damskie › Sneakersy</span>
+          </div>
+          <div class="field">
+            <label class="label" for="brand">Marka</label>
+            <input class="input" id="brand" placeholder="np. Lavora">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="material">Materiał wierzchni</label>
+          <input class="input" id="material" value="" aria-invalid="true">
+          <span class="field-error">Parametr wymagany przez Allegro.</span>
+        </div>
+        <div class="field">
+          <span class="label">Zapięcie</span>
+          <div class="toggle-group" style="justify-content: flex-start;">
+            <button class="toggle toggle-outline" data-state="on">Sznurowane</button>
+            <button class="toggle toggle-outline">Na rzep</button>
+            <button class="toggle toggle-outline">Wsuwane</button>
+          </div>
+        </div>
+        <label class="row text-sm"><input type="checkbox" class="checkbox" checked> Wspólne parametry dla wszystkich wariantów</label>
+      </div>
+      <div class="card-footer border-t row between">
+        <span class="text-sm text-muted row gap-1"><svg class="icon icon-sm"><use href="../../../shared/icons.svg#i-check"/></svg> Zapisano 12:41</span>
+        <div class="row">
+          <span class="has-tooltip">
+            <button class="btn btn-ghost btn-icon" aria-label="Usuń"><svg class="icon"><use href="../../../shared/icons.svg#i-trash-2"/></svg></button>
+            <span class="tooltip">Usuń wersję roboczą</span>
+          </span>
+          <button class="btn btn-outline" data-open="sizes-sheet">Rozmiary</button>
+          <button class="btn btn-important" data-open="publish-dialog"><svg class="icon"><use href="../../../shared/icons.svg#i-send"/></svg> Publikuj</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card form-card">
+      <div class="card-header"><div class="card-title">Warianty kolorystyczne</div></div>
+      <div class="card-content">
+        <div class="table-container">
+          <table class="table">
+            <thead><tr><th><input type="checkbox" class="checkbox"></th><th>Kolor</th><th>Zdjęcia</th><th>Oferty</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><input type="checkbox" class="checkbox"></td><td>Biały</td><td>8</td><td>7</td><td><span class="badge">Gotowy</span></td></tr>
+              <tr data-state="selected"><td><input type="checkbox" class="checkbox" checked></td><td>Czarny</td><td>6</td><td>7</td><td><span class="badge badge-secondary">Brak tytułu</span></td></tr>
+              <tr><td><input type="checkbox" class="checkbox"></td><td>Beżowy</td><td>0</td><td>0</td><td><span class="badge badge-destructive">Brak zdjęć</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack gap-2 span">
+      <span class="text-sm text-muted">Ładowanie listy (Skeleton):</span>
+      <div class="skeleton" style="height: 2.25rem; max-width: 48rem;"></div>
+      <div class="skeleton" style="height: 2.25rem; max-width: 32rem;"></div>
+    </div>
+  </section>
+
+  <section data-screen="Propozycja AI" class="two-col">
+    <h1 class="text-2xl font-medium span">Tytuł oferty</h1>
+    <div class="card form-card">
+      <div class="card-header">
+        <div class="card-title">Tytuł wariantu: Czarny</div>
+        <div class="card-description">Maksymalnie 75 znaków. Kolor dokładany automatycznie.</div>
+      </div>
+      <div class="card-content stack gap-4">
+        <div class="field">
+          <label class="label" for="title">Tytuł</label>
+          <input class="input" id="title" placeholder="Wpisz tytuł albo wygeneruj propozycję">
+        </div>
+
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title row gap-2"><svg class="icon"><use href="../../../shared/icons.svg#i-sparkles"/></svg> Asystent AI</div>
+        <div class="card-description">Propozycja trafia do pola dopiero po akceptacji.</div>
+      </div>
+      <div class="card-content">
+        <div data-states="Brak,Generowanie,Propozycja,Poprawka,Zaakceptowane,Błąd,Limit" data-states-label="Stan AI">
+          <div data-when="Brak" class="ai-actions">
+            <button class="btn"><svg class="icon"><use href="../../../shared/icons.svg#i-sparkles"/></svg> Generuj tytuł</button>
+          </div>
+          <div data-when="Generowanie" class="ai-actions">
+            <button class="btn" disabled><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Generuję…</button>
+          </div>
+          <div data-when="Propozycja" class="proposal">
+            <div class="row between">
+              <span class="badge badge-outline"><svg class="icon"><use href="../../../shared/icons.svg#i-sparkles"/></svg> Propozycja AI</span>
+              <span class="text-xs text-muted">58/75 znaków</span>
+            </div>
+            <p>Sneakersy damskie Lavora skórzane sznurowane czarne białe podeszwa</p>
+            <div class="field">
+              <label class="label" for="fix">Popraw promptem</label>
+              <textarea class="textarea" id="fix" placeholder="np. dodaj „na platformie”"></textarea>
+            </div>
+            <div class="ai-actions">
+              <button class="btn btn-important"><svg class="icon"><use href="../../../shared/icons.svg#i-check"/></svg> Akceptuj</button>
+              <button class="btn"><svg class="icon"><use href="../../../shared/icons.svg#i-wand-sparkles"/></svg> Popraw</button>
+              <button class="btn btn-ghost"><svg class="icon"><use href="../../../shared/icons.svg#i-refresh-cw"/></svg> Generuj ponownie</button>
+            </div>
+          </div>
+          <div data-when="Poprawka" class="proposal">
+            <span class="badge badge-outline"><svg class="icon"><use href="../../../shared/icons.svg#i-sparkles"/></svg> Propozycja AI, wersja 2 z 2</span>
+            <p class="text-muted">Polecenie: dodaj „na platformie”</p>
+            <div class="skeleton" style="height: 1.5rem; background: var(--muted);"></div>
+            <button class="btn" disabled><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Poprawiam…</button>
+          </div>
+          <div data-when="Zaakceptowane" class="row text-sm text-success">
+            <svg class="icon"><use href="../../../shared/icons.svg#i-check-check"/></svg> Zaakceptowano propozycję i wstawiono do pola.
+          </div>
+          <div data-when="Błąd" class="row text-sm text-destructive">
+            <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg> Nie udało się wygenerować tytułu.
+            <button class="btn btn-sm btn-outline">Spróbuj ponownie</button>
+          </div>
+          <div data-when="Limit" class="row text-sm text-muted">
+            <svg class="icon"><use href="../../../shared/icons.svg#i-lock"/></svg> Dzienny limit AI wyczerpany. Wpisz tytuł ręcznie.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="dialog-overlay" id="publish-dialog" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="publish-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="publish-title">Opublikować model?</h2>
+      <p class="dialog-description">Powstaną 3 produkty w katalogu Allegro i 21 ofert.</p>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>Anuluj</button>
+      <button class="btn btn-important" data-close>Publikuj</button>
+    </div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="sizes-sheet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="sizes-title">
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="sizes-title">Rozmiary i ceny</h2>
+      <p class="sheet-description">Wariant: Czarny</p>
+    </div>
+    <div class="stack" style="padding-inline: 1rem;">
+      <div class="field"><label class="label" for="price">Cena (zł)</label><input class="input" id="price" value="249,00"></div>
+      <div class="separator"></div>
+      <div class="toggle-group" data-multiple style="justify-content: flex-start; flex-wrap: wrap;">
+        <button class="toggle toggle-outline" data-state="on">36</button>
+        <button class="toggle toggle-outline" data-state="on">37</button>
+        <button class="toggle toggle-outline" data-state="on">38</button>
+        <button class="toggle toggle-outline">39</button>
+        <button class="toggle toggle-outline">40</button>
+        <button class="toggle toggle-outline">41</button>
+      </div>
+    </div>
+    <div class="sheet-footer"><button class="btn btn-important" data-close>Zapisz</button></div>
+    <button class="sheet-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+</body>
+</html>

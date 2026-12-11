@@ -8,8 +8,7 @@
  *   npm run rebuild-sales-daily -- --confirm
  */
 import { FieldPath } from "firebase-admin/firestore";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import { Order } from "@/modules/orders/schemas";
 import {
   emptyChannel,
   isCountedFulfillmentStatus,
@@ -17,8 +16,9 @@ import {
   type SalesChannelTotals,
   type StatsSalesChannel,
   salesDayFromCreatedAt,
-} from "@/lib/stats/sales";
-import { resolveOrderEconomics } from "@/server-actions/stats/salesStats";
+} from "@/modules/stats/sales";
+import { resolveOrderEconomics } from "@/modules/stats/server/service";
+import { adminDB } from "@/server/firebase";
 
 const PAGE_SIZE = 200;
 const BATCH_SIZE = 400;

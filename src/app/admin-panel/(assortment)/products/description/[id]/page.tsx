@@ -1,15 +1,12 @@
 import { notFound } from "next/navigation";
-import { EditProductDescriptionForm } from "@/components/adminPanel/assortment/description/EditProductDescriptionForm";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import LinkText from "@/components/adminPanel/global/LinkText";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import {
-  EditedPhotoWithUrl,
-  ProductWithId,
-} from "@/firebase/schemas/productsSchemas";
+import { EditProductDescriptionForm } from "@/modules/catalog/components/description/EditProductDescriptionForm";
+import { EditedPhotoWithUrl } from "@/modules/catalog/schemas";
+import { getProduct } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImagesUrls } from "@/server-actions/files/storageUrls";
+import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -23,11 +20,10 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   const filePaths = data?.editedPhotos?.map((photo) => photo.filePath);
   if (!data || !filePaths || !data.editedPhotos) {
     notFound();
@@ -57,7 +53,6 @@ export default async function ProductEditPage(props: Props) {
       <EditProductDescriptionForm
         oldDescription={data.description}
         oldPhotos={photosWithUrls}
-        productData={data}
         isDone={true}
       />
     </FormWrapper>

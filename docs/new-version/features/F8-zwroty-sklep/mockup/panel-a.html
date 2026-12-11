@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F8 Zwroty, panel: wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="a.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="a.js"></script>
+</head>
+<body class="panel" data-variants="panel-a.html,panel-b.html,panel-c.html">
+<button class="btn btn-ghost btn-icon p-sidebar" aria-label="Menu"><span data-ic="panel-left"></span></button>
+
+<main class="panel-main">
+  <section data-screen="Zwroty">
+    <div data-states="Lista,Pusta,Ładowanie,Błąd Allegro,Odświeżanie statusów,Filtr bez trafień,Wymaga sprawdzenia">
+      <div data-when="Lista"></div>
+      <div data-when="Pusta"></div>
+      <div data-when="Ładowanie"></div>
+      <div data-when="Błąd Allegro"></div>
+      <div data-when="Odświeżanie statusów"></div>
+      <div data-when="Filtr bez trafień"></div>
+      <div data-when="Wymaga sprawdzenia"></div>
+    </div>
+  </section>
+
+  <section data-screen="Zatwierdzenie zwrotu">
+    <div data-states="P24 całość,P24 część,Pobranie,Uszkodzone buty,Zmieniona kwota,Paczka jeszcze nie dotarła,W toku,Sukces,Odmowa P24,Brak odpowiedzi P24,Stan nie wrócił">
+      <div data-when="P24 całość"></div>
+      <div data-when="P24 część"></div>
+      <div data-when="Pobranie"></div>
+      <div data-when="Uszkodzone buty"></div>
+      <div data-when="Zmieniona kwota"></div>
+      <div data-when="Paczka jeszcze nie dotarła"></div>
+      <div data-when="W toku"></div>
+      <div data-when="Sukces"></div>
+      <div data-when="Odmowa P24"></div>
+      <div data-when="Brak odpowiedzi P24"></div>
+      <div data-when="Stan nie wrócił"></div>
+    </div>
+    <div data-back></div>
+  </section>
+
+  <section data-screen="Wstrzymanie i odrzucenie">
+    <div data-states="Wstrzymywanie,Wstrzymany,Odrzucanie,Odrzucanie uszkodzonych butów,Po odrzuceniu">
+      <div data-when="Wstrzymywanie"></div>
+      <div data-when="Wstrzymany"></div>
+      <div data-when="Odrzucanie"></div>
+      <div data-when="Odrzucanie uszkodzonych butów"></div>
+      <div data-when="Po odrzuceniu"></div>
+    </div>
+    <div data-back></div>
+  </section>
+
+  <section data-screen="Nowy kod">
+    <div data-states="Kod wygasł,Kod jeszcze ważny,Nowy kod wysłany">
+      <div data-when="Kod wygasł"></div>
+      <div data-when="Kod jeszcze ważny"></div>
+      <div data-when="Nowy kod wysłany"></div>
+    </div>
+    <div data-back></div>
+  </section>
+</main>
+
+<div id="live"></div>
+<div id="allegro-cod" class="dialog-overlay" hidden></div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+const { ic, thumb, fmt, pairs, esc, info, groupAccount, ORDERS, go, panel, stage, copy } = A;
+const TODAY = "11.12.2026";
+const day = (d) => ({ "11.12.2026": "dziś", "10.12.2026": "wczoraj" })[d] ?? d;
+const key = (d) => d.split(".").reverse().join("");
+
+/* ---------- Dane ---------- */
+
+// Para butów = jeden wiersz. declared: klient zgłosił ją do zwrotu.
+function shopReturn(order, o, extra) {
+  const list = o.items.flatMap((i) => Array.from({ length: i.qty }, (_, k) => ({
+    name: i.name, kind: i.kind, size: i.size, price: i.price, ref: `${i.id}-${k}`,
+    declared: (extra.declared?.[i.id] ?? i.qty) > k, reason: extra.reason ?? "Za małe", already: extra.already?.[i.id],
+  })));
+  return { id: order, src: "shop", order, name: o.name, email: o.email, phone: o.phone, pay: o.pay, delivery: o.delivery, account: o.account, until: o.until, delivered: o.delivered, list, ...extra };
+}
+const extraOrder = (name, email, phone, item, pay = "P24") => ({ name, email, phone, pay, delivery: 0, delivered: "02.12.2026", until: "01.01.2027", items: [{ id: "x", qty: 1, ...item }] });
+
+const RETURNS = [
+  shopReturn("K7MPX24", ORDERS.K7MPX24, { declared: { k1: 0, k2: 1 }, filed: "08.12.2026", sent: "09.12.2026", arrived: "10.12.2026", status: "Dostarczony", code: "4821903476" }),
+  shopReturn("B4TRW94", ORDERS.B4TRW94, { filed: "08.12.2026", sent: "09.12.2026", arrived: TODAY, status: "Dostarczony", code: "5530118264", reason: "Nie podobają mi się" }),
+  shopReturn("H9DQS64", ORDERS.H9DQS64, { filed: "07.12.2026", sent: "09.12.2026", arrived: TODAY, status: "Dostarczony", code: "7719402653", reason: "Za duże" }),
+  shopReturn("T5GBN36", extraOrder("Marek Wrona", "marek.wrona@example.com", "600 100 206", { name: "Półbuty męskie Badoxx", kind: "sneaker", size: 44, price: 139.99 }), { filed: "04.12.2026", sent: "07.12.2026", arrived: "09.12.2026", status: "Wymaga sprawdzenia", since: "10.12.2026", problem: "p24", detail: "P24 nie odpowiada", code: "6047731985" }),
+  shopReturn("J4SNE17", extraOrder("Ewelina Duda", "ewelina.duda@example.com", "600 100 209", { name: "Klapki damskie Inblu", kind: "slipper", size: 39, price: 64.99 }), { filed: TODAY, status: "Wymaga sprawdzenia", since: TODAY, problem: "inpost", detail: "InPost nie wydał kodu" }),
+  shopReturn("R3VNC84", ORDERS.R3VNC84, { filed: TODAY, status: "Utworzony", code: "2086447159" }),
+  shopReturn("M2KHT53", extraOrder("Paweł Lis", "pawel.lis@example.com", "600 100 204", { name: "Sneakersy męskie Big Star", kind: "sneaker", size: 42, price: 159.99 }), { filed: "09.12.2026", sent: "10.12.2026", status: "Nadany", code: "3360958127" }),
+  shopReturn("D8WQA71", extraOrder("Ewa Kaczmarek", "ewa.kaczmarek@example.com", "600 100 205", { name: "Botki dziecięce Kornecki", kind: "boot", size: 29, price: 109.99 }, "COD"), { filed: "10.12.2026", status: "Utworzony", code: "9184027736", account: "97999900000000432143214321" }),
+  shopReturn("C9RLY20", extraOrder("Joanna Sikora", "joanna.sikora@example.com", "600 100 207", { name: "Czółenka damskie Vinceza", kind: "slipper", size: 37, price: 119.99 }), { filed: "06.12.2026", sent: "08.12.2026", arrived: "10.12.2026", status: "Zwrot wpłaty w toku", since: TODAY, code: "2275610493" }),
+  shopReturn("F6XPU88", extraOrder("Piotr Maj", "piotr.maj@example.com", "600 100 208", { name: "Trapery męskie Badoxx", kind: "boot", size: 45, price: 199.99 }), { filed: "03.12.2026", sent: "04.12.2026", arrived: "07.12.2026", status: "Zakończony", since: "10.12.2026", problem: "stock", detail: "stan nie wrócił", code: "8052946617" }),
+  shopReturn("A9HUF35", extraOrder("Lena Mazur", "lena.mazur@example.com", "600 100 210", { name: "Sneakersy damskie Lavora", kind: "sneaker", size: 37, price: 129.99 }), { filed: "03.12.2026", sent: "04.12.2026", arrived: "07.12.2026", status: "Zakończony", since: "07.12.2026", code: "4418250937" }),
+  shopReturn("P3ZKD71", { ...extraOrder("Igor Baran", "igor.baran@example.com", "600 100 211", { name: "Trampki męskie Big Star", kind: "sneaker", size: 41, price: 89.99 }), delivered: "20.10.2026", until: "19.11.2026" }, { filed: "18.11.2026", sent: "20.11.2026", arrived: "23.11.2026", status: "Odrzucony", since: "23.11.2026", code: "3902715846", rejectText: "Paczka, która do nas dotarła, była pusta." }),
+  shopReturn("G7TVA28", { ...extraOrder("Zofia Kot", "zofia.kot@example.com", "600 100 212", { name: "Kapcie domowe Befado", kind: "slipper", size: 37, price: 44.99 }), delivered: "20.11.2026", until: "20.12.2026" }, { filed: "24.11.2026", status: "Wygasł", since: "08.12.2026", code: "6632097451" }),
+  shopReturn("N6CFB94", extraOrder("Beata Wolska", "beata.wolska@example.com", "600 100 213", { name: "Botki damskie Filippo", kind: "boot", size: 39, price: 169.99 }), { filed: "05.12.2026", sent: "07.12.2026", arrived: "09.12.2026", status: "Wstrzymany", since: "10.12.2026", detail: "czeka na klienta", holdText: "W paczce znaleźliśmy inne buty niż w zgłoszeniu.", code: "7102846395" }),
+  { id: "AL-COD", src: "allegro", ref: "QX4T/2026", order: "zamówienie Allegro", login: "marta_buty77", name: "Marta Zych", email: "a1b2c3+9f@example.com", pay: "COD", list: [{ name: "Kozaki damskie Lavora", kind: "boot", size: 40, price: 249.99, declared: true, reason: "Nie pasuje mi" }], filed: "05.12.2026", arrived: "09.12.2026", status: "Dostarczony", account: "18999900000000555566667777" },
+  { id: "AL-1", src: "allegro", ref: "RM7K/2026", order: "zamówienie Allegro", login: "jan_k_88", name: "Jan Król", email: "d4e5f6+2b@example.com", pay: "Allegro", list: [{ name: "Trampki męskie Big Star", kind: "sneaker", size: 44, price: 89.99, declared: true, reason: "Pomyłka" }], filed: "07.12.2026", arrived: "10.12.2026", status: "Dostarczony" },
+  { id: "AL-2", src: "allegro", ref: "SB2W/2026", order: "zamówienie Allegro", login: "olaolka", name: "Aleksandra Pik", email: "77aa10+c4@example.com", pay: "Allegro", list: [{ name: "Kapcie domowe Befado", kind: "slipper", size: 36, price: 44.99, declared: true, reason: "Nie pasuje mi" }], filed: "09.12.2026", sent: "10.12.2026", status: "Nadany", detail: "w transporcie" },
+  { id: "AL-3", src: "allegro", ref: "PK9D/2026", order: "zamówienie Allegro", login: "robert-nowy", name: "Robert Gil", email: "91cc05+8e@example.com", pay: "Allegro", list: [{ name: "Półbuty męskie Badoxx", kind: "sneaker", size: 43, price: 139.99, declared: true, reason: "Niezgodne z opisem" }], filed: "28.11.2026", arrived: "02.12.2026", status: "Zakończony", since: "03.12.2026", detail: "prowizja zwrócona" },
+];
+const when = (r) => r.since ?? r.arrived ?? r.sent ?? r.filed;
+
+const TABS = {
+  todo: ["Do zrobienia", ["Dostarczony", "Wstrzymany", "Wymaga sprawdzenia"]],
+  way: ["W toku", ["Utworzony", "Nadany", "Zwrot wpłaty w toku"]],
+  done: ["Zakończone", ["Zakończony", "Odrzucony", "Wygasł"]],
+  all: ["Wszystkie", ["Utworzony", "Nadany", "Dostarczony", "Wstrzymany", "Zwrot wpłaty w toku", "Zakończony", "Odrzucony", "Wygasł", "Wymaga sprawdzenia"]],
+};
+const PILL = { Dostarczony: "p-pill-act", Wstrzymany: "p-pill-act", "Wymaga sprawdzenia": "p-pill-bad", Odrzucony: "p-pill-bad", Zakończony: "p-pill-ok" };
+// Zakończony zwrot z brakującym krokiem też jest do zrobienia.
+const inTab = (r, k) => k === "all" || (k === "todo" && Boolean(r.problem)) || (TABS[k][1].includes(r.status) && !(k === "done" && r.problem));
+const pill = (s) => `<span class="p-pill ${PILL[s] ?? ""}">${s}</span>`;
+const payName = { P24: "Przelewy24", COD: "pobranie, przelew", Allegro: "Allegro Finanse" };
+const suggested = (r) => {
+  const on = r.list.filter((p) => p.declared && !p.already);
+  const whole = r.list.every((p) => p.declared || p.already);
+  return on.reduce((a, p) => a + p.price, 0) + (whole ? r.delivery ?? 0 : 0);
+};
+
+function select(name, value, options, open, width = "") {
+  return `<div class="p-sel" style="${width}"><button class="select" data-sel="${name}" aria-expanded="${open}"><span>${value}</span>${ic("chevron-down")}</button>
+    ${open ? `<div class="select-content" role="listbox">${options.map((o) => `<div class="select-item" role="option" aria-selected="${o === value}" data-pick="${name}" data-v="${o}">${o}</div>`).join("")}</div>` : ""}</div>`;
+}
+
+/* ---------- Tabela zwrotów ---------- */
+
+const lists = [];
+function mountList(host, init = {}) {
+  const s = { tab: "todo", src: "Wszystkie źródła", status: "Wszystkie statusy", q: "", open: null, refreshing: false, last: "dziś 14:00", data: RETURNS, ...init };
+  host.innerHTML = `<h1 class="a-heading">Zwroty</h1>
+    ${s.allegroError ? info("error", `<b>Nie udało się pobrać zwrotów z Allegro.</b> Widzisz tylko zwroty ze sklepu. <button class="a-link a-btn-link" data-x="again">Spróbuj ponownie</button> albo <a class="a-link" href="#zwroty">połącz konto Allegro</a>.`) + '<div style="height: 0.5rem"></div>' : ""}
+    <div class="row between wrap gap-4"><div class="tabs-list" data-slot="tabs"></div>
+      <div class="row gap-4"><span class="text-sm text-muted" data-slot="last"></span><button class="btn" data-x="refresh"></button></div></div>
+    <div class="p-toolbar"><input class="input" data-q placeholder="Kod z paczki, zamówienie, nazwisko" aria-label="Szukaj zwrotów" value="${esc(s.q)}"><span class="row gap-2" data-slot="filters"></span></div>
+    <div data-slot="table"></div>`;
+  const slot = (n) => host.querySelector(`[data-slot="${n}"]`);
+
+  const pool = () => (s.allegroError ? s.data.filter((r) => r.src === "shop") : s.data);
+  function found() {
+    const q = s.q.toLowerCase().replace(/[#\s]/g, "");
+    return pool().filter((r) => (q || inTab(r, s.tab))
+      && (s.status === "Wszystkie statusy" || r.status === s.status)
+      && (s.src === "Wszystkie źródła" || (s.src === "Sklep") === (r.src === "shop"))
+      && (!q || [r.order, r.ref, r.code, r.name, r.email, r.login, r.phone, ...r.list.map((p) => p.name)].join(" ").toLowerCase().replace(/\s/g, "").includes(q)))
+      .sort((a, b) => (s.tab === "todo" && !q ? 1 : -1) * (key(when(a)) - key(when(b))));
+  }
+  function action(r) {
+    if (r.src === "allegro") return `<span class="has-tooltip"><button class="btn btn-ghost btn-icon" aria-label="Pobierz dokument" data-x="doc">${ic("download")}</button><span class="tooltip">Pobierz dokument</span></span>${r.status === "Dostarczony" ? `<button class="btn btn-important" data-x="allegro" data-id="${r.id}">Zwróć wpłatę</button>` : ""}`;
+    const label = { Dostarczony: "Zwróć wpłatę", Wstrzymany: "Dokończ", "Wymaga sprawdzenia": r.problem === "inpost" ? "Utwórz kod" : "Sprawdź", Zakończony: r.problem && "Ponów" }[r.status];
+    return label ? `<button class="btn btn-important" data-x="card" data-id="${r.id}">${label}</button>` : `<button class="btn btn-ghost btn-icon" aria-label="Otwórz" data-x="card" data-id="${r.id}">${ic("chevron-right")}</button>`;
+  }
+  const row = (r) => `<tr class="${r.src === "shop" ? "p-row" : ""}" ${r.src === "shop" ? `data-x="card" data-id="${r.id}"` : ""}>
+    <td><div><b>${r.src === "shop" ? r.order : r.ref}</b> <span class="p-pill p-pill-src">${r.src === "shop" ? "Sklep" : "Allegro"}</span></div><div class="text-muted" style="margin-top: 0.25rem;">zgłoszony ${day(r.filed)}</div></td>
+    <td><div class="font-medium">${r.name}</div><div class="text-muted" style="overflow-wrap: anywhere;">${r.login ?? r.email}</div></td>
+    <td>${groupPairs(r.list.filter((p) => p.declared)).map((p) => `<div class="p-item">${thumb(p.kind)}<div><div class="font-medium">${p.name} <span class="a-size">${p.size}</span>${p.n > 1 ? ` × ${p.n}` : ""}</div><div class="text-muted">${p.reason}</div></div></div>`).join("")}</td>
+    <td><div class="font-medium">${fmt(suggested(r))}</div><div class="text-muted">${payName[r.pay]}</div></td>
+    <td>${pill(r.status)}<div class="text-muted" style="margin-top: 0.25rem;">${r.detail ? `${r.detail}, ` : ""}${day(when(r))}</div></td>
+    <td><div class="p-actions">${action(r)}</div></td></tr>`;
+
+  function table() {
+    if (s.loading) return `<div class="stack gap-2" aria-label="Ładowanie">${Array.from({ length: 6 }, () => '<div class="skeleton" style="height: 4rem;"></div>').join("")}</div>`;
+    if (!pool().length) return `<div class="p-tablebox p-empty">${ic("undo", "icon-xl")}<b>Nie ma jeszcze żadnych zwrotów</b><span class="text-muted">Zgłoszenia ze sklepu i z Allegro pojawią się tutaj same.</span></div>`;
+    const rows = found();
+    if (!rows.length) {
+      const filtered = s.q || s.status !== "Wszystkie statusy" || s.src !== "Wszystkie źródła";
+      return `<div class="p-tablebox p-empty">${filtered ? `<b>Brak zwrotów dla tego wyszukiwania</b><span class="text-muted">${s.q ? `Szukamy „${esc(s.q)}” we wszystkich zakładkach.` : "Żaden zwrot nie pasuje do wybranych filtrów."}</span><button class="btn" data-x="clear">Wyczyść filtry</button>` : `${ic("check-check", "icon-xl text-success")}<b>${s.tab === "todo" ? "Wszystko zrobione" : "Nic tu nie ma"}</b>`}</div>`;
+    }
+    return `<div class="p-tablebox scrollbar"><table class="table"><thead><tr><th>Zwrot</th><th>Klient</th><th>Produkty</th><th>Wpłata</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>
+      <div class="p-foot"><span>${rows.length} z ${pool().length} zwrotów${s.tab === "todo" && !s.q ? ", najstarsze na górze" : ""}. Allegro: ostatnie 30 dni.</span><span class="row"><button class="btn btn-outline btn-sm" disabled aria-label="Poprzednia strona">${ic("chevron-left")}</button><button class="btn btn-outline btn-sm" disabled aria-label="Następna strona">${ic("chevron-right")}</button></span></div>`;
+  }
+  function render() {
+    slot("tabs").innerHTML = Object.entries(TABS).map(([k, [name]]) => `<button class="tabs-trigger" data-x="tab" data-v="${k}" data-state="${(s.q ? "all" : s.tab) === k ? "active" : "inactive"}">${name}${s.loading ? "" : ` <span class="p-count">${pool().filter((r) => inTab(r, k)).length}</span>`}</button>`).join("");
+    slot("filters").innerHTML = select("src", s.src, ["Wszystkie źródła", "Sklep", "Allegro"], s.open === "src") + select("status", s.status, ["Wszystkie statusy", ...TABS[s.q ? "all" : s.tab][1]], s.open === "status");
+    slot("last").textContent = s.refreshing ? "Sprawdzamy paczki w InPost" : `Statusy paczek: ${s.last}`;
+    const b = host.querySelector('[data-x="refresh"]');
+    b.disabled = s.refreshing || Boolean(s.loading);
+    b.innerHTML = s.refreshing ? `${ic("loader-circle", "spin")} Odświeżamy…` : `${ic("refresh-cw")} Odśwież statusy`;
+    slot("table").innerHTML = table();
+  }
+  host.oninput = (e) => { if ("q" in e.target.dataset) { s.q = e.target.value; s.status = "Wszystkie statusy"; s.open = null; render(); } };
+  host.onkeydown = (e) => {
+    if (e.key === "Enter" && "q" in e.target.dataset && s.q) { const r = found(); if (r.length === 1 && r[0].src === "shop") openCard(r[0]); }
+  };
+  host.onclick = (e) => {
+    const sel = e.target.closest("[data-sel]"), pick = e.target.closest("[data-pick]"), b = e.target.closest("[data-x]");
+    if (sel) { s.open = s.open === sel.dataset.sel ? null : sel.dataset.sel; return render(); }
+    if (pick) { s[pick.dataset.pick] = pick.dataset.v; s.open = null; return render(); }
+    if (s.open) { s.open = null; render(); }
+    if (!b) return;
+    const r = RETURNS.find((x) => x.id === b.dataset.id);
+    const x = b.dataset.x;
+    if (x === "tab") { Object.assign(s, { tab: b.dataset.v, status: "Wszystkie statusy", q: "" }); host.querySelector("[data-q]").value = ""; render(); }
+    if (x === "clear") { Object.assign(s, { q: "", src: "Wszystkie źródła", status: "Wszystkie statusy" }); host.querySelector("[data-q]").value = ""; render(); }
+    if (x === "card") openCard(r);
+    if (x === "doc") toast("Dokument otworzy się w nowej karcie.");
+    if (x === "again") go("Zwroty", "Lista");
+    if (x === "allegro") r.pay === "COD" ? allegroCod(r) : toast("Otworzy się obecny formularz zwrotu wpłaty Allegro.");
+    if (x === "refresh") {
+      s.refreshing = true; render();
+      setTimeout(() => {
+        const m = RETURNS.find((q) => q.id === "M2KHT53");
+        const moved = m.status === "Nadany";
+        if (moved) Object.assign(m, { status: "Dostarczony", arrived: TODAY });
+        s.refreshing = false; s.last = "dziś 14:12"; renderLists();
+        toast(moved ? "Sprawdziliśmy 2 paczki. Dotarła 1: zamówienie M2KHT53." : "Sprawdziliśmy 1 paczkę. Bez zmian.");
+      }, 1400);
+    }
+  };
+  render();
+  lists.push(render);
+}
+const renderLists = () => lists.forEach((f) => f());
+function groupPairs(list) {
+  const out = [];
+  for (const p of list) { const same = out.find((q) => q.name === p.name && q.size === p.size && q.reason === p.reason); if (same) same.n += 1; else out.push({ ...p, n: 1 }); }
+  return out;
+}
+
+/* ---------- Karta zwrotu ---------- */
+
+// Powody odrzucenia po sprawdzeniu paczki. Tekst trafia do klienta i można go zmienić.
+const REJECT = {
+  "To nie są nasze buty": "W paczce znaleźliśmy buty, które nie pochodzą z naszego sklepu.",
+  "Pusta albo niekompletna paczka": "W paczce, która do nas dotarła, nie było wszystkich butów ze zgłoszenia.",
+  "Buty uszkodzone lub noszone": "Buty mają ślady noszenia albo uszkodzenia.",
+  "Zwrot zgłoszony do innego zamówienia": "W paczce znaleźliśmy buty z innego zamówienia. Nic się nie stało, pieniądze oddamy za właściwe zamówienie.",
+  "Inny powód": "",
+};
+// Tu nie ma czego odsyłać: paczka była pusta albo buty zostają u nas.
+const NO_PARCEL = ["Pusta albo niekompletna paczka", "Zwrot zgłoszony do innego zamówienia"];
+const VIEW = { Dostarczony: "approve", Wstrzymany: "approve", Nadany: "approve", Utworzony: "approve", "Zwrot wpłaty w toku": "progress", Zakończony: "done", Odrzucony: "rejected", Wygasł: "expired" };
+const viewOf = (r) => (r.status === "Wymaga sprawdzenia" ? ({ inpost: "nocode", refused: "refused" }[r.problem] ?? "noanswer") : r.problem === "stock" ? "stockfail" : VIEW[r.status]);
+
+function mountCard(host, r, init = {}) {
+  const c = {
+    view: viewOf(r), here: false, busy: null, editing: false, amount: "", why: "", rejectText: r.rejectText ?? "",
+    sub: null, holdText: "", checkReason: "Wybierz powód", openSel: null, notPaid: false, onClose: () => go("Zwroty", "Lista"), onChange: () => {}, onNext: null, ...init,
+  };
+  c.pairs = r.list.map((p, i) => ({ ...p, on: p.declared && !p.already, stock: true, ...c.pairInit?.[i] }));
+  const cod = r.pay === "COD";
+  const parse = (v) => { const n = Number(v.replace(/\s/g, "").replace(",", ".")); return v.trim() && Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+
+  function money() {
+    const on = c.pairs.filter((p) => p.on);
+    const products = on.reduce((a, p) => a + p.price, 0);
+    const whole = on.length > 0 && c.pairs.every((p) => p.on || p.already);
+    const delivery = whole ? r.delivery ?? 0 : 0;
+    const hint = Math.round((products + delivery) * 100) / 100;
+    const max = Math.round((c.pairs.filter((p) => !p.already).reduce((a, p) => a + p.price, 0) + (r.delivery ?? 0)) * 100) / 100;
+    const total = c.editing ? parse(c.amount) : hint;
+    return { n: on.length, products, delivery, whole, hint, max, total, changed: c.editing && total !== hint };
+  }
+  function problem(m) {
+    if (!m.n) return "Zaznacz buty, które przyszły.";
+    if (!(m.total > 0)) return "Wpisz kwotę większą od zera.";
+    if (m.total > m.max) return `Można zwrócić najwyżej ${fmt(m.max)}.`;
+    if (m.changed && c.why.trim().length < 3) return "Wpisz powód zmiany kwoty.";
+    return null;
+  }
+
+  const head = () => {
+    const status = { approve: r.status, resent: "Utworzony", progress: "Zwrot wpłaty w toku", done: "Zakończony", refused: "Wymaga sprawdzenia", noanswer: "Wymaga sprawdzenia", nocode: "Wymaga sprawdzenia", stockfail: "Zakończony", accepted: "Utworzony", rejected: "Odrzucony", expired: "Wygasł" }[c.view];
+    return `<div class="p-card-head"><div class="row wrap"><h2 class="text-lg font-medium">Zwrot z zamówienia ${r.order}</h2>${pill(status)}</div>
+      <p class="text-sm text-muted">${r.name} · ${r.email} · tel. ${r.phone}</p>
+      <button class="sheet-close" data-c="close" aria-label="Zamknij">${ic("x")}</button></div>`;
+  };
+  const track = (paid) => {
+    const d = (t, v, code) => `<div data-done="${Boolean(v)}"><b>${t}</b>${v ? day(v) : code ?? "–"}</div>`;
+    return `<div class="p-track">${d("Zgłoszony", r.filed)}${d("Nadany", r.sent)}${d("Dostarczony", r.arrived)}${d("Wpłata zwrócona", paid)}</div>`;
+  };
+  const late = () => { const n = Math.round((new Date(key(r.filed).replace(/(....)(..)(..)/, "$1-$2-$3")) - new Date(key(r.until).replace(/(....)(..)(..)/, "$1-$2-$3"))) / 864e5); return n > 0 ? (n === 1 ? "1 dzień" : `${n} dni`) : ""; };
+  const codeText = (v) => `${v.slice(0, 4)} ${v.slice(4, 7)} ${v.slice(7)}`;
+  const meta = () => `<p class="text-sm text-muted">Kod nadania <b class="mono" style="color: var(--foreground);">${r.code ? codeText(r.code) : "brak"}</b> · zamówienie odebrane ${r.delivered}${late() ? `, zgłoszone ${late()} po terminie` : ""}</p>`;
+  const plainPairs = () => `<div class="p-pairs">${c.pairs.filter((p) => p.declared).map((p) => `<div class="p-pair" style="grid-template-columns: 2.5rem minmax(0, 1fr) auto;">${thumb(p.kind)}<div><div class="font-medium">${p.name} <span class="a-size">${p.size}</span></div><div class="text-sm text-muted">${p.reason}</div></div><span>${fmt(p.price)}</span></div>`).join("")}</div>${r.note ? `<p class="text-sm"><span class="text-muted">Klient napisał:</span> „${esc(r.note)}”</p>` : ""}`;
+
+  function pairRow(p, i) {
+    const twins = c.pairs.filter((q) => q.name === p.name && q.size === p.size);
+    const nth = twins.length > 1 ? `, para ${twins.indexOf(p) + 1} z ${twins.length}` : "";
+    if (p.already) return `<div class="p-pair" data-on="false"><span></span>${thumb(p.kind)}<div class="p-pair-txt"><div class="font-medium">${p.name} <span class="a-size">${p.size}</span></div><div class="text-sm">Wpłata zwrócona ${p.already}</div></div><span class="p-pair-txt">${fmt(p.price)}</span></div>`;
+    return `<div class="p-pair" data-on="${p.on}">
+      <input type="checkbox" class="checkbox" id="${c.uid}-on${i}" data-c="on" data-i="${i}" data-f="on${i}" ${p.on ? "checked" : ""} aria-label="Przyszła: ${p.name}${nth}">${thumb(p.kind)}
+      <label class="p-pair-txt" for="${c.uid}-on${i}"><span class="font-medium">${p.name} <span class="a-size">${p.size}</span>${nth}</span>${p.declared ? `<span class="text-sm text-muted" style="display:block;">${p.reason}</span>` : ""}</label><span class="p-pair-txt">${fmt(p.price)}</span>
+      ${p.on ? `<label class="p-pair-stock"><input type="checkbox" class="checkbox" data-c="stock" data-i="${i}" data-f="stock${i}" ${p.stock ? "checked" : ""}> ${p.stock ? "Wraca na stan" : '<span><b>Nie wraca na stan.</b> Kwota się nie zmienia.</span>'}</label>` : ""}</div>`;
+  }
+  function pairForm() {
+    const idx = c.pairs.map((p, i) => [p, i]);
+    const main = idx.filter(([p]) => p.declared || p.already);
+    const rest = idx.filter(([p]) => !p.declared && !p.already);
+    return `<div class="stack gap-2"><h3>Co przyszło?</h3><div class="p-pairs">${main.map(([p, i]) => pairRow(p, i)).join("")}${rest.length ? `<div class="p-pairs-sub">Klient nie zgłosił, zaznacz, jeśli też przyszły</div>${rest.map(([p, i]) => pairRow(p, i)).join("")}` : ""}</div>${r.note ? `<p class="text-sm"><span class="text-muted">Klient napisał:</span> „${esc(r.note)}”</p>` : ""}</div>`;
+  }
+  function moneyForm() {
+    const m = money();
+    return `<div class="stack gap-2">
+      <div class="p-line"><span>Produkty (${pairs(m.n)})</span><span>${fmt(m.products)}</span></div>
+      ${r.delivery > 0 ? `<div class="p-line"><span>Dostawa <span class="text-sm text-muted">${m.whole ? "(wraca całe zamówienie)" : "(nie oddajemy przy zwrocie części)"}</span></span><span>${fmt(m.delivery)}</span></div>` : ""}
+      <div class="p-line p-total" style="align-items: center;"><span>Do zwrotu</span>${c.editing ? `<span class="p-money"><input class="input" data-k="amount" data-f="amount" inputmode="decimal" value="${esc(c.amount)}" aria-label="Kwota do zwrotu"></span>` : `<span>${fmt(m.total)}</span>`}</div>
+      ${c.editing ? `<div class="p-line text-sm"><span class="text-muted">Podpowiedź: ${fmt(m.hint)}, najwyżej ${fmt(m.max)}</span><button class="a-link a-btn-link" data-c="unedit">Cofnij zmianę</button></div>
+        <div class="field"><label class="label" for="${c.uid}-why">Powód zmiany</label><input class="input" style="max-width: none;" id="${c.uid}-why" data-k="why" data-f="why" maxlength="200" value="${esc(c.why)}" placeholder="np. buty mają ślady noszenia"><span class="field-description">Klient zobaczy go w e-mailu.</span></div>`
+        : `<p class="text-sm" style="text-align: right;"><button class="a-link a-btn-link" data-c="edit">Zmień kwotę</button></p>`}</div>`;
+  }
+  const bank = () => {
+    const m = money();
+    const rowx = (t, v, raw) => `<dt>${t}</dt><dd>${v}</dd><button class="btn btn-sm" data-copy="${esc(raw)}">${ic("copy")} Kopiuj</button>`;
+    return `<div class="stack gap-2"><h3>Zrób przelew w banku</h3><dl class="p-bank" style="margin: 0;">${rowx("Konto", `<span class="mono">${groupAccount(r.account)}</span>`, r.account)}${rowx("Właściciel", r.name, r.name)}${rowx("Kwota", `<b>${m.total > 0 ? fmt(m.total) : "–"}</b>`, m.total > 0 ? m.total.toFixed(2).replace(".", ",") : "")}${rowx("Tytuł", `Zwrot ${r.order}`, `Zwrot ${r.order}`)}</dl></div>`;
+  };
+  // Wynik: zawsze te same kroki, „Ponów” tylko przy brakującym.
+  function checks(states) {
+    const money0 = money();
+    const total = c.paid ?? money0.total;
+    const back = c.pairs.filter((p) => p.on && p.stock).length;
+    const rows = [
+      [states.money === "ok" ? `Wpłata zwrócona: ${fmt(total)}` : states.money === "wait" ? `Wpłata ${fmt(total)}: czekamy na Przelewy24` : `Wpłata ${fmt(total)}: ${c.view === "refused" ? "niezwrócona" : "brak odpowiedzi"}`, states.money],
+      [back === 0 ? "Stan magazynowy bez zmian" : states.stock === "bad" ? `Nie wróciło na stan: ${pairs(back)}` : `${states.stock === "ok" ? "Wróciło" : "Wróci"} na stan: ${pairs(back)}`, states.stock, "stock"],
+      ["Dokument zwrotu", states.doc, "doc"],
+      ["E-mail do klienta", states.mail],
+    ];
+    const icon = { ok: ic("check", "icon-lg text-success"), wait: ic("clock", "icon-lg text-muted"), bad: ic("circle-alert", "icon-lg text-destructive"), skip: ic("ban", "icon-lg text-muted") };
+    return `<div class="p-checks">${rows.map(([t, st, k]) => `<div>${icon[st]}<span class="grow ${st === "wait" ? "text-muted" : ""}">${t}</span>${st === "bad" && k ? `<button class="btn btn-sm" data-c="retry" ${c.busy === "retry" ? "disabled" : ""}>${c.busy === "retry" ? ic("loader-circle", "spin") : ic("refresh-cw")} Ponów</button>` : ""}${k === "doc" && st === "ok" ? `<button class="btn btn-sm" data-c="doc">${ic("download")} Pobierz</button>` : ""}</div>`).join("")}</div>`;
+  }
+  const spin = (label, text) => (c.busy ? `${ic("loader-circle", "spin")} ${text}` : label);
+  const closing = () => (c.onNext ? `<button class="btn btn-important" data-c="next">Następny do zrobienia</button>` : `<button class="btn" data-c="close">Zamknij</button>`);
+  const who = () => `<p class="text-sm text-muted">Zatwierdziła Anna, ${c.approvedAt ?? "11.12.2026, 14:12"}</p>`;
+
+  function parts() {
+    const m = money();
+    const bad = problem(m);
+    if (c.view === "accepted") return { body: `${info("ok", `<b>Kod wysłany</b> na ${r.email}. Jest ważny do 25.12.2026.`)}${track()}${meta()}${plainPairs()}<p class="text-sm text-muted">Wysłała Anna, 11.12.2026, 14:12. Teraz czekamy na paczkę.</p>`, foot: closing() };
+    if (c.view === "rejected") return { body: `${info("error", `<b>Zwrot odrzucony.</b> Klient dostał e-mail${NO_PARCEL.includes(c.checkReason) || r.rejectText ? "" : " z pytaniem, co zrobić z paczką"}. Pieniądze i stan magazynowy bez zmian.`)}<p><span class="text-muted">Powód:</span> ${esc(c.rejectText)}</p>${plainPairs()}<p class="text-sm text-muted">Odrzuciła Anna, 11.12.2026, 14:12</p>`, foot: closing() };
+    if (c.view === "nocode") return { body: `${info("warn", "<b>InPost nie wydał kodu.</b> Klient wie, że kod przyjdzie e-mailem. Utwórz kod, a wyślemy go od razu.")}${plainPairs()}<p class="text-sm text-muted">Jeśli pierwszy kod jednak powstał, sam wygaśnie. InPost liczy opłatę tylko za nadane paczki.</p>`, foot: `<button class="btn btn-important" data-c="code" ${c.busy ? "disabled" : ""}>${spin("Utwórz kod i wyślij klientowi", "Tworzymy kod…")}</button>` };
+    if (c.view === "resent") return { body: `${info("ok", `<b>Nowy kod wysłany</b> na ${r.email}. Jest ważny do 25.12.2026.`)}${track()}${meta()}${plainPairs()}<p class="text-sm text-muted">Wysłała Anna, 11.12.2026, 14:12.${r.oldCode ? ` Poprzedni kod: ${codeText(r.oldCode)}.` : ""} Śledzimy obie paczki.</p>`, foot: closing() };
+    if (c.view === "progress") return { body: `${info("info", `<b>Zwrot zlecony w Przelewy24.</b> Czekamy na potwierdzenie. Możesz zamknąć okno, reszta zrobi się sama.`)}${track()}${checks({ money: "wait", stock: "ok", doc: "wait", mail: "wait" })}${who()}`, foot: closing() };
+    if (c.view === "done") return { body: `${info("ok", `<b>Gotowe.</b> ${cod ? "Przelew oznaczony jako zrobiony." : "Przelewy24 potwierdziło zwrot."}`)}${track(r.status === "Zakończony" ? when(r) : TODAY)}${checks({ money: "ok", stock: "ok", doc: "ok", mail: "ok" })}${who()}`, foot: closing() };
+    if (c.view === "stockfail") return { body: `${info("warn", "<b>Buty nie wróciły na stan.</b> Wpłata jest zwrócona. Ponów tylko ten krok, pieniądze nie pójdą drugi raz.")}${track(when(r))}${checks({ money: "ok", stock: "bad", doc: "ok", mail: "ok" })}${who()}`, foot: closing() };
+    if (c.view === "noanswer") return {
+      body: `${info("error", `<b>Przelewy24 nie odpowiedziało.</b> Nie wiemy, czy klient dostał ${fmt(m.hint)}. Nie zwracaj tej wpłaty drugi raz, najpierw sprawdź.`)}${track()}${checks({ money: "bad", stock: "ok", doc: "wait", mail: "wait" })}
+        ${c.manual ? `<div class="stack gap-2"><h3>Przelewy24 dalej nie odpowiada</h3><p class="text-sm">Otwórz panel Przelewy24, znajdź zamówienie ${r.order} i zaznacz, co widzisz:</p><div class="row"><button class="btn" data-c="was">Wpłata zwrócona</button><button class="btn" data-c="wasnt">Wpłaty nie zwrócono</button></div></div>` : `<p class="text-sm"><button class="a-link a-btn-link" data-c="manual">Sprawdzam ręcznie w panelu Przelewy24</button></p>`}`,
+      foot: `<button class="btn btn-important" data-c="check" ${c.busy ? "disabled" : ""}>${spin("Sprawdź w Przelewy24", "Sprawdzamy…")}</button>`,
+    };
+    if (c.view === "expired") return { body: `${info("info", "<b>Kod wygasł.</b> Klient nie nadał paczki. Gdy napisze, że nadal chce oddać buty, wyślij mu nowy kod.")}${track()}${plainPairs()}`, foot: `<button class="btn btn-important" data-c="newcode" ${c.busy ? "disabled" : ""}>${spin("Wyślij nowy kod", "Tworzymy kod…")}</button><p class="text-sm text-muted" style="text-align: center;">Kod przyjdzie na ${r.email}.</p>` };
+
+    if (c.view === "refused") {
+      const total = c.paid ?? m.hint;
+      return {
+        body: `${c.notPaid ? info("warn", "<b>Wpłata nie została zwrócona.</b> Możesz ją teraz zlecić jeszcze raz.") : info("error", "<b>Przelewy24 odmówiło zwrotu.</b> Klient nie dostał pieniędzy. Powód: za mało środków na koncie Przelewy24. Doładuj je i spróbuj ponownie.")}${track()}${checks({ money: "bad", stock: "ok", doc: "wait", mail: "wait" })}${who()}`,
+        foot: `<button class="btn btn-important" data-c="pay" ${c.busy ? "disabled" : ""}>${spin(`Spróbuj ponownie: zwróć ${fmt(total)}`, "Zlecamy zwrot…")}</button><p class="text-sm text-muted" style="text-align: center;">Stan magazynowy już wrócił i nie zmieni się drugi raz.</p>`,
+      };
+    }
+
+    const held = r.status === "Wstrzymany";
+    const waiting = !r.arrived;
+    const alert = held ? info("warn", `<b>Zwrot wstrzymany ${day(r.since)}.</b> Klient dostał e-mail: „${esc(r.holdText)}”`)
+      : waiting ? info("warn", `<b>Paczka jeszcze nie dotarła.</b> ${r.sent ? `Klient nadał ją ${r.sent}.` : "Klient jeszcze jej nie nadał."} Statusy odświeżamy o 12:00, 14:00 i 16:00.`) : "";
+
+    if (c.sub === "hold") return {
+      body: `${track()}${meta()}${plainPairs()}`,
+      foot: `<h3>Wstrzymaj zwrot</h3><div class="field"><label class="label" for="${c.uid}-hold">Co trzeba wyjaśnić?</label><textarea class="textarea" id="${c.uid}-hold" data-k="holdText" data-f="holdText" maxlength="300" placeholder="np. W paczce znaleźliśmy inne buty niż w zgłoszeniu.">${esc(c.holdText)}</textarea><span class="field-description">Klient zobaczy to w e-mailu. Pieniądze i stan się nie zmienią.</span></div>
+        <div class="row end"><button class="btn btn-ghost" data-c="back">Wróć</button><button class="btn btn-important" data-c="hold" ${c.holdText.trim().length < 3 || c.busy ? "disabled" : ""}>${spin("Wstrzymaj i wyślij e-mail", "Wysyłamy…")}</button></div>`,
+    };
+    if (c.sub === "reject") {
+      const picked = c.checkReason in REJECT;
+      const tip = { "Buty uszkodzone lub noszone": `<b>Możesz też obniżyć kwotę.</b> Przy zwrocie zgłoszonym w ciągu 14 dni to bezpieczniejsze niż pełna odmowa. <button class="a-link a-btn-link" data-c="lower">Obniż kwotę</button>`, "Zwrot zgłoszony do innego zamówienia": "<b>Pieniądze za właściwe zamówienie zwróć w panelu Przelewy24.</b> Popraw też stan magazynowy tych butów." }[c.checkReason];
+      const ours = r.list.some((p) => p.declared && p.reason === "Przyszły inne buty");
+      return {
+        body: `${ours ? info("warn", "<b>Klient zgłosił, że przyszły inne buty.</b> Sprawdź, czy to nie nasza pomyłka.") : ""}${track()}${meta()}${plainPairs()}`,
+        foot: `<h3>Odrzuć zwrot</h3><div class="field"><span class="label">Powód</span>${select("reason", c.checkReason, Object.keys(REJECT), c.openSel === "reason", "width: 100%;")}</div>
+          ${picked ? `${tip ? info("info", tip) : ""}<div class="field"><label class="label" for="${c.uid}-rej">Wiadomość do klienta</label><textarea class="textarea" id="${c.uid}-rej" data-k="rejectText" data-f="rejectText" maxlength="300">${esc(c.rejectText)}</textarea><span class="field-description">${NO_PARCEL.includes(c.checkReason) ? "Klient zobaczy ją w e-mailu." : "E-mail zapyta też klienta, czy odesłać paczkę do niego, czy na inny adres."}</span></div>` : ""}
+          <div class="row end"><button class="btn btn-ghost" data-c="back">Wróć</button><button class="btn btn-destructive" style="min-height: 2.75rem;" data-c="reject" ${!picked || c.rejectText.trim().length < 3 || c.busy ? "disabled" : ""}>${spin("Odrzuć i wyślij e-mail", "Wysyłamy…")}</button></div>`,
+      };
+    }
+
+    const label = cod ? "Wpłata została zwrócona" : `Zatwierdź i zwróć ${m.total > 0 ? fmt(m.total) : "wpłatę"}`;
+    const away = waiting && !c.here;
+    const hint = bad ?? (away ? "Zaznacz, że masz paczkę, albo poczekaj na status „Dostarczony”."
+      : cod ? `Kliknij dopiero po zrobieniu przelewu na ${fmt(m.total)}. Tego nie da się cofnąć.` : "Pieniądze wyśle Przelewy24. Klient dostanie e-mail.");
+    return {
+      body: `${alert}${track()}${meta()}${r.status === "Utworzony" ? `<p class="text-sm">Klient się pomylił albo kod nie działa? <button class="a-link a-btn-link" data-c="newcode" ${c.busy ? "disabled" : ""}>Wyślij nowy kod</button></p>` : ""}${pairForm()}${moneyForm()}`,
+      foot: `${waiting ? `<label class="row"><input type="checkbox" class="checkbox" data-c="here" data-f="here" ${c.here ? "checked" : ""}> Mam tę paczkę u siebie</label>` : ""}${cod ? bank() : ""}<button class="btn btn-important" data-c="pay" ${away || bad || c.busy ? "disabled" : ""}>${spin(label, "Zapisujemy…")}</button><p class="text-sm ${bad ? "text-destructive" : "text-muted"}" data-slot="hint" style="text-align: center;">${hint}</p>
+        ${away ? "" : `<div class="p-foot-alt">${held ? "" : `<button class="btn btn-ghost" data-c="holding" ${c.busy ? "disabled" : ""}>Wstrzymaj</button>`}<button class="btn btn-ghost text-destructive" data-c="checkreject" ${c.busy ? "disabled" : ""}>Odrzuć zwrot</button></div>`}`,
+    };
+  }
+
+  function render(focus) {
+    const top = host.querySelector(".p-card-body")?.scrollTop ?? 0;
+    const p = parts();
+    host.innerHTML = `<div class="p-overlay" data-c="close"></div><div class="p-card" role="dialog" aria-modal="true" aria-label="Zwrot ${r.order}" tabindex="-1">${head()}<div class="p-card-body scrollbar">${p.body}</div><div class="p-card-foot">${p.foot}</div></div>`;
+    host.querySelector(".p-card-body").scrollTop = top;
+    if (focus) host.querySelector(`[data-f="${focus}"]`)?.focus();
+  }
+  function settle(view, status, extra = {}) { // zmiana statusu na liście
+    c.busy = null; c.view = view;
+    if (status) Object.assign(r, { status, since: TODAY, ...extra });
+    c.onChange(); render();
+  }
+  function later(ms, fn, busy = true) { c.busy = busy; render(); setTimeout(() => { if (host.isConnected) fn(); }, ms); }
+  const finish = () => settle("done", "Zakończony", { detail: undefined, problem: undefined });
+
+  host.oninput = (e) => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    c[k] = e.target.value;
+    const pos = e.target.selectionStart;
+    render(k);
+    host.querySelector(`[data-f="${k}"]`)?.setSelectionRange(pos, pos);
+  };
+  host.onclick = (e) => {
+    const sel = e.target.closest("[data-sel]"), pick = e.target.closest("[data-pick]"), cp = e.target.closest("[data-copy]");
+    if (cp) return copy(cp, cp.dataset.copy);
+    if (sel) { c.openSel = c.openSel ? null : "reason"; return render(); }
+    if (pick) { c.checkReason = pick.dataset.v; c.rejectText = REJECT[c.checkReason]; c.openSel = null; return render(); }
+    const b = e.target.closest("[data-c]");
+    if (!b) { if (c.openSel) { c.openSel = null; render(); } return; }
+    const i = b.dataset.i;
+    switch (b.dataset.c) {
+      case "close": return c.onClose();
+      case "next": return c.onNext();
+      case "on": c.pairs[i].on = !c.pairs[i].on; c.editing = false; return render(`on${i}`);
+      case "stock": c.pairs[i].stock = !c.pairs[i].stock; return render(`stock${i}`);
+      case "here": c.here = !c.here; return render("here");
+      case "holding": c.sub = "hold"; return render("holdText");
+      case "checkreject": c.sub = "reject"; c.checkReason = "Wybierz powód"; c.rejectText = ""; return render();
+      case "back": c.sub = null; return render();
+      case "hold": return later(800, () => { c.sub = null; settle("approve", "Wstrzymany", { holdText: c.holdText, detail: "czeka na klienta", arrived: r.arrived ?? TODAY }); });
+      case "newcode": return later(1100, () => { const oldCode = r.code; settle("resent", "Utworzony", { oldCode, code: "1649305528", detail: undefined }); });
+      case "lower": c.sub = null; c.editing = true; c.amount = money().hint.toFixed(2).replace(".", ","); c.why = "Buty mają ślady noszenia albo uszkodzenia."; render("amount"); return host.querySelector('[data-f="amount"]').select();
+      case "edit": c.editing = true; c.amount = money().hint.toFixed(2).replace(".", ","); render("amount"); return host.querySelector('[data-f="amount"]').select();
+      case "unedit": c.editing = false; c.why = ""; return render();
+      case "reject": return later(800, () => { c.sub = null; settle("rejected", "Odrzucony", { detail: undefined }); });
+      case "code": return later(1100, () => settle("accepted", "Utworzony", { code: "1649305528", detail: undefined, problem: undefined }));
+      case "manual": c.manual = true; return render();
+      case "check": return later(1200, finish);
+      case "was": return finish();
+      case "wasnt": c.notPaid = true; return settle("refused", "Wymaga sprawdzenia", { detail: "wpłata niezwrócona", problem: "refused" });
+      case "retry": return later(1000, () => settle("done", "Zakończony", { detail: undefined, problem: undefined }), "retry");
+      case "doc": return toast("Dokument otworzy się w nowej karcie.");
+      case "pay":
+        c.paid ??= money().total;
+        if (cod) return later(900, finish);
+        return later(900, () => {
+          settle("progress", "Zwrot wpłaty w toku", { detail: undefined, problem: undefined });
+          setTimeout(() => { if (host.isConnected && c.view === "progress") finish(); }, 2500);
+        });
+    }
+  };
+  c.uid = `u${(mountCard.n = (mountCard.n ?? 0) + 1)}`;
+  render();
+}
+
+const live = document.getElementById("live");
+function closeLive() { live.innerHTML = ""; live.onclick = live.oninput = null; }
+function openCard(r, init = {}) {
+  closeLive();
+  const host = document.createElement("div");
+  live.append(host);
+  const next = () => RETURNS.filter((x) => x.id !== r.id && x.src === "shop" && inTab(x, "todo")).sort((a, b) => key(when(a)) - key(when(b)))[0];
+  mountCard(host, r, { onClose: closeLive, onChange: renderLists, onNext: !next() ? null : () => openCard(next()), ...init });
+  host.querySelector(".p-card").focus();
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLive(); });
+
+/* ---------- Allegro za pobraniem: obecne okno ---------- */
+
+function allegroCod(r) {
+  const el = document.getElementById("allegro-cod");
+  el.innerHTML = `<div class="dialog" role="dialog" aria-label="Zwróć wpłatę przelewem"><div class="dialog-header"><h2 class="dialog-title">Zwróć wpłatę przelewem</h2><p class="dialog-description">Jest to zamówienie za pobraniem, dlatego zwrot przez Allegro Finanse nie jest możliwy.</p></div>
+    <div><p>IBAN: ${groupAccount(r.account)}</p><p>Właściciel: ${r.name}</p><p>Kwota: ${fmt(suggested(r))}</p></div>
+    <div class="dialog-footer"><button class="btn btn-destructive" data-close>Anuluj</button><button class="btn" data-ok>Wpłata została zwrócona</button></div></div>`;
+  el.querySelector("[data-ok]").onclick = () => { Object.assign(r, { status: "Zakończony", since: TODAY }); el.hidden = true; renderLists(); toast("Wpłata zwrócona. Dokument jest gotowy."); };
+  el.hidden = false;
+}
+let toastTimer;
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.innerHTML = `<div class="p-toast">${text}</div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.innerHTML = ""), 3500);
+}
+
+/* ---------- Stany ---------- */
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-ic]").forEach((n) => (n.outerHTML = ic(n.dataset.ic, n.dataset.cls ?? "")));
+  const L = (state, init) => mountList(panel("Zwroty", state), init);
+  L("Lista");
+  L("Pusta", { data: [], last: "dziś 14:00" });
+  L("Ładowanie", { loading: true });
+  L("Błąd Allegro", { allegroError: true });
+  L("Odświeżanie statusów", { refreshing: true, tab: "way" });
+  L("Filtr bez trafień", { q: "nowak" });
+  L("Wymaga sprawdzenia", { status: "Wymaga sprawdzenia" });
+  document.querySelectorAll("[data-back]").forEach((b) => mountList(b));
+
+  const get = (id) => ({ ...RETURNS.find((r) => r.id === id) });
+  const Z = (state, id, init) => { const host = panel("Zatwierdzenie zwrotu", state); const r = get(id); stage(host, () => mountCard(host, { ...r }, init)); };
+  Z("P24 całość", "B4TRW94");
+  Z("P24 część", "K7MPX24");
+  Z("Pobranie", "H9DQS64");
+  Z("Uszkodzone buty", "H9DQS64", { pairInit: [{}, { stock: false }] });
+  Z("Zmieniona kwota", "K7MPX24", { editing: true, amount: "150,00", why: "Buty mają ślady noszenia na podeszwie" });
+  Z("Paczka jeszcze nie dotarła", "M2KHT53");
+  Z("W toku", "K7MPX24", { view: "progress" });
+  Z("Sukces", "K7MPX24", { view: "done" });
+  Z("Odmowa P24", "K7MPX24", { view: "refused" });
+  Z("Brak odpowiedzi P24", "T5GBN36");
+  Z("Stan nie wrócił", "F6XPU88");
+
+  const W = (screen, state, id, init, over) => { const host = panel(screen, state); const r = { ...get(id), ...over }; stage(host, () => mountCard(host, { ...r }, init)); };
+  W("Wstrzymanie i odrzucenie", "Wstrzymywanie", "K7MPX24", { sub: "hold", holdText: "W paczce znaleźliśmy inne buty niż w zgłoszeniu." });
+  W("Wstrzymanie i odrzucenie", "Wstrzymany", "N6CFB94");
+  W("Wstrzymanie i odrzucenie", "Odrzucanie", "K7MPX24", { sub: "reject", checkReason: "To nie są nasze buty", rejectText: REJECT["To nie są nasze buty"] });
+  W("Wstrzymanie i odrzucenie", "Odrzucanie uszkodzonych butów", "K7MPX24", { sub: "reject", checkReason: "Buty uszkodzone lub noszone", rejectText: REJECT["Buty uszkodzone lub noszone"] });
+  W("Wstrzymanie i odrzucenie", "Po odrzuceniu", "K7MPX24", { view: "rejected", rejectText: REJECT["To nie są nasze buty"] });
+  W("Nowy kod", "Kod wygasł", "G7TVA28");
+  W("Nowy kod", "Kod jeszcze ważny", "D8WQA71");
+  W("Nowy kod", "Nowy kod wysłany", "G7TVA28", { view: "resent" }, { code: "1649305528", oldCode: "6632097451" });
+  document.addEventListener("mockup:screen", closeLive);
+});
+</script>
+</body>
+</html>

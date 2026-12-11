@@ -1,0 +1,115 @@
+/* Tokeny skopiowane z app/globals.css. Nie zmieniaj kolorów ręcznie: mają odpowiadać aplikacji.
+   Gdy zmieni się app/globals.css, skopiuj wartości ponownie.
+
+   Aplikacja: ciemny motyw na :root, jasny pod @media (prefers-color-scheme: light).
+   Makieta: ciemny na :root (domyślny), jasny pod klasą .light na <html>,
+   żeby przełącznik na pasku działał niezależnie od ustawień systemu.
+   Klasa .dark nie jest używana: aplikacja nigdy jej nie ustawia, więc warianty
+   dark: z components/ui nie działają i base.css ich nie odwzorowuje. */
+
+:root {
+  /* Ciemny motyw (domyślny) */
+  --background: #1f1f1f;
+  --foreground: #ececec;
+  --text: #ececec;
+
+  --primary: #365d7c;
+  --primary-foreground: #ffffff;
+
+  --secondary: #606060;
+  --secondary-foreground: #ffffff;
+
+  --accent: #bc6894;
+  --accent-foreground: #ffffff;
+
+  --card: #2a2a2a;
+  --card-foreground: #ececec;
+
+  --muted: #2e3439;
+  --muted-foreground: #aaaaaa;
+
+  --border: #424242;
+  --input: #3a3a3a;
+  --ring: #4a7ba7;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --success: #94bc68;
+  --success-foreground: #ffffff;
+
+  --brand: #4a7ba7;
+
+  --popover: #1a1f23;
+  --popover-foreground: #ececec;
+
+  --chart-1: #4a7ba7;
+  --chart-2: #8b5cf6;
+  --chart-3: #bc6894;
+  --chart-4: #7fb2d9;
+  --chart-5: #c9a2f0;
+
+  --radius: 0.75rem;
+
+  /* Z @theme inline w globals.css i domyślnego motywu Tailwind 4. */
+  --radius-xs: 0.125rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* app/layout.tsx: Ubuntu 300/400/500/700, Ubuntu Mono 400/700; globals.css: "Ubuntu", "Arial". */
+  --font-sans: "Ubuntu", "Arial", sans-serif;
+  --font-mono: "Ubuntu Mono", ui-monospace, monospace;
+
+  color-scheme: dark;
+}
+
+:root.light {
+  /* Jasny motyw */
+  --background: #f0f0f0;
+  --foreground: #1b1b1b;
+  --text: #1b1b1b;
+
+  --primary: #365d7c;
+  --primary-foreground: #ffffff;
+
+  --secondary: #707070;
+  --secondary-foreground: #ffffff;
+
+  --accent: #7c365d;
+  --accent-foreground: #ffffff;
+
+  --card: #e0e0e0;
+  --card-foreground: #1b1b1b;
+
+  --muted: #f3f4f6;
+  --muted-foreground: #555555;
+
+  --border: #cdcdcd;
+  --input: #cdcdcd;
+  --ring: #4a7ba7;
+
+  --destructive: #d64545;
+  --destructive-foreground: #ffffff;
+
+  --success: #218c4a;
+  --success-foreground: #ffffff;
+
+  --brand: #4a7ba7;
+
+  --popover: #e0e0e0;
+  --popover-foreground: #1b1b1b;
+
+  --chart-1: #2e5e90;
+  --chart-2: #6d3fd1;
+  --chart-3: #7c365d;
+  --chart-4: #5a8fc0;
+  --chart-5: #9a6fd8;
+
+  color-scheme: light;
+}

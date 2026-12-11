@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getInternalBaseUrl } from "@/upstash/internalBaseUrl";
-import { getQstashClient } from "@/upstash/qstash";
-import { qstashPostHandler } from "@/upstash/qstashRoute";
-import { withRedisCommandLog } from "@/upstash/redis";
+import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
+import { getQstashClient } from "@/server/jobs/qstash";
+import { qstashPostHandler } from "@/server/jobs/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
   patchSyncJobState,
   resetSyncJobState,
-} from "@/upstash/syncJobState";
+} from "@/server/jobs/syncJobState";
+import { withRedisCommandLog } from "@/server/redis";
 
 // Wywoływane przez QStash (publishJSON z server actions) - wymaga podpisu QStash.
 async function handler(req: NextRequest) {

@@ -1,9 +1,10 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
-import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
 import { publicEnv } from "@/lib/public-env";
-import { redis } from "@/upstash/redis";
+import { logError } from "@/server/errors";
+import { adminAuth, adminDB } from "@/server/firebase";
+import { redis } from "@/server/redis";
 
 export async function POST(request: Request) {
   try {
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
-    console.error("Auth error:", error);
-    return NextResponse.json({ error: error }, { status: 401 });
+    logError("auth.login", error);
+    return NextResponse.json({ error: "Błąd logowania." }, { status: 401 });
   }
 }

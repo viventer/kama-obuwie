@@ -1,41 +1,18 @@
-import CategoriesDataTable from "@/components/adminPanel/assortment/categories/CategoriesDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import {
-  CategoryWithAllegroCategoryName,
-  CategoryWithId,
-} from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import CategoriesDataTable from "@/modules/catalog/components/categories/CategoriesDataTable";
+import { listCategoriesWithAllegroName } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroCategoryById } from "@/server-actions/allegro/categories";
 
 export default async function CategoriesPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const categories =
-    await getDocumentsFromAdminDB<CategoryWithId>("categories");
-
-  let categoriesWithAllegroCategoryName:
-    | CategoryWithAllegroCategoryName[]
-    | null = null;
-  if (categories !== null && categories.length) {
-    const promises = categories.map(async (category) => {
-      const allegroCategoryName = await getAllegroCategoryById(
-        category.allegroCategoryId,
-      );
-      return {
-        ...category,
-        allegroCategoryName: allegroCategoryName || "błędne ID",
-      };
-    });
-
-    categoriesWithAllegroCategoryName = await Promise.all(promises);
-  }
+  const categories = await listCategoriesWithAllegroName(actor);
 
   return (
     <>
       <SubpageHeading text="Kategorie produktów" />
 
-      <CategoriesDataTable data={categoriesWithAllegroCategoryName} />
+      <CategoriesDataTable data={categories} />
     </>
   );
 }

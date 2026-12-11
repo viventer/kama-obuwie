@@ -1,4 +1,4 @@
-import ShoppingCartPage from "@/components/store/shopping-cart/ShoppingCartPage";
+import ShoppingCartPage from "@/modules/checkout/components/shopping-cart/ShoppingCartPage";
 
 export default function ShoppingCartPageWrapper() {
   return <ShoppingCartPage />;

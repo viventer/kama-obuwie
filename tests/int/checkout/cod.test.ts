@@ -1,0 +1,38 @@
+import { expect, it } from "vitest";
+import { placeOrder } from "../../drivers/checkout";
+import {
+  offerSizeAvailability,
+  orderSalesDay,
+  readOrder,
+  seedDtcOffer,
+} from "../../drivers/orders";
+import { readDtcSalesDay } from "../../drivers/stats";
+import { asAnonymous } from "../../support/session";
+import { codFrontendOrder, isolateTests } from "../orders/_fixtures";
+
+isolateTests();
+
+it("a cash-on-delivery order is created, reduces the offer's availability and counts in the day's sales", async () => {
+  const { id: offerId } = await seedDtcOffer();
+  expect(await offerSizeAvailability(offerId, "38")).toBe("2");
+
+  const res = await asAnonymous(() => placeOrder(codFrontendOrder(offerId)));
+  expect(res.status).toBe(201);
+  const body = await res.json<{ id: string }>();
+  const order = await readOrder(body.id);
+
+  const totalToPay = { amount: "199.00", currency: "PLN" };
+  expect(body).toEqual({
+    id: body.id,
+    number: order?.number,
+    totalToPay,
+    order: { summary: { totalToPay } },
+  });
+  expect(order?.paymentType).toBe("COD");
+  expect(order?.fulfillment?.status).toBe("NEW");
+  expect(order?.summary.totalToPay.amount).toBe("199.00");
+  expect(await offerSizeAvailability(offerId, "38")).toBe("1");
+  expect(await readDtcSalesDay(orderSalesDay(order!.createdAt)!)).toMatchObject(
+    { revenue: 19900, orders: 1 },
+  );
+});

@@ -8,7 +8,7 @@ import {
   type Permission,
 } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import { apiErrorResponse } from "@/server-actions/helpers";
+import { apiErrorResponse } from "@/server/helpers";
 
 /** For server actions and services. Throws AppError, never redirects. */
 export async function requireUser(

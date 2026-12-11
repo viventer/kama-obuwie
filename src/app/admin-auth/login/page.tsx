@@ -1,5 +1,6 @@
-import LoginForm from "@/components/adminPanel/auth/LoginForm";
+import LoginForm from "@/components/admin/auth/LoginForm";
+import { getActor } from "@/server/auth/actor";
 
 export default async function Auth() {
-  return <LoginForm />;
+  return <LoginForm isLoggedIn={(await getActor()) !== null} />;
 }

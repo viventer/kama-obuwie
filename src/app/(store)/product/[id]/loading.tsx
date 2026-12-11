@@ -1,4 +1,4 @@
-import ProductPageSkeleton from "@/components/store/loading/ProductPageSkeleton";
+import ProductPageSkeleton from "@/modules/storefront/components/loading/ProductPageSkeleton";
 
 export default function Loading() {
   return <ProductPageSkeleton />;

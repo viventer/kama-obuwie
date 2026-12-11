@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
-import { ProductTypeContextProvider } from "@/components/adminPanel/assortment/ProductsTypeContext";
-import ProductTypeSelector from "@/components/adminPanel/assortment/ProductTypeSelector";
+import { ProductTypeContextProvider } from "@/modules/catalog/components/ProductsTypeContext";
+import ProductTypeSelector from "@/modules/catalog/components/ProductTypeSelector";
 
 export default async function layout({ children }: { children: ReactNode }) {
   return (

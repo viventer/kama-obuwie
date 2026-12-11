@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import CustomerOrderDetails from "@/components/store/checkout/CustomerOrderDetails";
-import TrustmateReviewInvitation from "@/components/store/global/TrustmateReviewInvitation";
+import TrustmateReviewInvitation from "@/components/store/TrustmateReviewInvitation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import CustomerOrderDetails from "@/modules/checkout/components/CustomerOrderDetails";
+import { Order } from "@/modules/orders/schemas";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;

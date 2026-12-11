@@ -1,0 +1,948 @@
+/* Klasy makiet odwzorowujące 1:1 komponenty z components/ui (rozmiary, kolory, promienie).
+   Nazwy klas = komponent i wariant z shadcn, np. Button variant="important" size="sm"
+   to .btn.btn-important.btn-sm. Gdy zmieni się components/ui, popraw tu.
+
+   Tailwind → CSS: bg-foreground/15 = color-mix(in oklab, var(--foreground) 15%, transparent),
+   rounded-xs = 2px, rounded-md = --radius-md (10px), h-9 = 2.25rem.
+   Warianty dark: z components/ui są pominięte: aplikacja nie ustawia klasy .dark. */
+
+@import url("https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap");
+
+/* ---------- Podstawy (app/globals.css, app/layout.tsx) ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border: 0 solid var(--border);
+}
+
+* {
+  font-family: var(--font-sans);
+}
+
+html {
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, p, ul, ol {
+  margin: 0;
+}
+h1, h2, h3, h4 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+b, strong {
+  font-weight: 500;
+}
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+a {
+  color: inherit;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* app/admin-panel/layout.tsx: <main className="my-20 mx-auto w-[90%] max-w-[1440px] pb-8"> */
+.panel-main {
+  width: 90%;
+  max-width: 1440px;
+  margin: 5rem auto;
+  padding-bottom: 2rem;
+}
+
+/* Kilka pomocniczych klas układu (Tailwind w aplikacji). */
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.row { display: flex; align-items: center; gap: 0.5rem; }
+.wrap { flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.end { justify-content: flex-end; }
+.grow { flex: 1; min-width: 0; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-4 { gap: 1rem; }
+.gap-6 { gap: 1.5rem; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+.font-medium { font-weight: 500; }
+.font-bold { font-weight: 700; }
+.text-muted { color: var(--muted-foreground); }
+.text-destructive { color: var(--destructive); }
+.text-success { color: var(--success); }
+.text-brand { color: var(--brand); }
+.mono { font-family: var(--font-mono); }
+
+/* Ikony lucide z shared/icons.svg: <svg class="icon"><use href="…/shared/icons.svg#i-check"/></svg> */
+.icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-sm { width: 0.875rem; height: 0.875rem; }
+.icon-lg { width: 1.25rem; height: 1.25rem; }
+.icon-xl { width: 1.5rem; height: 1.5rem; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Button (components/ui/button.tsx) ---------- */
+
+.btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--foreground) 15%, transparent);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  outline: none;
+  cursor: pointer;
+}
+.btn:has(> svg) { padding-inline: 0.75rem; }
+.btn > svg { width: 1rem; height: 1rem; }
+.btn:hover { background: color-mix(in oklab, var(--foreground) 30%, transparent); }
+.btn:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.btn-important { background: var(--primary); color: #fff; }
+.btn-important:hover { background: color-mix(in oklab, var(--primary) 75%, transparent); }
+
+.btn-destructive {
+  border-color: var(--destructive);
+  background: var(--background);
+}
+.btn-destructive:hover {
+  background: color-mix(in oklab, var(--destructive) 30%, transparent);
+  color: var(--foreground);
+}
+
+.btn-outline {
+  border-color: var(--secondary);
+  background: transparent;
+}
+.btn-outline:hover {
+  background: color-mix(in oklab, var(--secondary) 30%, transparent);
+  color: var(--foreground);
+}
+
+.btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.btn-secondary:hover { background: color-mix(in oklab, var(--secondary) 80%, transparent); }
+
+.btn-ghost { background: transparent; box-shadow: none; }
+.btn-ghost:hover { background: color-mix(in oklab, var(--foreground) 15%, transparent); }
+
+.btn-link {
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn-link:hover { background: transparent; text-decoration: none; }
+
+.btn-sm {
+  height: 2rem;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-md);
+}
+.btn-sm:has(> svg) { padding-inline: 0.625rem; }
+.btn-lg {
+  height: 2.5rem;
+  padding: 0 1.5rem;
+  border-radius: var(--radius-md);
+}
+.btn-lg:has(> svg) { padding-inline: 1rem; }
+.btn-icon,
+.btn-icon:has(> svg) {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+/* ---------- Label (components/ui/label.tsx) ---------- */
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  font-weight: 500;
+  user-select: none;
+}
+
+/* Pole formularza: etykieta, kontrolka, opis lub błąd (układ, nie komponent shadcn). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.field-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.field-error {
+  color: var(--destructive);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ---------- Input (components/ui/input.tsx) ---------- */
+
+.input {
+  display: flex;
+  width: 100%;
+  max-width: 32rem;
+  min-width: 0;
+  height: 2.25rem;
+  margin-left: 1px;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  box-shadow: var(--shadow-xs);
+  outline: none;
+  transition: color 0.15s, box-shadow 0.15s;
+}
+.input::placeholder,
+.textarea::placeholder { color: var(--muted-foreground); }
+.input::selection,
+.textarea::selection { background: var(--primary); color: var(--primary-foreground); }
+.input:focus-visible {
+  border-color: var(--ring);
+  box-shadow: var(--shadow-xs), 0 0 0 1px color-mix(in oklab, var(--brand) 50%, transparent);
+}
+.input:disabled,
+.textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"],
+.select[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+/* ---------- Textarea (components/ui/textarea.tsx) ---------- */
+
+.textarea {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  field-sizing: content;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: var(--shadow-xs);
+  outline: none;
+  resize: vertical;
+}
+.textarea:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+/* ---------- Select (components/ui/select.tsx) ----------
+   Trigger: <button class="select"><span>Wartość</span><svg class="icon">…chevron-down</svg></button>
+   Lista:   <div class="select-content"><div class="select-item" aria-selected="true">…</div></div> */
+
+.select {
+  display: flex;
+  width: 100%;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  outline: none;
+  cursor: pointer;
+}
+.select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select > svg { width: 1rem; height: 1rem; opacity: 0.5; }
+.select:hover { background: color-mix(in oklab, var(--primary) 15%, transparent); }
+.select:focus-visible { border-color: var(--secondary); }
+.select[data-placeholder] { color: var(--muted-foreground); }
+
+.select-content {
+  position: relative;
+  z-index: 50;
+  min-width: 8rem;
+  max-height: 24rem;
+  overflow: hidden;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+}
+.select-label {
+  padding: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+.select-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  padding: 0.375rem 2rem 0.375rem 0.5rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  user-select: none;
+  cursor: pointer;
+}
+.select-item:hover,
+.select-item[data-highlighted] {
+  background: color-mix(in oklab, var(--primary) 30%, transparent);
+  color: var(--foreground);
+}
+.select-item[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0.5rem;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.select-separator {
+  height: 1px;
+  margin: 0.25rem -0.25rem;
+  background: var(--muted);
+}
+
+/* ---------- Checkbox (components/ui/checkbox.tsx) ----------
+   <input type="checkbox" class="checkbox"> albo <span class="checkbox" data-state="checked"></span> */
+
+.checkbox {
+  appearance: none;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: var(--shadow-xs);
+  outline: none;
+  cursor: pointer;
+}
+.checkbox:checked,
+.checkbox[data-state="checked"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.checkbox:checked::after,
+.checkbox[data-state="checked"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.checkbox:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+.checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---------- Card (components/ui/card.tsx) ----------
+   Uwaga: karta w aplikacji nie ma ramki ani cienia, tylko tło --card i rounded-xs. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.card-header {
+  display: grid;
+  grid-auto-rows: min-content;
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 0.375rem;
+  padding-inline: 1.5rem;
+}
+.card-header:has(> .card-action) { grid-template-columns: 1fr auto; }
+.card-header.border-b {
+  padding-bottom: 1.5rem;
+  border-bottom-width: 1px;
+}
+.card-title {
+  line-height: 1;
+  font-weight: 500;
+}
+.card-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.card-action {
+  grid-column-start: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  justify-self: end;
+}
+.card-content { padding-inline: 1.5rem; }
+.card-footer {
+  display: flex;
+  align-items: center;
+  padding-inline: 1.5rem;
+}
+.card-footer.border-t {
+  padding-top: 1.5rem;
+  border-top-width: 1px;
+}
+
+/* ---------- Tabs (components/ui/tabs.tsx) ----------
+   <div class="tabs">
+     <div class="tabs-list"><button class="tabs-trigger" data-tab="a" data-state="active">…</button></div>
+     <div class="tabs-content" data-tab="a" data-state="active">…</div>
+   </div>   mockup.js przełącza zakładki po kliknięciu. */
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tabs-list {
+  display: inline-flex;
+  width: fit-content;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--text);
+}
+.tabs-trigger {
+  display: inline-flex;
+  flex: 1;
+  height: calc(100% - 1px);
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tabs-trigger > svg { width: 1rem; height: 1rem; }
+.tabs-trigger:hover { background: color-mix(in oklab, var(--foreground) 15%, transparent); }
+.tabs-trigger[data-state="active"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
+}
+.tabs-trigger:disabled { pointer-events: none; opacity: 0.5; }
+.tabs-content { flex: 1; outline: none; }
+.tabs-content:not([data-state="active"]) { display: none; }
+
+/* ---------- Table (components/ui/table.tsx) ---------- */
+
+.table-container {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  caption-side: bottom;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.table thead tr { border-bottom-width: 1px; }
+.table tbody tr { border-bottom-width: 1px; transition: background-color 0.15s; }
+.table tbody tr:last-child { border-bottom-width: 0; }
+.table tbody tr:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); }
+.table tr[data-state="selected"] { background: var(--muted); }
+.table tfoot {
+  border-top-width: 1px;
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+  font-weight: 500;
+}
+.table th {
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  color: var(--foreground);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table td {
+  padding: 0.5rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.table th:has(.checkbox),
+.table td:has(.checkbox) { padding-right: 0; }
+.table caption {
+  margin-top: 1rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+/* ---------- Dialog (components/ui/dialog.tsx) ----------
+   <div class="dialog-overlay" id="x" hidden><div class="dialog">…<button class="dialog-close" data-close>…</button></div></div>
+   Bez .dialog-overlay okno stoi w przepływie strony (do pokazania na ekranie makiety). */
+
+.dialog-overlay,
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(0 0 0 / 0.5);
+}
+.dialog-overlay {
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(2px);
+}
+.dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 100svh;
+  padding: 1.5rem;
+  border-width: 1px;
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+}
+.dialog-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  border-radius: var(--radius-xs);
+}
+.dialog-close:hover { opacity: 0.7; }
+.dialog-close > svg { width: 1.5rem; height: 1.5rem; }
+.dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.dialog-title {
+  font-size: 1.125rem;
+  line-height: 1;
+  font-weight: 500;
+}
+.dialog-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ---------- Sheet (components/ui/sheet.tsx), strona prawa ---------- */
+
+.sheet-overlay { z-index: 110; }
+.sheet {
+  position: fixed;
+  inset-block: 0;
+  right: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 75%;
+  max-width: 24rem;
+  height: 100%;
+  border-left-width: 1px;
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+}
+.sheet-left {
+  right: auto;
+  left: 0;
+  border-left-width: 0;
+  border-right-width: 1px;
+}
+.sheet-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  opacity: 0.7;
+}
+.sheet-close:hover { opacity: 1; }
+.sheet-close > svg { width: 1.5rem; height: 1.5rem; }
+.sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem;
+}
+.sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding: 1rem;
+}
+.sheet-title {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.sheet-description {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ---------- Popover (components/ui/popover.tsx) ----------
+   Pozycję ustawia makieta (np. position: absolute w elemencie z position: relative). */
+
+.popover {
+  z-index: 50;
+  width: 18rem;
+  padding: 1rem;
+  border-width: 1px;
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+
+/* ---------- Tooltip (components/ui/tooltip.tsx) ----------
+   <span class="tooltip">Tekst</span>, strzałka u dołu (side="top"). */
+
+.tooltip {
+  position: relative;
+  z-index: 50;
+  display: inline-block;
+  width: fit-content;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: balance;
+}
+.tooltip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--primary);
+  transform: translate(-50%, 50%) translateY(-2px) rotate(45deg);
+}
+/* Podpowiedź po najechaniu: <span class="has-tooltip">…<span class="tooltip">…</span></span> */
+.has-tooltip { position: relative; display: inline-flex; }
+.has-tooltip > .tooltip {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.has-tooltip:hover > .tooltip,
+.has-tooltip:focus-within > .tooltip { opacity: 1; }
+
+/* ---------- Badge ----------
+   NOWOŚĆ: w components/ui nie ma Badge. To standardowy shadcn Badge (new-york),
+   który trzeba dodać przy implementacji (npx shadcn add badge). */
+
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge > svg { width: 0.75rem; height: 0.75rem; }
+.badge-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.badge-destructive { background: var(--destructive); color: #fff; }
+.badge-outline { border-color: var(--border); background: transparent; color: var(--foreground); }
+
+/* ---------- Separator (components/ui/separator.tsx) ---------- */
+
+.separator {
+  flex-shrink: 0;
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+}
+.separator-vertical {
+  width: 1px;
+  height: 100%;
+  align-self: stretch;
+}
+
+/* ---------- Skeleton (components/ui/skeleton.tsx + globals.css) ----------
+   W aplikacji szkielet ma kolor --card, więc na karcie jest niewidoczny. */
+
+.skeleton {
+  border-radius: var(--radius-md);
+  background: var(--card);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes pulse {
+  50% { opacity: 0.5; }
+}
+
+/* ---------- Toggle i ToggleGroup (components/ui/toggle.tsx, toggle-group.tsx) ----------
+   <div class="toggle-group"><button class="toggle" data-state="on">…</button>…</div>
+   mockup.js przełącza zaznaczenie (jedno w grupie; data-multiple na grupie pozwala na wiele). */
+
+.toggle-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.toggle {
+  display: inline-flex;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  transition: color 0.15s, background-color 0.15s;
+}
+.toggle > svg { width: 1rem; height: 1rem; }
+.toggle:hover { background: var(--muted); color: var(--muted-foreground); }
+.toggle[data-state="on"] { background: var(--accent); color: var(--accent-foreground); }
+.toggle:disabled { pointer-events: none; opacity: 0.5; }
+.toggle-outline {
+  border: 1px solid var(--input);
+  box-shadow: var(--shadow-sm);
+}
+.toggle-outline:hover { background: var(--accent); color: var(--accent-foreground); }
+.toggle-sm { min-width: 2rem; height: 2rem; padding: 0 0.375rem; }
+.toggle-lg { min-width: 2.5rem; height: 2.5rem; padding: 0 0.625rem; }
+
+/* ---------- Tylko makieta: pasek narzędzi i przełącznik stanów (nie implementować) ---------- */
+
+.mockup-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 1000;
+  display: flex;
+  max-width: calc(100vw - 2rem);
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  translate: -50% 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  overflow-x: auto;
+}
+.mockup-toolbar a,
+.mockup-toolbar button {
+  flex-shrink: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mockup-toolbar a:hover,
+.mockup-toolbar button:hover {
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+  color: var(--foreground);
+}
+.mockup-toolbar [aria-current="page"],
+.mockup-toolbar [aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.mockup-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+.mockup-toolbar-label {
+  padding-inline: 0.4rem 0.2rem;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mockup-toolbar-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0.2rem 0.25rem;
+  background: var(--border);
+}
+
+/* Na ekranach makiety widać tylko wybrany ekran. */
+[data-screen]:not(.mockup-active) { display: none; }
+
+/* Przełącznik stanów: <div data-states="Brak,Generowanie"><div data-when="Brak">…</div>…</div> */
+.mockup-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem;
+  border: 1px dashed color-mix(in oklab, var(--brand) 60%, transparent);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.mockup-states-label {
+  padding-inline: 0.25rem;
+  color: var(--brand);
+}
+.mockup-states button {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-xs);
+  color: var(--muted-foreground);
+}
+.mockup-states button:hover { color: var(--foreground); }
+.mockup-states button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--brand) 25%, transparent);
+  color: var(--foreground);
+}
+[data-states] > [data-when]:not(.mockup-active) { display: none; }
+
+/* Adnotacja dla recenzenta makiety (nie część UI). */
+.mockup-note {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: color-mix(in oklab, var(--brand) 10%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}

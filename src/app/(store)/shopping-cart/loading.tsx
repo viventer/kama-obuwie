@@ -1,4 +1,4 @@
-import ShoppingCartPageSkeleton from "@/components/store/loading/ShoppingCartPageSkeleton";
+import ShoppingCartPageSkeleton from "@/modules/storefront/components/loading/ShoppingCartPageSkeleton";
 
 export default function Loading() {
   return <ShoppingCartPageSkeleton />;

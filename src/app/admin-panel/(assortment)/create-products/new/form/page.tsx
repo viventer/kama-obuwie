@@ -1,4 +1,7 @@
-import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
+import { Suspense } from "react";
+import MiniLoader from "@/components/admin/MiniLoader";
+import CatalogLists from "@/modules/catalog/components/CatalogLists";
+import ProductCreateForm from "@/modules/catalog/components/create-products/ProductCreateForm";
 import { requirePageUser } from "@/server/auth/guards";
 
 export async function generateMetadata() {
@@ -8,7 +11,13 @@ export async function generateMetadata() {
 }
 
 export default async function ProductCreatePage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  return <ProductCreateForm />;
+  return (
+    <Suspense fallback={<MiniLoader />}>
+      <CatalogLists actor={actor} need={["shoeColors"]}>
+        <ProductCreateForm />
+      </CatalogLists>
+    </Suspense>
+  );
 }

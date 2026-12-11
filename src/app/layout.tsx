@@ -3,13 +3,12 @@ import { Ubuntu, Ubuntu_Mono } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import { Toaster } from "sonner";
-import { ConfirmDialogProvider } from "@/app/providers/ConfirmDialogProvider";
-import { DialogWindowProvider } from "@/app/providers/DialogWindowProvider";
-import { FullPageLoaderProvider } from "@/components/adminPanel/global/FullPageLoader";
-import GlobalDialogWindow from "@/components/adminPanel/global/GlobalDialogWindow";
-import CookieConsentBanner from "@/components/store/global/cookie-consent/CookieConsentBanner";
+import { FullPageLoaderProvider } from "@/components/admin/FullPageLoader";
+import GlobalDialogWindow from "@/components/admin/GlobalDialogWindow";
+import { ConfirmDialogProvider } from "@/components/providers/ConfirmDialogProvider";
+import { DialogWindowProvider } from "@/components/providers/DialogWindowProvider";
+import CookieConsentBanner from "@/components/store/cookie-consent/CookieConsentBanner";
 import { publicEnv } from "@/lib/public-env";
-import { AuthProvider } from "./providers/AuthProvider";
 
 const ubuntuSans = Ubuntu({
   variable: "--font-ubuntu-sans",
@@ -119,14 +118,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </noscript>
         ) : null}
         <ConfirmDialogProvider>
-          <AuthProvider>
-            <FullPageLoaderProvider>
-              <DialogWindowProvider>
-                {children}
-                <GlobalDialogWindow />
-              </DialogWindowProvider>
-            </FullPageLoaderProvider>
-          </AuthProvider>
+          <FullPageLoaderProvider>
+            <DialogWindowProvider>
+              {children}
+              <GlobalDialogWindow />
+            </DialogWindowProvider>
+          </FullPageLoaderProvider>
           <Toaster
             toastOptions={{
               unstyled: true,

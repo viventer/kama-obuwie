@@ -1,51 +1,13 @@
-import { NextRequest } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Offer } from "@/firebase/schemas/offersSchemas";
-import { guardRoute } from "@/server/auth/guards";
-import { apiResponse } from "@/server-actions/helpers";
-import { updateOffer } from "@/server-actions/offers/offers";
+import type { NextRequest } from "next/server";
+import { getPublicOffer } from "@/modules/offers/server/queries";
+import { apiResponse } from "@/server/helpers";
 
+/** Public: the product page and the cart refresh stock and prices with it. */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params;
-  const data = await getDocumentFromAdminDB("offers", id);
-  if (!data) {
-    return apiResponse("Oferta nie istnieje.", 404);
-  }
-  return apiResponse("Pobrano ofertę.", 200, data);
-}
-
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const denied = await guardRoute();
-  if (denied) return denied;
-
-  const { id } = await params;
-  const body: Partial<Offer> = await request.json();
-
-  console.log("Otrzymane dane do aktualizacji oferty:", body);
-  await updateOffer(id, body);
-
-  return apiResponse("Oferta została zaaktualizowana.", 200);
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const denied = await guardRoute();
-  if (denied) return denied;
-
-  const { id } = await params;
-  const { data, ref } = await getDocumentFromAdminDB("offers", id);
-  if (!data) {
-    return apiResponse("Oferta nie istnieje.", 404);
-  }
-
-  await ref.delete();
-  return apiResponse("Oferta została usunięta.", 200);
+  const data = await getPublicOffer((await params).id);
+  if (!data) return apiResponse("Oferta nie istnieje.", 404);
+  return apiResponse("Pobrano ofertę.", 200, { data });
 }

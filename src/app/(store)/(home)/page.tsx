@@ -1,85 +1,19 @@
 import TrustmateWidget, {
   TRUSTMATE_REVIEWS_WIDGET_ID,
-} from "@/components/store/global/TrustmateWidget";
-import HomeSlider from "@/components/store/home/HomeSlider";
-import ProductSeriesSection, {
-  ProductSeriesCategory,
-} from "@/components/store/home/product-series/ProductSeriesSection";
-import AdvantagesBox from "@/components/store/product/AdvantagesBox";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { orderByProductAvailability } from "@/helpers/availability";
-import { BestsellersRootCategory, getBestsellersData } from "@/lib/bestsellers";
-import {
-  bestsellersSectionCategories,
-  homeSliderBanners,
-} from "@/lib/constants";
-import { getProductsListingData } from "@/server-actions/products/products";
+} from "@/components/store/TrustmateWidget";
+import HomeSlider from "@/modules/storefront/components/home/HomeSlider";
+import ProductSeriesSection from "@/modules/storefront/components/home/product-series/ProductSeriesSection";
+import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
+import { getHomePageData } from "@/modules/storefront/server/queries";
 
 export default async function Page() {
-  // Pobierz kategorie z bazy danych
-  const categoriesFromDB =
-    await getDocumentsFromAdminDB<CategoryWithId>("categories");
-
-  const products = await getProductsListingData(
-    categoriesFromDB!.map((category) => category.id),
-    8,
-  );
-
-  const productSeriesCategories: ProductSeriesCategory[] = Object.entries(
-    products,
-  ).map(([categoryId, products]) => {
-    const matchingCategory = categoriesFromDB?.find(
-      (dbCategory) => dbCategory.id == categoryId,
-    );
-
-    const sortedProducts = products.sort((a, b) =>
-      orderByProductAvailability(a, b),
-    );
-
-    return {
-      name: matchingCategory!.name,
-      rootCategory: matchingCategory!.rootCategory as BestsellersRootCategory,
-      id: matchingCategory!.id,
-      thumbnailUrl: sortedProducts[0].thumbnailUrl,
-    };
-  });
-
-  const homeSliderBannersWithCategoryIds = homeSliderBanners.map((banner) => {
-    const matchingCategory = categoriesFromDB?.find(
-      (dbCategory) =>
-        dbCategory.name === banner.destination.categoryName &&
-        dbCategory.rootCategory === banner.destination.rootCategory,
-    );
-
-    return {
-      ...banner,
-      destination: {
-        ...banner.destination,
-        categoryId: matchingCategory?.id,
-      },
-    };
-  });
-
-  const bestsellersCategoriesWithCategoryIds = bestsellersSectionCategories.map(
-    (category) => {
-      const matchingCategory = categoriesFromDB?.find(
-        (dbCategory) =>
-          dbCategory.name === category.name &&
-          dbCategory.rootCategory === category.rootCategory,
-      );
-
-      return {
-        ...category,
-        id: matchingCategory?.id,
-      };
-    },
-  );
+  const { banners, productSeriesCategories, bestsellers } =
+    await getHomePageData();
 
   return (
     <div className="flex flex-col gap-16 mt-4">
       <section className="flex flex-col gap-8 border-b-1 pb-16">
-        <HomeSlider banners={homeSliderBannersWithCategoryIds} />
+        <HomeSlider banners={banners} />
         <div className="flex gap-8 flex-col lg:flex-row">
           <TrustmateWidget className="flex-2 bg-card rounded-xs" />
           <AdvantagesBox className="bg-transparent px-0 py-0 lg:bg-card lg:px-6 lg:py-4" />
@@ -87,10 +21,7 @@ export default async function Page() {
       </section>
       <ProductSeriesSection
         categories={productSeriesCategories}
-        bestsellersData={getBestsellersData(
-          products,
-          bestsellersCategoriesWithCategoryIds,
-        )}
+        bestsellersData={bestsellers}
       />
       <section className="flex flex-col gap-2">
         <h2 className="text-xl md:text-2xl font-medium pb-2">

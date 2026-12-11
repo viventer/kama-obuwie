@@ -1,4 +1,4 @@
-import HomePageSkeleton from "@/components/store/loading/HomePageSkeleton";
+import HomePageSkeleton from "@/modules/storefront/components/loading/HomePageSkeleton";
 
 export default function Loading() {
   return <HomePageSkeleton />;

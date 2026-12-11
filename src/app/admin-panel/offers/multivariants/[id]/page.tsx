@@ -1,16 +1,14 @@
 import Image from "next/image";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import ConnectOffer from "@/components/adminPanel/offers/ConnectOffer";
-import DisconnectOffer from "@/components/adminPanel/offers/DisconnectOffer";
-import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
-import OfferProductInfo from "@/components/adminPanel/offers/OfferProductInfo";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { notFound } from "next/navigation";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import { isValidUrl } from "@/lib/utils";
+import ConnectOffer from "@/modules/offers/components/ConnectOffer";
+import DisconnectOffer from "@/modules/offers/components/DisconnectOffer";
+import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
+import type { OfferWithId } from "@/modules/offers/schemas";
+import { getLegacyOffers, getOffer } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server-actions/files/storageUrls";
+import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -24,25 +22,24 @@ export async function generateMetadata() {
 }
 
 export default async function Multivariants(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
-  const { data: offerData } = offerResp;
+  const offerData = await getOffer(actor, id);
+  if (!offerData) notFound();
 
-  const connectedOffersIds = offerData?.connectedOffers || [];
+  const connectedOffersIds = offerData.connectedOffers || [];
   const connectedOffersData: OfferWithId[] = [];
   for (const offerId of connectedOffersIds) {
-    const { data: connectedOfferData } =
-      await getDocumentFromAdminDB<OfferWithId>("offers", offerId);
+    const connectedOfferData = await getOffer(actor, offerId);
     if (connectedOfferData) {
       connectedOffersData.push(connectedOfferData);
     }
   }
 
-  const thumbnailUrl = isValidUrl(offerData?.thumbnail)
-    ? offerData?.thumbnail
-    : await getImageUrl(offerData?.thumbnail!);
+  const thumbnailUrl = isValidUrl(offerData.thumbnail)
+    ? offerData.thumbnail
+    : await getImageUrl(offerData.thumbnail!);
 
   const connectedOffersThumbnails: Record<string, string | null> = {};
   for (const co of connectedOffersData) {
@@ -55,10 +52,7 @@ export default async function Multivariants(props: Props) {
     }
   }
 
-  const availableOffersToConnect = await getDocumentsFromAdminDB<OfferWithId>(
-    "offers",
-    (ref) => ref.where("legacyProductId", ">", ""),
-  );
+  const availableOffersToConnect = await getLegacyOffers(actor);
 
   return (
     <div>
@@ -66,14 +60,13 @@ export default async function Multivariants(props: Props) {
       <div className="flex flex-col gap-4">
         <OfferProductInfo
           thumbnail={thumbnailUrl!}
-          SKU={offerData?.SKU || ""}
-          signature={offerData?.signature || ""}
+          SKU={offerData.SKU || ""}
+          signature={offerData.signature || ""}
         />
         <ConnectOffer
-          offerId={offerData?.id!}
-          connectedOffersIds={offerData?.connectedOffers || []}
-          availableOffers={availableOffersToConnect!.filter(
-            (o) => o.id !== offerData?.id && !connectedOffersIds.includes(o.id),
+          offerId={offerData.id}
+          availableOffers={availableOffersToConnect.filter(
+            (o) => o.id !== offerData.id && !connectedOffersIds.includes(o.id),
           )}
         />
         <section>
@@ -101,9 +94,8 @@ export default async function Multivariants(props: Props) {
                   </div>
                 </div>
                 <DisconnectOffer
-                  offerId={offerData?.id!}
-                  offerToDisconnectId={offer.id!}
-                  oldConnectedOfferIds={offerData?.connectedOffers || []}
+                  offerId={offerData.id}
+                  offerToDisconnectId={offer.id}
                 />
               </div>
             ))

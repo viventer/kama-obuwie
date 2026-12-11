@@ -1,14 +1,10 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosForm";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import {
-  ProductWithId,
-  SizingTableWithId,
-} from "@/firebase/schemas/productsSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import CreateProductsPhotosForm from "@/modules/catalog/components/create-products/CreateProductsPhotosForm";
+import { getProduct, getSizingTable } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server-actions/files/storageUrls";
+import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -22,11 +18,10 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   if (!data) {
     notFound();
   }
@@ -36,11 +31,10 @@ export default async function ProductEditPage(props: Props) {
     samplePhotoUrl = await getImageUrl(data.samplePhoto);
   }
 
-  const sizingTable = await getDocumentFromAdminDB<SizingTableWithId>(
-    "sizingTables",
-    data.sizingTableId!,
-  );
-  if (!sizingTable.data) {
+  const sizingTable = data.sizingTableId
+    ? await getSizingTable(actor, data.sizingTableId)
+    : null;
+  if (!sizingTable) {
     notFound();
   }
 
@@ -58,11 +52,7 @@ export default async function ProductEditPage(props: Props) {
           <p className="font-bold">{data.manufacturerCode}</p>
         </section>
       )}
-      <CreateProductsPhotosForm
-        productData={data}
-        creationStage="done"
-        sizingTable={sizingTable.data}
-      />
+      <CreateProductsPhotosForm productData={data} creationStage="done" />
     </FormWrapper>
   );
 }

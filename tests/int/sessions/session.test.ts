@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { AppError } from "@/server/errors";
 import {
-  AuthorizationError,
   changeStoredRole,
   connectAllegroStatus,
   deleteUserDocument,
@@ -21,8 +21,8 @@ async function authorizationCode(
   promise: Promise<unknown>,
 ): Promise<string | undefined> {
   const error = await promise.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(AuthorizationError);
-  return (error as AuthorizationError).code;
+  expect(error).toBeInstanceOf(AppError);
+  return (error as AppError).code;
 }
 
 describe("sessions", () => {

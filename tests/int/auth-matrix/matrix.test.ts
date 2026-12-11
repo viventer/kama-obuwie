@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AuthorizationError, loginAs } from "../../drivers/auth";
+import type { ActionResult } from "@/server/action";
+import { AppError } from "@/server/errors";
+import { loginAs } from "../../drivers/auth";
 import { signedQstashRequest } from "../../support/qstash";
 import {
   callRoute,
@@ -98,17 +100,22 @@ async function statusOf(
   return String(result.status);
 }
 
+/** Actions built with `createAction` return the refusal, the older ones throw it. */
+function refusalCode(result: unknown): string | undefined {
+  if (!result || typeof result !== "object" || !("ok" in result)) return;
+  const action = result as ActionResult<unknown>;
+  return action.ok ? undefined : action.error.code;
+}
+
 async function actionOutcome(
   action: (typeof actions)[number],
   cookies: Record<string, string> = {},
 ): Promise<string> {
   try {
-    await withRequest({ cookies }, () => action.fn());
-    return "returned";
+    const result = await withRequest({ cookies }, () => action.fn());
+    return refusalCode(result) ?? "returned";
   } catch (error) {
-    return error instanceof AuthorizationError
-      ? error.code
-      : `threw ${String(error)}`;
+    return error instanceof AppError ? error.code : `threw ${String(error)}`;
   }
 }
 
@@ -167,7 +174,7 @@ describe("auth matrix", () => {
   );
 
   it(
-    "guarded server actions throw UNAUTHORIZED without a session",
+    "guarded server actions refuse with UNAUTHORIZED without a session",
     async () => {
       const results = new Map(
         [...(await anonymousOutcomes())].filter(([id]) =>

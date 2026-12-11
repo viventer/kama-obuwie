@@ -134,7 +134,7 @@ Szacunki są orientacyjne. Wąskim gardłem jest czas użytkownika, nie agentów
 
 ## 7. Później (poza tą wersją)
 
-Zestawy wielowariantowe, wyróżnienia Allegro, pozostała automatyzacja Allegro.
+Zestawy wielowariantowe i pozostała automatyzacja Allegro. Wyróżnienia Allegro weszły do tej wersji jako [F7](features/F7-wyroznienia/spec.md).
 
 ## 8. Ryzyka i otwarte pytania
 
@@ -150,3 +150,5 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | Data | Zmiana | Powód | Zatwierdził |
 |---|---|---|---|
 | 2026-12-09 | Pierwsza wersja planu | — | użytkownik |
+| 2026-12-11 | F7 (wyróżnienia ofert na Allegro) wchodzi do nowej wersji | plan i makieta D zaakceptowane, bez AI, niezależne od F0 | użytkownik |
+| 2026-12-11 | Akcje grupowe w tle jako zasada dla wszystkich funkcji ([AGENTS.md](AGENTS.md) §6) | pracownik nie czeka na stronie | użytkownik |

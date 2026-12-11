@@ -174,7 +174,7 @@ export async function saveSizingTable(
   actor: Actor,
   id: string,
   data: SizingTable,
-): Promise<{ warnings: "allegro"[] }> {
+): Promise<{ warnings: string[] }> {
   authorize(actor, "panel.access");
 
   const { allegroId } =
@@ -201,7 +201,11 @@ export async function saveSizingTable(
     }
   } catch (error) {
     logError("catalog.saveSizingTable.allegro", error, id);
-    return { warnings: ["allegro"] };
+    return {
+      warnings: [
+        "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
+      ],
+    };
   }
   return { warnings: [] };
 }

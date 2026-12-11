@@ -95,7 +95,10 @@ it("a sizing table is saved when Allegro refuses it and the panel gets a warning
     }),
   );
 
-  expect(result).toMatchObject({ ok: true, data: { warnings: ["allegro"] } });
+  expect(result).toMatchObject({
+    ok: true,
+    data: { warnings: [expect.stringContaining("Allegro jej nie przyjęło")] },
+  });
   expect((await getDocumentFromAdminDB("sizingTables", id)).data).toMatchObject(
     { name: "Nowa", insoleLengths: [{ size: "40", insoleLength: 26 }] },
   );

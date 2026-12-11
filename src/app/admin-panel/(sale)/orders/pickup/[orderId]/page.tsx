@@ -1,9 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import { OrderWithId } from "@/modules/orders/schemas";
-import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
 import RequestPickupForm from "@/modules/shipping/components/RequestPickupForm";
-import { getPickupProposals } from "@/modules/shipping/server/allegroShipments";
+import { getPickupProposals } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 
@@ -19,7 +18,7 @@ export async function generateMetadata() {
 }
 
 export default async function RequestPickupPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { orderId } = await props.params;
   const searchParams = await props.searchParams;
@@ -46,9 +45,9 @@ export default async function RequestPickupPage(props: Props) {
     return notFound();
   }
 
-  const pickupProposals = await getPickupProposals(shipmentId, "AL1");
+  const pickupProposals = await getPickupProposals(actor, shipmentId);
 
-  if (!pickupProposals || pickupProposals.length === 0) {
+  if (pickupProposals.length === 0) {
     redirect("/admin-panel/orders/processing");
   }
 
@@ -61,11 +60,9 @@ export default async function RequestPickupPage(props: Props) {
         </p>
       )}
       <RequestPickupForm
-        shipmentData={data.shipment}
         pickupProposals={pickupProposals}
         shipmentId={shipmentId}
         orderId={orderId}
-        salesChannel="AL1"
       />
     </FormWrapper>
   );

@@ -22,8 +22,6 @@ test("a COD purchase ends on the thank-you page and the order shows up in the pa
   await page.getByLabel(/Miejscowość/).fill("Warszawa");
   await page.getByLabel(/Ulica/).fill("Testowa");
   await page.getByLabel(/Nr budynku/).fill("1");
-  // B27: an empty flat number made POST /api/orders fail, so the purchase fills it.
-  await page.getByLabel("Nr mieszkania").fill("2");
   await page.getByLabel("Płatność przy odbiorze").check();
   await page.getByRole("button", { name: "Zamawiam i płacę" }).click();
 

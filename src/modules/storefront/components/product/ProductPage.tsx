@@ -12,6 +12,10 @@ import { useToast } from "@/hooks/useToast";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import {
+  applyProductAdsParams,
+  buildProductPagePath,
+} from "@/modules/catalog/productUrl";
 import { CategoryWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
@@ -19,10 +23,6 @@ import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/Sho
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
-import {
-  applyProductAdsParams,
-  buildProductPagePath,
-} from "@/modules/storefront/productUrl";
 import type {
   connectedOfferData,
   StoreProductDataForStore,

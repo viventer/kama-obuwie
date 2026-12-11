@@ -8,6 +8,7 @@ import MiniLoader from "@/components/admin/MiniLoader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { ProductWithId } from "@/modules/catalog/schemas";
@@ -19,7 +20,6 @@ import {
   type PostOfferFormValues,
 } from "@/modules/offers/schemas";
 import { validateOfferForm } from "../helpers/validation";
-import { useSaveAction } from "../useSaveAction";
 import AvailabilityField from "./AvailabilityField";
 import MerchantCenterField from "./MerchantCenterField";
 import OfferOptionsFields from "./OfferOptionsFields";

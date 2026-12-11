@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMissingAllegroParameters } from "@/modules/catalog/components/helpers/allegroParameters";
+import { addMissingAllegroParameters } from "@/modules/offers/server/allegro/parameters";
 
 describe("addMissingAllegroParameters", () => {
   const base = [{ name: "Marka", values: ["Nike"] }] as never;

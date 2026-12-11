@@ -6,11 +6,9 @@ import { type StockItem, syncOffersAvailabilityInternal } from "./availability";
 
 // Operations of this module that other modules use.
 
-export {
-  createAllegroSizingTable,
-  updateAllegroSizingTable,
-} from "./allegro/sizingTables";
 export { syncOffersAvailabilityInternal } from "./availability";
+export { syncGmcBatch } from "./sync/syncGmc";
+export { syncAllegroOffers } from "./sync/syncOffers";
 
 /**
  * Lowers the stock after an order or raises it after a return, here, on Google and on Allegro. `warnings` name the

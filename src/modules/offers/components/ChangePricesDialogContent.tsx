@@ -6,10 +6,10 @@ import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { changePricesAction } from "../actions";
 import { OfferWithId } from "../schemas";
-import { useSaveAction } from "./useSaveAction";
 
 export default function ChangePricesDialogContent({
   offerData,

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import {
   AddressSchema,
+  DeliveryMethodSchema,
   PickupPointSchema,
   PriceSchema,
 } from "@/lib/common-schemas";
 import { SalesChannelSchema } from "@/lib/other-schemas";
-import { DeliveryMethodSchema } from "@/modules/checkout/schemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),

@@ -1,10 +1,6 @@
 import "server-only";
 
 import type { z } from "zod";
-import {
-  createAllegroSizingTable,
-  updateAllegroSizingTable,
-} from "@/modules/offers/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -21,6 +17,12 @@ import {
   SizingTableUpdateDataSchema,
 } from "../schemas";
 
+import {
+  createAllegroSizingTable,
+  updateAllegroSizingTable,
+} from "./allegroSizingTables";
+
+export { getAllegroSizingTable } from "./allegroSizingTables";
 export { deleteUnusedPhotos } from "./files";
 export { generateUniqueSKU } from "./skuInternal";
 

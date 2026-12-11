@@ -1,7 +1,10 @@
 import { normalizeForSearch } from "@/lib/text";
-import type { AllegroOfferDescription } from "@/modules/offers/schemas";
 import type { LegacyProductWithId } from "./legacy-schemas";
-import type { Description, ProductWithId } from "./schemas";
+import type {
+  AllegroOfferDescription,
+  Description,
+  ProductWithId,
+} from "./schemas";
 
 export type ParsedProductDescription = {
   advantages: string[];

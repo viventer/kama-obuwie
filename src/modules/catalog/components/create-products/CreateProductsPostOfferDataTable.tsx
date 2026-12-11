@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { moveProductStageAction } from "@/modules/catalog/actions";
 import { ProductWithId } from "@/modules/catalog/schemas";
 import { createOfferDraftAction } from "@/modules/offers/actions";
-import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPostOfferDataTable({

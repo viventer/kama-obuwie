@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { AllegroOfferDescriptionSchema } from "@/modules/offers/schemas";
 import {
+  AllegroOfferDescriptionSchema,
   ColorVariantSchema,
   ProductParametersSchema,
   RootCategoryValues,

@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { connectOffersAction } from "../actions";
 import { OfferWithId } from "../schemas";
 import SelectOfferDialog from "./SelectOfferDialog";
-import { useSaveAction } from "./useSaveAction";
 
 export default function ConnectOffer({
   offerId,

@@ -15,6 +15,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { availableProductFeatures } from "@/lib/constants";
 import type {
@@ -23,7 +24,6 @@ import type {
   RangeSize,
 } from "@/modules/catalog/schemas";
 import { saveProductParametersAction } from "@/modules/offers/actions";
-import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import type { OfferOption } from "@/modules/offers/schemas";
 import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";

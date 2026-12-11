@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { AllegroOfferParameters } from "@/modules/catalog/schemas";
 import {
   convertToAllegroDescription,
   removeDynamicSizeAndInsoleParameters,
   replaceVariablesInAllegroOfferDescription,
 } from "@/modules/offers/allegroOffers";
-import type { AllegroOfferParameters } from "@/modules/offers/schemas";
 
 describe("removeDynamicSizeAndInsoleParameters", () => {
   it("removes size and insole length (incl. the kids' variant), keeps the rest", () => {

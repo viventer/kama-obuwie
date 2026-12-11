@@ -306,3 +306,35 @@ export type AllegroProductParameter = {
 export type AllegroProductParametersResponse = {
   [key: string]: AllegroProductParameter;
 };
+
+export const AllegroDescriptionItemSchema = z.object({
+  type: z.enum(["TEXT", "IMAGE"]),
+  content: z.string().optional(),
+  url: z.url().optional(),
+});
+
+export const AllegroDescriptionSectionSchema = z.object({
+  items: z.array(AllegroDescriptionItemSchema).min(1),
+});
+
+export const AllegroOfferDescriptionSchema = z.object({
+  sections: z.array(AllegroDescriptionSectionSchema).min(1),
+});
+
+export const AllegroOfferParametersSchema = z.array(
+  z.object({
+    name: z.string(),
+    values: z.array(ParamValueSchema),
+    valuesIds: z.array(z.string()).optional(),
+  }),
+);
+
+export type AllegroDescriptionSection = z.infer<
+  typeof AllegroDescriptionSectionSchema
+>;
+export type AllegroOfferDescription = z.infer<
+  typeof AllegroOfferDescriptionSchema
+>;
+export type AllegroOfferParameters = z.infer<
+  typeof AllegroOfferParametersSchema
+>;

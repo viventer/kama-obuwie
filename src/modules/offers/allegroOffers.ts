@@ -1,15 +1,14 @@
-import type { DescriptionVariable } from "@/modules/catalog/schemas";
+import type {
+  AllegroOfferDescription,
+  AllegroOfferParameters,
+  DescriptionVariable,
+} from "@/modules/catalog/schemas";
 import {
   type Description,
   DescriptionVariables,
 } from "@/modules/catalog/schemas";
 import { AppError } from "@/server/errors";
-import type {
-  AllegroOffer,
-  AllegroOfferDescription,
-  AllegroOfferParameters,
-  OfferWithId,
-} from "./schemas";
+import type { AllegroOffer, OfferWithId } from "./schemas";
 
 export const normalizeAllegroParamName = (value: string): string => {
   return value

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, Fragment, useEffect, useState } from "react";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
@@ -13,7 +14,6 @@ import type {
   RawPhoto,
 } from "@/modules/catalog/schemas";
 import { saveProductPhotosAction } from "@/modules/offers/actions";
-import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";
 

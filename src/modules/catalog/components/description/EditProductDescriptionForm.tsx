@@ -8,6 +8,7 @@ import { z } from "zod";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import {
   type Description,
@@ -17,7 +18,6 @@ import {
   EditedPhotoWithUrlSchema,
 } from "@/modules/catalog/schemas";
 import { saveProductDescriptionAction } from "@/modules/offers/actions";
-import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import PhotosReorder from "../PhotosReorder";
 import DescriptionRow from "./DescriptionRow";
 import DescriptionVariablesList from "./DescriptionVariablesList";

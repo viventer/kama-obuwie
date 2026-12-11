@@ -1,19 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   checkAccountInfo,
   exchangeCodeForTokens,
+  saveUserTokens,
 } from "@/integrations/allegro/auth";
-import { invalidateAllegroTokenCacheInternal } from "@/integrations/allegro/tokenCache";
 import { publicEnv } from "@/lib/public-env";
-import { adminDB } from "@/server/firebase";
-import { redis } from "@/server/redis";
+import { consumeOAuthState } from "@/server/auth/oauthState";
+import { logError } from "@/server/errors";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
-  const encodedState = searchParams.get("state"); // tu trafia Twój sessionId
+  const state = searchParams.get("state");
   const account = searchParams.get("account");
-  const state = encodedState ? decodeURIComponent(encodedState) : null;
 
   if (!code || !state || !account) {
     return NextResponse.json(
@@ -21,72 +20,36 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   }
-
   if (account !== "AL1") {
     return NextResponse.json(
       { error: "Można podłączyć tylko konto Allegro AL1" },
       { status: 400 },
     );
   }
-
-  const key = `session:${state}`;
-
-  // 1) Pobranie sesji z Redis jako hash
-  const sessionHash = await redis.hgetall(key);
-  if (!sessionHash || !sessionHash.userId || !sessionHash.firebaseIdToken) {
+  if (!(await consumeOAuthState(state))) {
     return NextResponse.json(
-      { error: "Nieznana lub niekompletna sesja" },
+      {
+        error:
+          "Łączenie konta wygasło lub zostało już użyte. Zacznij od nowa w panelu.",
+      },
       { status: 401 },
     );
   }
-  const userId = sessionHash.userId as string;
 
   try {
-    // 2) Wymiana kodu na tokeny w Allegro
-    const { access_token, refresh_token, expires_in } =
-      await exchangeCodeForTokens(
-        code,
-        `${publicEnv.baseUrl}/api/auth/allegro/callback?account=${account}`,
-      );
-
-    const isCorrectAccount = await checkAccountInfo(access_token);
-
-    if (!isCorrectAccount) {
+    const tokens = await exchangeCodeForTokens(
+      code,
+      `${publicEnv.baseUrl}/api/auth/allegro/callback?account=${account}`,
+    );
+    if (!(await checkAccountInfo(tokens.access_token))) {
       return NextResponse.redirect(
         `${publicEnv.baseUrl}/admin-auth/allegro-connect?error=incorrect_account`,
       );
     }
-
-    // 3) Aktualizacja sesji w Redis (dodanie tokenu Allegro)
-    const expiryTs = Math.floor(Date.now() / 1000) + expires_in;
-
-    await redis.hset("allegroAuthData", {
-      [`${account}AccessToken`]: access_token,
-      [`${account}TokenExpiry`]: expiryTs.toString(),
-    });
-    await redis.persist("allegroAuthData");
-    invalidateAllegroTokenCacheInternal();
-
-    // 4) Zapis refreshToken w Firestore
-    await adminDB
-      .collection("allegroAuthData")
-      .doc("tokens")
-      .set(
-        {
-          [account]: {
-            refreshToken: refresh_token,
-            accessToken: access_token,
-            expiresAt: expiryTs,
-          },
-        },
-        { merge: true },
-      );
-
-    // 5) Przekierowanie z powrotem do panelu
-    const returnUrl = `${publicEnv.baseUrl}/admin-panel`;
-    return NextResponse.redirect(returnUrl);
+    await saveUserTokens(account, tokens);
+    return NextResponse.redirect(`${publicEnv.baseUrl}/admin-panel`);
   } catch (error) {
-    console.error("Allegro exchange error:", error);
+    logError("allegro.connect", error);
     return NextResponse.json(
       { error: "Błąd podczas wymiany tokenów Allegro" },
       { status: 502 },

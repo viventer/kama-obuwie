@@ -3,20 +3,14 @@ import "server-only";
 import { getAllegroEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
 import { getAllegroUserAccessToken } from "./auth";
-import { formatAllegroError } from "./errorHandlers";
+import { type AllegroErrorItem, formatAllegroError } from "./errorHandlers";
 import { getSingleAllegroHeaders } from "./global";
 import {
   type AllegroAccount,
   invalidateAllegroTokenCacheInternal,
 } from "./tokenCache";
 
-export interface AllegroErrorItem {
-  code: string;
-  message: string;
-  userMessage?: string | null;
-  details?: string | null;
-  path?: string | null;
-}
+export type { AllegroErrorItem };
 
 /** A refused Allegro request. The message is in Polish and ready for the user; it holds no token and no raw response. */
 export class AllegroError extends AppError {

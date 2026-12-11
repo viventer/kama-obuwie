@@ -24,7 +24,7 @@ export default function SingleSelect({
   disabled = false,
 }: {
   label?: string;
-  onChange: (...event: any[]) => void;
+  onChange: (value: string) => void;
   value: string | undefined;
   defaultValue?: string;
   placeholder?: string;

@@ -1,18 +1,15 @@
 import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import {
-  changeOrderStatusAction,
-  getOrderAction,
-  getRefundDocumentUrlAction,
-} from "../actions";
+import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
+import { changeOrderStatusAction, getOrderAction } from "../actions";
 import type {
   ChangeOrderStatus,
   ChangeOrderStatusResult,
   OrderPhase,
 } from "../schemas";
-import { useRunAction } from "./useRunAction";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];
@@ -126,16 +123,11 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     onClick: async (id) => {
       startLoading();
       const result = await run(
-        getRefundDocumentUrlAction({ orderId: id ?? "" }),
+        getRefundDocumentLinkAction({ orderId: id ?? "" }),
         "Nie udało się pobrać potwierdzenia zwrotu wpłaty",
       );
       stopLoading();
-      if (!result) return;
-      if (!result.data) {
-        showToast("Brak potwierdzenia zwrotu wpłaty.", "error");
-        return;
-      }
-      window.open(result.data, "_blank");
+      if (result) window.open(result.data, "_blank");
     },
   };
 

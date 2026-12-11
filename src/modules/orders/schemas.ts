@@ -223,21 +223,6 @@ export const RefundSchema = z.object({
   refundDocument: RefundDocumentSchema.optional(),
 });
 
-export const AllegroRefundSchema = z.object({
-  payment: z.object({
-    id: z.string(),
-  }),
-  order: z
-    .object({
-      id: z.string(),
-    })
-    .optional(),
-  reason: RefundReasonSchema,
-  lineItems: z.array(RefundItemSchema).optional(),
-  delivery: PriceSchema.optional(),
-  sellerComment: z.string().max(250).optional(),
-});
-
 export const OrderShipmentSchema = z.object({
   DTCShipmentId: z.string().optional(),
   isCreated: z.boolean(),
@@ -400,7 +385,6 @@ export type AllegroOrder = z.infer<typeof AllegroOrderSchema>;
 export type OrderPhase = z.infer<typeof OrderPhaseSchema>;
 export type Refund = z.infer<typeof RefundSchema>;
 export type RefundReason = z.infer<typeof RefundReasonSchema>;
-export type AllegroRefund = z.infer<typeof AllegroRefundSchema>;
 export type OrderItemType = z.infer<typeof OrderItemSchema>;
 export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;

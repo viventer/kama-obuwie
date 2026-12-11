@@ -33,13 +33,7 @@ export default async function SendRefundPage(props: Props) {
   return (
     <FormWrapper headingText="Zwróć wpłatę">
       <OrderDataWidget data={data} />
-      <SendRefundForm
-        refund={data?.refund}
-        paymentId={data.allegroPayment?.id}
-        lineItems={data.lineItems}
-        salesChannel={data.salesChannel}
-        allegroOrderId={data.allegroId}
-      />
+      <SendRefundForm orderId={data.id} lineItems={data.lineItems} />
     </FormWrapper>
   );
 }

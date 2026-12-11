@@ -54,7 +54,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/server/categories.ts#updateCategory",
     "modules/catalog/server/sizingTables.ts#updateSizingTable",
     "modules/stats/server/allegroCustomers.ts#generateAllegroCustomersCsv",
-    "integrations/allegro/auth.ts#invalidateAllegroTokenCache",
     "modules/offers/server/merchantCenter/manageProducts.ts#resetLegacyOffersMerchantCenterFlags",
     "modules/returns/actions.ts#refundAllegroPaymentAction",
     "modules/returns/actions.ts#recordTransferRefundAction",
@@ -114,12 +113,7 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/server/SKU.ts#getUsedSKUsCount",
     "modules/catalog/server/SKU.ts#clearAllUsedSKUs",
   ]),
-  ...fill(panel("B15", "Token getter or GMC registration without a session."), [
-    "integrations/allegro/auth.ts#getAllegroClientAccessToken",
-    "integrations/allegro/auth.ts#getAllegroUserAccessTokens",
-    "integrations/allegro/auth.ts#getAllegroUserAccessToken",
-    "integrations/allegro/auth.ts#exchangeCodeForTokens",
-    "integrations/allegro/auth.ts#checkAccountInfo",
+  ...fill(panel("B15", "GMC registration without a session."), [
     "integrations/gmc/auth.ts#registerGcpWithMerchant",
     "integrations/gmc/auth.ts#getExistingGcpRegistration",
     "modules/offers/server/merchantCenter/manageProducts.ts#insertGoogleMerchantProduct",
@@ -200,10 +194,7 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
-  "GET /api/allegro/status": panel(
-    undefined,
-    "B18: with AL1 configured the status reads only the Redis cache, not Firestore.",
-  ),
+  "GET /api/allegro/status": panel(),
   "GET /api/auth/allegro": panel(),
   "POST /api/orders": pub("Guest checkout."),
   "POST /api/p24/register": pub(
@@ -215,16 +206,10 @@ export const policy: Record<string, PolicyEntry> = {
   "GET /api/inpost/geowidget/token": pub("Geowidget token for the cart."),
   "POST /api/auth/login": pub("Login."),
   "POST /api/auth/logout": pub("Logout."),
-  "GET /api/auth/me": pub("Without a session it returns user: null, not 401."),
-  "POST /api/auth/refresh/firebase-token": entry(
-    "SESSION",
-    undefined,
-    "Any logged-in role; without a session 401.",
-  ),
   "GET /api/auth/allegro/callback": entry(
     "SESSION",
     undefined,
-    "Without a Redis session 401, before the code is exchanged (B6).",
+    "Without a valid one-time state 401, before the code is exchanged.",
   ),
   ...fill(entry("QSTASH"), [
     "POST /api/sync/allegro-offers",

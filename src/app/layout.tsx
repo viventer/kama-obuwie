@@ -9,7 +9,6 @@ import { FullPageLoaderProvider } from "@/components/admin/FullPageLoader";
 import GlobalDialogWindow from "@/components/admin/GlobalDialogWindow";
 import CookieConsentBanner from "@/components/store/cookie-consent/CookieConsentBanner";
 import { publicEnv } from "@/lib/public-env";
-import { AuthProvider } from "./providers/AuthProvider";
 
 const ubuntuSans = Ubuntu({
   variable: "--font-ubuntu-sans",
@@ -119,14 +118,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </noscript>
         ) : null}
         <ConfirmDialogProvider>
-          <AuthProvider>
-            <FullPageLoaderProvider>
-              <DialogWindowProvider>
-                {children}
-                <GlobalDialogWindow />
-              </DialogWindowProvider>
-            </FullPageLoaderProvider>
-          </AuthProvider>
+          <FullPageLoaderProvider>
+            <DialogWindowProvider>
+              {children}
+              <GlobalDialogWindow />
+            </DialogWindowProvider>
+          </FullPageLoaderProvider>
           <Toaster
             toastOptions={{
               unstyled: true,

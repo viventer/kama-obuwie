@@ -121,7 +121,7 @@ export function DataTable<T extends { id: string }>({
 
   const basicColumns = getDataTableColumns<T>(columnNames, actions);
 
-  const selectionColumn: ColumnDef<T, any> = {
+  const selectionColumn: ColumnDef<T> = {
     id: "select",
     header: () => null,
     cell: ({ row }) => {

@@ -1,7 +1,4 @@
-// Współdzielony stan cache tokenów Allegro (in-memory).
-// Celowo poza plikiem "use server" - dzięki temu invalidacja cache może być
-// wywoływana wewnętrznie (np. z handleAllegroApiError w workerach QStash bez sesji)
-// bez wystawiania jej jako publicznej server action.
+// In-memory cache of the Allegro access token. Not "server-only" while client components still import errorHandlers.ts.
 
 export type AllegroAccount = "AL1";
 
@@ -13,19 +10,12 @@ export type TokenCache = AllegroTokens & {
   expiresAt: number;
 };
 
-export type RefreshTokens = Partial<
-  Record<AllegroAccount, { refreshToken?: string }>
->;
-
 export const allegroTokenState: {
   tokens: TokenCache | null;
-  refreshTokens: RefreshTokens | null;
 } = {
   tokens: null,
-  refreshTokens: null,
 };
 
 export function invalidateAllegroTokenCacheInternal(): void {
   allegroTokenState.tokens = null;
-  allegroTokenState.refreshTokens = null;
 }

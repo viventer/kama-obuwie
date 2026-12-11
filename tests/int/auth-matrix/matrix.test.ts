@@ -78,7 +78,7 @@ function mismatches(
 }
 
 const QUERY: Record<string, string> = {
-  "GET /api/auth/allegro/callback": "?code=x&state=missing-session&account=AL1",
+  "GET /api/auth/allegro/callback": "?code=x&state=unknown&account=AL1",
 };
 const pathOf = (route: RouteRef): string =>
   (route.id.split(" ")[1] ?? "").replace(/\[[^\]]+\]/g, "test-id");

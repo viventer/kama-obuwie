@@ -1,8 +1,8 @@
-"use server";
+import "server-only";
 
-import axios, { isAxiosError } from "axios";
-import { requireUser } from "@/server/auth/guards";
+import { z } from "zod";
 import { getAl1Credentials, getAllegroEnv } from "@/server/env";
+import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import { redis } from "@/server/redis";
 import { getSingleAllegroHeaders } from "./global";
@@ -32,9 +32,70 @@ let didPersistAuthKey = false;
 
 const tokensDocRef = () => adminDB.collection("allegroAuthData").doc("tokens");
 
-export async function invalidateAllegroTokenCache(): Promise<void> {
-  await requireUser();
-  invalidateAllegroTokenCacheInternal();
+const AccessTokenResponse = z.object({ access_token: z.string().min(1) });
+const UserTokenResponse = AccessTokenResponse.extend({
+  refresh_token: z.string().min(1),
+  expires_in: z.number(),
+});
+export type AllegroUserTokenResponse = z.infer<typeof UserTokenResponse>;
+
+/** A refused token request. It names the OAuth error code only: Allegro's `error_description` can quote the token. */
+class AllegroTokenError extends AppError {
+  /** 0 when Allegro did not answer. */
+  status: number;
+
+  constructor(status: number, oauthCode?: string) {
+    super(
+      "EXTERNAL",
+      `Błąd autoryzacji Allegro (${oauthCode ?? (status || "brak odpowiedzi")}). Sprawdź połączenie z Allegro.`,
+    );
+    this.name = "AllegroTokenError";
+    this.status = status;
+  }
+}
+
+/**
+ * Calls the OAuth token endpoint. There is no timeout on purpose: the refresh token is single use, so giving up on a
+ * slow answer could lose the new one. The URL can hold a token, so the fetch error is not passed on.
+ */
+async function requestToken(
+  credentials: { clientId: string; clientSecret: string },
+  request: { query?: URLSearchParams; form?: URLSearchParams },
+): Promise<unknown> {
+  const { NEXT_PUBLIC_ALLEGRO_BASE_URL, ALLEGRO_USER_AGENT } = getAllegroEnv();
+  const basic = Buffer.from(
+    `${credentials.clientId}:${credentials.clientSecret}`,
+  ).toString("base64");
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token${request.query ? `?${request.query}` : ""}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${basic}`,
+          "User-Agent": ALLEGRO_USER_AGENT,
+          ...(request.form && {
+            "Content-Type": "application/x-www-form-urlencoded",
+          }),
+        },
+        body: request.form?.toString(),
+        cache: "no-store",
+      },
+    );
+  } catch {
+    throw new AllegroTokenError(0);
+  }
+
+  const body: unknown = await response.json().catch(() => null);
+  if (response.ok) return body;
+  const code =
+    body && typeof body === "object" && "error" in body ? body.error : null;
+  throw new AllegroTokenError(
+    response.status,
+    typeof code === "string" ? code : undefined,
+  );
 }
 
 async function persistAllegroAuthKeyOnce(): Promise<void> {
@@ -45,8 +106,9 @@ async function persistAllegroAuthKeyOnce(): Promise<void> {
   didPersistAuthKey = true;
 }
 
+// The account is checked at runtime too: old documents still hold "AL2".
 function getAccountCredentials(account: AllegroAccount) {
-  return getAl1Credentials();
+  return account === "AL1" ? getAl1Credentials() : null;
 }
 
 function isAccountConfigured(account: AllegroAccount): boolean {
@@ -92,34 +154,18 @@ async function requestRefresh(
     throw new Error(`Brak danych aplikacji Allegro dla konta ${account}`);
   }
 
-  const params = new URLSearchParams({
-    grant_type: "refresh_token",
-    refresh_token: refreshToken,
-  });
-  const basic = Buffer.from(
-    `${credentials.clientId}:${credentials.clientSecret}`,
-  ).toString("base64");
-
-  const resp = await axios.post(
-    `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token?${params.toString()}`,
-    null,
-    {
-      headers: {
-        Authorization: `Basic ${basic}`,
-        "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
-      },
-    },
+  const tokens = UserTokenResponse.parse(
+    await requestToken(credentials, {
+      query: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+      }),
+    }),
   );
-
-  const { access_token, refresh_token, expires_in } = resp.data as {
-    access_token: string;
-    refresh_token: string;
-    expires_in: number;
-  };
   return {
-    accessToken: access_token,
-    refreshToken: refresh_token,
-    expiresAt: now + expires_in,
+    accessToken: tokens.access_token,
+    refreshToken: tokens.refresh_token,
+    expiresAt: now + tokens.expires_in,
   };
 }
 
@@ -200,7 +246,8 @@ async function getAccountAccessToken(
     } catch (error) {
       // Another instance may have consumed the refresh token between our read and
       // Allegro's response. Its result is in Firestore by now.
-      const status = isAxiosError(error) ? error.response?.status : undefined;
+      const status =
+        error instanceof AllegroTokenError ? error.status : undefined;
       if (status !== 400 && status !== 401) throw error;
       const latest = readStoredAccount(
         (await tokensDocRef().get()).data(),
@@ -215,24 +262,14 @@ async function getAccountAccessToken(
   return token;
 }
 
-export async function getAllegroClientAccessToken() {
+export async function getAllegroClientAccessToken(): Promise<string> {
   const { ALLEGRO_CLIENT_ID: clientId, ALLEGRO_CLIENT_SECRET: clientSecret } =
     getAllegroEnv();
-  const tokenUrl = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token`;
-
-  const resp = await axios.post(
-    tokenUrl,
-    new URLSearchParams({ grant_type: "client_credentials" }).toString(),
-    {
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
-      },
-      auth: { username: clientId, password: clientSecret },
-    },
+  const token = await requestToken(
+    { clientId, clientSecret },
+    { form: new URLSearchParams({ grant_type: "client_credentials" }) },
   );
-
-  return resp.data.access_token;
+  return AccessTokenResponse.parse(token).access_token;
 }
 
 export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
@@ -265,53 +302,82 @@ export async function getAllegroUserAccessToken(
   account: AllegroAccount = "AL1",
 ): Promise<string> {
   if (!isAccountConfigured(account)) {
-    throw new Error(`Konto Allegro ${account} nie jest skonfigurowane`);
+    throw new AppError(
+      "INVALID",
+      `Konto Allegro ${account} nie jest skonfigurowane`,
+    );
   }
   const tokens = await getAllegroUserAccessTokens();
   return tokens[account];
 }
 
-export async function exchangeCodeForTokens(code: string, redirectUri: string) {
-  const tokenEndpoint = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token`;
-
-  const url = new URL(tokenEndpoint);
-  url.searchParams.set("grant_type", "authorization_code");
-  url.searchParams.set("code", code);
-  url.searchParams.set("redirect_uri", redirectUri);
-
+export async function exchangeCodeForTokens(
+  code: string,
+  redirectUri: string,
+): Promise<AllegroUserTokenResponse> {
   const { AL1_CLIENT_ID: clientId, AL1_CLIENT_SECRET: clientSecret } =
     getAllegroEnv();
-
-  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-
-  const response = await axios.post(url.toString(), null, {
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
-    },
-  });
-
-  return response.data as {
-    access_token: string;
-    refresh_token: string;
-    expires_in: number;
-  };
+  return UserTokenResponse.parse(
+    await requestToken(
+      { clientId, clientSecret },
+      {
+        query: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri,
+        }),
+      },
+    ),
+  );
 }
 
-export async function checkAccountInfo(accessToken: string): Promise<boolean> {
-  const headers = getSingleAllegroHeaders(accessToken);
+/** Stores the tokens of a newly connected account. */
+export async function saveUserTokens(
+  account: AllegroAccount,
+  tokens: AllegroUserTokenResponse,
+): Promise<void> {
+  const token: AccessToken = {
+    accessToken: tokens.access_token,
+    expiresAt: Math.floor(Date.now() / 1000) + tokens.expires_in,
+  };
+  await tokensDocRef().set(
+    { [account]: { refreshToken: tokens.refresh_token, ...token } },
+    { merge: true },
+  );
+  await cacheInRedis(account, token);
+  invalidateAllegroTokenCacheInternal();
+}
 
-  try {
-    const response = await axios.get(
-      `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/me`,
-      {
-        headers,
-      },
-    );
-    const login = response.data.login;
-    return login === getAllegroEnv().AL1_LOGIN;
-  } catch (err) {
-    console.log("Błąd podczas sprawdzania informacji o koncie Allegro:", err);
+/** Whether the token belongs to the store's Allegro account. */
+export async function checkAccountInfo(accessToken: string): Promise<boolean> {
+  const { NEXT_PUBLIC_ALLEGRO_API_BASE_URL, AL1_LOGIN } = getAllegroEnv();
+  const response = await fetch(`${NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/me`, {
+    headers: getSingleAllegroHeaders(accessToken),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!response?.ok) {
+    console.error(`allegro.me HTTP ${response?.status ?? "no answer"}`);
     return false;
   }
+  const account: unknown = await response.json().catch(() => null);
+  return z.object({ login: z.literal(AL1_LOGIN) }).safeParse(account).success;
+}
+
+/**
+ * Whether the account is connected. Firestore decides, because Redis is only a cache and starts empty in a fresh
+ * environment. An account without application credentials cannot be connected, so it does not block the panel.
+ */
+export async function getAllegroConnection(): Promise<{
+  AL1: boolean;
+  configured: { AL1: boolean };
+}> {
+  if (!isAccountConfigured("AL1")) {
+    return { AL1: true, configured: { AL1: false } };
+  }
+  const stored = readStoredAccount((await tokensDocRef().get()).data(), "AL1");
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    AL1: Boolean(stored.refreshToken) || isUsable(stored, now),
+    configured: { AL1: true },
+  };
 }

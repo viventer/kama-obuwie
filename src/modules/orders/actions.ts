@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { createAction } from "@/server/action";
-import { ChangeOrderStatusSchema } from "./change-status";
+import { ChangeOrderStatusSchema } from "./schemas";
 import { changeOrderStatus } from "./server/service";
 
 export const changeOrderStatusAction = createAction(

@@ -11,13 +11,13 @@ import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import type { ProductWithId } from "@/modules/catalog/schemas";
-import { postOfferAction } from "../../actions";
+import { postOfferAction } from "@/modules/offers/actions";
 import {
   type OfferOptions,
   type OfferWithId,
   PostOfferFormSchema,
   type PostOfferFormValues,
-} from "../../schemas";
+} from "@/modules/offers/schemas";
 import { validateOfferForm } from "../helpers/validation";
 import { useRunAction } from "../useRunAction";
 import AvailabilityField from "./AvailabilityField";

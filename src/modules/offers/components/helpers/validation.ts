@@ -1,6 +1,6 @@
 import type { FieldValues, UseFormReturn } from "react-hook-form";
-import { validateAvailability } from "../../availability";
-import { OfferWithId } from "../../schemas";
+import { validateAvailability } from "@/modules/offers/availability";
+import { OfferWithId } from "@/modules/offers/schemas";
 
 export const validateOfferForm = async <T extends FieldValues>(
   typedForm: UseFormReturn<T>,

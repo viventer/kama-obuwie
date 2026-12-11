@@ -1,9 +1,9 @@
 import "server-only";
 
+import type { OfferWithId } from "@/modules/offers/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import type { OfferWithId } from "../../schemas";
 import { syncGmcAvailability } from "../gmc/sync";
 
 const BATCH_SIZE = 50;

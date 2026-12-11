@@ -9,15 +9,15 @@ import type {
   Product,
   SizingTable,
 } from "@/modules/catalog/schemas";
-import { getAllegroEnv } from "@/server/env";
-import { AppError } from "@/server/errors";
-import { getImageUrl } from "@/server/storage-urls";
-import { buildExternalId } from "../../externalId";
+import { buildExternalId } from "@/modules/offers/externalId";
 import type {
   AllegroOffer,
   AllegroOfferParameters,
   Offer,
-} from "../../schemas";
+} from "@/modules/offers/schemas";
+import { getAllegroEnv } from "@/server/env";
+import { AppError } from "@/server/errors";
+import { getImageUrl } from "@/server/storage-urls";
 import { formatAllegroProductParameters } from "./parameters";
 import {
   buildSizeDescription,

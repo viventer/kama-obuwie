@@ -3,9 +3,9 @@ import "server-only";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { updateProduct } from "@/modules/catalog/server/products";
+import type { Offer } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
 import { adminDB } from "@/server/firebase";
-import type { Offer } from "../../schemas";
-import { parseSignature } from "../../signature";
 
 // Products of the catalog that the synced offer belongs to.
 

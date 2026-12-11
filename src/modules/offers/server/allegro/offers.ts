@@ -2,7 +2,7 @@ import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
 import type { AllegroAccount } from "@/integrations/allegro/tokenCache";
-import type { AllegroOffer } from "../../schemas";
+import type { AllegroOffer } from "@/modules/offers/schemas";
 
 // Offer calls of the Allegro API. No access check here: the calling service authorizes.
 

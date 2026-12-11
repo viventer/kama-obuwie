@@ -1,8 +1,8 @@
 import { useFormContext } from "react-hook-form";
 import SingleSelect from "@/components/admin/form/SingleSelect";
 import { FormField, FormLabel } from "@/components/ui/form";
+import type { Product } from "@/modules/catalog/schemas";
 import type { OfferOption } from "@/modules/offers/schemas";
-import type { Product } from "../../schemas";
 
 export default function ResponsibleProducerSelector({
   producers,

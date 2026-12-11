@@ -11,12 +11,12 @@ import type {
   ProductParameters,
   ProductWithId,
 } from "@/modules/catalog/schemas";
+import type { OfferWithId } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
 import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
 import { isValidUrl } from "../../components/helpers/validation";
-import type { OfferWithId } from "../../schemas";
-import { parseSignature } from "../../signature";
 import {
   type GetFootwearProductPayload,
   getMerchantCenterFootwearProduct,

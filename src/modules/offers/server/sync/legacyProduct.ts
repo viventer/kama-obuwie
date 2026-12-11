@@ -6,18 +6,18 @@ import type {
   ProductParameters,
 } from "@/modules/catalog/schemas";
 import { createSizingTable } from "@/modules/catalog/server/sizingTables";
-import { adminDB } from "@/server/firebase";
-import { normalizeAllegroParamName } from "../../allegroOffers";
+import { normalizeAllegroParamName } from "@/modules/offers/allegroOffers";
 import type {
   AllegroOffer,
   AllegroOfferDescription,
   AllegroOfferFromListing,
   Offer,
-} from "../../schemas";
+} from "@/modules/offers/schemas";
 import {
   legacyProductIdFromSignature,
   type parseSignature,
-} from "../../signature";
+} from "@/modules/offers/signature";
+import { adminDB } from "@/server/firebase";
 import { getAllegroOffer } from "../allegro/offers";
 import { getResponsibleProducerName } from "../allegro/responsibleProducers";
 import { getAllegroSizingTable } from "../allegro/sizingTables";
@@ -28,20 +28,11 @@ import { getOfferFromDBBySignature } from "./syncOffersHelpers";
 /** An offer without a product gets a legacy product, filled from the Allegro offer. Saved fields win over Allegro. */
 export const maybeEnrichLegacyForAl1Signature = async (params: {
   signature: string;
-  groupedOffers: AllegroOfferFromListing[];
   representativeOffer: AllegroOfferFromListing;
-  representativeSize: string;
   existingOffer: Offer;
   parsed: ReturnType<typeof parseSignature>;
 }): Promise<{ existingOffer: Offer | null; legacySizingTableId?: string }> => {
-  const {
-    signature,
-    groupedOffers,
-    representativeOffer,
-    representativeSize,
-    existingOffer,
-    parsed,
-  } = params;
+  const { signature, representativeOffer, existingOffer, parsed } = params;
 
   try {
     const categoryFromDb = await getCategoryByAllegroCategoryId(
@@ -324,7 +315,7 @@ const removeDynamicSizeAndInsoleFromProductParameters = (
   const nextOptional: NonNullable<ProductParameters["optional"]> = {};
   for (const [key, value] of Object.entries(parameters.optional || {})) {
     if (isSizeParameter(key)) continue;
-    nextOptional[key] = value as any;
+    nextOptional[key] = value;
   }
 
   return {
@@ -374,7 +365,7 @@ const allegroProductParametersToProductParameters = (
             return values.map((v) => String(v));
           })();
 
-    optional[name] = singleOrArray as any;
+    optional[name] = singleOrArray;
   }
 
   return {

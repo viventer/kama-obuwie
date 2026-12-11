@@ -1,23 +1,17 @@
 import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
-import type { OfferOption, OfferOptions } from "../../schemas";
+import type { OfferOption, OfferOptions } from "@/modules/offers/schemas";
 
 // Price lists and after-sales conditions of the AL1 account.
-
-export async function getShippingRates(): Promise<{
-  shippingRates: OfferOption[];
-}> {
-  return allegroRequest({
-    path: "/sale/shipping-rates",
-    errorMessage: "Błąd podczas pobierania stawek dostawy z Allegro",
-  });
-}
 
 export async function getOfferOptions(): Promise<OfferOptions> {
   const conditions = "/after-sales-service-conditions";
   const [rates, policies, implied, warranties] = await Promise.all([
-    getShippingRates(),
+    allegroRequest<{ shippingRates: OfferOption[] }>({
+      path: "/sale/shipping-rates",
+      errorMessage: "Błąd podczas pobierania stawek dostawy z Allegro",
+    }),
     allegroRequest<{ returnPolicies: OfferOption[] }>({
       path: `${conditions}/return-policies`,
       errorMessage: "Błąd podczas pobierania polityk zwrotów z Allegro",

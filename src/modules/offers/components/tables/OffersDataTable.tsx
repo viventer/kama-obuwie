@@ -11,8 +11,8 @@ import {
   formatPLN,
   getLowestPrice30dReference,
   type PriceHistoryChannel,
-} from "../../prices";
-import { OfferWithId } from "../../schemas";
+} from "@/modules/offers/prices";
+import { OfferWithId } from "@/modules/offers/schemas";
 import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
 import ChangePricesDialogContent from "../ChangePricesDialogContent";
 

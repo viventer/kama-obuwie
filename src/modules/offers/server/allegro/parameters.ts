@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ProductParameters } from "@/modules/catalog/schemas";
-import type { AllegroOfferParameters } from "../../schemas";
+import type { AllegroOfferParameters } from "@/modules/offers/schemas";
 
 /** Product parameters in the Allegro shape, without empty ones and those the category does not have. */
 export function formatAllegroProductParameters(

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
-import type { AllegroOfferFromListing } from "../../schemas";
+import type { AllegroOfferFromListing } from "@/modules/offers/schemas";
 
 const PAGE_SIZE = 100;
 

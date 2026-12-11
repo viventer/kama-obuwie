@@ -10,6 +10,8 @@ import type {
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
 import { getProductParametersNames } from "@/modules/catalog/server/allegroProducts";
+import type { AllegroOffer, OfferWithId } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
@@ -17,8 +19,6 @@ import {
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
 import { getImagesUrls } from "@/server/storage-urls";
-import type { AllegroOffer, OfferWithId } from "../../schemas";
-import { parseSignature } from "../../signature";
 import { reportFailure } from "../failure";
 import { patchOffer } from "../store";
 import { buildLegacyOffer } from "./legacyOffer";

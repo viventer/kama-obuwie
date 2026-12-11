@@ -111,7 +111,7 @@ async function saveStock(SKU: string, size: string, change: number) {
       console.warn(`No offer with SKU ${SKU} and size ${size}`);
       return null;
     }
-    const available = Math.max(0, parseInt(current.value) + change);
+    const available = Math.max(0, parseInt(current.value, 10) + change);
     transaction.update(
       doc.ref,
       new FieldPath("availability", size, "value"),

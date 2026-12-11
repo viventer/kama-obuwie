@@ -5,14 +5,14 @@ import { FormEvent, Fragment, useEffect, useState } from "react";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
-import { saveProductPhotosAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
 import type {
   EditedPhoto,
   ProductCreationStage,
   ProductWithId,
   RawPhoto,
-} from "../../schemas";
+} from "@/modules/catalog/schemas";
+import { saveProductPhotosAction } from "@/modules/offers/actions";
+import { useRunAction } from "@/modules/offers/components/useRunAction";
 import { getColorVariantName } from "../helpers/productsHelpers";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";
@@ -44,7 +44,7 @@ export default function CreateProductsPhotosForm({
     editedPhotos || [],
   );
   const [isUploading, setIsUploading] = useState(false);
-  const [activeUploads, setActiveUploads] = useState<number>(0);
+  const [, setActiveUploads] = useState<number>(0);
 
   const { showToast } = useToast();
   const runAction = useRunAction();

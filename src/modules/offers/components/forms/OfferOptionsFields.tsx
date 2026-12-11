@@ -5,7 +5,7 @@ import type {
   OfferOption,
   OfferOptions,
   PostOfferFormValues,
-} from "../../schemas";
+} from "@/modules/offers/schemas";
 
 /** Price list, return policy and warranties of the AL1 account. */
 export default function OfferOptionsFields({

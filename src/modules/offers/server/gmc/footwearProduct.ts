@@ -8,10 +8,13 @@ import {
   ColorVariant,
   ProductWithId,
 } from "@/modules/catalog/schemas";
+import {
+  getOfferPriceForDTC,
+  moneyValueToMicros,
+} from "@/modules/offers/prices";
+import { OfferWithId } from "@/modules/offers/schemas";
 import { buildProductPagePath } from "@/modules/storefront/productUrl";
 import { AppError } from "@/server/errors";
-import { getOfferPriceForDTC, moneyValueToMicros } from "../../prices";
-import { OfferWithId } from "../../schemas";
 
 const NO_BRAND_SENTINELS = new Set(["bez marki"]);
 const MAX_ADDITIONAL_IMAGE_LINKS = 10;

@@ -9,15 +9,15 @@ import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
-import { saveProductDescriptionAction } from "@/modules/offers/actions";
-import { useRunAction } from "@/modules/offers/components/useRunAction";
 import {
   type Description,
   DescriptionSchema,
   EditedPhotoSchema,
   type EditedPhotoWithUrl,
   EditedPhotoWithUrlSchema,
-} from "../../schemas";
+} from "@/modules/catalog/schemas";
+import { saveProductDescriptionAction } from "@/modules/offers/actions";
+import { useRunAction } from "@/modules/offers/components/useRunAction";
 import PhotosReorder from "../PhotosReorder";
 import DescriptionRow from "./DescriptionRow";
 import DescriptionVariablesList from "./DescriptionVariablesList";
@@ -134,7 +134,7 @@ export const EditProductDescriptionForm = ({
       <FormField
         control={form.control}
         name={"description" as const}
-        render={({ field }) => (
+        render={() => (
           <ImportProductDescription
             setDescription={(description: Description) => {
               updateDescriptionRows(description);

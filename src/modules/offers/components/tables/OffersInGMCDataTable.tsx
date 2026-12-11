@@ -3,7 +3,7 @@
 import { MoveRightIcon } from "lucide-react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { allegroSalesChannels } from "@/lib/constants";
-import { OfferWithId } from "../../schemas";
+import { OfferWithId } from "@/modules/offers/schemas";
 
 export default function OffersInGMCDataTable({
   data,

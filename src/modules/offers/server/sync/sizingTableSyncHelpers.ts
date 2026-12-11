@@ -7,9 +7,9 @@ import type {
   SizingTable,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
+import type { Offer } from "@/modules/offers/schemas";
 import { adminDB } from "@/server/firebase";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import type { Offer } from "../../schemas";
 import { patchOffer } from "../store";
 
 export const transformAllegroSizingTableToSizingTable = (

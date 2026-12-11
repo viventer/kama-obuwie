@@ -1,10 +1,9 @@
 import "server-only";
 
-import { extractSizeFromTitle } from "@/modules/catalog/titles";
+import type { AllegroOfferFromListing } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
 import { revalidateStorefrontListings } from "@/modules/storefront/server/revalidate";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import type { AllegroOfferFromListing } from "../../schemas";
-import { parseSignature } from "../../signature";
 import { getAllAllegroOffers } from "./allegroListing";
 import { maybeEnrichLegacyForAl1Signature } from "./legacyProduct";
 import {
@@ -61,15 +60,9 @@ const syncAL1Offers = async (offers: AllegroOfferFromListing[]) => {
 
     if (matchingProducts.length === 0 && existingOffer?.id) {
       const representativeOffer = groupedOffers[0];
-      const representativeSize = extractSizeFromTitle(
-        representativeOffer.name,
-      ) as string;
-
       const result = await maybeEnrichLegacyForAl1Signature({
         signature,
-        groupedOffers,
         representativeOffer,
-        representativeSize,
         existingOffer,
         parsed,
       });

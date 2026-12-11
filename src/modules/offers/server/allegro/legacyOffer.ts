@@ -2,14 +2,14 @@ import "server-only";
 
 import type { LegacyProduct } from "@/modules/catalog/legacy-schemas";
 import type { SizingTable } from "@/modules/catalog/schemas";
-import { AppError } from "@/server/errors";
 import {
   removeDynamicSizeAndInsoleParameters,
   replaceVariablesInAllegroOfferDescription,
-} from "../../allegroOffers";
-import { buildExternalId } from "../../externalId";
-import type { AllegroOffer, Offer } from "../../schemas";
-import { parseSignature } from "../../signature";
+} from "@/modules/offers/allegroOffers";
+import { buildExternalId } from "@/modules/offers/externalId";
+import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
+import { AppError } from "@/server/errors";
 import { formatAllegroProductParameters } from "./parameters";
 import {
   findInsoleLength,

@@ -9,9 +9,9 @@ import type {
   Product,
   SizingTable,
 } from "@/modules/catalog/schemas";
+import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
+import type { AllegroOffer } from "@/modules/offers/schemas";
 import { getImageUrl } from "@/server/storage-urls";
-import { convertToAllegroDescription } from "../../allegroOffers";
-import type { AllegroOffer } from "../../schemas";
 
 export type InsoleLength = SizingTable["insoleLengths"][number];
 

@@ -17,10 +17,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
 import { availableProductFeatures } from "@/lib/constants";
+import type {
+  Product,
+  ProductWithId,
+  RangeSize,
+} from "@/modules/catalog/schemas";
 import { saveProductParametersAction } from "@/modules/offers/actions";
 import { useRunAction } from "@/modules/offers/components/useRunAction";
 import type { OfferOption } from "@/modules/offers/schemas";
-import type { Product, ProductWithId, RangeSize } from "../../schemas";
 import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";
 import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";

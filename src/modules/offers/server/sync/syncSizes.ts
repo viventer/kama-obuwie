@@ -8,9 +8,9 @@ import {
   buildExternalId,
   cleanOldExternalId,
   parseExternalId,
-} from "../../externalId";
-import type { AllegroOfferFromListing, Offer } from "../../schemas";
-import { parseSignature } from "../../signature";
+} from "@/modules/offers/externalId";
+import type { AllegroOfferFromListing, Offer } from "@/modules/offers/schemas";
+import { parseSignature } from "@/modules/offers/signature";
 import { getAllegroOffer, patchAllegroOffer } from "../allegro/offers";
 import { insertOffer } from "../store";
 import {

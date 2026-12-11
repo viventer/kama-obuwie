@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
+import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import { createOfferDraftAction } from "@/modules/offers/actions";
 import { useRunAction } from "@/modules/offers/components/useRunAction";
-import { Product, ProductWithId } from "../../schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPostOfferDataTable({

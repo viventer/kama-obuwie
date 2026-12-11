@@ -1,9 +1,12 @@
 import "server-only";
 
 import { generateUniqueSKU } from "@/modules/catalog/server/skuInternal";
+import {
+  cleanOldExternalId,
+  parseExternalId,
+} from "@/modules/offers/externalId";
+import type { AllegroOfferFromListing, Offer } from "@/modules/offers/schemas";
 import { adminDB } from "@/server/firebase";
-import { cleanOldExternalId, parseExternalId } from "../../externalId";
-import type { AllegroOfferFromListing, Offer } from "../../schemas";
 import { patchOffer } from "../store";
 
 export const delay = (ms: number) =>

@@ -3,14 +3,15 @@ import MiniLoader from "@/components/admin/MiniLoader";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import OrderItemFromList from "@/modules/orders/components/OrderItemFromList";
-import { Order, Refund } from "@/modules/orders/schemas";
+import { Order } from "@/modules/orders/schemas";
+import type { RefundFormValues } from "./SendRefundForm";
 
 export default function ItemsToRefundList({
   lineItems,
 }: {
   lineItems: Order["lineItems"];
 }) {
-  const { control, watch, setValue } = useFormContext<Refund>();
+  const { control, setValue } = useFormContext<RefundFormValues>();
 
   return (
     <div>
@@ -41,21 +42,18 @@ export default function ItemsToRefundList({
                           if (quantity > lineItems[index].quantity) {
                             setValue(
                               `lineItems.${index}.quantity`,
-                              lineItems[index].quantity,
+                              lineItems[index].quantity.toString(),
                             );
                             return;
                           }
                           const unitPrice = Number(
                             lineItems[index].price.amount,
                           );
-                          const refundAmount = (
-                            quantity * unitPrice
-                          ).toString();
-
-                          setValue(
-                            `lineItems.${index}.value.amount`,
-                            refundAmount || "",
+                          const refundAmount = (quantity * unitPrice).toFixed(
+                            2,
                           );
+
+                          setValue(`lineItems.${index}.amount`, refundAmount);
                         }}
                         max={item.quantity}
                         className="w-[70px]"
@@ -70,7 +68,7 @@ export default function ItemsToRefundList({
               <FormField
                 rules={{ required: "Kwota zwrotu jest wymagana." }}
                 control={control}
-                name={`lineItems.${index}.value.amount`}
+                name={`lineItems.${index}.amount`}
                 render={({ field }) => (
                   <FormItem className="w-fit">
                     <FormLabel className="text-sm w-fit opacity-85 font-normal">

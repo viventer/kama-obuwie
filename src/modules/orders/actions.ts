@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { createAction } from "@/server/action";
 import { AppError } from "@/server/errors";
 import { ChangeOrderStatusSchema, OrderIdSchema } from "./schemas";
-import { getOrder, getRefundDocumentUrl } from "./server/queries";
+import { getOrder } from "./server/queries";
 import {
   changeOrderStatus,
   markInvoiceAdded,
@@ -30,12 +30,6 @@ export const getOrderAction = createAction(
     if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
     return order;
   },
-);
-
-export const getRefundDocumentUrlAction = createAction(
-  "orders.getRefundDocumentUrl",
-  OrderIdSchema,
-  (actor, { orderId }) => getRefundDocumentUrl(actor, orderId),
 );
 
 export const markMessageReadAction = createAction(

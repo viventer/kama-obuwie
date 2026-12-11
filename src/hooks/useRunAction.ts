@@ -13,7 +13,7 @@ export function useRunAction() {
     if (!result) {
       // The network, or a tab opened before a deployment.
       showToast(
-        "Brak odpowiedzi serwera. Odśwież stronę i sprawdź zamówienie.",
+        "Brak odpowiedzi serwera. Odśwież stronę i sprawdź wynik.",
         "error",
       );
       return null;

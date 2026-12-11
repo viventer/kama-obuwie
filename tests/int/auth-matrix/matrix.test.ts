@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AuthorizationError, loginAs } from "../../drivers/auth";
+import type { ActionResult } from "@/server/action";
+import { AppError } from "@/server/errors";
+import { loginAs } from "../../drivers/auth";
 import { signedQstashRequest } from "../../support/qstash";
 import {
   callRoute,
@@ -22,8 +24,7 @@ const TEST_MS = 90_000;
 const actions = await discoverActions();
 const routes = await discoverRoutes();
 const accessOf = (id: string): Access | undefined => policy[id]?.access;
-const isPanel = (id: string): boolean =>
-  accessOf(id) === "ADMIN" || accessOf(id) === "ADMIN_OR_VERIFIED";
+const isPanel = (id: string): boolean => accessOf(id) === "PANEL";
 
 const panelRoutes = routes.filter((route) => isPanel(route.id));
 const sessionRoutes = routes.filter(
@@ -99,17 +100,22 @@ async function statusOf(
   return String(result.status);
 }
 
+/** Actions built with `createAction` return the refusal, the older ones throw it. */
+function refusalCode(result: unknown): string | undefined {
+  if (!result || typeof result !== "object" || !("ok" in result)) return;
+  const action = result as ActionResult<unknown>;
+  return action.ok ? undefined : action.error.code;
+}
+
 async function actionOutcome(
   action: (typeof actions)[number],
   cookies: Record<string, string> = {},
 ): Promise<string> {
   try {
-    await withRequest({ cookies }, () => action.fn());
-    return "returned";
+    const result = await withRequest({ cookies }, () => action.fn());
+    return refusalCode(result) ?? "returned";
   } catch (error) {
-    return error instanceof AuthorizationError
-      ? error.code
-      : `threw ${String(error)}`;
+    return error instanceof AppError ? error.code : `threw ${String(error)}`;
   }
 }
 
@@ -148,45 +154,27 @@ describe("auth matrix", () => {
   );
 
   it(
-    "UNVERIFIED gets 403 on every guarded route and action, VERIFIED on the ADMIN-only ones",
+    "UNVERIFIED gets 403 on every guarded route and action",
     async () => {
       const unverified = (await loginAs("UNVERIFIED")).cookies;
-      const verified = (await loginAs("VERIFIED")).cookies;
-      const adminRoutes = panelRoutes.filter(
-        (route) => accessOf(route.id) === "ADMIN",
-      );
-      const adminActions = protectedActions.filter(
-        (action) => accessOf(action.id) === "ADMIN",
-      );
-
       expect([
         ...mismatches(
           await outcomes(panelRoutes, (route) => statusOf(route, unverified)),
           ["403"],
-        ).map((line) => `UNVERIFIED ${line}`),
-        ...mismatches(
-          await outcomes(adminRoutes, (route) => statusOf(route, verified)),
-          ["403"],
-        ).map((line) => `VERIFIED ${line}`),
+        ),
         ...mismatches(
           await outcomes(protectedActions, (action) =>
             actionOutcome(action, unverified),
           ),
           ["FORBIDDEN"],
-        ).map((line) => `UNVERIFIED ${line}`),
-        ...mismatches(
-          await outcomes(adminActions, (action) =>
-            actionOutcome(action, verified),
-          ),
-          ["FORBIDDEN"],
-        ).map((line) => `VERIFIED ${line}`),
+        ),
       ]).toEqual([]);
     },
     TEST_MS,
   );
 
   it(
-    "guarded server actions throw UNAUTHORIZED without a session",
+    "guarded server actions refuse with UNAUTHORIZED without a session",
     async () => {
       const results = new Map(
         [...(await anonymousOutcomes())].filter(([id]) =>
@@ -199,7 +187,7 @@ describe("auth matrix", () => {
   );
 
   it(
-    "the unprotected server actions are exactly the recorded ones (B11, B15, B29)",
+    "the unprotected server actions are exactly the recorded ones (B15)",
     async () => {
       const unprotected = [...(await anonymousOutcomes())]
         .filter(([, outcome]) => outcome !== "UNAUTHORIZED")
@@ -212,6 +200,20 @@ describe("auth matrix", () => {
     },
     TEST_MS,
   );
+
+  it("a signed QStash request passes the checks inside the job without a session", async () => {
+    const worker = routes.find(
+      (route) => route.id === "POST /api/sync/gmc/availability/worker",
+    );
+    if (!worker) throw new Error("GMC worker route not found");
+    const result = await callRouteWithRequest(
+      worker.handler as RouteHandler,
+      signedQstashRequest(`http://localhost:3000${pathOf(worker)}`, {
+        batch: 0,
+      }),
+    );
+    expect(result.status).toBe(200);
+  });
 
   // A missing signature gets 403 from the library. A wrong one makes it throw SignatureError (Next would answer 500)
   // before the handler runs; that is a rejection too. Any other thrown error is still a mismatch.

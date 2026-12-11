@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 
 /**
- * Local stand-in for P24 and Resend, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend and the Allegro order status, the one approved exception to the no-mocks rule.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
  * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
@@ -10,12 +10,17 @@ import { createServer, type IncomingMessage } from "node:http";
 export interface P24Fake {
   url: string;
   calls: { verify: number; lookup: number; register: number; emails: number };
+  /** Subjects of the e-mails sent. */
+  subjects: string[];
+  /** Order statuses Allegro accepted, by its order id. */
+  allegroStatuses: Map<string, string>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
   mode: {
     /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
     verify: "ok" | "lost" | "reject" | "unexpected" | "down";
     lookup: "ok" | "down";
     emails: "ok" | "down";
+    allegro: "ok" | "down";
   };
   /** When set, /transaction/register answers only after the gate resolves. */
   registerGate: Promise<void> | null;
@@ -36,13 +41,17 @@ export async function startP24Fake(): Promise<P24Fake> {
   const fake: P24Fake = {
     url: "",
     calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
+    subjects: [],
+    allegroStatuses: new Map(),
     sessions: new Map(),
-    mode: { verify: "ok", lookup: "ok", emails: "ok" },
+    mode: { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" },
     registerGate: null,
     reset() {
       fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
+      fake.subjects = [];
+      fake.allegroStatuses.clear();
       fake.sessions.clear();
-      fake.mode = { verify: "ok", lookup: "ok", emails: "ok" };
+      fake.mode = { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" };
       fake.registerGate = null;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
@@ -95,7 +104,17 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.calls.emails += 1;
       if (fake.mode.emails === "down")
         return send(500, { name: "application_error", message: "down" });
+      fake.subjects.push(String(body.subject));
       return send(200, { id: "email-1" });
+    }
+    const allegroOrder = /^\/order\/checkout-forms\/([^/]+)\/fulfillment$/.exec(
+      url,
+    );
+    if (req.method === "PUT" && allegroOrder) {
+      if (fake.mode.allegro === "down")
+        return send(500, { errors: [{ message: "allegro-response-body" }] });
+      fake.allegroStatuses.set(allegroOrder[1], String(body.status));
+      return send(204, {});
     }
     return send(404, {});
   });
@@ -107,5 +126,6 @@ export async function startP24Fake(): Promise<P24Fake> {
   fake.url = `http://127.0.0.1:${address.port}`;
   process.env.RESEND_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;
+  process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL = fake.url;
   return fake;
 }

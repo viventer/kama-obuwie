@@ -17,7 +17,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
 import { isAxiosError } from "axios";
-import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
+import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
 import { srhToken } from "../../tests/infra/srh-tokens.gen";
 
 const MIN_TTL_SECONDS = 45 * 60;
@@ -29,6 +29,7 @@ export const SANDBOX_KEY_RULES: readonly RegExp[] = [
   /^AL1_/,
   /^ALLEGRO_/,
   /^NEXT_PUBLIC_ALLEGRO_/,
+  /^RESPONSIBLE_PERSON_NAME$/,
   /^P24_/,
   /^NEXT_PUBLIC_P24_/,
   /^INPOST_/,
@@ -39,13 +40,19 @@ export const SANDBOX_KEY_RULES: readonly RegExp[] = [
 
 const REFRESH_KEYS = [
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
-  "NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL",
+  "FIREBASE_CLIENT_EMAIL",
   "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET",
   "FIREBASE_PRIVATE_KEY",
+  // The whole allegro group of src/server/env.ts is validated on first use.
   "AL1_CLIENT_ID",
   "AL1_CLIENT_SECRET",
-  "NEXT_PUBLIC_ALLEGRO_BASE_URL",
+  "AL1_LOGIN",
+  "ALLEGRO_CLIENT_ID",
+  "ALLEGRO_CLIENT_SECRET",
   "ALLEGRO_USER_AGENT",
+  "NEXT_PUBLIC_ALLEGRO_BASE_URL",
+  "NEXT_PUBLIC_ALLEGRO_API_BASE_URL",
+  "RESPONSIBLE_PERSON_NAME",
 ] as const;
 
 type Target = "emulator" | "firestore";
@@ -64,9 +71,16 @@ export function devEnvFilePath(): string {
 }
 
 export function parseEnvFile(text: string): Record<string, string> {
-  return Object.fromEntries(
+  const entries = Object.fromEntries(
     Object.entries(parseEnv(text)).map(([key, value]) => [key, value ?? ""]),
   );
+  // B22: .env.dev may still use the old name of the service account email.
+  if (
+    !entries.FIREBASE_CLIENT_EMAIL &&
+    entries.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL
+  )
+    entries.FIREBASE_CLIENT_EMAIL = entries.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL;
+  return entries;
 }
 
 /** Non-empty allowlisted keys. Empty ones (no GMC, INPOST_GEOWIDGET) stay unset. */
@@ -190,7 +204,7 @@ function assertRefreshIsIsolated(): void {
 }
 
 async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
-  const { adminDB } = await import("../../firebase/firebaseAdmin");
+  const { adminDB } = await import("../../src/firebase/firebaseAdmin");
   const snapshot = await adminDB
     .collection("allegroAuthData")
     .doc("tokens")
@@ -216,10 +230,10 @@ async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
 
 async function refreshLease(): Promise<Lease> {
   const { getAllegroUserAccessTokens } = await import(
-    "../../server-actions/allegro/auth"
+    "../../src/server-actions/allegro/auth"
   );
   const { allegroTokenState } = await import(
-    "../../server-actions/allegro/tokenCache"
+    "../../src/server-actions/allegro/tokenCache"
   );
   const tokens = await getAllegroUserAccessTokens();
   const expiresAt = allegroTokenState.tokens?.expiresAt;
@@ -245,7 +259,7 @@ function applyChildEnv(target: Target, database: string): NodeJS.ProcessEnv {
       ...base,
       FIRESTORE_EMULATOR_HOST: EMULATOR_HOST,
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: database,
-      NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL: `lease@${database}.iam.gserviceaccount.com`,
+      FIREBASE_CLIENT_EMAIL: `lease@${database}.iam.gserviceaccount.com`,
       NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: `${database}.appspot.com`,
       FIREBASE_PRIVATE_KEY: privateKey,
     };
@@ -254,8 +268,7 @@ function applyChildEnv(target: Target, database: string): NodeJS.ProcessEnv {
     ...base,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID:
       process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL:
-      process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+    FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL,
     NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
       process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
     FIREBASE_PRIVATE_KEY: process.env.FIREBASE_PRIVATE_KEY,
@@ -322,7 +335,7 @@ async function applyLease(target: Target, database: string): Promise<void> {
   const { cert, initializeApp } = await import("firebase-admin/app");
   const { getFirestore } = await import("firebase-admin/firestore");
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const clientEmail = process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
   if (!projectId || !clientEmail || !privateKey)
     fail("Write rejected: Firebase credentials are missing.");

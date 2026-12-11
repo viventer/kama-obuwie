@@ -20,7 +20,7 @@ export function emulatorEnv(apiKey: string): Record<string, string> {
     GCLOUD_PROJECT: projectId,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: projectId,
     NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: `${projectId}.appspot.com`,
-    NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL: `test@${projectId}.iam.gserviceaccount.com`,
+    FIREBASE_CLIENT_EMAIL: `test@${projectId}.iam.gserviceaccount.com`,
     NEXT_PUBLIC_FIREBASE_API_KEY: apiKey,
     FIREBASE_PRIVATE_KEY: privateKey,
     FIRESTORE_EMULATOR_HOST: "127.0.0.1:20901",

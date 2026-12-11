@@ -1,19 +1,14 @@
 /**
- * Access policy for every server action and API route. Action key: `server-actions/...ts#export`.
+ * Access policy for every server action and API route. Action key: `server-actions/...ts#export` or `modules/<module>/actions.ts#export`.
  * Route key: `METHOD /api/...` (dynamic segments in brackets). Initial state: docs/refactor/inventory/auth-hotfix.md.
  *
- * ADMIN_OR_VERIFIED is `requireUser()` / `guardRoute()` with the default roles; ADMIN is an explicit `["ADMIN"]`.
+ * PANEL is the `panel.access` permission: ADMIN and VERIFIED alike. No permission is ADMIN-only today.
  * `bug` marks an action that is KNOWINGLY unprotected today; matrix.test.ts requires that list to match reality exactly.
  */
-export type Access =
-  | "PUBLIC"
-  | "ADMIN"
-  | "ADMIN_OR_VERIFIED"
-  | "SESSION"
-  | "QSTASH";
+export type Access = "PUBLIC" | "PANEL" | "SESSION" | "QSTASH";
 
-/** B11: verifyUser ignores its result. B15: export of a use-server file without a session check. B29: argument destructured before the guard. */
-export type PolicyBug = "B11" | "B15" | "B29";
+/** B15: export of a use-server file without a session check. */
+export type PolicyBug = "B15";
 
 export interface PolicyEntry {
   access: Access;
@@ -26,9 +21,7 @@ const entry = (
   bug?: PolicyBug,
   reason?: string,
 ): PolicyEntry => ({ access, ...(bug && { bug }), ...(reason && { reason }) });
-const av = (bug?: PolicyBug, reason?: string) =>
-  entry("ADMIN_OR_VERIFIED", bug, reason);
-const admin = (bug?: PolicyBug, reason?: string) => entry("ADMIN", bug, reason);
+const panel = (bug?: PolicyBug, reason?: string) => entry("PANEL", bug, reason);
 const pub = (reason: string) => entry("PUBLIC", undefined, reason);
 const fill = (
   value: PolicyEntry,
@@ -37,7 +30,13 @@ const fill = (
   Object.fromEntries(keys.map((key) => [key, value]));
 
 export const policy: Record<string, PolicyEntry> = {
-  ...fill(av(), [
+  ...fill(panel(), [
+    "modules/orders/actions.ts#changeOrderStatusAction",
+    "server-actions/allegro/offers.ts#editAllegroOffer",
+    "server-actions/allegro/offers.ts#getAllegroOffer",
+    "server-actions/allegro/orders.ts#syncAllegroOrders",
+    "server-actions/allegro/sync/syncGMCAvailability.ts#syncGMCAvailability",
+    "server-actions/allegro/sync/syncOffers.ts#syncAllegroOffers",
     "server-actions/allegro/categories.ts#getAllegroCategories",
     "server-actions/allegro/offers.ts#postAllegroOffer",
     "server-actions/allegro/offers.ts#formatAllegroProductParameters",
@@ -55,12 +54,8 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/products/categories.ts#updateCategory",
     "server-actions/products/sizingTables.ts#updateSizingTable",
     "server-actions/reports/allegroCustomers.ts#generateAllegroCustomersCsv",
-  ]),
-  ...fill(admin(), [
     "server-actions/allegro/auth.ts#invalidateAllegroTokenCache",
     "server-actions/merchantCenter/manageProducts.ts#resetLegacyOffersMerchantCenterFlags",
-  ]),
-  ...fill(av("B11"), [
     "server-actions/allegro/refunds.ts#createAllegroRefund",
     "server-actions/allegro/sizingTables.ts#createAllegroSizingTable",
     "server-actions/allegro/sizingTables.ts#updateAllegroSizingTable",
@@ -84,36 +79,23 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/stats/dashboard.ts#getOrderStatusCounts",
     "server-actions/stats/dashboard.ts#getProductStageCounts",
     "server-actions/stats/dashboard.ts#getReturnsStatusCounts",
-  ]),
-  "server-actions/offers/offers.ts#getPostOfferBody": av(
-    "B29",
-    "requireUser is there, but destructuring the argument runs first, so a call without arguments throws TypeError.",
-  ),
-  "server-actions/orders/orders.ts#createOrder": av(
-    "B11",
-    "The public checkout is POST /api/orders, not this action.",
-  ),
-  ...fill(admin("B11"), [
+    "server-actions/offers/offers.ts#getPostOfferBody",
     "server-actions/merchantCenter/manageProducts.ts#syncOffersWithGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#syncAllOffersWithGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#syncMerchantCenterProductAvailability",
-    "server-actions/merchantCenter/manageProducts.ts#changeIndividualSizeMerchantCenterAvailability",
     "server-actions/merchantCenter/manageProducts.ts#insertNewOfferToMerchantCenter",
   ]),
-  ...fill(av("B15"), [
+  ...fill(panel("B15"), [
     "server-actions/allegro/afterSalesServices.ts#getAllegroReturnPolicies",
     "server-actions/allegro/afterSalesServices.ts#getAllegroImpliedWarranties",
     "server-actions/allegro/afterSalesServices.ts#getAllegroWarranties",
     "server-actions/allegro/categories.ts#getAllegroCategoryById",
     "server-actions/allegro/offers.ts#convertToAllegroDescription",
-    "server-actions/allegro/offers.ts#editAllegroOffer",
-    "server-actions/allegro/offers.ts#getAllegroOffer",
     "server-actions/allegro/offers.ts#postIndividualAllegroOffer",
     "server-actions/allegro/offers.ts#postIndividualAllegroOfferFromLegacy",
     "server-actions/allegro/orders.ts#updateAllegroOrderStatus",
     "server-actions/allegro/orders.ts#getAllegroOrderEvents",
     "server-actions/allegro/orders.ts#getAllegroOrderDetails",
-    "server-actions/allegro/orders.ts#syncAllegroOrders",
     "server-actions/allegro/returns.ts#getAllegroReturns",
     "server-actions/allegro/shipmentManagement.ts#getAllegroDeliveryServices",
     "server-actions/allegro/shipmentManagement.ts#createAllegroShipment",
@@ -124,9 +106,7 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/allegro/shippingRates.ts#getAllegroShippingRates",
     "server-actions/allegro/sizingTables.ts#getAllegroSizingTables",
     "server-actions/allegro/sizingTables.ts#getAllegroSizingTable",
-    "server-actions/allegro/sync/syncGMCAvailability.ts#syncGMCAvailability",
     "server-actions/allegro/sync/syncOffers.ts#transformAllegroAL1OfferToOffer",
-    "server-actions/allegro/sync/syncOffers.ts#syncAllegroOffers",
     "server-actions/p24.ts#registerTransaction",
     "server-actions/p24.ts#verifyTransaction",
     "server-actions/products/SKU.ts#generateUniqueSKUs",
@@ -134,11 +114,10 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/products/SKU.ts#getUsedSKUsCount",
     "server-actions/products/SKU.ts#clearAllUsedSKUs",
   ]),
-  ...fill(admin("B15", "Token getter or GMC registration without a session."), [
+  ...fill(panel("B15", "Token getter or GMC registration without a session."), [
     "server-actions/allegro/auth.ts#getAllegroClientAccessToken",
     "server-actions/allegro/auth.ts#getAllegroUserAccessTokens",
     "server-actions/allegro/auth.ts#getAllegroUserAccessToken",
-    "server-actions/allegro/auth.ts#getAllegroAccessTokensForBackgroundJob",
     "server-actions/allegro/auth.ts#exchangeCodeForTokens",
     "server-actions/allegro/auth.ts#checkAccountInfo",
     "server-actions/merchantCenter/auth.ts#registerGcpWithMerchant",
@@ -148,14 +127,8 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "server-actions/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "server-actions/auth/auth.ts#verifyUser": pub(
-    "Session predicate: no session returns false, a wrong role redirects; not a panel action.",
-  ),
-  "server-actions/auth/auth.ts#getCurrentUserId": pub(
-    "Returns null without a session and exposes nothing.",
-  ),
   "server-actions/emails/orderEmails.ts#sendOrderEmail": pub(
-    "Called by guest checkout and the P24 webhook; the relay is closed by POST /api/email/send.",
+    "Called by guest checkout, the P24 webhook and the order status change. Importing it in a client component would open a mail relay.",
   ),
   "server-actions/files/files.ts#getImageUrl": pub(
     "Explicitly public file URL, no I/O, no secrets.",
@@ -174,7 +147,7 @@ export const policy: Record<string, PolicyEntry> = {
   "server-actions/store/searchProducts.ts#searchProducts":
     pub("Storefront search."),
 
-  ...fill(av(), [
+  ...fill(panel(), [
     "GET /api/categories/[id]",
     "PATCH /api/categories/[id]",
     "DELETE /api/categories/[id]",
@@ -216,7 +189,6 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/allegro/sizing-tables",
     "POST /api/allegro/sizing-tables",
     "GET /api/allegro/warranties",
-    "POST /api/email/send",
     "GET /api/inpost/shipment/label/[shipmentId]",
     "POST /api/inpost/shipment",
     "POST /api/merchant-center/offer/[id]",
@@ -232,11 +204,11 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
-  "GET /api/allegro/status": av(
+  "GET /api/allegro/status": panel(
     undefined,
     "B18: with AL1 configured the status reads only the Redis cache, not Firestore.",
   ),
-  "GET /api/auth/allegro": admin(),
+  "GET /api/auth/allegro": panel(),
   "POST /api/orders": pub("Guest checkout."),
   "POST /api/p24/register": pub(
     "Payment registration; the amount comes from the order.",

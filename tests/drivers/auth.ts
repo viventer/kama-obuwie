@@ -1,13 +1,11 @@
 import { GET as allegroStatus } from "@/app/api/allegro/status/route";
+import { GET as connectAllegro } from "@/app/api/auth/allegro/route";
 import { POST as loginRoute } from "@/app/api/auth/login/route";
 import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { adminDB } from "@/firebase/firebaseAdmin";
-import {
-  AuthorizationError,
-  getSessionUser,
-  requireUser,
-  type SessionUser,
-} from "@/server-actions/auth/session";
+import { getActor } from "@/server/auth/actor";
+import { requireUser } from "@/server/auth/guards";
+import type { Actor, Role } from "@/server/auth/permissions";
 import { mintEmulatorTokens } from "../support/firebase";
 import { testRedis } from "../support/redis";
 import { callRoute, type RouteResult } from "../support/route";
@@ -19,8 +17,7 @@ import {
 } from "../support/session";
 import { withRequest } from "../support/shims/next/request-context";
 
-export type { SessionUser, TestRole, TestSession };
-export { AuthorizationError };
+export type { TestRole, TestSession };
 
 const sessionKey = (sessionId: string) => `session:${sessionId}`;
 
@@ -30,18 +27,41 @@ export function loginAs(role: TestRole): Promise<TestSession> {
 }
 
 /** requireUser in the context of the session cookie. */
-export function readRequiredUser(
-  session: TestSession,
-  roles?: string[],
-): Promise<SessionUser> {
-  return withRequest({ cookies: session.cookies }, () => requireUser(roles));
+export function readRequiredUser(session: TestSession): Promise<Actor> {
+  return withRequest({ cookies: session.cookies }, () => requireUser());
 }
 
-/** getSessionUser in the context of the session cookie (null when the session is invalid). */
-export function readSessionUser(
+/** getActor in the context of the session cookie (null when the session is invalid). */
+export function readActor(session: TestSession): Promise<Actor | null> {
+  return withRequest({ cookies: session.cookies }, () => getActor());
+}
+
+/** Writes the role field that logins stored in the Redis session before roles were read from the user document. */
+export async function installLegacySessionRole(
   session: TestSession,
-): Promise<SessionUser | null> {
-  return withRequest({ cookies: session.cookies }, () => getSessionUser());
+  role: Role,
+): Promise<void> {
+  await testRedis().hset(sessionKey(session.sessionId), { role });
+}
+
+export async function changeStoredRole(uid: string, role: Role): Promise<void> {
+  await adminDB.collection("users").doc(uid).update({ role });
+}
+
+export async function deleteUserDocument(uid: string): Promise<void> {
+  await adminDB.collection("users").doc(uid).delete();
+}
+
+/** The status of the route that was open only to ADMIN. Without the `account` query an allowed request ends with 400. */
+export async function connectAllegroStatus(
+  session: TestSession,
+): Promise<number> {
+  const result = await callRoute(connectAllegro, {
+    method: "GET",
+    path: "/api/auth/allegro",
+    cookies: session.cookies,
+  });
+  return result.status;
 }
 
 export async function redisSession(

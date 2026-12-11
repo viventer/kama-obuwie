@@ -4,7 +4,7 @@
 import {
   assertDevStackIsIsolated,
   DEV_FIREBASE_PROJECT_IDS,
-} from "../../../lib/devStackGuard";
+} from "../../../src/lib/devStackGuard";
 
 const REQUIRED_NODE_MAJOR = 22;
 

@@ -225,6 +225,8 @@ Kolejność: 2.1 → (2.2 ‖ 2.3) → 2.4.
 
 ### Etap 3: Szkielet architektury
 
+> Szczegóły i kolejność kroków etapu 3 i 4 opisuje `stage-3-architecture.md` (punkty 10 i 11). Tam, gdzie różni się od tego planu, obowiązuje tamten dokument.
+
 - 3.1 **ADR-y** (Architect, Opus, M):
   - struktura modułów i reguły zależności,
   - kontrakt `service(ctx, input)`, `createAction`, `withRoute`, model błędów i `Result`,
@@ -305,7 +307,7 @@ Równolegle:
 | D1 | Cache Components wyrzucone z zakresu |
 | D2 | GMC: osobne darmowe konto testowe |
 | D3 | Granice modułów: `noRestrictedImports` w Biome |
-| D4 | SWR tylko dla odświeżania w tle, axios usunięty |
+| D4 | SWR i axios usunięte (zmiana w 3.1: SWR używa tylko `useUser`) |
 | D5 | Walidacja Zod 4 na danych z projektu dev |
 | D6 | Biome zaakceptowany mimo utraty części reguł ESLint |
 | D7 | React Compiler jako ostatni etap |
@@ -330,8 +332,8 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B7 | **Naprawione w etapie 1.** Ceny pozycji (`lineItems[].price`) przychodzą z koszyka klienta | checkout | **bezpieczeństwo**, osobny hotfix po decyzji |
 | B8 | Strony podziękowania i szczegółów zamówienia czytelne po samym ID | `app/(store)` | 4B `orders` |
 | B9 | **Decyzja D3: docelowo `{ id, number, totalToPay }`.** `POST /api/orders` zwraca całe zamówienie (`{ id, order }`, nie `{ id, number }`). Checkout w przeglądarce bierze `id` i `order.summary.totalToPay`; numer dociąga strona podziękowania z Firestore. Kontrakt T10 `{ id, number }` odciąłby pole, którego klient dziś używa | `app/api/orders/route.ts` | 4B `checkout`; kształt odpowiedzi do decyzji przed zmianą |
-| B10 | Rola VERIFIED ma prawie pełne uprawnienia admina | auth | decyzja przy ADR auth (3.1) |
-| B11 | ~40 wywołań `verifyUser` poza ścieżkami klienta ignoruje wynik (nieosiągalne z klienta, ale mylące) | `server-actions/*` | 4B, zastąpienie przez `ctx` |
+| B10 | **Zamknięte w 3.3b.** Rola VERIFIED ma prawie pełne uprawnienia admina | auth | decyzja przy ADR auth (3.1) |
+| B11 | **Zamknięte w 3.3b.** ~40 wywołań `verifyUser` poza ścieżkami klienta ignoruje wynik (nieosiągalne z klienta, ale mylące) | `server-actions/*` | 4B, zastąpienie przez `ctx` |
 | B12 | `DELETE /api/products/[id]` kasuje tylko produkt. Oferta z tym `productId` zostaje. Potwierdzone testem 1.4, to ścieżka w kodzie, nie tylko brudne dane dev | `app/api/products/[id]` | naprawa po decyzji |
 | B13 | Brak env w dev: `NEXT_PUBLIC_BASE_URL`, `INPOST_GEOWIDGET`, `GOOGLE_MERCHANT_*` | `.env.dev` | 0.3 |
 | B14 | **Naprawione w etapie 2.** 4 ostrzeżenia lintu `<a>` zamiast `<Link>` | `info/*`, `Header.tsx` | 2.2 (Biome) |
@@ -349,6 +351,7 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B26 | Samo ustawienie `FIREBASE_AUTH_EMULATOR_HOST` przełącza Admin SDK w tryb emulatora (akceptuje tokeny `alg:none`); brak blokady startu w produkcji i w `devStackGuard` | `instrumentation.ts`, `lib/devStackGuard.ts` | **bezpieczeństwo (utwardzenie)**, Etap 3 (`env.ts`) |
 | B27 | **Zamknięte 2026-12-11: nie dotyczy klientów.** Formularz wysyła pusty numer mieszkania jako `""`, więc zamówienie się zapisuje (potwierdzone zakupem P24 i E2E). Błąd 500 wychodzi tylko przy bezpośrednim wywołaniu API bez tego pola | `transformFrontendOrderToOrder` | przy okazji 4B `checkout` |
 | B28 | **Zamknięte (D4): żądanie jest odrzucane, zostaje bez zmian.** Brak nagłówka `Upstash-Signature` daje 403, nie 401. | `upstash/qstashRoute.ts` | razem z B2, etap 3.4 |
-| B29 | `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. | `server-actions/allegro/offers.ts` | 4A, razem z B15 |
+| B29 | **Zamknięte w 3.3b.** `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. | `server-actions/allegro/offers.ts` | 4A, razem z B15 |
+| B30 | Błąd zapytania do Allegro wypisuje do logu cały obiekt axios razem z nagłówkiem `Authorization: Bearer`. Widziane w logach backendu dev 2026-12-11. | `server-actions/allegro/*` | 4A-1 `integrations/allegro` |
 
 Sprawy wykraczające poza refaktor (wdrożenie, płatności i zwroty, środowisko) są w `docs/NOTES.md`.

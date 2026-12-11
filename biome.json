@@ -81,6 +81,84 @@
       "linter": {
         "rules": { "correctness": { "useHookAtTopLevel": "off" } }
       }
+    },
+    {
+      "includes": ["src/modules/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": { "axios": "Use an action or an integration." },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**"
+                    ],
+                    "message": "Import only the public files of a module."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/integrations/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "@/app/**",
+                      "../**/modules/**",
+                      "../**/app/**"
+                    ],
+                    "message": "An integration must not import modules or app."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/lib/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/server/**",
+                      "../**/server/**",
+                      "@/modules/**",
+                      "../**/modules/**"
+                    ],
+                    "message": "lib must not import server code or modules."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

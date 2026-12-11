@@ -28,4 +28,26 @@ test.describe("with an admin session", () => {
     await expect(page.getByText("Brak zamówień.")).toBeVisible();
     await expect(page).toHaveURL(/\/admin-panel\/orders\/processing$/);
   });
+
+  // Going back from "sent" sends no e-mail and stays on the page, so the row can only disappear through refresh().
+  test("an order moved back from sent leaves the list without a reload", async ({
+    page,
+  }) => {
+    await page.goto("/admin-panel/orders/sent");
+    const item = page.getByRole("menuitem", {
+      name: "Cofnij do gotowe do wysyłki",
+    });
+    // A click before hydration does nothing, so repeat it until the menu opens.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Otwórz menu" }).click();
+      await expect(item).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await item.click();
+    await expect(page.getByText("Brak zamówień.")).toBeVisible();
+
+    await page.goto("/admin-panel/orders/ready-for-shipment");
+    await expect(
+      page.getByRole("button", { name: "Otwórz menu" }),
+    ).toBeVisible();
+  });
 });

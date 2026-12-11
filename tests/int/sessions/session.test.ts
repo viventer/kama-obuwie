@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { AppError } from "@/server/errors";
 import {
-  AuthorizationError,
+  changeStoredRole,
+  connectAllegroStatus,
+  deleteUserDocument,
   installExpiredIdToken,
+  installLegacySessionRole,
   loginAs,
   loginWithInvalidToken,
   logout,
+  readActor,
   readRequiredUser,
-  readSessionUser,
   redisSession,
   revokeUserSession,
   sessionExists,
@@ -17,8 +21,8 @@ async function authorizationCode(
   promise: Promise<unknown>,
 ): Promise<string | undefined> {
   const error = await promise.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(AuthorizationError);
-  return (error as AuthorizationError).code;
+  expect(error).toBeInstanceOf(AppError);
+  return (error as AppError).code;
 }
 
 describe("sessions", () => {
@@ -27,9 +31,9 @@ describe("sessions", () => {
 
     expect(await redisSession(session.sessionId)).toMatchObject({
       userId: session.uid,
-      role: "ADMIN",
     });
     await expect(readRequiredUser(session)).resolves.toEqual({
+      kind: "user",
       userId: session.uid,
       role: "ADMIN",
     });
@@ -40,7 +44,8 @@ describe("sessions", () => {
     const session = await loginAs("UNVERIFIED");
 
     expect(await storedUserRole(session.uid)).toBe("UNVERIFIED");
-    await expect(readSessionUser(session)).resolves.toEqual({
+    await expect(readActor(session)).resolves.toEqual({
+      kind: "user",
       userId: session.uid,
       role: "UNVERIFIED",
     });
@@ -49,13 +54,30 @@ describe("sessions", () => {
     );
   });
 
-  it("VERIFIED passes the default role check but not an ADMIN-only one", async () => {
-    const session = await loginAs("VERIFIED");
+  it("VERIFIED has the same access as ADMIN, also where only ADMIN was allowed", async () => {
+    const verified = await loginAs("VERIFIED");
 
-    await expect(readRequiredUser(session)).resolves.toMatchObject({
+    await expect(readRequiredUser(verified)).resolves.toMatchObject({
       role: "VERIFIED",
     });
-    expect(await authorizationCode(readRequiredUser(session, ["ADMIN"]))).toBe(
+    expect(await connectAllegroStatus(verified)).toBe(400);
+    expect(await connectAllegroStatus(await loginAs("UNVERIFIED"))).toBe(403);
+  });
+
+  it("a role revoked in the database stops working on the next request, also in a session from before this rule", async () => {
+    const session = await loginAs("ADMIN");
+    await installLegacySessionRole(session, "ADMIN");
+    await expect(readRequiredUser(session)).resolves.toMatchObject({
+      role: "ADMIN",
+    });
+
+    await changeStoredRole(session.uid, "UNVERIFIED");
+    expect(await authorizationCode(readRequiredUser(session))).toBe(
+      "FORBIDDEN",
+    );
+
+    await deleteUserDocument(session.uid);
+    expect(await authorizationCode(readRequiredUser(session))).toBe(
       "FORBIDDEN",
     );
   });

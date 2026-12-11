@@ -1,6 +1,5 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { MoreHorizontal } from "lucide-react";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -9,7 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ColorVariant } from "@/firebase/schemas/productsSchemas";
+import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import { ColorVariant } from "@/modules/catalog/schemas";
 
 export type ColumnName<T> = {
   attributeName: string;

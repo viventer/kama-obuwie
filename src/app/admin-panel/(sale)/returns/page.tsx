@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import ReturnsDataTable from "@/components/adminPanel/returns/tables/ReturnsDataTable";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import ReturnsDataTable from "@/modules/returns/components/tables/ReturnsDataTable";
+import { getAllegroReturns } from "@/modules/returns/server/returns";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroReturns } from "@/server-actions/allegro/returns";
 
 export const revalidate = 0;
 

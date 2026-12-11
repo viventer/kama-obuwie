@@ -33,7 +33,7 @@ const ROWS = [
 ] as const;
 
 export async function wipeAndSeed(): Promise<void> {
-  const { adminDB, adminStorage } = await import("@/firebase/firebaseAdmin");
+  const { adminDB, adminStorage } = await import("@/server/firebase");
   if (adminDB.databaseId !== DATABASE_ID)
     throw new Error(
       `Refusing: the Admin SDK opened database ${adminDB.databaseId}.`,

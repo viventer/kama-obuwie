@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { z } from "zod";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
+import { getDocumentFromAdminDB } from "./firestore";
 
 const reported = new Set<string>();
 

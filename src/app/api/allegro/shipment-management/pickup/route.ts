@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { PickupCreationCommandStatus } from "@/firebase/schemas/shipmentsSchemas";
-import { guardRoute } from "@/server/auth/guards";
+import { PickupCreationCommandStatus } from "@/modules/shipping/schemas";
 import {
   getCreatePickupStatus,
   requestPickup,
-} from "@/server-actions/allegro/shipmentManagement";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+} from "@/modules/shipping/server/allegroShipments";
+import { guardRoute } from "@/server/auth/guards";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export type PickupRequestBody = {
   shipmentId: string;

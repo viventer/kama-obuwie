@@ -1,13 +1,9 @@
 import { NextRequest } from "next/server";
-import { Offer } from "@/firebase/schemas/offersSchemas";
-import {
-  ColorVariant,
-  Product,
-  SizingTable,
-} from "@/firebase/schemas/productsSchemas";
+import { ColorVariant, Product, SizingTable } from "@/modules/catalog/schemas";
+import { Offer } from "@/modules/offers/schemas";
+import { postAllegroOffer } from "@/modules/offers/server/allegro/offers";
 import { guardRoute } from "@/server/auth/guards";
-import { postAllegroOffer } from "@/server-actions/allegro/offers";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export type PostOfferBody = {
   offer: Offer;

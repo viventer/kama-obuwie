@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { publicEnv } from "@/lib/public-env";
 import {
   checkAccountInfo,
   exchangeCodeForTokens,
-} from "@/server-actions/allegro/auth";
-import { invalidateAllegroTokenCacheInternal } from "@/server-actions/allegro/tokenCache";
-import { redis } from "@/upstash/redis";
+} from "@/integrations/allegro/auth";
+import { invalidateAllegroTokenCacheInternal } from "@/integrations/allegro/tokenCache";
+import { publicEnv } from "@/lib/public-env";
+import { adminDB } from "@/server/firebase";
+import { redis } from "@/server/redis";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { UserSchema } from "@/firebase/schemas/usersSchemas";
+import { UserSchema } from "@/server/auth/user-schema";
 import { parseFixture } from "./build";
 
 export function buildUser(overrides: Partial<z.input<typeof UserSchema>> = {}) {

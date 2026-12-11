@@ -1,7 +1,7 @@
 import { ClockIcon, InfoIcon, MailIcon, PhoneIcon } from "lucide-react";
 import Link from "next/link";
-import LinkText from "@/components/adminPanel/global/LinkText";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import LinkText from "@/components/admin/LinkText";
+import SubpageHeading from "@/components/admin/SubpageHeading";
 import {
   Card,
   CardContent,

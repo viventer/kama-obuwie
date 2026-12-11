@@ -1,8 +1,8 @@
-import CreateProductsPostOfferDataTable from "@/components/adminPanel/assortment/create-products/CreateProductsPostOfferDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import CreateProductsPostOfferDataTable from "@/modules/catalog/components/create-products/CreateProductsPostOfferDataTable";
+import { ProductWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export const revalidate = 0;
 

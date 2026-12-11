@@ -30,7 +30,7 @@ async function signIn(
 }
 
 async function ensureAuthUser(): Promise<void> {
-  const { adminAuth } = await import("@/firebase/firebaseAdmin");
+  const { adminAuth } = await import("@/server/firebase");
   const profile = {
     email: ADMIN_EMAIL,
     emailVerified: true,
@@ -79,7 +79,7 @@ function get(
 /** Custom token → POST /api/auth/login → storageState, then warms the AL1 cache and compiles the panel routes. */
 export async function loginAndWarm(): Promise<void> {
   await ensureAuthUser();
-  const { adminAuth } = await import("@/firebase/firebaseAdmin");
+  const { adminAuth } = await import("@/server/firebase");
   const tokens = await signIn(await adminAuth.createCustomToken(ADMIN_UID));
   const login = await fetch(`${BASE_URL}/api/auth/login`, {
     method: "POST",

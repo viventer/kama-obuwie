@@ -2,13 +2,13 @@ import { NextRequest } from "next/server";
 import {
   CreateInpostShipmentData,
   InpostShipment,
-} from "@/firebase/schemas/inpost/shipmentsSchemas";
-import { guardRoute } from "@/server/auth/guards";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+} from "@/integrations/inpost/schemas";
 import {
   createInpostShipment,
   getInpostShipmentData,
-} from "@/server-actions/inpost/shipment";
+} from "@/modules/shipping/server/inpostShipments";
+import { guardRoute } from "@/server/auth/guards";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { refreshFirebaseIdToken } from "@/lib/firebaseTokenRefresh";
+import { refreshFirebaseIdToken } from "@/server/auth/firebaseTokenRefresh";
 
 // Auth emulator login and refresh work only for its default project, so the user is created there over REST.
 const identityToolkit = (path: string) =>

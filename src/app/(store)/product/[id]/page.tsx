@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import ProductPageSkeleton from "@/components/store/loading/ProductPageSkeleton";
-import ProductPage from "@/components/store/product/ProductPage";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import { OfferWithId } from "@/modules/offers/schemas";
+import ProductPageSkeleton from "@/modules/storefront/components/loading/ProductPageSkeleton";
+import ProductPage from "@/modules/storefront/components/product/ProductPage";
+import { getStoreProductPageData } from "@/modules/storefront/server/getStoreProductPageData";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export const revalidate = 86400; // 24h (ISR)
 

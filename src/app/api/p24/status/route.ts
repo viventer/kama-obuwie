@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import {
   TransactionNotificationData,
   TransactionNotificationDataSchema,
-} from "@/firebase/schemas/p24Schemas";
-import { getOrderAmountInGrosze } from "@/helpers/orders";
+} from "@/integrations/p24/schemas";
 import {
   computeP24Sign,
   p24NotificationSignParams,
   p24SignsEqual,
-} from "@/helpers/p24Sign";
-import { getP24Env } from "@/server/env";
-import { verifyTransaction } from "@/server-actions/p24";
+} from "@/integrations/p24/sign";
+import { verifyTransaction } from "@/modules/checkout/server/p24";
 import {
   lookupP24Transaction,
   recordVerifiedPayment,
-} from "@/server-actions/p24Internal";
+} from "@/modules/checkout/server/p24Internal";
+import { getOrderAmountInGrosze } from "@/modules/orders/emailData";
+import { Order, OrderWithId } from "@/modules/orders/schemas";
+import { getP24Env } from "@/server/env";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 const status = (code: number) => new NextResponse(null, { status: code });
 

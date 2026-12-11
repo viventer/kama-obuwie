@@ -1,31 +1,31 @@
 import { FieldPath } from "firebase-admin/firestore";
 import { NextRequest } from "next/server";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import type { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
+import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
   CategoryWithId,
   ProductWithId,
   SizingTableWithId,
-} from "@/firebase/schemas/productsSchemas";
-import { resolveSingleAvailabilityKey } from "@/helpers/availability";
-import { parseSignature } from "@/helpers/signature";
-import { guardRoute } from "@/server/auth/guards";
-import { getAllegroEnv } from "@/server/env";
+} from "@/modules/catalog/schemas";
+import { getProductParametersNames } from "@/modules/catalog/server/allegroProducts";
+import { resolveSingleAvailabilityKey } from "@/modules/offers/availability";
+import type { OfferWithId } from "@/modules/offers/schemas";
 import {
   formatAllegroProductParameters,
   postIndividualAllegroOffer,
   postIndividualAllegroOfferFromLegacy,
-} from "@/server-actions/allegro/offers";
-import { getProductParametersNames } from "@/server-actions/allegro/products";
-import { getImagesUrls } from "@/server-actions/files/storageUrls";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { updateOffer } from "@/server-actions/offers/offers";
+} from "@/modules/offers/server/allegro/offers";
+import { updateOffer } from "@/modules/offers/server/offers";
+import { parseSignature } from "@/modules/offers/signature";
+import { guardRoute } from "@/server/auth/guards";
+import { getAllegroEnv } from "@/server/env";
+import { adminDB } from "@/server/firebase";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/server/firestore";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
+import { getImagesUrls } from "@/server/storage-urls";
 
 export type PostIndividualAllegroOfferBody = {
   offerId: string;
@@ -279,10 +279,10 @@ export async function POST(request: NextRequest) {
 
         const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/product-offers`;
         const allegroHeaders = (
-          await import("@/server-actions/allegro/global")
+          await import("@/integrations/allegro/global")
         ).getSingleAllegroHeaders(
           await (
-            await import("@/server-actions/allegro/auth")
+            await import("@/integrations/allegro/auth")
           ).getAllegroUserAccessToken(salesChannel),
         ) as any;
 
@@ -462,10 +462,10 @@ export async function POST(request: NextRequest) {
         product,
         colorVariant,
         allegroHeaders: (
-          await import("@/server-actions/allegro/global")
+          await import("@/integrations/allegro/global")
         ).getSingleAllegroHeaders(
           await (
-            await import("@/server-actions/allegro/auth")
+            await import("@/integrations/allegro/auth")
           ).getAllegroUserAccessToken(salesChannel),
         ) as any,
         url,

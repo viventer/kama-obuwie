@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth } from "@/firebase/firebaseAdmin";
-import { redis } from "@/upstash/redis";
+import { adminAuth } from "@/server/firebase";
+import { redis } from "@/server/redis";
 
 export async function POST(req: NextRequest) {
   const sessionId = req.cookies.get("sessionId")?.value;

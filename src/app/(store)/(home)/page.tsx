@@ -1,20 +1,23 @@
 import TrustmateWidget, {
   TRUSTMATE_REVIEWS_WIDGET_ID,
-} from "@/components/store/global/TrustmateWidget";
-import HomeSlider from "@/components/store/home/HomeSlider";
-import ProductSeriesSection, {
-  ProductSeriesCategory,
-} from "@/components/store/home/product-series/ProductSeriesSection";
-import AdvantagesBox from "@/components/store/product/AdvantagesBox";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { orderByProductAvailability } from "@/helpers/availability";
-import { BestsellersRootCategory, getBestsellersData } from "@/lib/bestsellers";
+} from "@/components/store/TrustmateWidget";
 import {
   bestsellersSectionCategories,
   homeSliderBanners,
 } from "@/lib/constants";
-import { getProductsListingData } from "@/server-actions/products/products";
+import { CategoryWithId } from "@/modules/catalog/schemas";
+import { getProductsListingData } from "@/modules/catalog/server/products";
+import { orderByProductAvailability } from "@/modules/offers/availability";
+import {
+  BestsellersRootCategory,
+  getBestsellersData,
+} from "@/modules/storefront/bestsellers";
+import HomeSlider from "@/modules/storefront/components/home/HomeSlider";
+import ProductSeriesSection, {
+  ProductSeriesCategory,
+} from "@/modules/storefront/components/home/product-series/ProductSeriesSection";
+import AdvantagesBox from "@/modules/storefront/components/product/AdvantagesBox";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export default async function Page() {
   // Pobierz kategorie z bazy danych

@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import { RootCategory } from "@/modules/catalog/schemas";
+import { getAllegroCategories } from "@/modules/catalog/server/allegroCategories";
 import { guardRoute } from "@/server/auth/guards";
-import { getAllegroCategories } from "@/server-actions/allegro/categories";
-import { apiResponse } from "@/server-actions/helpers";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

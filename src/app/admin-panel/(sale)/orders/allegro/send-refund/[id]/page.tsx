@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import SendRefundForm from "@/components/adminPanel/orders/forms/SendRefundForm";
-import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
+import { OrderWithId } from "@/modules/orders/schemas";
+import SendRefundForm from "@/modules/returns/components/SendRefundForm";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;

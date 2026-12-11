@@ -1,15 +1,12 @@
 import { notFound } from "next/navigation";
-import { EditProductDescriptionForm } from "@/components/adminPanel/assortment/description/EditProductDescriptionForm";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import LinkText from "@/components/adminPanel/global/LinkText";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import {
-  EditedPhotoWithUrl,
-  ProductWithId,
-} from "@/firebase/schemas/productsSchemas";
+import { EditProductDescriptionForm } from "@/modules/catalog/components/description/EditProductDescriptionForm";
+import { EditedPhotoWithUrl, ProductWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImagesUrls } from "@/server-actions/files/storageUrls";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;

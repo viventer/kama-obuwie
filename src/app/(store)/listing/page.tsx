@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import CatalogListingView from "@/components/store/listing/CatalogListingView";
-import ListingSearchView from "@/components/store/listing/ListingSearchView";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { orderByProductAvailability } from "@/helpers/availability";
-import { getCategoryDisplayName } from "@/helpers/categories";
-import { isShoeRootCategory } from "@/lib/search/types";
-import { getProductsListingData } from "@/server-actions/products/products";
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
+import { CategoryWithId } from "@/modules/catalog/schemas";
+import { getProductsListingData } from "@/modules/catalog/server/products";
+import { orderByProductAvailability } from "@/modules/offers/availability";
+import CatalogListingView from "@/modules/storefront/components/listing/CatalogListingView";
+import ListingSearchView from "@/modules/storefront/components/listing/ListingSearchView";
+import { isShoeRootCategory } from "@/modules/storefront/search/types";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export const revalidate = 86400; // 24h (ISR) — catalog shell; `?q=` loads client-side
 

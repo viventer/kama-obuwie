@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCalendarDays, getPolandDateString } from "@/helpers/datetime";
+import { addCalendarDays, getPolandDateString } from "@/lib/datetime";
 
 describe("getPolandDateString", () => {
   it("uses the Europe/Warsaw calendar, not UTC", () => {

@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { AllegroSizingTable } from "@/firebase/schemas/productsSchemas";
-import { guardRoute } from "@/server/auth/guards";
+import { AllegroSizingTable } from "@/modules/catalog/schemas";
 import {
   createAllegroSizingTable,
   getAllegroSizingTables,
-} from "@/server-actions/allegro/sizingTables";
-import { apiResponse } from "@/server-actions/helpers";
+} from "@/modules/offers/server/allegro/sizingTables";
+import { guardRoute } from "@/server/auth/guards";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET() {
   const denied = await guardRoute();

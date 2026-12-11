@@ -1,8 +1,8 @@
 import { DELETE } from "@/app/api/orders/[id]/route";
-import type { Order } from "@/firebase/schemas/ordersSchemas";
-import { salesDayFromCreatedAt } from "@/lib/stats/sales";
 import { changeOrderStatusAction } from "@/modules/orders/actions";
-import type { ChangeOrderStatus } from "@/modules/orders/schemas";
+import type { ChangeOrderStatus } from "@/modules/orders/change-status";
+import type { Order } from "@/modules/orders/schemas";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { nextId } from "../fixtures/build";
 import { buildOffer, type OfferOverrides } from "../fixtures/offer";
 import { seedOffer } from "../fixtures/seed";
@@ -60,7 +60,7 @@ export async function connectFakeAllegro(): Promise<void> {
 }
 
 export async function readOrder(id: string): Promise<Order | null> {
-  const { adminDB } = await import("@/firebase/firebaseAdmin");
+  const { adminDB } = await import("@/server/firebase");
   const snap = await adminDB.collection("orders").doc(id).get();
   if (!snap.exists) return null;
   return snap.data() as Order;
@@ -70,7 +70,7 @@ export async function offerSizeAvailability(
   offerId: string,
   size: string,
 ): Promise<string | null> {
-  const { adminDB } = await import("@/firebase/firebaseAdmin");
+  const { adminDB } = await import("@/server/firebase");
   const snap = await adminDB.collection("offers").doc(offerId).get();
   if (!snap.exists) return null;
   const value = snap.get(`availability.${size}.value`);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { applyListingFilters } from "@/helpers/listingFilters/applyFilters";
+import { applyListingFilters } from "@/modules/storefront/listingFilters/applyFilters";
 import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFiltersState,
-} from "@/helpers/listingFilters/types";
+} from "@/modules/storefront/listingFilters/types";
 import { listingProduct } from "../../../fixtures/listing";
 
 const state = (patch: Partial<ListingFiltersState>): ListingFiltersState => ({

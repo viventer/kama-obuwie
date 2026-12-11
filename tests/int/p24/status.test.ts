@@ -7,8 +7,11 @@ import {
   it,
   vi,
 } from "vitest";
-import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
-import { salesDayFromCreatedAt } from "@/lib/stats/sales";
+import {
+  computeP24Sign,
+  p24NotificationSignParams,
+} from "@/integrations/p24/sign";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { readOrder } from "../../drivers/orders";
 import {
   notificationSign,
@@ -159,7 +162,7 @@ describe("P24 status notification", () => {
 
     // An unexpected internal failure (an order document that cannot be read) is not a 200 either.
     const broken = await seedInitiatedP24();
-    const { adminDB } = await import("@/firebase/firebaseAdmin");
+    const { adminDB } = await import("@/server/firebase");
     await adminDB.collection("orders").doc(broken.id).update({ summary: null });
     statuses.push(
       (await postP24Status(notification(broken.sessionId, broken.amount)))

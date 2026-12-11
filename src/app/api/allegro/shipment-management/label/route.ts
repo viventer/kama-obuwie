@@ -1,18 +1,18 @@
 import { NextRequest } from "next/server";
-import { adminStorage } from "@/firebase/firebaseAdmin";
 import {
   CreateShipmentData,
   ShipmentCreationCommandStatus,
   ShipmentDetails,
-} from "@/firebase/schemas/shipmentsSchemas";
-import { guardRoute } from "@/server/auth/guards";
+} from "@/modules/shipping/schemas";
 import {
   createAllegroShipment,
   getShipmentDetails,
   getShipmentLabel,
   getShipmentStatus,
-} from "@/server-actions/allegro/shipmentManagement";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+} from "@/modules/shipping/server/allegroShipments";
+import { guardRoute } from "@/server/auth/guards";
+import { adminStorage } from "@/server/firebase";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

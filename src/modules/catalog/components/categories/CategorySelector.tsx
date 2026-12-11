@@ -1,0 +1,66 @@
+import axios from "axios";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import SingleSelect from "@/components/admin/form/SingleSelect";
+import { useToast } from "@/hooks/useToast";
+import { CategoryWithId, RootCategory } from "../../schemas";
+
+export default function CategorySelector({
+  value,
+  onChange,
+  rootCategory,
+  setAllegroCategoryId,
+  disabled = false,
+}: {
+  value: string | undefined;
+  onChange: (value: string) => void;
+  rootCategory: RootCategory | undefined;
+  setAllegroCategoryId: Dispatch<SetStateAction<string | undefined>>;
+  disabled?: boolean;
+}) {
+  const { showToast } = useToast();
+  const [categories, setCategories] = useState<CategoryWithId[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      if (!rootCategory) return;
+
+      const { data } = await axios.get<CategoryWithId[]>(`/api/categories`);
+
+      if (!data) {
+        showToast("Błąd pobierania kategorii.", "error");
+        return;
+      }
+
+      const filteredCategories = Object.values(data)?.filter((category) => {
+        return category.rootCategory === rootCategory;
+      });
+
+      setCategories(filteredCategories);
+    })();
+  }, [rootCategory]);
+
+  useEffect(() => {
+    const allegroCategoryId = categories.find(
+      (category) => category.id === value,
+    )?.allegroCategoryId;
+
+    if (allegroCategoryId) {
+      setAllegroCategoryId(allegroCategoryId);
+    }
+  }, [value]);
+
+  return (
+    <div className={`${categories.length > 0 ? "block" : "hidden"}`}>
+      <SingleSelect
+        label="Kategoria"
+        onChange={onChange}
+        value={value}
+        availableOptions={categories.map((category) => ({
+          name: category.name,
+          value: category.id,
+        }))}
+        disabled={disabled}
+      />
+    </div>
+  );
+}

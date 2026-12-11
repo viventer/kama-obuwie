@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { adminStorage } from "@/firebase/firebaseAdmin";
+import { getInpostShipmentLabel } from "@/modules/shipping/server/inpostShipments";
 import { guardRoute } from "@/server/auth/guards";
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { getInpostShipmentLabel } from "@/server-actions/inpost/shipment";
+import { adminStorage } from "@/server/firebase";
+import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

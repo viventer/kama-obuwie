@@ -204,7 +204,7 @@ function assertRefreshIsIsolated(): void {
 }
 
 async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
-  const { adminDB } = await import("../../src/firebase/firebaseAdmin");
+  const { adminDB } = await import("../../src/server/firebase");
   const snapshot = await adminDB
     .collection("allegroAuthData")
     .doc("tokens")
@@ -230,10 +230,10 @@ async function currentLease(): Promise<Lease | "refresh" | "too-soon"> {
 
 async function refreshLease(): Promise<Lease> {
   const { getAllegroUserAccessTokens } = await import(
-    "../../src/server-actions/allegro/auth"
+    "../../src/integrations/allegro/auth"
   );
   const { allegroTokenState } = await import(
-    "../../src/server-actions/allegro/tokenCache"
+    "../../src/integrations/allegro/tokenCache"
   );
   const tokens = await getAllegroUserAccessTokens();
   const expiresAt = allegroTokenState.tokens?.expiresAt;

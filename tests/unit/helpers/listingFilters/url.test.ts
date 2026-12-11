@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LISTING_FILTERS_STATE,
   type ListingFiltersState,
-} from "@/helpers/listingFilters/types";
+} from "@/modules/storefront/listingFilters/types";
 import {
   parseListingFiltersFromSearch,
   serializeListingFiltersToSearchParams,
-} from "@/helpers/listingFilters/url";
+} from "@/modules/storefront/listingFilters/url";
 
 const full: ListingFiltersState = {
   sort: "priceDesc",

@@ -1,8 +1,8 @@
 import { DELETE as deleteProductRoute } from "@/app/api/(products)/products/[id]/route";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import type { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { getProductsListingData } from "@/server-actions/products/products";
-import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
+import type { CategoryWithId } from "@/modules/catalog/schemas";
+import { getProductsListingData } from "@/modules/catalog/server/products";
+import { getStoreProductPageData } from "@/modules/storefront/server/getStoreProductPageData";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 import { callRoute, type RouteHandler } from "../support/route";
 import { asRole } from "../support/session";
 

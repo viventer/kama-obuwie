@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   extractListingFilterAttributes,
   getListingColorFromOptionalParameters,
-} from "@/helpers/listingFilters/extractAttributes";
+} from "@/modules/storefront/listingFilters/extractAttributes";
 
 describe("extractListingFilterAttributes", () => {
   it("extracts material and fastening from required/optional plus the normalized colour (also from optional Kolor)", () => {

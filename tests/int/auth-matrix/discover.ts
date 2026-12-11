@@ -2,7 +2,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 export interface ActionRef {
-  /** `server-actions/orders/orders.ts#createOrder` */
+  /** `modules/orders/server/orders.ts#createOrder` */
   id: string;
   fn: (...args: unknown[]) => unknown;
 }
@@ -30,7 +30,8 @@ declare global {
 // Vite needs literal patterns, so the list appears twice: once for the source text, once for the modules.
 const SOURCES = import.meta.glob(
   [
-    "../../../src/server-actions/**/*.ts",
+    "../../../src/server/**/*.ts",
+    "../../../src/integrations/**/*.ts",
     "../../../src/modules/**/*.ts",
     "../../../src/app/**/*.ts",
     "../../../src/app/**/*.tsx",
@@ -42,7 +43,8 @@ const SOURCES = import.meta.glob(
   },
 );
 const MODULES = import.meta.glob([
-  "../../../src/server-actions/**/*.ts",
+  "../../../src/server/**/*.ts",
+  "../../../src/integrations/**/*.ts",
   "../../../src/modules/**/*.ts",
   "../../../src/app/**/*.ts",
   "../../../src/app/**/*.tsx",

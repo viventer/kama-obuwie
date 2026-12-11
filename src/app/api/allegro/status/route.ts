@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { guardRoute } from "@/server/auth/guards";
 import { getAl1Credentials } from "@/server/env";
-import { redis } from "@/upstash/redis";
+import { redis } from "@/server/redis";
 
 export async function GET() {
   const denied = await guardRoute();

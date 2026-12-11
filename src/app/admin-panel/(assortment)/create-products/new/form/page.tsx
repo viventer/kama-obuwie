@@ -1,4 +1,4 @@
-import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
+import ProductCreateForm from "@/modules/catalog/components/create-products/ProductCreateForm";
 import { requirePageUser } from "@/server/auth/guards";
 
 export async function generateMetadata() {

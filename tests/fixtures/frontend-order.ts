@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
-import { FrontendOrderSchema } from "@/firebase/schemas/ordersSchemas";
-import { ShoppingCartItemSchema } from "@/firebase/schemas/shoppingCartSchemas";
+import { ShoppingCartItemSchema } from "@/modules/checkout/cart-schemas";
+import { CheckoutDataSchema } from "@/modules/checkout/schemas";
+import { FrontendOrderSchema } from "@/modules/orders/schemas";
 import { nextId, parseFixture } from "./build";
 
 type CartItem = z.input<typeof ShoppingCartItemSchema>["item"];

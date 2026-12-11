@@ -12,7 +12,7 @@ import { z } from "zod";
 import {
   ShoppingCartItemSchema,
   ShoppingCartItemType,
-} from "@/firebase/schemas/shoppingCartSchemas";
+} from "@/modules/checkout/cart-schemas";
 
 const SHOPPING_CART_KEY = "shopping-cart";
 

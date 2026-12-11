@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import ProductCreateForm from "@/modules/catalog/components/create-products/ProductCreateForm";
+import { ProductWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;

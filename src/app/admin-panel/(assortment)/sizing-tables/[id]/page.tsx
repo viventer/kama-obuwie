@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import SizingTableEditForm from "@/components/adminPanel/assortment/sizing-tables/SizingTableEditForm";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import SizingTableEditForm from "@/modules/catalog/components/sizing-tables/SizingTableEditForm";
+import { SizingTableWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;

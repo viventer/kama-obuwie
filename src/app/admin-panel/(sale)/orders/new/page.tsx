@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import OrdersDataTable from "@/components/adminPanel/orders/tables/OrdersDataTable";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import OrdersDataTable from "@/modules/orders/components/tables/OrdersDataTable";
+import { Order } from "@/modules/orders/schemas";
+import { syncAllegroOrders } from "@/modules/orders/server/allegroOrders";
 import { requirePageUser } from "@/server/auth/guards";
-import { syncAllegroOrders } from "@/server-actions/allegro/orders";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export const revalidate = 0;
 

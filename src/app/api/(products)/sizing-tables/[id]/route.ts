@@ -1,13 +1,10 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import {
-  SizingTable,
-  SizingTableWithId,
-} from "@/firebase/schemas/productsSchemas";
+import { SizingTable, SizingTableWithId } from "@/modules/catalog/schemas";
+import { updateSizingTable } from "@/modules/catalog/server/sizingTables";
 import { guardRoute } from "@/server/auth/guards";
-import { apiResponse } from "@/server-actions/helpers";
-import { updateSizingTable } from "@/server-actions/products/sizingTables";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

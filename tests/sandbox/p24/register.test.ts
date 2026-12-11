@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { registerTransaction } from "@/server-actions/p24";
+import { registerTransaction } from "@/modules/checkout/server/p24";
 import { sandboxDataPrefix } from "../../drivers/integrations/ids";
 
 it("registers a transaction in the Przelewy24 sandbox", async () => {

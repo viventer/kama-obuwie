@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncGMCAvailability } from "@/server-actions/allegro/sync/syncGMCAvailability";
-import { getInternalBaseUrl } from "@/upstash/internalBaseUrl";
-import { getQstashClient } from "@/upstash/qstash";
-import { qstashPostHandler } from "@/upstash/qstashRoute";
+import { syncGMCAvailability } from "@/modules/offers/server/sync/syncGMCAvailability";
+import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
+import { getQstashClient } from "@/server/jobs/qstash";
+import { qstashPostHandler } from "@/server/jobs/qstashRoute";
 import {
   GMC_SYNC_KEY,
   getSyncJobState,
   isGmcBatchAlreadyProcessed,
   patchSyncJobState,
-} from "@/upstash/syncJobState";
+} from "@/server/jobs/syncJobState";
 
 async function handler(req: NextRequest) {
   const body = await req.json();

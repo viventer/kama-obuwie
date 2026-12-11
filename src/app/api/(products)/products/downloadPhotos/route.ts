@@ -1,7 +1,7 @@
 import archiver from "archiver";
 import { NextResponse } from "next/server";
-import { adminStorage } from "@/firebase/firebaseAdmin";
 import { guardRoute } from "@/server/auth/guards";
+import { adminStorage } from "@/server/firebase";
 
 export async function GET(request: Request) {
   const denied = await guardRoute();

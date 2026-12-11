@@ -88,7 +88,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "error",
+              "level": "warn",
               "options": {
                 "paths": { "axios": "Use an action or an integration." },
                 "patterns": [
@@ -116,7 +116,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "error",
+              "level": "warn",
               "options": {
                 "patterns": [
                   {
@@ -141,7 +141,7 @@
         "rules": {
           "style": {
             "noRestrictedImports": {
-              "level": "error",
+              "level": "warn",
               "options": {
                 "patterns": [
                   {

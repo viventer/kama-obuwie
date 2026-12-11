@@ -1,19 +1,19 @@
 import "server-only";
 
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { type Order, OrderSchema } from "@/firebase/schemas/ordersSchemas";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
+import { adminDB } from "@/server/firebase";
 import { readDocument } from "@/server/read-document";
-import { updateAllegroOrderStatus } from "@/server-actions/allegro/orders";
-import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
-import { syncOrderSaleStats } from "@/server-actions/orders/createOrder";
 import type {
   ChangeOrderStatus,
   ChangeOrderStatusResult,
   StoredOrder,
-} from "../schemas";
+} from "../change-status";
+import { transformOrderToEmailOrderData } from "../emailData";
+import { type Order, OrderSchema } from "../schemas";
+import { updateAllegroOrderStatus } from "./allegroOrders";
+import { syncOrderSaleStats } from "./createOrder";
+import { sendOrderEmail } from "./orderEmails";
 
 /**
  * Saves the status, then tells the customer and Allegro. The saved status stays when one of those two fails

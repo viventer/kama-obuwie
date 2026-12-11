@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { OfferSchema } from "@/firebase/schemas/offersSchemas";
+import { OfferSchema } from "@/modules/offers/schemas";
 import { parseFixture } from "./build";
 
 export type OfferOverrides = Partial<z.input<typeof OfferSchema>>;

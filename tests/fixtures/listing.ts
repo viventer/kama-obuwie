@@ -1,4 +1,4 @@
-import type { ProductListingData } from "@/firebase/schemas/productsSchemas";
+import type { ProductListingData } from "@/modules/catalog/schemas";
 
 /** Minimal valid listing row (`ProductListingData` has no Zod schema, so the compiler guards the shape). */
 export const listingProduct = (

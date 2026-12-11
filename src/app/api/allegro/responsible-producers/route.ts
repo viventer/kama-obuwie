@@ -1,6 +1,6 @@
+import { getAllegroResponsibleProducers } from "@/modules/offers/server/allegro/responsibleProducers";
 import { guardRoute } from "@/server/auth/guards";
-import { getAllegroResponsibleProducers } from "@/server-actions/allegro/responsibleProducers";
-import { apiResponse } from "@/server-actions/helpers";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET() {
   const denied = await guardRoute();

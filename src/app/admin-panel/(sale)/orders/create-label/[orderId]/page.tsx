@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
-import CreateLabelForm from "@/components/adminPanel/orders/forms/CreateLabelForm";
-import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
 import { AllegroSalesChannel } from "@/lib/constants";
+import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
+import { OrderWithId } from "@/modules/orders/schemas";
+import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
+import CreateLabelForm from "@/modules/shipping/components/CreateLabelForm";
+import { getAllegroDeliveryServices } from "@/modules/shipping/server/allegroShipments";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;

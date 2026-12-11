@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { CreateInpostShipmentData } from "@/firebase/schemas/inpost/shipmentsSchemas";
+import type { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
 
 /** Sandbox parcel locker names are not stable, so the test takes the first one the sandbox lists. */
 async function firstSandboxLocker(): Promise<string> {

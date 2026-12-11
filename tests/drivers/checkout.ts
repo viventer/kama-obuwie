@@ -1,5 +1,5 @@
 import { POST } from "@/app/api/orders/route";
-import type { FrontendOrder } from "@/firebase/schemas/ordersSchemas";
+import type { FrontendOrder } from "@/modules/orders/schemas";
 import {
   callRoute,
   type RouteHandler,

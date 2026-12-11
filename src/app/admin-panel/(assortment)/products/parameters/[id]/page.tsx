@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import EditProductParametersForm from "@/components/adminPanel/assortment/parameters/EditProductParametersForm";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import EditProductParametersForm from "@/modules/catalog/components/parameters/EditProductParametersForm";
+import { ProductWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;

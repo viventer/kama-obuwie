@@ -1,4 +1,4 @@
-import AppSidebar from "@/components/adminPanel/global/AppSidebar";
+import AppSidebar from "@/components/admin/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { requirePageUser } from "@/server/auth/guards";
 

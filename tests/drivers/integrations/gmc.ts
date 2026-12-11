@@ -1,10 +1,10 @@
 import { google, type merchantapi_accounts_v1 } from "googleapis";
-import type { MerchantCenterFootwearProduct } from "@/firebase/schemas/merchantCenterSchemas";
+import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import {
   createGoogleMerchantServiceAccountAuth,
   getMerchantApiDataSourceName,
   getMerchantCenterProductInputResourceName,
-} from "@/helpers/merchantCenter";
+} from "@/modules/offers/server/merchantCenter/helpers";
 import { assertOwnSandboxId } from "./ids";
 
 const DEV_SERVICE_ACCOUNT_PROJECT = "kama-obuwie-ap";

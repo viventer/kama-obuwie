@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { insertProductsToGoogleMerchantCenter } from "@/server-actions/merchantCenter/manageProducts";
+import { insertProductsToGoogleMerchantCenter } from "@/modules/offers/server/merchantCenter/manageProducts";
 import {
   assertGmcTestAccount,
   deleteOwnGmcProduct,

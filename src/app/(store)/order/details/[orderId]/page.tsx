@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import CustomerOrderDetails from "@/components/store/checkout/CustomerOrderDetails";
-import OrderContactInfo from "@/components/store/order/OrderContactInfo";
-import OrderDeliveryDetails from "@/components/store/order/OrderDeliveryDetails";
-import OrderInfo from "@/components/store/order/OrderInfo";
-import OrderTransactionDetails from "@/components/store/order/OrderTransactionDetails";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import CustomerOrderDetails from "@/modules/checkout/components/CustomerOrderDetails";
+import OrderContactInfo from "@/modules/checkout/components/order/OrderContactInfo";
+import OrderDeliveryDetails from "@/modules/checkout/components/order/OrderDeliveryDetails";
+import OrderInfo from "@/modules/checkout/components/order/OrderInfo";
+import OrderTransactionDetails from "@/modules/checkout/components/order/OrderTransactionDetails";
+import { OrderWithId } from "@/modules/orders/schemas";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;

@@ -1,4 +1,4 @@
-import { handleApiError } from "@/server-actions/errorHandlers";
+import { handleApiError } from "@/integrations/allegro/errorHandlers";
 import { useToast } from "./useToast";
 
 /**

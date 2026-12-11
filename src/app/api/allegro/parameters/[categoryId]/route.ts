@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
+import { getProductParameters } from "@/modules/catalog/server/allegroProducts";
 import { guardRoute } from "@/server/auth/guards";
-import { getProductParameters } from "@/server-actions/allegro/products";
-import { apiResponse } from "@/server-actions/helpers";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

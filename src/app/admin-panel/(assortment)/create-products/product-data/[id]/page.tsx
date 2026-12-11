@@ -1,19 +1,19 @@
 import { notFound } from "next/navigation";
-import LongProductInfo from "@/components/adminPanel/assortment/LongProductInfo";
-import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
-import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
-import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
+import LongProductInfo from "@/modules/catalog/components/LongProductInfo";
+import PhotosReorder from "@/modules/catalog/components/PhotosReorder";
+import PhotosDownloadButton from "@/modules/catalog/components/products/PhotosDownloadButton";
+import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
 import {
   CategoryWithId,
   EditedPhotoWithUrl,
   ProductWithId,
-} from "@/firebase/schemas/productsSchemas";
+} from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImagesUrls } from "@/server-actions/files/storageUrls";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/server/firestore";
+import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;

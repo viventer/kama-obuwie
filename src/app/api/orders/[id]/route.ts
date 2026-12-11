@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import { Order } from "@/modules/orders/schemas";
+import { updateOrder } from "@/modules/orders/server/orders";
+import { deleteOrderReversingSale } from "@/modules/stats/server/salesStats";
 import { guardRoute } from "@/server/auth/guards";
-import { apiResponse } from "@/server-actions/helpers";
-import { updateOrder } from "@/server-actions/orders/orders";
-import { deleteOrderReversingSale } from "@/server-actions/stats/salesStats";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

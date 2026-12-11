@@ -1,9 +1,9 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
-import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
 import { publicEnv } from "@/lib/public-env";
-import { redis } from "@/upstash/redis";
+import { adminAuth, adminDB } from "@/server/firebase";
+import { redis } from "@/server/redis";
 
 export async function POST(request: Request) {
   try {

@@ -1,6 +1,6 @@
+import { getAllegroReturns } from "@/modules/returns/server/returns";
 import { guardRoute } from "@/server/auth/guards";
-import { getAllegroReturns } from "@/server-actions/allegro/returns";
-import { apiResponse } from "@/server-actions/helpers";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(request: Request) {
   const denied = await guardRoute();

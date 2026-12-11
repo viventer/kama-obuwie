@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import AddOfferToGMCButton from "@/components/adminPanel/offers/AddOfferToGMCButton";
-import ResetLegacyGMCFlagsButton from "@/components/adminPanel/offers/ResetLegacyGMCFlagsButton";
-import OffersInGMCDataTable from "@/components/adminPanel/offers/tables/OffersInGMCDataTable";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import { getExistingGcpRegistration } from "@/integrations/gmc/auth";
+import AddOfferToGMCButton from "@/modules/offers/components/AddOfferToGMCButton";
+import ResetLegacyGMCFlagsButton from "@/modules/offers/components/ResetLegacyGMCFlagsButton";
+import OffersInGMCDataTable from "@/modules/offers/components/tables/OffersInGMCDataTable";
+import { OfferWithId } from "@/modules/offers/schemas";
 import { requirePageUser } from "@/server/auth/guards";
-import { getExistingGcpRegistration } from "@/server-actions/merchantCenter/auth";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export default async function GoogleMerchantCenterPage() {
   await requirePageUser();

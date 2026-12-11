@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateOrderNumber, isValidSKU } from "@/server-actions/helpers";
+import { generateOrderNumber, isValidSKU } from "@/server/helpers";
 
 describe("generateOrderNumber", () => {
   it("has 6 base32 characters (no O, 0, 1, I) and a final digit marking the channel", () => {

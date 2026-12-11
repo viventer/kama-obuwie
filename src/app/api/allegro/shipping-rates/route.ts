@@ -1,6 +1,6 @@
+import { getAllegroShippingRates } from "@/modules/offers/server/allegro/shippingRates";
 import { guardRoute } from "@/server/auth/guards";
-import { getAllegroShippingRates } from "@/server-actions/allegro/shippingRates";
-import { apiResponse } from "@/server-actions/helpers";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET() {
   const denied = await guardRoute();

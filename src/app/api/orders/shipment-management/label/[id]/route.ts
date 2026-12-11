@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import { getSignedUrl } from "@/modules/catalog/server/files";
+import { Order } from "@/modules/orders/schemas";
 import { guardRoute } from "@/server/auth/guards";
-import { getSignedUrl } from "@/server-actions/files/files";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 export async function GET(
   request: NextRequest,

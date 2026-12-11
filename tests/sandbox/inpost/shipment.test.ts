@@ -3,7 +3,7 @@ import {
   createInpostShipment,
   getInpostShipmentData,
   getInpostShipmentLabel,
-} from "@/server-actions/inpost/shipment";
+} from "@/modules/shipping/server/inpostShipments";
 import { useEmulatorState } from "../../drivers/integrations/emulator";
 import { sandboxDataPrefix } from "../../drivers/integrations/ids";
 import { sandboxLockerShipment } from "../../drivers/integrations/inpost";

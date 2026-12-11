@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeColorForFilter } from "@/helpers/listingFilters/normalizeColor";
+import { normalizeColorForFilter } from "@/modules/storefront/listingFilters/normalizeColor";
 
 describe("normalizeColorForFilter", () => {
   it("maps spellings, compound and modified colours to a base colour, unknown to undefined", () => {

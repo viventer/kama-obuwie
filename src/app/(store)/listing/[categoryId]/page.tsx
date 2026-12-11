@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import CategoryProductsListing from "@/components/store/listing/CategoryProductsListing";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
+import { CategoryWithId } from "@/modules/catalog/schemas";
+import { getProductsListingData } from "@/modules/catalog/server/products";
+import { orderByProductAvailability } from "@/modules/offers/availability";
+import CategoryProductsListing from "@/modules/storefront/components/listing/CategoryProductsListing";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { orderByProductAvailability } from "@/helpers/availability";
-import { getCategoryDisplayName } from "@/helpers/categories";
-import { getProductsListingData } from "@/server-actions/products/products";
+} from "@/server/firestore";
 
 export const revalidate = 86400; // 24h (ISR)
 

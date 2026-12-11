@@ -1,12 +1,12 @@
-import CategoriesDataTable from "@/components/adminPanel/assortment/categories/CategoriesDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import CategoriesDataTable from "@/modules/catalog/components/categories/CategoriesDataTable";
 import {
   CategoryWithAllegroCategoryName,
   CategoryWithId,
-} from "@/firebase/schemas/productsSchemas";
+} from "@/modules/catalog/schemas";
+import { getAllegroCategoryById } from "@/modules/catalog/server/allegroCategories";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroCategoryById } from "@/server-actions/allegro/categories";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export default async function CategoriesPage() {
   await requirePageUser();

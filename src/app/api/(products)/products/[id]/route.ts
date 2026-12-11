@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { Product } from "@/firebase/schemas/productsSchemas";
+import { Product } from "@/modules/catalog/schemas";
+import { updateProduct } from "@/modules/catalog/server/products";
 import { guardRoute } from "@/server/auth/guards";
-import { apiResponse } from "@/server-actions/helpers";
-import { updateProduct } from "@/server-actions/products/products";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { apiResponse } from "@/server/helpers";
 
 export async function GET(
   request: NextRequest,

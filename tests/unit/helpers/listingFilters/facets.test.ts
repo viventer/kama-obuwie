@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getListingFacets } from "@/helpers/listingFilters/facets";
+import { getListingFacets } from "@/modules/storefront/listingFilters/facets";
 import { listingProduct } from "../../../fixtures/listing";
 
 describe("getListingFacets", () => {

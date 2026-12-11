@@ -1,13 +1,13 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import AddSizingTableButton from "@/components/adminPanel/assortment/products/AddSizingTableButton";
+import AddSizingTableButton from "@/modules/catalog/components/products/AddSizingTableButton";
+import { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
+import { SizingTableWithId } from "@/modules/catalog/schemas";
+import { requirePageUser } from "@/server/auth/guards";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server/auth/guards";
+} from "@/server/firestore";
 
 export default async function SizingTablesFix() {
   await requirePageUser();

@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
-import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import LinkText from "@/components/adminPanel/global/LinkText";
-import PostOfferForm from "@/components/adminPanel/offers/forms/PostOfferForm";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import PostOfferForm from "@/modules/offers/components/forms/PostOfferForm";
+import { OfferWithId } from "@/modules/offers/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;

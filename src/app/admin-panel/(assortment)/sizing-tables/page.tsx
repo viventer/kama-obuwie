@@ -1,8 +1,8 @@
-import SizingTablesDataTable from "@/components/adminPanel/assortment/sizing-tables/SizingTablesDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import SizingTablesDataTable from "@/modules/catalog/components/sizing-tables/SizingTablesDataTable";
+import { SizingTableWithId } from "@/modules/catalog/schemas";
 import { requirePageUser } from "@/server/auth/guards";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 
 export const revalidate = 0;
 

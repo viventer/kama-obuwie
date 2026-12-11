@@ -1,9 +1,9 @@
+import type { Offer, OfferWithId } from "@/modules/offers/schemas";
+import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import type { Offer, OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { updateOfferInDB } from "@/server-actions/allegro/sync/syncOffersHelpers";
+} from "@/server/firestore";
 import { asRole } from "../support/session";
 
 export type StoredOffer = {

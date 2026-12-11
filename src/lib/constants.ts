@@ -1,6 +1,6 @@
-import { HomeGridCategory } from "@/components/store/home/HomeGrid";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
-import { CreateShipmentData } from "@/firebase/schemas/shipmentsSchemas";
+import { RootCategory } from "@/modules/catalog/schemas";
+import { CreateShipmentData } from "@/modules/shipping/schemas";
+import { HomeGridCategory } from "@/modules/storefront/components/home/HomeGrid";
 
 export const choosingSizeImageFilePath =
   "other/jak_dobrac_rozmiar (1).jpg" as const;

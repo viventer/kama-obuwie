@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { Offer } from "@/firebase/schemas/offersSchemas";
+import { Offer } from "@/modules/offers/schemas";
+import { createOffer } from "@/modules/offers/server/offers";
 import { guardRoute } from "@/server/auth/guards";
-import { apiResponse } from "@/server-actions/helpers";
-import { createOffer } from "@/server-actions/offers/offers";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
+import { apiResponse } from "@/server/helpers";
 
 export async function POST(request: NextRequest) {
   const denied = await guardRoute();

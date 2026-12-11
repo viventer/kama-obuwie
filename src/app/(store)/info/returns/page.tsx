@@ -1,6 +1,6 @@
 "use client";
 
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import SubpageHeading from "@/components/admin/SubpageHeading";
 import { Button } from "@/components/ui/button";
 import {
   Card,

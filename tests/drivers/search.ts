@@ -1,6 +1,6 @@
 import { GET as searchRoute } from "@/app/api/store/search/route";
-import { invalidateSearchIndexCache } from "@/lib/search/indexCache";
-import type { SearchProductsResult } from "@/server-actions/store/searchProducts";
+import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
+import type { SearchProductsResult } from "@/modules/storefront/server/searchProducts";
 import { callRoute } from "../support/route";
 
 export type StoreSearchHit = {

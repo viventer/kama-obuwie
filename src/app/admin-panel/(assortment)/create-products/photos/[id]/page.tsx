@@ -1,11 +1,10 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosForm";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import CreateProductsPhotosForm from "@/modules/catalog/components/create-products/CreateProductsPhotosForm";
+import { getProduct } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server-actions/files/storageUrls";
+import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -19,11 +18,10 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   if (!data) {
     notFound();
   }

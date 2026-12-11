@@ -49,10 +49,8 @@ knownBug(
     );
 
     const deleted = await deleteStoreProduct(productId);
-    if (deleted.status !== 200)
-      throw new Error(
-        `DELETE /api/products/${productId} returned ${deleted.status}`,
-      );
+    if (!deleted.ok)
+      throw new Error(`deleteProductAction refused: ${deleted.error.message}`);
 
     expect(await readStoreProduct(productId)).toBeNull();
     expect(

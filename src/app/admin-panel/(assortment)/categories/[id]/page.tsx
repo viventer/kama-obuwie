@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import CategoryEditForm from "@/components/adminPanel/assortment/categories/CategoryEditForm";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
+import CategoryEditForm from "@/modules/catalog/components/categories/CategoryEditForm";
+import { getCategory } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
@@ -16,11 +15,10 @@ export async function generateMetadata() {
 }
 
 export default async function CategoryEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<CategoryWithId>("categories", id);
-  const { data } = result;
+  const data = await getCategory(actor, id);
   if (!data) {
     notFound();
   }

@@ -1,13 +1,10 @@
 import { notFound } from "next/navigation";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
-import CreateLabelForm from "@/components/adminPanel/orders/forms/CreateLabelForm";
-import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { AllegroSalesChannel } from "@/lib/constants";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
+import { OrderWithId } from "@/modules/orders/schemas";
+import { getOrder } from "@/modules/orders/server/queries";
+import CreateLabelForm from "@/modules/shipping/components/CreateLabelForm";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -21,10 +18,10 @@ export async function generateMetadata() {
 }
 
 export default async function CreateLabelPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { orderId } = await props.params;
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data || !data?.delivery) {
     return notFound();
@@ -32,7 +29,7 @@ export default async function CreateLabelPage(props: Props) {
 
   return (
     <FormWrapper headingText="Utwórz etykietę">
-      <OrderDataWidget data={data as OrderWithId} />
+      <OrderDataWidget data={data} />
       <CreateLabelForm orderData={data as OrderWithId} />
     </FormWrapper>
   );

@@ -7,8 +7,11 @@ import {
   it,
   vi,
 } from "vitest";
-import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
-import { salesDayFromCreatedAt } from "@/lib/stats/sales";
+import {
+  computeP24Sign,
+  p24NotificationSignParams,
+} from "@/integrations/p24/sign";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { readOrder } from "../../drivers/orders";
 import {
   notificationSign,
@@ -159,7 +162,7 @@ describe("P24 status notification", () => {
 
     // An unexpected internal failure (an order document that cannot be read) is not a 200 either.
     const broken = await seedInitiatedP24();
-    const { adminDB } = await import("@/firebase/firebaseAdmin");
+    const { adminDB } = await import("@/server/firebase");
     await adminDB.collection("orders").doc(broken.id).update({ summary: null });
     statuses.push(
       (await postP24Status(notification(broken.sessionId, broken.amount)))
@@ -289,7 +292,11 @@ describe("P24 status notification", () => {
       status: "COMPLETED",
       isRedundant: true,
     });
-    expect(fake.calls.emails).toBe(0);
+    // Only the shop gets an e-mail, never the customer.
+    expect(fake.subjects).toEqual([
+      expect.stringContaining("Wpłata do wyjaśnienia"),
+      expect.stringContaining("Wpłata do wyjaśnienia"),
+    ]);
 
     const unapplied = loggedText(error)
       .split("\n")
@@ -299,5 +306,46 @@ describe("P24 status notification", () => {
       `order ${cancelledId}, session ${cancelledSession}`,
     );
     expect(unapplied[1]).toContain(`order ${paidId}, session ${secondSession}`);
+  });
+
+  it("tells the shop once about a payment to return, and a failed e-mail does not change the answer", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const order = buildOrder("P24", { fulfillment: { status: "CANCELLED" } });
+    const session = order.P24Transactions?.[0]?.sessionId ?? "";
+    const id = await seedOrder(order);
+    const applied = notification(session, 19900);
+
+    const first = await postP24Status(applied);
+    const replay = await postP24Status(applied);
+
+    expect([first.status, replay.status]).toEqual([200, 200]);
+    expect(fake.calls.emails).toBe(1);
+    expect(fake.subjects[0]).toContain(order.number);
+    for (const text of [
+      "199,00 zł",
+      String(P24_ORDER_ID),
+      "/admin-panel/orders/cancelled",
+      `/order/details/${id}`,
+    ]) {
+      expect(fake.emailBodies[0]).toContain(text);
+    }
+
+    // A wrong amount is refused each time, so P24 repeats it. The first e-mail fails, so the second notification sends.
+    const unpaid = await seedInitiatedP24();
+    const overpaid = notification(unpaid.sessionId, 25000);
+    fake.reset();
+    fake.mode.emails = "down";
+    const refused = [(await postP24Status(overpaid)).status];
+    expect(fake.subjects).toEqual([]);
+    fake.mode.emails = "ok";
+    refused.push((await postP24Status(overpaid)).status);
+    refused.push((await postP24Status(overpaid)).status);
+
+    expect(refused).toEqual([400, 400, 400]);
+    expect(fake.subjects).toHaveLength(1);
+    expect(fake.emailBodies[0]).toContain("250,00 zł");
+    expect(fake.calls.verify).toBe(0);
+    expect((await readOrder(unpaid.id))?.fulfillment?.status).toBe("UNPAID");
   });
 });

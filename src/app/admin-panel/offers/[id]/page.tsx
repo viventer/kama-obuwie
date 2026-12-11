@@ -1,14 +1,17 @@
-import { notFound } from "next/navigation";
-import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import EditOfferForm from "@/components/adminPanel/offers/forms/EditOfferForm";
-import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
-import OfferProductInfo from "@/components/adminPanel/offers/OfferProductInfo";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { notFound, redirect } from "next/navigation";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import { isValidUrl } from "@/lib/utils";
+import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import EditOfferForm from "@/modules/offers/components/forms/EditOfferForm";
+import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
+import {
+  getAllegroOfferOptions,
+  getOffer,
+} from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server-actions/files/storageUrls";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -22,11 +25,10 @@ export async function generateMetadata() {
 }
 
 export default async function OfferEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const offerResp = await getDocumentFromAdminDB<OfferWithId>("offers", id);
-  const { data: oldData } = offerResp;
+  const oldData = await getOffer(actor, id);
   if (!oldData) {
     notFound();
   }
@@ -49,6 +51,10 @@ export default async function OfferEditPage(props: Props) {
     }
   }
 
+  const options = await getAllegroOfferOptions(actor).catch(() =>
+    redirect("/admin-auth/allegro-connect"),
+  );
+
   return (
     <>
       <FormWrapper headingText="Edytuj ofertę">
@@ -62,7 +68,7 @@ export default async function OfferEditPage(props: Props) {
             className="mb-4"
           />
         )}
-        <EditOfferForm oldData={oldData} />
+        <EditOfferForm oldData={oldData} options={options} />
       </FormWrapper>
     </>
   );

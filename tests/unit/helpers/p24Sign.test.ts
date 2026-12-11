@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
+import {
+  computeP24Sign,
+  p24NotificationSignParams,
+} from "@/integrations/p24/sign";
 
 describe("P24 notification sign", () => {
   it("matches a hash computed outside the app", () => {

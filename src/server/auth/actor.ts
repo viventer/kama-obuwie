@@ -2,10 +2,10 @@ import "server-only";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cookies } from "next/headers";
-import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
-import { refreshFirebaseIdToken } from "@/lib/firebaseTokenRefresh";
 import type { Actor, Role } from "@/server/auth/permissions";
-import { redis } from "@/upstash/redis";
+import { adminAuth, adminDB } from "@/server/firebase";
+import { redis } from "@/server/redis";
+import { refreshFirebaseIdToken } from "./firebaseTokenRefresh";
 
 type SystemActor = Extract<Actor, { kind: "system" }>;
 

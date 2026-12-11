@@ -1,7 +1,6 @@
 import { BanknoteIcon } from "lucide-react";
 import Image from "next/image";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import GoogleIcon from "@/components/icons/GoogleIcon";
+import SubpageHeading from "@/components/admin/SubpageHeading";
 import {
   Card,
   CardContent,

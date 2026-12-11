@@ -1,18 +1,18 @@
 import { Suspense } from "react";
+import SubpageHeading from "@/components/admin/SubpageHeading";
 import {
   OrdersStatusSkeleton,
   ProductStagesSkeleton,
   ReturnsSkeleton,
   SalesStatsSkeleton,
   SalesValueChartSkeleton,
-} from "@/components/adminPanel/dashboard/DashboardSkeletons";
-import OrdersStatusSection from "@/components/adminPanel/dashboard/OrdersStatusSection";
-import ProductStagesSection from "@/components/adminPanel/dashboard/ProductStagesSection";
-import QuickLinksWidget from "@/components/adminPanel/dashboard/QuickLinksWidget";
-import ReturnsSection from "@/components/adminPanel/dashboard/ReturnsSection";
-import SalesStatsSection from "@/components/adminPanel/dashboard/SalesStatsSection";
-import SalesValueChartSection from "@/components/adminPanel/dashboard/SalesValueChartSection";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+} from "@/modules/stats/components/dashboard/DashboardSkeletons";
+import OrdersStatusSection from "@/modules/stats/components/dashboard/OrdersStatusSection";
+import ProductStagesSection from "@/modules/stats/components/dashboard/ProductStagesSection";
+import QuickLinksWidget from "@/modules/stats/components/dashboard/QuickLinksWidget";
+import ReturnsSection from "@/modules/stats/components/dashboard/ReturnsSection";
+import SalesStatsSection from "@/modules/stats/components/dashboard/SalesStatsSection";
+import SalesValueChartSection from "@/modules/stats/components/dashboard/SalesValueChartSection";
 import { requirePageUser } from "@/server/auth/guards";
 
 export default async function AdminDashboardPage() {

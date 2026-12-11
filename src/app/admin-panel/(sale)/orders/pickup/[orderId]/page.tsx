@@ -1,11 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
-import RequestPickupForm from "@/components/adminPanel/orders/forms/RequestPickupForm";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import { getOrder } from "@/modules/orders/server/queries";
+import RequestPickupForm from "@/modules/shipping/components/RequestPickupForm";
+import { getPickupProposals } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getPickupProposals } from "@/server-actions/allegro/shipmentManagement";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -19,13 +17,13 @@ export async function generateMetadata() {
 }
 
 export default async function RequestPickupPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { orderId } = await props.params;
   const searchParams = await props.searchParams;
   const shipmentId = searchParams.shipmentId as string;
 
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data) {
     return notFound();
@@ -46,9 +44,9 @@ export default async function RequestPickupPage(props: Props) {
     return notFound();
   }
 
-  const pickupProposals = await getPickupProposals(shipmentId, "AL1");
+  const pickupProposals = await getPickupProposals(actor, shipmentId);
 
-  if (!pickupProposals || pickupProposals.length === 0) {
+  if (pickupProposals.length === 0) {
     redirect("/admin-panel/orders/processing");
   }
 
@@ -61,11 +59,9 @@ export default async function RequestPickupPage(props: Props) {
         </p>
       )}
       <RequestPickupForm
-        shipmentData={data.shipment}
         pickupProposals={pickupProposals}
         shipmentId={shipmentId}
         orderId={orderId}
-        salesChannel="AL1"
       />
     </FormWrapper>
   );

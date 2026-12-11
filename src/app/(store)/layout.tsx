@@ -1,11 +1,11 @@
-import { ShoppingCartProvider } from "@/app/providers/ShoppingCartProvider";
-import Footer from "@/components/store/global/Footer";
-import Header from "@/components/store/global/Header";
-import MainNav from "@/components/store/global/MainNav";
-import MainNavBar from "@/components/store/search/MainNavBar";
-import { StoreSearchProvider } from "@/components/store/search/StoreSearchContext";
-import StoreSearchOverlay from "@/components/store/search/StoreSearchOverlay";
-import StoreShell from "@/components/store/search/StoreShell";
+import Footer from "@/components/store/Footer";
+import Header from "@/components/store/Header";
+import MainNav from "@/components/store/MainNav";
+import { ShoppingCartProvider } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
+import MainNavBar from "@/modules/storefront/components/search/MainNavBar";
+import { StoreSearchProvider } from "@/modules/storefront/components/search/StoreSearchContext";
+import StoreSearchOverlay from "@/modules/storefront/components/search/StoreSearchOverlay";
+import StoreShell from "@/modules/storefront/components/search/StoreShell";
 
 export default async function layout({
   children,

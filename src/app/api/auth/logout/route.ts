@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { publicEnv } from "@/lib/public-env";
-import { redis } from "@/upstash/redis";
+import { redis } from "@/server/redis";
 
 export async function POST(request: Request) {
   const cookieHeader = request.headers.get("cookie") || "";

@@ -1,6 +1,6 @@
 import { ClockIcon, CopyrightIcon, InfoIcon, MapPinIcon } from "lucide-react";
 import Link from "next/link";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import SubpageHeading from "@/components/admin/SubpageHeading";
 import {
   Card,
   CardContent,

@@ -1,25 +1,19 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import OrdersDataTable from "@/components/adminPanel/orders/tables/OrdersDataTable";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { Order } from "@/firebase/schemas/ordersSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import OrdersDataTable from "@/modules/orders/components/tables/OrdersDataTable";
+import { getOrdersByStatus } from "@/modules/orders/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 
 export default async function OrdersCancelledPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
-    ref
-      .where("fulfillment.status", "==", "CANCELLED")
-      .orderBy("createdAt", "desc")
-      .limit(60),
-  );
+  const orders = await getOrdersByStatus(actor, "CANCELLED");
 
   return (
     <>
       <SubpageHeading text="Zamówienia anulowane" />
-      <OrdersDataTable orders={orders || []} phase="cancelled" />
+      <OrdersDataTable orders={orders} phase="cancelled" />
     </>
   );
 }

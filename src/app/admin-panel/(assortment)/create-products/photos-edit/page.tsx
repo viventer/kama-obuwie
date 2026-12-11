@@ -1,24 +1,20 @@
-import CreateProductsPhotosDataTable from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import CreateProductsPhotosDataTable from "@/modules/catalog/components/create-products/CreateProductsPhotosDataTable";
+import { listProducts } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 
 export default async function CreateProductsPhotosPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const products = await getDocumentsFromAdminDB<ProductWithId>(
-    "products",
-    (ref) => ref.where("creationStage", "==", "photosEdit"),
-  );
+  const products = await listProducts(actor, { stages: ["photosEdit"] });
 
   return (
     <>
       <SubpageHeading text="Edytuj zdjęcia" />
       <CreateProductsPhotosDataTable
-        data={products || null}
+        data={products}
         creationStage="photosEdit"
       />
     </>

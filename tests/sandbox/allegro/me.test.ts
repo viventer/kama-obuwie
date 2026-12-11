@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import {
   checkAccountInfo,
   getAllegroUserAccessTokens,
-} from "@/server-actions/allegro/auth";
+} from "@/integrations/allegro/auth";
 import { useEmulatorState } from "../../drivers/integrations/emulator";
 
 useEmulatorState({ allegroLease: true });

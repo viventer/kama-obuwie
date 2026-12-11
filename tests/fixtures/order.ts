@@ -1,8 +1,5 @@
 import type { z } from "zod";
-import {
-  OrderSchema,
-  type PaymentType,
-} from "@/firebase/schemas/ordersSchemas";
+import { OrderSchema, type PaymentType } from "@/modules/orders/schemas";
 import { nextId, parseFixture } from "./build";
 
 export type OrderOverrides = Partial<z.input<typeof OrderSchema>>;

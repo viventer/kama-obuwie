@@ -1,7 +1,10 @@
 import { vi } from "vitest";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
-import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
+import {
+  computeP24Sign,
+  p24NotificationSignParams,
+} from "@/integrations/p24/sign";
 import {
   callRoute,
   type RouteHandler,
@@ -47,7 +50,7 @@ export function postP24Status(body: P24Notification): Promise<RouteResult> {
 export async function postP24StatusWatchingVerify(
   body: P24Notification,
 ): Promise<{ result: RouteResult; verifyCalls: number }> {
-  const p24 = await import("@/server-actions/p24");
+  const p24 = await import("@/integrations/p24/client");
   const spy = vi.spyOn(p24, "verifyTransaction");
   try {
     const result = await postP24Status(body);
@@ -59,7 +62,6 @@ export async function postP24StatusWatchingVerify(
 
 export function postP24Register(body: {
   orderId: string;
-  channel?: number;
 }): Promise<RouteResult> {
   return callRoute(registerPost as RouteHandler, {
     method: "POST",

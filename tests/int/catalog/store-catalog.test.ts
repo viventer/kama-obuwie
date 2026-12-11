@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { getCategoryListingData } from "@/modules/storefront/server/queries";
 import {
   listStoreCategory,
   readStoreCategory,
@@ -61,6 +62,11 @@ it("a DTC offer with stock is listed and has a product page, while one without s
     isActive: true,
   });
   expect(listing.find((row) => row.id === "prod-empty")?.isActive).toBe(false);
+
+  const page = await getCategoryListingData(categoryId);
+  expect(page?.products.map((row) => row.id)).toEqual(["prod-stock"]);
+  expect(page?.isEmpty).toBe(false);
+  expect(await getCategoryListingData("no-such-category")).toBeNull();
   expect(await readStoreProduct("prod-stock")).toEqual({
     productId: "prod-stock",
     manufacturerCode: "ST-199",

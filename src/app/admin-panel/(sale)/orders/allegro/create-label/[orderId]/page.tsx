@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
-import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
-import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import FormWrapper from "@/components/admin/form/FormWrapper";
+import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
+import { OrderWithId } from "@/modules/orders/schemas";
+import { getOrder } from "@/modules/orders/server/queries";
+import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
+import { getAllegroDeliveryService } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -19,10 +19,10 @@ export async function generateMetadata() {
 }
 
 export default async function CreateLabelPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { orderId } = await props.params;
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data || !data?.delivery || !data.allegroId) {
     return notFound();
@@ -43,23 +43,17 @@ export default async function CreateLabelPage(props: Props) {
     return notFound();
   }
 
-  const deliveryServices = await getAllegroDeliveryServices();
-  if (!deliveryServices || !deliveryServices.AL1) {
-    return notFound();
-  }
-
-  const selectedService = deliveryServices.AL1.find(
-    (service) =>
-      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id,
-  );
-
+  const deliveryMethodId = data.delivery?.allegroMethod?.id;
+  const selectedService =
+    deliveryMethodId &&
+    (await getAllegroDeliveryService(actor, deliveryMethodId));
   if (!selectedService) {
     return notFound();
   }
 
   return (
     <FormWrapper headingText="Utwórz etykietę">
-      <OrderDataWidget data={data as OrderWithId} />
+      <OrderDataWidget data={data} />
       <CreateAllegroLabelForm
         orderData={data as OrderWithId}
         deliveryService={selectedService}

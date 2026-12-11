@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import SizingTableEditForm from "@/components/adminPanel/assortment/sizing-tables/SizingTableEditForm";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import SizingTableEditForm from "@/modules/catalog/components/sizing-tables/SizingTableEditForm";
+import { getSizingTable } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
@@ -16,14 +15,10 @@ export async function generateMetadata() {
 }
 
 export default async function SizingTableEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<SizingTableWithId>(
-    "sizingTables",
-    id,
-  );
-  const { data } = result;
+  const data = await getSizingTable(actor, id);
   if (!data) {
     notFound();
   }

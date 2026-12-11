@@ -1,15 +1,12 @@
-import axios from "axios";
-import type { CreateInpostShipmentData } from "@/firebase/schemas/inpost/shipmentsSchemas";
+import type { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
 
 /** Sandbox parcel locker names are not stable, so the test takes the first one the sandbox lists. */
 async function firstSandboxLocker(): Promise<string> {
-  const { data } = await axios.get<{ items?: { name?: string }[] }>(
-    `${process.env.NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/points`,
-    {
-      headers: { Authorization: `Bearer ${process.env.INPOST_API_SHIPX}` },
-      params: { type: "parcel_locker", per_page: 1 },
-    },
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/points?type=parcel_locker&per_page=1`,
+    { headers: { Authorization: `Bearer ${process.env.INPOST_API_SHIPX}` } },
   );
+  const data = (await response.json()) as { items?: { name?: string }[] };
   const name = data.items?.[0]?.name;
   if (!name) throw new Error("The InPost sandbox listed no parcel locker");
   return name;

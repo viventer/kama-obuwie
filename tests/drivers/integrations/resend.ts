@@ -1,4 +1,4 @@
-import type { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
+import type { EmailOrderData } from "@/modules/orders/schemas";
 
 /** Resend sink address. Outside production the S2 seam ignores `to` and uses EMAIL_NONPROD_RECIPIENT. */
 export const RESEND_SINK = "delivered@resend.dev";
@@ -15,7 +15,7 @@ export async function sendSandboxOrderCreatedEmail(
   process.env.EMAIL_NONPROD_RECIPIENT = RESEND_SINK;
 
   const { sendOrderEmail } = await import(
-    "@/server-actions/emails/orderEmails"
+    "@/modules/orders/server/orderEmails"
   );
   const createdAt = new Date().toISOString();
   const emailOrderData: EmailOrderData = {

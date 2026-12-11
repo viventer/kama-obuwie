@@ -1,9 +1,8 @@
-import { DELETE as deleteProductRoute } from "@/app/api/(products)/products/[id]/route";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import type { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { getProductsListingData } from "@/server-actions/products/products";
-import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
-import { callRoute, type RouteHandler } from "../support/route";
+import { deleteProductAction } from "@/modules/catalog/actions";
+import type { CategoryWithId } from "@/modules/catalog/schemas";
+import { getProductsListingData } from "@/modules/storefront/server/listing";
+import { getStoreProductPageData } from "@/modules/storefront/server/queries";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 import { asRole } from "../support/session";
 
 export type StoreCategory = {
@@ -69,17 +68,6 @@ export async function readStoreProduct(
   };
 }
 
-/** The same `DELETE /api/products/[id]` the panel uses. */
-export async function deleteStoreProduct(
-  id: string,
-): Promise<{ status: number }> {
-  return asRole("ADMIN", async (session) => {
-    const result = await callRoute(deleteProductRoute as RouteHandler, {
-      method: "DELETE",
-      path: `/api/products/${id}`,
-      params: { id },
-      cookies: session.cookies,
-    });
-    return { status: result.status };
-  });
-}
+/** The same action the panel calls to delete a product. */
+export const deleteStoreProduct = (id: string) =>
+  asRole("ADMIN", () => deleteProductAction({ id }));

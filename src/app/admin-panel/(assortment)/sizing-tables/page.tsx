@@ -1,16 +1,14 @@
-import SizingTablesDataTable from "@/components/adminPanel/assortment/sizing-tables/SizingTablesDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import SizingTablesDataTable from "@/modules/catalog/components/sizing-tables/SizingTablesDataTable";
+import { listSizingTables } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 
 export default async function SizingTablesPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const sizingTables =
-    await getDocumentsFromAdminDB<SizingTableWithId>("sizingTables");
+  const sizingTables = await listSizingTables(actor);
 
   return (
     <>

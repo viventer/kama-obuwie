@@ -6,7 +6,7 @@ import {
   TruckIcon,
 } from "lucide-react";
 import { ReactNode } from "react";
-import PhaseSelector from "@/components/adminPanel/global/PhaseSelector";
+import PhaseSelector from "@/components/admin/PhaseSelector";
 
 export default async function layout({ children }: { children: ReactNode }) {
   return (

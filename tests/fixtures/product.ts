@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ProductSchema } from "@/firebase/schemas/productsSchemas";
+import { ProductSchema } from "@/modules/catalog/schemas";
 import { parseFixture } from "./build";
 
 export function buildProduct(

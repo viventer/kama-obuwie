@@ -46,6 +46,7 @@
       },
       "suspicious": {
         "noExplicitAny": "warn",
+        "noImportCycles": "error",
         "noArrayIndexKey": "warn",
         "noDoubleEquals": "warn",
         "noImplicitAnyLet": "warn",

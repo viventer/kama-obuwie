@@ -1,12 +1,12 @@
 import type { z } from "zod";
-import type { OfferSchema } from "@/firebase/schemas/offersSchemas";
-import type { OrderSchema } from "@/firebase/schemas/ordersSchemas";
 import type {
   CategorySchema,
   ProductSchema,
   SizingTableSchema,
-} from "@/firebase/schemas/productsSchemas";
-import type { UserSchema } from "@/firebase/schemas/usersSchemas";
+} from "@/modules/catalog/schemas";
+import type { OfferSchema } from "@/modules/offers/schemas";
+import type { OrderSchema } from "@/modules/orders/schemas";
+import type { UserSchema } from "@/server/auth/user-schema";
 import { nextId } from "./build";
 
 /** Writes a fixture to the current worker's Firestore emulator. `id` is optional and not stored in the document (the app reads it from doc.id). Returns the document id. */
@@ -15,7 +15,7 @@ async function seed<T extends { id?: string }>(
   prefix: string,
   data: T,
 ): Promise<string> {
-  const { adminDB } = await import("@/firebase/firebaseAdmin");
+  const { adminDB } = await import("@/server/firebase");
   const { id: given, ...doc } = data;
   const id = given ?? nextId(prefix);
   await adminDB.collection(collection).doc(id).set(doc);

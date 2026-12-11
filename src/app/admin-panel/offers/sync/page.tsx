@@ -1,4 +1,4 @@
-import AllegroSyncPanel from "@/components/adminPanel/offers/AllegroSyncPanel";
+import AllegroSyncPanel from "@/modules/offers/components/AllegroSyncPanel";
 import { requirePageUser } from "@/server/auth/guards";
 
 export default async function AllegroSyncPage() {

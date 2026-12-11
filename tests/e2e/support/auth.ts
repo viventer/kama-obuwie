@@ -30,7 +30,7 @@ async function signIn(
 }
 
 async function ensureAuthUser(): Promise<void> {
-  const { adminAuth } = await import("@/firebase/firebaseAdmin");
+  const { adminAuth } = await import("@/server/firebase");
   const profile = {
     email: ADMIN_EMAIL,
     emailVerified: true,
@@ -76,10 +76,10 @@ function get(
   });
 }
 
-/** Custom token → POST /api/auth/login → storageState, then warms the AL1 cache and compiles the panel routes. */
+/** Custom token → POST /api/auth/login → storageState, then checks the AL1 connection and compiles the panel routes. */
 export async function loginAndWarm(): Promise<void> {
   await ensureAuthUser();
-  const { adminAuth } = await import("@/firebase/firebaseAdmin");
+  const { adminAuth } = await import("@/server/firebase");
   const tokens = await signIn(await adminAuth.createCustomToken(ADMIN_UID));
   const login = await fetch(`${BASE_URL}/api/auth/login`, {
     method: "POST",
@@ -95,15 +95,13 @@ export async function loginAndWarm(): Promise<void> {
   if (!sessionId) throw new Error("Login did not set the sessionId cookie.");
   writeState(sessionId);
 
-  // /api/allegro/categories uses the client token, not the user token, so it does not fill the B18 cache.
-  await get("/api/allegro/shipping-rates", sessionId, 120_000);
-  const status = await get("/api/allegro/status", sessionId, 60_000);
+  const status = await get("/api/allegro/status", sessionId, 120_000);
   const body = (await status.json().catch(() => null)) as {
     AL1?: unknown;
   } | null;
   if (!status.ok || body?.AL1 !== true)
     throw new Error(
-      `The Allegro AL1 cache is cold (status HTTP ${status.status}).`,
+      `Allegro AL1 is not connected (status HTTP ${status.status}).`,
     );
 
   for (const path of [

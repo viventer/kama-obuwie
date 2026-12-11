@@ -1,8 +1,5 @@
 import type { z } from "zod";
-import {
-  CategorySchema,
-  SizingTableSchema,
-} from "@/firebase/schemas/productsSchemas";
+import { CategorySchema, SizingTableSchema } from "@/modules/catalog/schemas";
 import { parseFixture } from "./build";
 
 export function buildCategory(

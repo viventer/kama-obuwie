@@ -93,7 +93,7 @@ describe("P24 payment registration", () => {
     const releaseRacing = holdRegister();
     const pending = postP24Register({ orderId: racing.id });
     await vi.waitFor(() => expect(fake.calls.register).toBe(1));
-    const { adminDB } = await import("@/firebase/firebaseAdmin");
+    const { adminDB } = await import("@/server/firebase");
     await adminDB
       .collection("orders")
       .doc(racing.id)

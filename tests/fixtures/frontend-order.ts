@@ -1,7 +1,9 @@
 import type { z } from "zod";
-import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
-import { FrontendOrderSchema } from "@/firebase/schemas/ordersSchemas";
-import { ShoppingCartItemSchema } from "@/firebase/schemas/shoppingCartSchemas";
+import { ShoppingCartItemSchema } from "@/modules/checkout/cart-schemas";
+import {
+  CheckoutDataSchema,
+  PlaceOrderSchema,
+} from "@/modules/checkout/schemas";
 import { nextId, parseFixture } from "./build";
 
 type CartItem = z.input<typeof ShoppingCartItemSchema>["item"];
@@ -55,7 +57,7 @@ export function buildFrontendOrder(
     items?: Partial<CartItem>[];
   } = {},
 ) {
-  return parseFixture("frontendOrder", FrontendOrderSchema, {
+  return parseFixture("frontendOrder", PlaceOrderSchema, {
     checkoutData: buildCheckoutData(overrides.checkoutData),
     shoppingCartItems: (overrides.items ?? [{}]).map(buildCartItem),
   });

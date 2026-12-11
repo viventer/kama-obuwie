@@ -1,23 +1,19 @@
-import CreateProductsPostOfferDataTable from "@/components/adminPanel/assortment/create-products/CreateProductsPostOfferDataTable";
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/admin/SubpageHeading";
+import CreateProductsPostOfferDataTable from "@/modules/catalog/components/create-products/CreateProductsPostOfferDataTable";
+import { listProducts } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 
 export default async function CreateProductsNewPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  const products = await getDocumentsFromAdminDB<ProductWithId>(
-    "products",
-    (ref) => ref.where("creationStage", "==", "postOffer"),
-  );
+  const products = await listProducts(actor, { stages: ["postOffer"] });
 
   return (
     <>
       <SubpageHeading text="Wystaw oferty" />
-      <CreateProductsPostOfferDataTable data={products || null} />
+      <CreateProductsPostOfferDataTable data={products} />
     </>
   );
 }

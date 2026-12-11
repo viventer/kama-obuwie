@@ -9,7 +9,7 @@ export interface SalesChannelDay {
 export async function readDtcSalesDay(
   day: string,
 ): Promise<SalesChannelDay | null> {
-  const { adminDB } = await import("@/firebase/firebaseAdmin");
+  const { adminDB } = await import("@/server/firebase");
   const snap = await adminDB.collection("salesDaily").doc(day).get();
   if (!snap.exists) return null;
   const dtc = snap.get("DTC") as Partial<SalesChannelDay> | undefined;

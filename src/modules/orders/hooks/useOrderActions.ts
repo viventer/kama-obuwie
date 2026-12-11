@@ -3,6 +3,11 @@ import { TableAction } from "@/components/admin/data-table/columns";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
+import {
+  getRefundMethod,
+  hasAllegroPayment,
+  REFUND_REFUSALS,
+} from "@/modules/returns/refund-method";
 import { getLabelUrlAction } from "@/modules/shipping/actions";
 import { changeOrderStatusAction, getOrderAction } from "../actions";
 import type {
@@ -33,18 +38,12 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     order: ChangeOrderStatusResult["order"],
     noPaymentToast: "default" | "error",
   ) => {
-    if (order.salesChannel === "AL2") {
-      showToast(
-        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
-        "error",
-      );
+    const method = getRefundMethod(order);
+    if (method === "CLOSED_ACCOUNT") {
+      showToast(REFUND_REFUSALS.CLOSED_ACCOUNT, "error");
       return;
     }
-    if (
-      !order.allegroPayment?.paidAmount ||
-      !order.allegroPayment.id ||
-      (order.refund?.type && order.refund.type !== "NONE")
-    ) {
+    if (method === "REFUNDED" || !hasAllegroPayment(order)) {
       showToast("Brak wpłaty do zwrotu", noPaymentToast);
       return;
     }
@@ -80,7 +79,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       );
     } else if (status === "CANCELLED") {
       // A cancelled cash-on-delivery order has no payment to return.
-      if (order.allegroPayment?.type === "CASH_ON_DELIVERY") {
+      if (getRefundMethod(order) === "TRANSFER") {
         showToast("Brak wpłaty do zwrotu", "default");
       } else {
         openRefund(order, "default");

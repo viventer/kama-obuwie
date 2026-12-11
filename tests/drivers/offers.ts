@@ -1,9 +1,16 @@
+import { GET as publicOffer } from "@/app/api/offers/[id]/route";
+import {
+  changePricesAction,
+  postOfferAction,
+  setAvailabilityAction,
+} from "@/modules/offers/actions";
 import type { Offer, OfferWithId } from "@/modules/offers/schemas";
 import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
+import { callRoute, type RouteResult } from "../support/route";
 import { asRole } from "../support/session";
 
 export type StoredOffer = {
@@ -60,3 +67,30 @@ export async function offersForProduct(
     sellingPrices: row.sellingPrices,
   }));
 }
+
+type Input<T extends (input: never) => unknown> = Parameters<T>[0];
+
+export const setAvailabilityAsVerified = (
+  input: Input<typeof setAvailabilityAction>,
+) => asRole("VERIFIED", () => setAvailabilityAction(input));
+
+export const changePricesAsAdmin = (input: Input<typeof changePricesAction>) =>
+  asRole("ADMIN", () => changePricesAction(input));
+
+export const postOfferAsAdmin = (input: Input<typeof postOfferAction>) =>
+  asRole("ADMIN", () => postOfferAction(input));
+
+export async function readStored<T>(
+  collection: "offers" | "products",
+  id: string,
+): Promise<T | null> {
+  return (await getDocumentFromAdminDB<T>(collection, id)).data;
+}
+
+/** The offer as the shop gets it, without a session. */
+export const getPublicOffer = (id: string): Promise<RouteResult> =>
+  callRoute(publicOffer, {
+    method: "GET",
+    path: `/api/offers/${id}`,
+    params: { id },
+  });

@@ -17,6 +17,10 @@ export interface P24Fake {
   allegroStatuses: Map<string, string>;
   /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
   allegroOrders: Map<string, AllegroOrder>;
+  /** Allegro offers by id, with every PATCH merged in. A PATCH of another id gets 404. */
+  allegroOffers: Map<string, Record<string, unknown>>;
+  /** Ids (PATCH) and product names (POST) that Allegro refuses with 422. */
+  refusedOffers: Set<string>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
   mode: {
     /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
@@ -37,7 +41,10 @@ async function readJson(
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
-  return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  // The OAuth token request is a form.
+  return text.startsWith("{")
+    ? (JSON.parse(text) as Record<string, unknown>)
+    : {};
 }
 
 export async function startP24Fake(): Promise<P24Fake> {
@@ -47,6 +54,8 @@ export async function startP24Fake(): Promise<P24Fake> {
     subjects: [],
     allegroStatuses: new Map(),
     allegroOrders: new Map(),
+    allegroOffers: new Map(),
+    refusedOffers: new Set(),
     sessions: new Map(),
     mode: { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" },
     registerGate: null,
@@ -55,6 +64,8 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.subjects = [];
       fake.allegroStatuses.clear();
       fake.allegroOrders.clear();
+      fake.allegroOffers.clear();
+      fake.refusedOffers.clear();
       fake.sessions.clear();
       fake.mode = { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" };
       fake.registerGate = null;
@@ -137,6 +148,32 @@ export async function startP24Fake(): Promise<P24Fake> {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
     }
+    const refused = {
+      errors: [{ code: "REFUSED", message: "refused", userMessage: "Odmowa" }],
+    };
+    if (req.method === "PATCH" && url.startsWith("/sale/product-offers/")) {
+      const id = url.split("/")[3];
+      const offer = fake.allegroOffers.get(id);
+      if (fake.refusedOffers.has(id)) return send(422, refused);
+      if (!offer) return send(404, {});
+      fake.allegroOffers.set(id, { ...offer, ...body });
+      return send(200, { id });
+    }
+    if (req.method === "POST" && url === "/sale/product-offers") {
+      const [{ product }] = body.productSet as { product: { name: string } }[];
+      if (fake.refusedOffers.has(product.name)) return send(422, refused);
+      const id = `new ${product.name}`.replaceAll(" ", "-");
+      fake.allegroOffers.set(id, body);
+      return send(201, { id });
+    }
+    if (req.method === "POST" && url.startsWith("/auth/oauth/token"))
+      return send(200, { access_token: "client-token", expires_in: 3600 });
+    if (url.endsWith("/product-parameters"))
+      return send(200, { parameters: [{ name: "Marka" }] });
+    if (url === "/sale/responsible-producers")
+      return send(200, {
+        responsibleProducers: [{ id: "p-1", name: "Producent" }],
+      });
     if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
       return send(200, { images: ["https://example.invalid/allegro.jpg"] });
     return send(404, {});
@@ -150,5 +187,6 @@ export async function startP24Fake(): Promise<P24Fake> {
   process.env.RESEND_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_P24_API_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL = fake.url;
+  process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL = fake.url;
   return fake;
 }

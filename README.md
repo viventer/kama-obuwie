@@ -1,6 +1,6 @@
 # kama-obuwie.pl
 
-**Production e-commerce platform and internal CRM for a footwear retailer, selling through its own online store, two Allegro accounts and a brick-and-mortar shop.**
+**Production e-commerce platform and internal CRM for a footwear retailer, selling through its own online store, the Allegro marketplace and a brick-and-mortar shop.**
 
 Designed and built solo, end to end: product, architecture, backend, frontend, integrations and deployment.
 
@@ -11,9 +11,9 @@ Designed and built solo, end to end: product, architecture, backend, frontend, i
 ## At a glance
 
 - **700+ products** and **800+ orders per month**, in production since 2025.
-- **4 sales channels** with one catalog, one order model and one admin panel.
+- **Several sales channels** with one catalog, one order model and one admin panel.
 - **5 external integrations**: Allegro, InPost, Przelewy24, Google Merchant Center and Resend.
-- **~51k lines of TypeScript** across 520+ files, with 56 API route handlers, 60 pages and 860+ commits.
+- **~51k lines of TypeScript** in a modular structure, with 59 pages and 1100+ commits.
 
 ## The problem
 
@@ -57,7 +57,7 @@ A product (the catalog entity) is separated from an offer, which is its listing 
 Offers created on Allegro before the application existed are imported into a separate `legacyProducts` collection. Their IDs are derived deterministically from a hash of the normalized product signature (brand, manufacturer code, color variant). Re-running the import therefore updates existing records instead of creating duplicates.
 
 ### Long-running sync without serverless timeouts
-A full sync of the Allegro catalog, or of Google Merchant Center availability, does not fit in a single request. Work is published to QStash and processed in batches by signature-verified workers. Each worker queues the next batch, chained across both Allegro accounts. Job state and progress live in Redis and are shown in the admin panel. Allegro orders are pulled on a schedule through the same mechanism.
+A full sync of the Allegro catalog, or of Google Merchant Center availability, does not fit in a single request. Work is published to QStash and processed in batches by signature-verified workers. Each worker queues the next batch. Job state and progress live in Redis and are shown in the admin panel. Allegro orders are pulled on a schedule through the same mechanism.
 
 ### Custom search engine
 Full-text search is built on MiniSearch with a Polish Snowball stemmer (WASM) and a synonym dictionary. Queries are parsed for structured intent: category, color, material and fastening. Documents matching that intent get a ranking bonus, so "black leather sneakers" is not treated as a bag of words. The index is cached in instance memory and in Redis, and invalidated on product or offer writes.
@@ -66,7 +66,7 @@ Full-text search is built on MiniSearch with a Polish Snowball stemmer (WASM) an
 Filters are derived from product attributes, with color and attribute normalization. Filter state lives in the URL, which keeps listings linkable and crawlable.
 
 ### Production integrations
-- **Allegro**: OAuth with token refresh for two seller accounts, plus offers, orders, returns, refunds, shipping rates and labels.
+- **Allegro**: OAuth with token refresh, plus offers, orders, returns, refunds, shipping rates and labels.
 - **Przelewy24**: transaction registration, status webhook and payment verification.
 - **InPost ShipX**: shipment creation, labels and the parcel locker widget.
 - **Google Merchant Center**: product and availability management through the Merchant API.
@@ -101,7 +101,7 @@ flowchart LR
 
 A single Next.js App Router application serves the storefront, the admin panel and the integration API. Server Components are the default. Client components are used only where there is interaction: cart, filters, checkout and admin forms.
 
-Mutations go through Server Actions. Route Handlers cover what Server Actions cannot: payment and OAuth webhooks, QStash workers and binary responses such as shipping labels. The application runs on Firebase App Hosting, and all credentials are kept in Secret Manager.
+Mutations go through Server Actions. Route Handlers cover what Server Actions cannot: guest checkout, payment webhooks, OAuth callbacks and QStash workers. The application runs on Firebase App Hosting, and all credentials are kept in Secret Manager.
 
 ## Tech stack
 
@@ -124,10 +124,10 @@ Node 22 and Docker are required.
 - `npm run lint`: Biome (`biome check`: lint, format, import order); `npm run format` fixes formatting. To hide the formatting commit from `git blame`: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - `npm run test:unit`: unit tests.
 - `npm run test:int`: integration tests.
-- `npm run test:sandbox`: tests against the Allegro, Przelewy24 and InPost sandboxes.
+- `npm run test:sandbox`: tests against the Allegro, Przelewy24, InPost, Google Merchant Center and Resend sandboxes.
 - `npm run test:e2e`: end-to-end tests against this worktree's running dev stack (`scripts/dev-stack.sh up --own-db`), using its own `e2e-*` Firestore database.
 
-See `docs/dev-stack.md` for the dev stacks.
+See `docs/architecture.md` for the code structure, `docs/testing.md` for the tests and `docs/dev-stack.md` for the dev stacks.
 
 ## Impact
 

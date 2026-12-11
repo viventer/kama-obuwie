@@ -11,7 +11,7 @@ fails='\b(it|test|describe)\.fails\b'
 
 status=0
 if grep -rnE --include='*.ts' --include='*.tsx' "$banned" tests; then
-  echo "test:check: .skip/.only/.todo/.fixme/xit are banned (see docs/refactor/stage-1-test-infra.md §8)" >&2
+  echo "test:check: .skip/.only/.todo/.fixme/xit are banned (see docs/testing.md §8)" >&2
   status=1
 fi
 if grep -rnE --include='*.ts' --include='*.tsx' "$fails" tests; then

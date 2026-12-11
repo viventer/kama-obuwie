@@ -1,6 +1,6 @@
 # Środowiska deweloperskie dla wątków
 
-Każdy wątek w T3 Code pracuje we własnym worktree (`~/.t3/worktrees/kama-obuwie/...`) i może uruchomić własny stack Docker pod adresem `https://<slug>-dev.kama-obuwie.pl`. Plan i uzasadnienie decyzji: `docs/plans/worktree-dev-stack.md`.
+Każdy wątek w T3 Code pracuje we własnym worktree (`~/.t3/worktrees/kama-obuwie/...`) i może uruchomić własny stack Docker pod adresem `https://<slug>-dev.kama-obuwie.pl`.
 
 ```text
 https://<slug>-dev.kama-obuwie.pl

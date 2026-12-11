@@ -121,7 +121,7 @@ Limit równoległości: **maks. 4 implementerów naraz.** Więcej nie przyspiesz
 
 **Zasada:** testujemy kluczowe zachowania przez stabilne granice (funkcje serwisowe, HTTP webhooków, UI w E2E), a nie wygląd ani szczegóły implementacji.
 
-Warstwy, komendy, izolacja i wyjątki od zasady „bez mocków”: `stage-1-test-infra.md`.
+Warstwy, komendy, izolacja i wyjątki od zasady „bez mocków”: `docs/testing.md`.
 
 **Zakres docelowy całego refaktoru (tylko kluczowe funkcje). Stan po etapie 1: `stage-1-review.md` §2:**
 - **unit:**

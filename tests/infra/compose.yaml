@@ -1,4 +1,4 @@
-# Test infrastructure shared by the whole machine (design: docs/refactor/stage-1-test-infra.md §4).
+# Test infrastructure shared by the whole machine (design: docs/testing.md §4).
 # Started by scripts/test/infra.sh. Isolation comes from namespaces chosen by the tests
 # (projectId demo-kama-s<slot>-w<worker>, Redis database per SRH token), not from containers.
 name: kama-test-infra

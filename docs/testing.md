@@ -1,6 +1,6 @@
-# Infrastruktura testów
+# Testy
 
-Stan na 2026-12-11, po review etapu 1 (`stage-1-review.md`). Opisuje to, co działa. Pierwotny projekt z wariantami decyzji jest w historii gita (commit `476644d`).
+Mało testów, tylko kluczowe zachowania: pieniądze, zamówienia, stany, uprawnienia. Jak najmniej zamienników.
 
 ## 1. Warstwy i komendy
 
@@ -20,14 +20,14 @@ Stan na 2026-12-11, po review etapu 1 (`stage-1-review.md`). Opisuje to, co dzia
 ```
 tests/
   unit/ int/ sandbox/ e2e/   # testy
-  drivers/                   # jedyne miejsce, przez które int i sandbox wołają kod aplikacji
+  drivers/                   # wspólne kroki kilku testów i lokalny zamiennik usług
   fixtures/                  # dane testowe, sprawdzane schematami Zod aplikacji
   support/                   # emulatory, Redis, sesje, shimy Next, knownBug
   infra/                     # Compose i obraz emulatorów
 scripts/test/                # run.sh, infra.sh, check.sh, check-no-skip.sh, dzierżawa tokenu Allegro
 ```
 
-Sterowniki są po to, żeby przy zmianie sygnatur i usuwaniu route'ów w etapach 3 i 4 zmieniał się sterownik, a nie asercje.
+Test woła akcję, serwis albo route wprost. Sterownik powstaje dopiero, gdy kilka testów powtarza te same kroki.
 
 ## 3. Zasady
 
@@ -35,7 +35,7 @@ Sterowniki są po to, żeby przy zmianie sygnatur i usuwaniu route'ów w etapach
 - Przypadki jednej reguły trafiają do tabeli w jednym teście, nie do `it.each`.
 - Cały kod po angielsku: tytuły testów, komentarze, komunikaty, logi. Tytuł opisuje zachowanie: `it("restores offer stock when an order is deleted")`. Po polsku zostają tylko dane domenowe (teksty sklepu, parametry Allegro, frazy wyszukiwania).
 - Nowy test ma się zaczerwienić, gdy zepsuje się zachowanie, którego pilnuje. Sprawdzamy to celowym zepsuciem kodu.
-- Bez mocków poza trzema wyjątkami: czas, shimy `next/headers` i `next/cache` (aplikacja nie działa bez nich poza serwerem Next) oraz lokalny serwer zastępujący P24 i Resend w testach płatności, bo prawdziwa weryfikacja wymaga zapłaty w przeglądarce.
+- Bez mocków poza trzema wyjątkami: czas, shimy `next/headers` i `next/cache` (aplikacja nie działa bez nich poza serwerem Next) oraz lokalny serwer zastępujący P24, Resend, InPost i Allegro w testach int: prawdziwe wywołania kosztują, wymagają zapłaty w przeglądarce albo nie dają się powtórzyć. Prawdziwe API sprawdzają testy sandbox.
 
 ## 4. Infrastruktura i izolacja
 
@@ -64,21 +64,3 @@ Testy dostają tylko kopię tokenu dostępu AL1 (dzierżawa). Refresh token nigd
 
 - `knownBug("B12", ...)` opisuje poprawne zachowanie. Test jest zielony, dopóki błąd istnieje, a czerwony po naprawie albo gdy sam test się zepsuje. ID pochodzi z backlogu w `PLAN.md` §10.
 - `.skip`, `.only`, `.todo` i `.fails` są zakazane, pilnuje tego `npm run test:check`.
-
-## 9. Decyzje właściciela
-
-| # | Decyzja |
-|---|---|
-| T1 | Shimy `next/headers` i `next/cache`. Sprawdzone przy Next 16.5.1: aplikacja używa tylko `cookies()` i `revalidatePath()`, ich sygnatury się nie zmieniły |
-| T2 | Sterowniki w `tests/drivers` |
-| T3 | Wspólna infrastruktura na maszynę, izolacja slot × worker |
-| T4 | Dzierżawa tokenu dostępu Allegro, bez refresh tokenu |
-| T5 | Konto serwisowe dev zarządza bazami `e2e-*` |
-| T6, T7 | E2E na `http://localhost:<APP_PORT>` i `next dev` |
-| T8, T11 | Wszystko lokalnie, bez GitHub Actions |
-| T10 | B3 → 400/409 z komunikatem. B9 zmienione przez D3 |
-| T13 | Poza produkcją maile idą na `EMAIL_NONPROD_RECIPIENT` |
-| D1 | Lokalny serwer zastępujący P24 w testach int i jedna ręczna płatność w sandboxie przed wdrożeniem |
-| D2 | Test wystawiania oferty Allegro wróci w etapie 4A, przez kod aplikacji |
-| D3 | Odpowiedź checkoutu docelowo `{ id, number, totalToPay }`, etap 4B |
-| D4 | QStash: odrzucenie złego podpisu jest wystarczające. Brak podpisu daje 403, błędny kończy się wyjątkiem biblioteki i odpowiedzią 500 |

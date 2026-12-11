@@ -26,9 +26,24 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 - Tailwind
 - shadcn/ui
 
+## Architecture
+
+`docs/architecture.md` is binding, read it before changing anything in `src/`. In short:
+
+- Code lives in `src/modules/<module>`; `src/app` holds routes without business logic; `src/integrations` holds API clients.
+- One user action is one server action built with `createAction`. It calls a service that takes `actor` first and calls `authorize`. Pages read through `server/queries.ts`.
+- Other modules and `src/app` import only `server/service` and `server/queries` from a module's `server/` folder. Dependencies go one way: catalog, offers, orders, then checkout, shipping and returns. Biome enforces both.
+- Expected refusals are `AppError` with a Polish message. A side effect that fails after the save comes back in `warnings`.
+- No layers, options or helpers for future needs.
+
+## Tests
+
+`docs/testing.md`. Few tests, only for key behaviour (money, orders, stock, access), with as few fakes as possible. `npm run check` must pass before a merge. It needs Node 22 and Docker; agents working in parallel set different `TEST_SLOT` values.
+
 ## Coding conventions
 
 - TypeScript only
+- Code, comments, logs and test titles in English; texts for users and `docs/` in Polish
 - Zod validation
 - Server Actions when possible
 - No any types

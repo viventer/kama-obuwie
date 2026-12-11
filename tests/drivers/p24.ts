@@ -38,6 +38,32 @@ export function notificationSign(input: Omit<P24Notification, "sign">): string {
   return computeP24Sign(p24NotificationSignParams(input, TEST_P24_CRC));
 }
 
+export const P24_ORDER_ID = 424242;
+
+export function notificationFields(sessionId: string, amount: number) {
+  return {
+    merchantId: 1,
+    posId: 1,
+    sessionId,
+    amount,
+    originAmount: amount,
+    currency: "PLN",
+    orderId: P24_ORDER_ID,
+    methodId: 1,
+    statement: "test",
+  };
+}
+
+/** A notification as P24 sends it, signed with the test CRC unless `sign` is given. */
+export function notification(
+  sessionId: string,
+  amount: number,
+  sign?: string,
+): P24Notification {
+  const fields = notificationFields(sessionId, amount);
+  return { ...fields, sign: sign ?? notificationSign(fields) };
+}
+
 export function postP24Status(body: P24Notification): Promise<RouteResult> {
   return callRoute(statusPost as RouteHandler, {
     method: "POST",

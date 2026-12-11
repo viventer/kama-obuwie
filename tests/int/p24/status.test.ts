@@ -14,7 +14,9 @@ import {
 import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { readOrder } from "../../drivers/orders";
 import {
-  notificationSign,
+  notification,
+  notificationFields,
+  P24_ORDER_ID,
   type P24Notification,
   postP24Status,
   postP24StatusWatchingVerify,
@@ -36,8 +38,6 @@ afterAll(() => fake.close());
 beforeEach(() => fake.reset());
 afterEach(() => vi.restoreAllMocks());
 
-const P24_ORDER_ID = 424242;
-
 async function seedInitiatedP24(): Promise<{
   id: string;
   sessionId: string;
@@ -52,29 +52,6 @@ async function seedInitiatedP24(): Promise<{
     );
   const id = await seedOrder(order);
   return { id, sessionId, amount };
-}
-
-function notificationFields(sessionId: string, amount: number) {
-  return {
-    merchantId: 1,
-    posId: 1,
-    sessionId,
-    amount,
-    originAmount: amount,
-    currency: "PLN",
-    orderId: P24_ORDER_ID,
-    methodId: 1,
-    statement: "test",
-  };
-}
-
-function notification(
-  sessionId: string,
-  amount: number,
-  sign?: string,
-): P24Notification {
-  const fields = notificationFields(sessionId, amount);
-  return { ...fields, sign: sign ?? notificationSign(fields) };
 }
 
 async function transactionOf(orderId: string, sessionId: string) {

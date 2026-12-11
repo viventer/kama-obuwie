@@ -11,6 +11,8 @@ import type { AllegroOrder } from "@/modules/orders/schemas";
 export interface P24Fake {
   url: string;
   calls: { verify: number; lookup: number; register: number; emails: number };
+  /** Every request the fake received, in order. */
+  requests: { method: string; url: string; body: Record<string, unknown> }[];
   /** Subjects of the e-mails sent. */
   subjects: string[];
   /** HTML of the e-mails sent, in the same order. */
@@ -62,6 +64,7 @@ export async function startP24Fake(): Promise<P24Fake> {
   const fake: P24Fake = {
     url: "",
     calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
+    requests: [],
     subjects: [],
     emailBodies: [],
     allegroStatuses: new Map(),
@@ -83,6 +86,7 @@ export async function startP24Fake(): Promise<P24Fake> {
     registerGate: null,
     reset() {
       fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
+      fake.requests = [];
       fake.subjects = [];
       fake.emailBodies = [];
       fake.allegroStatuses.clear();
@@ -117,6 +121,7 @@ export async function startP24Fake(): Promise<P24Fake> {
       res.end(JSON.stringify(payload));
     };
     const url = req.url ?? "";
+    fake.requests.push({ method: req.method ?? "", url, body });
     const lookupPrefix = "/transaction/by/sessionId/";
 
     if (req.method === "PUT" && url === "/transaction/verify") {

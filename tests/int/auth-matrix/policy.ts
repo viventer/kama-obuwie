@@ -107,8 +107,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/allegro/sizingTables.ts#getAllegroSizingTables",
     "modules/offers/server/allegro/sizingTables.ts#getAllegroSizingTable",
     "modules/offers/server/sync/syncOffers.ts#transformAllegroAL1OfferToOffer",
-    "modules/checkout/server/p24.ts#registerTransaction",
-    "modules/checkout/server/p24.ts#verifyTransaction",
     "modules/catalog/server/SKU.ts#generateUniqueSKUs",
     "modules/catalog/server/SKU.ts#addSKUsToUsed",
     "modules/catalog/server/SKU.ts#getUsedSKUsCount",
@@ -135,9 +133,6 @@ export const policy: Record<string, PolicyEntry> = {
   ),
   "modules/catalog/server/files.ts#getImagesUrls": pub(
     "Explicitly public file URL, no I/O, no secrets.",
-  ),
-  "modules/orders/server/orders.ts#transformFrontendOrderToOrder": pub(
-    "Cart conversion in the public checkout; the order write is in createOrder.",
   ),
   "modules/catalog/server/products.ts#getProductsListingData": pub(
     "Storefront listing.",

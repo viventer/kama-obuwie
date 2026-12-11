@@ -12,6 +12,8 @@ export interface P24Fake {
   calls: { verify: number; lookup: number; register: number; emails: number };
   /** Subjects of the e-mails sent. */
   subjects: string[];
+  /** HTML of the e-mails sent, in the same order. */
+  emailBodies: string[];
   /** Order statuses Allegro accepted, by its order id. */
   allegroStatuses: Map<string, string>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
@@ -42,6 +44,7 @@ export async function startP24Fake(): Promise<P24Fake> {
     url: "",
     calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
     subjects: [],
+    emailBodies: [],
     allegroStatuses: new Map(),
     sessions: new Map(),
     mode: { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" },
@@ -49,6 +52,7 @@ export async function startP24Fake(): Promise<P24Fake> {
     reset() {
       fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
       fake.subjects = [];
+      fake.emailBodies = [];
       fake.allegroStatuses.clear();
       fake.sessions.clear();
       fake.mode = { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" };
@@ -105,6 +109,7 @@ export async function startP24Fake(): Promise<P24Fake> {
       if (fake.mode.emails === "down")
         return send(500, { name: "application_error", message: "down" });
       fake.subjects.push(String(body.subject));
+      fake.emailBodies.push(String(body.html));
       return send(200, { id: "email-1" });
     }
     const allegroOrder = /^\/order\/checkout-forms\/([^/]+)\/fulfillment$/.exec(

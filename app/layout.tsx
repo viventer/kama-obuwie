@@ -39,6 +39,8 @@ export default async function RootLayout({
   return (
     <html
       lang="pl"
+      // globals.css sets `scroll-behavior: smooth`; Next 16 stops overriding it on navigation unless this is set.
+      data-scroll-behavior="smooth"
       className="scrollbar scrollbar-track-transparent scrollbar-thumb-secondary"
     >
       <head>

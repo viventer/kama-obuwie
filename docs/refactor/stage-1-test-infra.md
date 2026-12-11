@@ -69,7 +69,7 @@ Testy dostają tylko kopię tokenu dostępu AL1 (dzierżawa). Refresh token nigd
 
 | # | Decyzja |
 |---|---|
-| T1 | Shimy `next/headers` i `next/cache`. Przy Next 16 trzeba je sprawdzić |
+| T1 | Shimy `next/headers` i `next/cache`. Sprawdzone przy Next 16.5.1: aplikacja używa tylko `cookies()` i `revalidatePath()`, ich sygnatury się nie zmieniły |
 | T2 | Sterowniki w `tests/drivers` |
 | T3 | Wspólna infrastruktura na maszynę, izolacja slot × worker |
 | T4 | Dzierżawa tokenu dostępu Allegro, bez refresh tokenu |

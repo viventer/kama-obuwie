@@ -158,6 +158,8 @@ describe("auth matrix", () => {
   it(
     "server actions refuse with UNAUTHORIZED without a session",
     async () => {
+      // An empty list would pass every check here.
+      expect(panelActions.length).toBeGreaterThan(0);
       const results = await outcomes(panelActions, (action) =>
         actionOutcome(action),
       );

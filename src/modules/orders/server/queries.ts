@@ -3,7 +3,6 @@ import "server-only";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import { readDocument } from "@/server/read-document";
-import { getImageUrl } from "@/server/storage-urls";
 import {
   type FulfillmentStatus,
   OrderSchema,
@@ -45,14 +44,4 @@ export async function getOrdersByStatus(
       .limit(limit),
   );
   return orders ?? [];
-}
-
-/** Null when the order has no refund document. */
-export async function getRefundDocumentUrl(
-  actor: Actor,
-  orderId: string,
-): Promise<string | null> {
-  const order = await getOrder(actor, orderId);
-  const filePath = order?.refund?.refundDocument?.filePath;
-  return filePath ? getImageUrl(filePath) : null;
 }

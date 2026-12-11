@@ -5,7 +5,6 @@ import { z } from "zod";
 import { createAction } from "@/server/action";
 import {
   AddOfferToGmcSchema,
-  ChangeAvailabilitySchema,
   ChangePricesSchema,
   ConnectOffersSchema,
   CreateOfferDraftSchema,
@@ -34,7 +33,6 @@ import {
   saveProductPhotos,
 } from "./server/product-content";
 import { getAllegroSyncStatus } from "./server/queries";
-import { changeAvailability } from "./server/service";
 import { startAllegroSync } from "./server/sync/startSync";
 
 export const createOfferDraftAction = createAction(
@@ -69,17 +67,6 @@ export const setAvailabilityAction = createAction(
   SetAvailabilitySchema,
   async (actor, input) => {
     const result = await setAvailability(actor, input);
-    refresh();
-    return result;
-  },
-);
-
-/** Changes the stock by the sold or returned items. */
-export const changeAvailabilityAction = createAction(
-  "offers.changeAvailability",
-  ChangeAvailabilitySchema,
-  async (actor, input) => {
-    const result = await changeAvailability(actor, input);
     refresh();
     return result;
   },

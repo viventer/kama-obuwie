@@ -10,7 +10,11 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { callRoute, type RouteResult } from "../support/route";
+import {
+  callRoute,
+  type RouteHandler,
+  type RouteResult,
+} from "../support/route";
 import { asRole } from "../support/session";
 
 export type StoredOffer = {
@@ -89,7 +93,7 @@ export async function readStored<T>(
 
 /** The offer as the shop gets it, without a session. */
 export const getPublicOffer = (id: string): Promise<RouteResult> =>
-  callRoute(publicOffer, {
+  callRoute(publicOffer as RouteHandler, {
     method: "GET",
     path: `/api/offers/${id}`,
     params: { id },

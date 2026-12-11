@@ -13,14 +13,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import {
-  markInvoiceAddedAction,
-  markMessageReadAction,
-} from "@/modules/orders/actions";
-import { useRunAction } from "@/modules/orders/hooks/useRunAction";
-import { StoredOrder } from "@/modules/orders/schemas";
+import { hasAllegroReturnAction } from "@/modules/returns/actions";
+import { markInvoiceAddedAction, markMessageReadAction } from "../../actions";
+import { StoredOrder } from "../../schemas";
 import InvoiceInfo from "../InvoiceInfo";
 import ShipmentsDialogContent from "../ShipmentsDialogContent";
 import OrderCostDisplay from "./OrderCostDisplay";
@@ -64,19 +62,13 @@ function OrderRowActions({
     const openLabelForm = () =>
       router.push(`/admin-panel/orders/allegro/create-label/${order.id}`);
 
-    let returns: { AL1: unknown[] };
-    try {
-      const response = await fetch(
-        `/api/allegro/returns?allegroOrderId=${order.allegroId}`,
-      );
-      if (!response.ok) throw new Error(String(response.status));
-      returns = await response.json();
-    } catch {
-      router.push("/admin-auth/allegro-connect");
-      return;
-    }
+    const hasReturn = await run(
+      hasAllegroReturnAction({ allegroOrderId: order.allegroId ?? "" }),
+      "Błąd podczas sprawdzania zwrotów w Allegro",
+    );
+    if (!hasReturn) return;
 
-    if (returns.AL1.length === 0) {
+    if (!hasReturn.data) {
       openLabelForm();
       return;
     }

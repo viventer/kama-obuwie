@@ -88,18 +88,3 @@ export const SaveProductParametersSchema = z.object({
   product: ProductPartialSchema,
 });
 export type SaveProductParameters = z.infer<typeof SaveProductParametersSchema>;
-
-export const ChangeAvailabilitySchema = z.object({
-  items: z.array(
-    z.object({
-      quantity: z.union([z.string(), z.number()]),
-      offer: z.object({
-        SKU: z.string().nullish(),
-        size: z.string().nullish(),
-        allegroId: z.string().nullish(),
-      }),
-    }),
-  ),
-  salesChannel: SalesChannelSchema,
-  eventType: z.enum(["order", "return"]),
-});

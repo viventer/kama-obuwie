@@ -1,66 +1,26 @@
-import { NextRequest } from "next/server";
-import { transformOrderToEmailOrderData } from "@/modules/orders/emailData";
-import {
-  FrontendOrder,
-  FrontendOrderSchema,
-  Order,
-  OrderWithId,
-} from "@/modules/orders/schemas";
-import { createOrder } from "@/modules/orders/server/createOrder";
-import { transformFrontendOrderToOrder } from "@/modules/orders/server/frontendOrder";
-import { sendOrderEmail } from "@/modules/orders/server/orderEmails";
+import type { NextRequest } from "next/server";
+import { PlaceOrderSchema } from "@/modules/checkout/schemas";
+import { placeOrder } from "@/modules/checkout/server/service";
+import { AppError, logError } from "@/server/errors";
 import { apiResponse } from "@/server/helpers";
 
-const EMAIL_TIMEOUT_MS = 5000;
-
 export async function POST(request: NextRequest) {
-  let body: FrontendOrder;
-  try {
-    body = await request.json();
-  } catch {
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = PlaceOrderSchema.safeParse(body);
+  if (!parsed.success) {
     return apiResponse("Nieprawidłowe dane zamówienia.", 400);
   }
 
   try {
-    FrontendOrderSchema.parse(body);
+    const placed = await placeOrder(parsed.data);
+    return apiResponse("Zamówienie zostało utworzone.", 201, {
+      ...placed,
+      // A tab opened before the deployment reads this after it clears the cart and before it opens the payment.
+      order: { summary: { totalToPay: placed.totalToPay } },
+    });
   } catch (error) {
-    return apiResponse("Nieprawidłowe dane zamówienia.", 400);
-  }
-
-  let id: string;
-  let order: Order;
-  try {
-    order = await transformFrontendOrderToOrder(body);
-    id = await createOrder(order);
-  } catch (error) {
+    if (error instanceof AppError) return apiResponse(error.message, 409);
+    logError("checkout.placeOrder", error);
     return apiResponse("Błąd podczas przetwarzania zamówienia.", 500);
   }
-
-  // Email wysyłamy w ramach żądania (Cloud Run/App Hosting może dławić CPU po
-  // wysłaniu odpowiedzi, więc after() nie gwarantuje wysyłki), ale z limitem
-  // czasu, żeby checkout nie wisiał na Resend. Błąd emaila nie wpływa na zamówienie.
-  const createdOrder: OrderWithId = { ...order, id };
-  try {
-    await Promise.race([
-      sendOrderEmail({
-        templateName: "orderCreated",
-        to: createdOrder.buyer.email,
-        subject: "Potwierdzenie złożenia zamówienia",
-        emailOrderData: transformOrderToEmailOrderData(createdOrder),
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(
-          () => reject(new Error("Przekroczono limit czasu wysyłki emaila")),
-          EMAIL_TIMEOUT_MS,
-        ),
-      ),
-    ]);
-  } catch (error) {
-    console.error("Błąd podczas wysyłania emaila:", error);
-  }
-
-  return apiResponse("Zamówienie zostało utworzone.", 201, {
-    id,
-    order: createdOrder,
-  });
 }

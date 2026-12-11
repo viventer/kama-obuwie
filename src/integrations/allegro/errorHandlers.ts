@@ -3,7 +3,6 @@ import { invalidateAllegroTokenCacheInternal } from "./tokenCache";
 
 // Moved; re-exported until checkout and shipping import the new paths.
 export { handleInpostApiError } from "../inpost/errors";
-export { handleP24ApiError } from "../p24/errors";
 
 export interface AllegroErrorItem {
   code: string;

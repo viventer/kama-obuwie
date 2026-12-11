@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { RequestError, startPayment } from "../../checkoutApi";
+import { RequestError, startPayment } from "@/modules/checkout/checkoutApi";
 
 export default function RetryPaymentButton({ orderId }: { orderId: string }) {
   const { startLoading, stopLoading } = useFullPageLoading();

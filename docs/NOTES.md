@@ -43,7 +43,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Błędy do naprawy (odłożone przez właściciela 2026-12-11)
 
-Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Numery B odsyłają do `docs/refactor/PLAN.md` §10.
+Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego wyraźnej zgody**. Propozycje to rekomendacje prowadzącego refaktor, właściciel ich jeszcze nie zatwierdził. Opisy sprawdzone w kodzie 2026-12-11. Po naprawie usuń wpis. Dalsze propozycje z przeglądu kodu, też niezatwierdzone: `docs/refactor/stage-4-review.md`. Numery B odsyłają do `docs/refactor/PLAN.md` §10.
 
 ### Zamówienia i koszyk
 

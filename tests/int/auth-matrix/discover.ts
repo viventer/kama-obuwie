@@ -31,6 +31,7 @@ declare global {
 const SOURCES = import.meta.glob(
   [
     "../../../src/server-actions/**/*.ts",
+    "../../../src/modules/**/*.ts",
     "../../../src/app/**/*.ts",
     "../../../src/app/**/*.tsx",
   ],
@@ -42,6 +43,7 @@ const SOURCES = import.meta.glob(
 );
 const MODULES = import.meta.glob([
   "../../../src/server-actions/**/*.ts",
+  "../../../src/modules/**/*.ts",
   "../../../src/app/**/*.ts",
   "../../../src/app/**/*.tsx",
 ]);

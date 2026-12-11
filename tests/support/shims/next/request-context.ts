@@ -20,7 +20,7 @@ export function createRequestContext(init: RequestInit = {}): RequestContext {
   };
 }
 
-/** Runs `fn` inside a request context. Outside one, `cookies()` and `revalidatePath()` throw, as in Next. */
+/** Runs `fn` inside a request context. Outside one, `cookies()`, `revalidatePath()` and `refresh()` throw, as in Next. */
 export function withRequest<T>(
   contextOrInit: RequestContext | RequestInit,
   fn: () => T,

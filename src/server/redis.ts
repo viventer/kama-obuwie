@@ -4,8 +4,6 @@ import { getRedisEnv } from "./env";
 
 const redisCommandCounts = new AsyncLocalStorage<Map<string, number>>();
 
-const COMMAND_LOG_ENABLED = true;
-
 const SKIP_PROXY_KEYS = new Set([
   "then",
   "catch",
@@ -33,7 +31,6 @@ export const redis: Redis = new Proxy({} as Redis, {
     const client = getRedisClient();
     const value = Reflect.get(client, prop, client);
     if (
-      !COMMAND_LOG_ENABLED ||
       typeof prop !== "string" ||
       typeof value !== "function" ||
       SKIP_PROXY_KEYS.has(prop) ||
@@ -56,10 +53,6 @@ export async function withRedisCommandLog<T>(
   label: string,
   fn: () => Promise<T>,
 ): Promise<T> {
-  if (!COMMAND_LOG_ENABLED) {
-    return fn();
-  }
-
   return redisCommandCounts.run(new Map(), async () => {
     const startedAt = Date.now();
     try {

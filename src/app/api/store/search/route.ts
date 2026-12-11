@@ -6,6 +6,7 @@ import {
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/modules/storefront/search/constants";
 import { searchProducts } from "@/modules/storefront/server/queries";
+import { toErrorResponse } from "@/server/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,10 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/store/search failed:", error);
-    return NextResponse.json(
-      { results: [], query, expandedQuery: "", error: "search_failed" },
-      { status: 500 },
+    return toErrorResponse(
+      error,
+      "store.search",
+      "Wyszukiwanie nie powiodło się.",
     );
   }
 }

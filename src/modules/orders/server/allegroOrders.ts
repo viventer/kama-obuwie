@@ -8,8 +8,8 @@ import { getAllegroOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import { generateOrderNumber } from "@/server/helpers";
 import { redis } from "@/server/redis";
+import { generateOrderNumber } from "../orderNumber";
 import {
   AllegroDeliveryData,
   AllegroOrder,
@@ -241,10 +241,10 @@ async function transformAllegroToOrder(
     const offerResp = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
       ref.where("SKU", "==", SKU),
     );
-    if (!offerResp) {
+    const offer = offerResp[0];
+    if (!offer) {
       console.log(`Offer not found for SKU: ${SKU}`);
     }
-    const offer = offerResp?.[0];
 
     return {
       id: item.id,

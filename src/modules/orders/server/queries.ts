@@ -49,7 +49,7 @@ export async function getOrdersByAllegroIds(
       ),
     ),
   );
-  return found.flatMap((orders) => orders ?? []);
+  return found.flat();
 }
 
 /** The newest orders with this status. */
@@ -59,11 +59,10 @@ export async function getOrdersByStatus(
   limit = 60,
 ): Promise<StoredOrder[]> {
   authorize(actor, "panel.access");
-  const orders = await getDocumentsFromAdminDB<StoredOrder>("orders", (ref) =>
+  return getDocumentsFromAdminDB<StoredOrder>("orders", (ref) =>
     ref
       .where("fulfillment.status", "==", status)
       .orderBy("createdAt", "desc")
       .limit(limit),
   );
-  return orders ?? [];
 }

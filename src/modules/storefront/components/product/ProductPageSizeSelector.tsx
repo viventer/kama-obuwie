@@ -1,5 +1,6 @@
 "use client";
 
+import { isSizeAvailable } from "@/modules/offers/availability";
 import { Availability } from "@/modules/offers/schemas";
 import FilterChipGroup from "../listing/filters/FilterChipGroup";
 
@@ -21,12 +22,8 @@ export default function ProductPageSizeSelector({
   }
 
   const isAvailable = (size: string): boolean => {
-    const sizeAvailability = availability[size];
-    return (
-      sizeAvailability &&
-      sizeAvailability.value !== "0" &&
-      sizeAvailability.value !== ""
-    );
+    const stock = availability[size];
+    return Boolean(stock) && isSizeAvailable(stock);
   };
 
   const selectedAvailability = selectedSize

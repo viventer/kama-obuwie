@@ -221,7 +221,7 @@ async function updatePublished(
         "offers",
         (ref) => ref.where("SKU", "==", SKU).limit(1),
       );
-      if (!offers) {
+      if (offers.length === 0) {
         warnings.push(`Nie znaleziono oferty dla SKU: ${SKU}`);
         continue;
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateOrderNumber } from "@/server/helpers";
+import { generateOrderNumber } from "@/modules/orders/orderNumber";
 
 describe("generateOrderNumber", () => {
   it("has 6 base32 characters (no O, 0, 1, I) and a final digit marking the channel", () => {

@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import type { BestsellersRootCategory } from "@/modules/storefront/bestsellers";
+import type { ShoeRootCategory } from "@/modules/catalog/schemas";
 
 export type ProductSeriesCategory = {
   name: string;
-  rootCategory: BestsellersRootCategory;
+  rootCategory: ShoeRootCategory;
   id: string;
   thumbnailUrl: string;
 };

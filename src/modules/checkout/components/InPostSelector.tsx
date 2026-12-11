@@ -75,7 +75,7 @@ export default function InPostSelector({ form }: InPostSelectorProps) {
         if (response.ok) {
           setToken(data.token);
         } else {
-          setError(data.error || "Błąd podczas ładowania tokena InPost");
+          setError(data.message || "Błąd podczas ładowania tokena InPost");
         }
       } catch (err) {
         setError("Błąd podczas ładowania tokena InPost");

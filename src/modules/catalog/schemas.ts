@@ -1,13 +1,6 @@
 import { z } from "zod";
 import { SalesChannelSchema } from "@/lib/other-schemas";
 
-export type RootCategory =
-  | "akcesoria"
-  | "obuwie męskie"
-  | "obuwie damskie"
-  | "obuwie dziecięce"
-  | "akcesoria dziecięce";
-
 export type DescriptionVariable =
   | "rozmiar"
   | "kolor"
@@ -29,13 +22,33 @@ export const DescriptionVariables: DescriptionVariable[] = [
 
 export type ProductType = "obuwie" | "akcesoria";
 
-export const RootCategoryValues = [
+/** The root categories of shoes, in the order the shop shows them. */
+export const SHOE_ROOT_CATEGORIES = [
   "obuwie męskie",
   "obuwie damskie",
   "obuwie dziecięce",
+] as const;
+
+export type ShoeRootCategory = (typeof SHOE_ROOT_CATEGORIES)[number];
+
+export const SHOE_ROOT_LABELS: Record<ShoeRootCategory, string> = {
+  "obuwie męskie": "Męskie",
+  "obuwie damskie": "Damskie",
+  "obuwie dziecięce": "Dziecięce",
+};
+
+export const isShoeRootCategory = (
+  root: string | undefined,
+): root is ShoeRootCategory =>
+  !!root && (SHOE_ROOT_CATEGORIES as readonly string[]).includes(root);
+
+export const RootCategoryValues = [
+  ...SHOE_ROOT_CATEGORIES,
   "akcesoria",
   "akcesoria dziecięce",
 ] as const;
+
+export type RootCategory = (typeof RootCategoryValues)[number];
 
 export const ProductCreationStages = [
   "new",

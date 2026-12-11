@@ -332,3 +332,9 @@ export type AllegroOfferFromListing = z.infer<
 >;
 
 export type OfferWithId = Omit<Offer, "id"> & { id: string };
+
+/** What `GET /api/offers/<id>` returns: stock and prices only. */
+export type PublicOffer = Pick<
+  OfferWithId,
+  "id" | "SKU" | "signature" | "availability" | "sellingPrices"
+>;

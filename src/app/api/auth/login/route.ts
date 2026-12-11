@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { publicEnv } from "@/lib/public-env";
-import { logError } from "@/server/errors";
+import { toErrorResponse } from "@/server/api-response";
 import { adminAuth, adminDB } from "@/server/firebase";
 import { redis } from "@/server/redis";
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const { idToken, refreshToken } = await request.json();
     if (!idToken) {
-      return NextResponse.json({ error: "Missing idToken" }, { status: 400 });
+      return NextResponse.json({ message: "Missing idToken" }, { status: 400 });
     }
 
     // 1. Verify Firebase ID token
@@ -57,7 +57,6 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
-    logError("auth.login", error);
-    return NextResponse.json({ error: "Błąd logowania." }, { status: 401 });
+    return toErrorResponse(error, "auth.login", "Błąd logowania.", 401);
   }
 }

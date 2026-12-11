@@ -70,34 +70,28 @@ export async function listProducts(
   { stages, type, categoryId, sizingTableId }: ProductFilter = {},
 ): Promise<ProductWithId[]> {
   authorize(actor, "panel.access");
-  const products = await getDocumentsFromAdminDB<ProductWithId>(
-    "products",
-    (ref) => {
-      let query: FirebaseFirestore.Query = ref;
-      if (type) query = query.where("productType", "==", type);
-      if (sizingTableId) {
-        query = query.where("sizingTableId", "==", sizingTableId);
-      }
-      if (stages?.length) query = query.where("creationStage", "in", stages);
-      if (categoryId) query = query.where("categoryId", "==", categoryId);
-      return query;
-    },
-  );
-  return products ?? [];
+  return getDocumentsFromAdminDB<ProductWithId>("products", (ref) => {
+    let query: FirebaseFirestore.Query = ref;
+    if (type) query = query.where("productType", "==", type);
+    if (sizingTableId) {
+      query = query.where("sizingTableId", "==", sizingTableId);
+    }
+    if (stages?.length) query = query.where("creationStage", "in", stages);
+    if (categoryId) query = query.where("categoryId", "==", categoryId);
+    return query;
+  });
 }
 
 export async function listCategories(actor: Actor): Promise<CategoryWithId[]> {
   authorize(actor, "panel.access");
-  return (await getDocumentsFromAdminDB<CategoryWithId>("categories")) ?? [];
+  return getDocumentsFromAdminDB<CategoryWithId>("categories");
 }
 
 export async function listSizingTables(
   actor: Actor,
 ): Promise<SizingTableWithId[]> {
   authorize(actor, "panel.access");
-  return (
-    (await getDocumentsFromAdminDB<SizingTableWithId>("sizingTables")) ?? []
-  );
+  return getDocumentsFromAdminDB<SizingTableWithId>("sizingTables");
 }
 
 /** Legacy products without a sizing table, or whose table no longer exists. */
@@ -109,8 +103,8 @@ export async function listLegacyProductsWithoutSizingTable(
     getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts"),
     getDocumentsFromAdminDB<SizingTableWithId>("sizingTables"),
   ]);
-  const tableIds = new Set(tables?.map((table) => table.id));
-  return (products ?? []).filter(
+  const tableIds = new Set(tables.map((table) => table.id));
+  return products.filter(
     (product) => !product.sizingTableId || !tableIds.has(product.sizingTableId),
   );
 }

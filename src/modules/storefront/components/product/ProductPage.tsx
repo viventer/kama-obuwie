@@ -18,6 +18,7 @@ import { CategoryWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
 import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
+import { isSizeAvailable } from "@/modules/offers/availability";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
@@ -79,14 +80,7 @@ export default function ProductPage({
       const variantName = getColorVariantName(variant);
       const offer = liveOffersData[variantName];
       if (!offer || Object.keys(offer.availability).length === 0) return false;
-      const isActive = Object.values(offer.availability).some(
-        (availability) =>
-          availability.value &&
-          availability.value !== "" &&
-          availability.value !== "0",
-      );
-
-      return isActive;
+      return Object.values(offer.availability).some(isSizeAvailable);
     });
 
     let variantsToChoose: VariantToChoose[] = availableVariants.map(

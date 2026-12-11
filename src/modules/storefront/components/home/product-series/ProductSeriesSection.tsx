@@ -2,10 +2,8 @@
 
 import { AnimatePresence, cubicBezier, motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import type {
-  Bestsellers,
-  BestsellersRootCategory,
-} from "@/modules/storefront/bestsellers";
+import type { ShoeRootCategory } from "@/modules/catalog/schemas";
+import type { Bestsellers } from "@/modules/storefront/bestsellers";
 import BestsellersSection from "./BestsellersSection";
 import ProductSeriesCategoriesList, {
   type ProductSeriesCategory,
@@ -20,7 +18,7 @@ export default function ProductSeriesSection({
   bestsellersData: Bestsellers;
 }) {
   const [selectedRootCategory, setSelectedRootCategory] =
-    useState<BestsellersRootCategory>("obuwie męskie");
+    useState<ShoeRootCategory>("obuwie męskie");
 
   const filteredCategories = useMemo(() => {
     return categories.filter(

@@ -1,18 +1,12 @@
 "use client";
 
-import { RootCategory } from "@/modules/catalog/schemas";
-import { ROOT_CATEGORY_LABELS } from "@/modules/storefront/listingFilters/types";
+import {
+  RootCategory,
+  SHOE_ROOT_CATEGORIES,
+  SHOE_ROOT_LABELS,
+} from "@/modules/catalog/schemas";
 import FilterChipGroup from "./FilterChipGroup";
 import { useListingFilters } from "./ListingFiltersContext";
-
-const ROOT_OPTIONS: { value: RootCategory; label: string }[] = [
-  { value: "obuwie męskie", label: ROOT_CATEGORY_LABELS["obuwie męskie"] },
-  { value: "obuwie damskie", label: ROOT_CATEGORY_LABELS["obuwie damskie"] },
-  {
-    value: "obuwie dziecięce",
-    label: ROOT_CATEGORY_LABELS["obuwie dziecięce"],
-  },
-];
 
 export default function CategoryStageFilters() {
   const {
@@ -40,9 +34,9 @@ export default function CategoryStageFilters() {
           type="single"
           options={[
             { value: "all", label: "Wszystkie" },
-            ...ROOT_OPTIONS.map((o) => ({
-              value: o.value,
-              label: o.label,
+            ...SHOE_ROOT_CATEGORIES.map((root) => ({
+              value: root,
+              label: SHOE_ROOT_LABELS[root],
             })),
           ]}
           selected={rootSelected}

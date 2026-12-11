@@ -9,6 +9,7 @@ import {
   ProductWithId,
   RootCategory,
 } from "@/modules/catalog/schemas";
+import { isSizeAvailable } from "@/modules/offers/availability";
 import {
   getDiscountInfo,
   getLowestPrice30dReference,
@@ -161,12 +162,7 @@ export const transformProductToProductListingData = async (
     const offer = offerById.get(offerId);
     if (!offer) continue;
 
-    const isActive = Object.values(offer.availability).some(
-      (availability) =>
-        availability.value &&
-        availability.value !== "" &&
-        availability.value !== "0",
-    );
+    const isActive = Object.values(offer.availability).some(isSizeAvailable);
 
     const { url: thumbnailUrl, isAiCoCreated: isThumbnailAiCoCreated } =
       await resolveThumbnail(offer, product, colorVariantName);
@@ -277,10 +273,7 @@ export const transformLegacyOfferToListingData = (
   if (!colorVariantName) return null;
 
   const isActive = Object.values(offer.availability || {}).some(
-    (availability) =>
-      availability.value &&
-      availability.value !== "" &&
-      availability.value !== "0",
+    isSizeAvailable,
   );
 
   const legacyImages = legacy?.imagesUrls || {};

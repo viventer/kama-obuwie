@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { RootCategory } from "@/modules/catalog/schemas";
+import { isShoeRootCategory, RootCategory } from "@/modules/catalog/schemas";
 import { ROOT_CATEGORY_FROM_URL } from "@/modules/storefront/listingFilters/types";
 import { rootCategoryToUrlSlug } from "@/modules/storefront/listingFilters/url";
 import {
@@ -21,7 +21,6 @@ import {
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/modules/storefront/search/constants";
 import type { RankedSearchHit } from "@/modules/storefront/search/ranking";
-import { isShoeRootCategory } from "@/modules/storefront/search/types";
 
 type StoreSearchContextValue = {
   isOpen: boolean;

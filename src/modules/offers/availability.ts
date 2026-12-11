@@ -1,5 +1,9 @@
 import { ProductListingData } from "@/modules/catalog/schemas";
-import type { Offer } from "./schemas";
+import type { Availability, Offer } from "./schemas";
+
+/** A size is for sale when its stock is set and not zero. */
+export const isSizeAvailable = (stock: Availability): boolean =>
+  Boolean(stock.value) && stock.value !== "0";
 
 export const orderByProductAvailability = (
   productA: ProductListingData,

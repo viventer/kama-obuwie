@@ -6,6 +6,7 @@ import { getCategoryDisplayName } from "@/modules/catalog/categories";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
   CategoryWithId,
+  isShoeRootCategory,
   ParamValueSchema,
   ProductWithId,
 } from "@/modules/catalog/schemas";
@@ -19,12 +20,7 @@ import {
   transformProductToListingJoinContext,
 } from "../server/listingJoins";
 import { getSynonymTagsForText } from "./synonyms";
-import {
-  FacetLexicon,
-  isShoeRootCategory,
-  SearchDoc,
-  SHOE_ROOT_CATEGORIES,
-} from "./types";
+import { FacetLexicon, SearchDoc } from "./types";
 
 type ParamValue = z.infer<typeof ParamValueSchema>;
 
@@ -134,10 +130,7 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   const docs: SearchDoc[] = [];
 
   for (const product of products) {
-    if (
-      product.rootCategory &&
-      !SHOE_ROOT_CATEGORIES.includes(product.rootCategory)
-    ) {
+    if (product.rootCategory && !isShoeRootCategory(product.rootCategory)) {
       continue;
     }
     const category = product.categoryId

@@ -1,6 +1,6 @@
 import "server-only";
 
-import MiniSearch from "minisearch";
+import MiniSearch, { type Options } from "minisearch";
 import {
   ensureSearchStemmer,
   isSearchStemmerReady,
@@ -28,16 +28,13 @@ type CachedBundle = {
 let memoryCache: CachedBundle | null = null;
 let memoryVersion: number | null = null;
 
-export const createEmptyMiniSearch = (): MiniSearch<SearchDoc> =>
-  new MiniSearch<SearchDoc>({
-    idField: "docId",
-    fields: [...SEARCH_FIELDS],
-    storeFields: [...SEARCH_STORE_FIELDS],
-    processTerm: (term) => {
-      const processed = processTerm(term);
-      return processed || null;
-    },
-  });
+/** The index that is built and the index that is loaded from Redis must search alike, so both take these options. */
+const MINI_SEARCH_OPTIONS: Options<SearchDoc> = {
+  idField: "docId",
+  fields: [...SEARCH_FIELDS],
+  storeFields: [...SEARCH_STORE_FIELDS],
+  processTerm: (term) => processTerm(term) || null,
+};
 
 const serializeLexicon = (lexicon: FacetLexicon) => ({
   colors: Object.fromEntries(lexicon.colors),
@@ -64,7 +61,7 @@ const deserializeLexicon = (raw: {
 const buildBundle = async (): Promise<CachedBundle> => {
   await ensureSearchStemmer();
   const docs = await buildSearchDocs();
-  const index = createEmptyMiniSearch();
+  const index = new MiniSearch<SearchDoc>(MINI_SEARCH_OPTIONS);
   if (docs.length > 0) {
     index.addAll(docs);
   } else {
@@ -136,15 +133,10 @@ const loadBundleFromRedis = async (
     }
 
     const lexicon = deserializeLexicon(parsedDocs.lexicon);
-    const index = MiniSearch.loadJSON<SearchDoc>(JSON.stringify(indexData), {
-      idField: "docId",
-      fields: [...SEARCH_FIELDS],
-      storeFields: [...SEARCH_STORE_FIELDS],
-      processTerm: (term) => {
-        const processed = processTerm(term);
-        return processed || null;
-      },
-    });
+    const index = MiniSearch.loadJSON<SearchDoc>(
+      JSON.stringify(indexData),
+      MINI_SEARCH_OPTIONS,
+    );
 
     return {
       index,

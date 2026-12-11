@@ -8,14 +8,12 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { CategoryWithId } from "@/modules/catalog/schemas";
+import {
+  CategoryWithId,
+  SHOE_ROOT_CATEGORIES,
+  SHOE_ROOT_LABELS,
+} from "@/modules/catalog/schemas";
 import NavOptionContent from "./NavOptionContent";
-
-const mainCategories = [
-  { label: "Męskie", rootCategory: "obuwie męskie" },
-  { label: "Damskie", rootCategory: "obuwie damskie" },
-  { label: "Dziecięce", rootCategory: "obuwie dziecięce" },
-] as const;
 
 export default function MainNavClient({
   categoriesByRoot,
@@ -75,9 +73,8 @@ export default function MainNavClient({
       >
         <p className="hidden font-bold pr-6 sm:inline">Obuwie</p>
         <NavigationMenuList className=" w-full gap-0 2xs:w-fit 2xs:ml-[5%] sm:ml-0">
-          {mainCategories.map((mainCategory) => {
-            const subcategories =
-              categoriesByRoot[mainCategory.rootCategory] || [];
+          {SHOE_ROOT_CATEGORIES.map((rootCategory) => {
+            const subcategories = categoriesByRoot[rootCategory] || [];
 
             if (subcategories.length === 0) {
               return null;
@@ -85,12 +82,12 @@ export default function MainNavClient({
 
             return (
               <NavigationMenuItem
-                key={mainCategory.rootCategory}
-                value={mainCategory.rootCategory}
+                key={rootCategory}
+                value={rootCategory}
                 className="w-full"
               >
                 <NavigationMenuTrigger className="rounded-xs font-medium px-3 capitalize text-base">
-                  {mainCategory.label}
+                  {SHOE_ROOT_LABELS[rootCategory]}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent className="bg-background md:!max-w-[600px] !w-[100svw] bottom-0 relative h-fit overflow-auto scrollbar  ">
                   <NavOptionContent subcategories={subcategories} />

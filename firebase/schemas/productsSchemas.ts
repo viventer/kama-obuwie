@@ -78,9 +78,9 @@ export const CategorySchema = z.object({
   variantParameters: z.array(z.string()).default([]),
 });
 
-export const CategorySchemaWithAllegroCategoryName = CategorySchema.merge(
-  z.object({ allegroCategoryName: z.string() })
-);
+export const CategorySchemaWithAllegroCategoryName = CategorySchema.extend({
+  allegroCategoryName: z.string(),
+});
 
 export const DescriptionElementSchema = z.object({
   content: z.string().optional(),

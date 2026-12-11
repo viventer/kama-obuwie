@@ -5,7 +5,7 @@ export const ShoppingCartItemSchema = z.object({
   item: z.object({
     offerId: z.string(),
     productId: z.string(),
-    thumbnailUrl: z.string().url(),
+    thumbnailUrl: z.url(),
     categoryName: z.string(),
     brand: z.string().optional(),
     price: z.number().min(0),

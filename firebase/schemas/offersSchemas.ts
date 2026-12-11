@@ -99,7 +99,7 @@ export const OfferSchema = z.object({
 export const AllegroDescriptionItemSchema = z.object({
   type: z.enum(["TEXT", "IMAGE"]),
   content: z.string().optional(),
-  url: z.string().url().optional(),
+  url: z.url().optional(),
 });
 
 export const AllegroDescriptionSectionSchema = z.object({
@@ -127,7 +127,7 @@ export const AllegroOfferSchema = z.object({
           id: z.string(),
         }),
         parameters: AllegroOfferParametersSchema,
-        images: z.array(z.string().url()),
+        images: z.array(z.url()),
       }),
       marketedBeforeGPSRObligation: z.boolean().optional(),
       responsiblePerson: z
@@ -173,10 +173,10 @@ export const AllegroOfferSchema = z.object({
       id: z.string(),
     })
     .optional(),
-  images: z.array(z.string().url()).optional(),
+  images: z.array(z.url()).optional(),
   aiCoCreatedContent: z
     .object({
-      images: z.array(z.object({ url: z.string().url() })),
+      images: z.array(z.object({ url: z.url() })),
     })
     .optional(),
   afterSalesServices: z.object({
@@ -245,7 +245,7 @@ export const PostOfferFormSchema = OfferSchema.pick({
       const t = data.merchantCenterTitle?.[variant]?.trim() ?? "";
       if (t.length < 3 || t.length > 140) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["merchantCenterTitle", variant],
           message: "Tytuł Merchant Center jest wymagany (3-140 znaków).",
         });

@@ -27,7 +27,7 @@ export const LegacyProductSchema = z.object({
   categoryId: z.string().optional(),
 
   // Zdjęcia do sklepu: { [colorVariantName]: [url1, url2, ...] }
-  imagesUrls: z.record(z.string(), z.array(z.string().url())).optional(),
+  imagesUrls: z.record(z.string(), z.array(z.url())).optional(),
 
   // Kopia opisu Allegro (z allegroOffer.description)
   allegroDescription: AllegroOfferDescriptionSchema.optional(),

@@ -40,8 +40,8 @@ export const CarrierSchema = z.object({
 export const TransactionSchema = z.object({
   id: z.string(),
   status: z.enum(["initiated", "success", "failure"]),
-  created_at: z.string().datetime(),
-  updated_at: z.string().datetime(),
+  created_at: z.iso.datetime(),
+  updated_at: z.iso.datetime(),
   offer_id: z.number().int(),
 });
 
@@ -74,7 +74,7 @@ export const InpostOfferSchema = z.object({
     "expired",
   ]),
 
-  expires_at: z.string().datetime(),
+  expires_at: z.iso.datetime(),
 
   rate: z.number(), // Decimal → number
   currency: z.string(),
@@ -158,8 +158,8 @@ export const InpostShipmentSchema = z.object({
   transactions: z.array(TransactionSchema).optional(),
   parcels: z.array(InpostParcelSchema),
 
-  created_at: z.string().datetime(),
-  updated_at: z.string().datetime(),
+  created_at: z.iso.datetime(),
+  updated_at: z.iso.datetime(),
 });
 
 export const PickupPointCustomAttributesSchema = CustomAttributesSchema.extend({

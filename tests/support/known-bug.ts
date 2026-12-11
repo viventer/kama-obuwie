@@ -13,7 +13,7 @@ function isAssertionFailure(error: unknown): boolean {
  * - body throws anything else (TypeError, network, broken fixture): RED, the test does not check what it should,
  * - body passes: RED, the bug is fixed; replace `knownBug` with a plain `it`.
  *
- * Not `it.fails`: it accepts any exception, so a broken fixture would give a green test.
+ * Not the Vitest `fails` modifier: it accepts any exception, so a broken fixture would give a green test.
  */
 export function knownBug(id: string, description: string, body: () => void | Promise<void>): void {
   if (!BUG_ID.test(id)) throw new Error(`knownBug: ID "${id}" does not match ${BUG_ID}`);

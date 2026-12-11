@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Machine-wide test infrastructure (Firestore/Auth/Storage emulators, Redis, SRH).
 # One Compose project (kama-test-infra) shared by every worktree; see
-# docs/refactor/stage-1-test-infra.md §4.3.   Usage: infra.sh ensure|stop|status|rebuild
+# docs/refactor/stage-1-test-infra.md §4.   Usage: infra.sh ensure|stop|status|rebuild
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

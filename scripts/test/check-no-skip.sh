@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Rejects .skip/.only/.todo/.fixme/xit/xdescribe/fit/fdescribe and it.fails (outside the knownBug helper) in tests.
-# The "known bug" mechanism (tests/support/known-bug.ts) is the only place where .fails is allowed.
+# Rejects .skip/.only/.todo/.fixme/xit/xdescribe/fit/fdescribe and it.fails in tests.
+# Known bugs go through knownBug() in tests/support/known-bug.ts.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -14,8 +14,8 @@ if grep -rnE --include='*.ts' --include='*.tsx' "$banned" tests; then
   echo "test:check: .skip/.only/.todo/.fixme/xit are banned (see docs/refactor/stage-1-test-infra.md §8)" >&2
   status=1
 fi
-if grep -rnE --include='*.ts' --include='*.tsx' --exclude='known-bug.ts' "$fails" tests; then
-  echo "test:check: it.fails only in tests/support/known-bug.ts, use knownBug()" >&2
+if grep -rnE --include='*.ts' --include='*.tsx' "$fails" tests; then
+  echo "test:check: it.fails is banned, use knownBug()" >&2
   status=1
 fi
 [ "$status" -eq 0 ] && echo "test:check: OK"

@@ -52,7 +52,7 @@ export default function ChangePricesDialogContent({
     const currentNum =
       watchedAL1 === undefined || watchedAL1 === "" ? NaN : Number(watchedAL1);
 
-    const bothNaN = isNaN(prevNum) && isNaN(currentNum);
+    const bothNaN = Number.isNaN(prevNum) && Number.isNaN(currentNum);
     if (bothNaN) return; // both empty/invalid — no change
     if (prevNum === currentNum) return; // numeric value didn't change
 

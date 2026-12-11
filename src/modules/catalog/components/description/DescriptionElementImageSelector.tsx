@@ -24,7 +24,7 @@ export default function DescriptionElementImageSelector({
   const firstVariantPhotos = photos.filter(
     (photo) => photo.colorVariantName === photos[0].colorVariantName,
   );
-  const availableOptions = firstVariantPhotos.map((photo, index) => ({
+  const availableOptions = firstVariantPhotos.map((_, index) => ({
     name: (index + 1).toString(),
     value: (index + 1).toString(),
   }));

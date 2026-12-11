@@ -284,7 +284,7 @@ async function readDefaultLocation(
   if (direct.kind === "denied") {
     const found = permissionFrom(direct.body);
     console.log(
-      `Read of (default) denied (${found?.permission ?? "no permission"} on ${found?.resource ?? "projects/" + projectId + "/databases/(default)"}). Listing databases, metadata only.`,
+      `Read of (default) denied (${found?.permission ?? "no permission"} on ${found?.resource ?? `projects/${projectId}/databases/(default)`}). Listing databases, metadata only.`,
     );
   }
   const databases = await listPages<Database>(

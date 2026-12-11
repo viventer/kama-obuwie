@@ -162,7 +162,7 @@ export default function ProductPage({
       const selectedOffer = connectedOffers?.find(
         (o) => o.colorVariantName === newVariant,
       );
-      if (!selectedOffer || !selectedOffer?.offerId) {
+      if (!selectedOffer?.offerId) {
         showToast("Nie udało się zmienić wariantu", "error");
         return;
       }
@@ -232,7 +232,7 @@ export default function ProductPage({
           thumbnailUrl: imagesUrls[selectedColorVariant][0],
           categoryName: category.name,
           brand:
-            productData?.brand && productData.brand != "bez marki"
+            productData?.brand && productData.brand !== "bez marki"
               ? productData.brand
               : "",
           price: price,
@@ -287,7 +287,7 @@ export default function ProductPage({
           <ProductInfo className="hidden md:flex" productData={productData} />
         </div>
         <div className="flex flex-col gap-2 md:gap-6 w-full flex-1">
-          {productData?.brand && productData.brand != "bez marki" && (
+          {productData?.brand && productData.brand !== "bez marki" && (
             <h2 className="capitalize font-bold text-xl text-text md:text-2xl md:bg-primary md:px-4 md:py-2 md:rounded-xs md:flex md:flex-col  md:text-white">
               {category.name}
               <span className="font-normal">
@@ -312,7 +312,7 @@ export default function ProductPage({
               onVariantChange={handleVariantChange}
             />
             <section>
-              {liveCurrentOffer && liveCurrentOffer.availability && (
+              {liveCurrentOffer?.availability && (
                 <section>
                   <h3 className="text-lg font-medium"> Rozmiar</h3>
                   <ProductPageSizeSelector

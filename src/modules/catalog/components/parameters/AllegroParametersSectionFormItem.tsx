@@ -9,7 +9,7 @@ export default function AllegroParametersSectionFormItem({
   value,
 }: {
   parameter: AllegroProductParameter;
-  onChange: (...event: any[]) => void;
+  onChange: (value: unknown) => void;
   value: string | number | boolean | string[] | number[];
 }) {
   if (

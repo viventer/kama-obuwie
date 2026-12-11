@@ -227,11 +227,7 @@ async function transformAllegroToOrder(
   // Pobierz wszystkie oferty równolegle
   const lineItemsPromises = allegroOrder.lineItems.map(async (item) => {
     const allegroOffer = await getAllegroOffer(item.offer.id);
-    if (
-      !allegroOffer ||
-      !allegroOffer.images ||
-      allegroOffer.images.length === 0
-    ) {
+    if (!allegroOffer?.images || allegroOffer.images.length === 0) {
       throw new Error(`Offer not found for ID: ${item.offer.id}`);
     }
     const offerThumbnail = allegroOffer?.images[0];

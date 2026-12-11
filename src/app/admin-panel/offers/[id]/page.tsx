@@ -42,20 +42,18 @@ export default async function OfferEditPage(props: Props) {
   );
 
   return (
-    <>
-      <FormWrapper headingText="Edytuj ofertę">
-        {productData ? (
-          <ShortProductInfo product={productData} />
-        ) : (
-          <OfferProductInfo
-            thumbnail={oldData.thumbnail}
-            SKU={oldData.SKU}
-            signature={oldData.signature}
-            className="mb-4"
-          />
-        )}
-        <EditOfferForm oldData={oldData} options={options} />
-      </FormWrapper>
-    </>
+    <FormWrapper headingText="Edytuj ofertę">
+      {productData ? (
+        <ShortProductInfo product={productData} />
+      ) : (
+        <OfferProductInfo
+          thumbnail={oldData.thumbnail}
+          SKU={oldData.SKU}
+          signature={oldData.signature}
+          className="mb-4"
+        />
+      )}
+      <EditOfferForm oldData={oldData} options={options} />
+    </FormWrapper>
   );
 }

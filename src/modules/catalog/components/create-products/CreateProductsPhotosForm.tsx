@@ -55,7 +55,7 @@ export default function CreateProductsPhotosForm({
       const newCount = isStarting ? prev + 1 : prev - 1;
       // Ustaw stan isUploading na podstawie liczby aktywnych uploadów
       setIsUploading(newCount > 0);
-      return newCount >= 0 ? newCount : 0;
+      return Math.max(newCount, 0);
     });
   };
 

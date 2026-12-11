@@ -317,9 +317,7 @@ export default function EditProductParametersForm({
               />
             )}
           />
-        ) : (
-          <></>
-        )}
+        ) : null}
         <FormField
           control={form.control}
           name="warrantyPeriod"

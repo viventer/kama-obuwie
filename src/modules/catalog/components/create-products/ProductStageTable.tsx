@@ -29,14 +29,12 @@ const CANNOT_MOVE = "Nie można przenieść produktu";
 const MISSING_PARAMETERS = `${CANNOT_MOVE}. Uzupełnij wszystkie wymagane parametry.`;
 const MISSING_PHOTOS = `${CANNOT_MOVE}, ponieważ nie ma dodanych zdjęć.`;
 
-type ProductRow = ProductWithId & { isReady: boolean };
-
-const ACCESSORY_COLUMNS: ColumnName<ProductRow>[] = [
+const ACCESSORY_COLUMNS: ColumnName[] = [
   { attributeName: "brand", displayName: "Marka" },
   { attributeName: "manufacturerCode", displayName: "Kod producenta" },
   { attributeName: "purchasePrice", displayName: "Cena zakupu" },
 ];
-const SHOE_COLUMNS: ColumnName<ProductRow>[] = [
+const SHOE_COLUMNS: ColumnName[] = [
   ...ACCESSORY_COLUMNS,
   { attributeName: "colorVariants", displayName: "Warianty" },
 ];

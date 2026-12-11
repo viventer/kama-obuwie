@@ -116,7 +116,7 @@ const transformProductToProductListingData = async (
       availability: Object.fromEntries(
         Object.entries(offer.availability).map(([size, avail]) => [
           size,
-          parseInt(avail.value || "0"),
+          parseInt(avail.value || "0", 10),
         ]),
       ),
       filters: extractListingFilterAttributes({
@@ -177,7 +177,7 @@ const transformLegacyOfferToListingData = (
     availability: Object.fromEntries(
       Object.entries(offer.availability || {}).map(([size, avail]) => [
         size,
-        parseInt(avail.value || "0"),
+        parseInt(avail.value || "0", 10),
       ]),
     ),
     filters: extractListingFilterAttributes({

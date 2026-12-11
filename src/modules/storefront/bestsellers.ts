@@ -28,8 +28,9 @@ export const getBestsellersData = (
   for (const category of bestsellersCategoriesWithCategoryIds) {
     if (!category.id) continue;
     if (!isShoeRootCategory(category.rootCategory)) continue;
-    const ids = (categoryIdsByRootCategory[category.rootCategory] ||= []);
+    const ids = categoryIdsByRootCategory[category.rootCategory] ?? [];
     ids.push(category.id);
+    categoryIdsByRootCategory[category.rootCategory] = ids;
   }
 
   const bestsellersData = SHOE_ROOT_CATEGORIES.reduce((acc, rootCategory) => {

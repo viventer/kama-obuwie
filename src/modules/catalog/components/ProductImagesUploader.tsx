@@ -3,7 +3,6 @@
 import { useParams } from "next/navigation";
 import { Dispatch, useEffect, useState } from "react";
 import { useRunAction } from "@/hooks/useRunAction";
-import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import MultipleImageUploader from "@/modules/catalog/components/uploaders/MultipleImageUploader";
 import { deleteRawPhotoAction } from "../actions";
@@ -27,7 +26,6 @@ export default function ProductImagesUploader({
   lockAiTogglesForExistingPhotos?: boolean;
 }) {
   const params = useParams();
-  const { showToast } = useToast();
   const run = useRunAction();
   const { id } = params as { id: string };
 

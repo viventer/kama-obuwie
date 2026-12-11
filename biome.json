@@ -57,31 +57,10 @@
         "noNonNullAssertion": "off"
       },
       "suspicious": {
-        "noExplicitAny": "warn",
         "noFocusedTests": "error",
         "noSkippedTests": "error",
         "noImportCycles": "error",
-        "noArrayIndexKey": "warn",
-        "noDoubleEquals": "warn",
-        "noImplicitAnyLet": "warn",
-        "noNonNullAssertedOptionalChain": "warn",
-        "noAssignInExpressions": "warn",
-        "useIterableCallbackReturn": "warn",
-        "noShadowRestrictedNames": "warn"
-      },
-      "a11y": {
-        "useButtonType": "warn",
-        "noStaticElementInteractions": "warn",
-        "useKeyWithClickEvents": "warn",
-        "useSemanticElements": "warn",
-        "useGenericFontNames": "warn",
-        "useIframeTitle": "warn",
-        "noSvgWithoutTitle": "warn",
-        "noRedundantRoles": "warn"
-      },
-      "security": {
-        "noDangerouslySetInnerHtml": "warn",
-        "noBlankTarget": "warn"
+        "noArrayIndexKey": "off"
       }
     },
     "domains": {
@@ -93,7 +72,40 @@
   "overrides": [
     {
       "includes": ["tests/**", "scripts/**"],
-      "linter": { "rules": { "correctness": { "useHookAtTopLevel": "off" } } }
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/components/ui/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off",
+            "noRedundantRoles": "off"
+          },
+          "security": {
+            "noDangerouslySetInnerHtml": "off"
+          },
+          "suspicious": {
+            "noDocumentCookie": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/app/globals.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          }
+        }
+      }
     },
     {
       "includes": ["src/modules/**"],

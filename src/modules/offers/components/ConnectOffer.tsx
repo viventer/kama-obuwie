@@ -26,16 +26,14 @@ export default function ConnectOffer({
   };
 
   return (
-    <>
-      <SelectOfferDialog
-        triggerText="Połącz ofertę"
-        title="Połącz ofertę"
-        availableOffers={availableOffers}
-        setSelectedOfferId={setOfferToConnectId}
-        selectedOfferId={offerToConnectId}
-        onConfirm={connectOffer}
-        actionText="Połącz"
-      />
-    </>
+    <SelectOfferDialog
+      triggerText="Połącz ofertę"
+      title="Połącz ofertę"
+      availableOffers={availableOffers}
+      setSelectedOfferId={setOfferToConnectId}
+      selectedOfferId={offerToConnectId}
+      onConfirm={connectOffer}
+      actionText="Połącz"
+    />
   );
 }

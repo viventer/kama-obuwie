@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "NODE_OPTIONS=--max-old-space-size=6144 next build",
     "start": "next start",
-    "lint": "biome check",
+    "lint": "biome check --error-on-warnings",
     "email": "email dev --dir ./src/modules/orders/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --conditions=react-server --import tsx scripts/rebuild-sales-daily.ts",
     "typecheck": "next typegen && tsc --noEmit",

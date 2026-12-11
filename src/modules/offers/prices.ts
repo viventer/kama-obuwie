@@ -252,7 +252,7 @@ export const getOfferPriceForDTC = (
 
 export function moneyValueToMicros(value: string): string {
   const [wholePart, fractionalPart = "0"] = value.split(".");
-  const normalizedFraction = (fractionalPart + "00").slice(0, 2);
+  const normalizedFraction = `${fractionalPart}00`.slice(0, 2);
   const whole = Number.parseInt(wholePart || "0", 10);
   const fraction = Number.parseInt(normalizedFraction || "0", 10);
   if (!Number.isFinite(whole) || !Number.isFinite(fraction)) {

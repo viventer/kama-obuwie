@@ -85,7 +85,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Allegro może nie znać koloru `brak`.** Dla wariantu bez drugiego koloru aplikacja wysyła „Kolor dodatkowy: brak” (`addMissingAllegroParameters` w `src/modules/catalog/components/helpers/allegroParameters.ts`). Sandbox odrzuca tę wartość, produkcja niesprawdzona. W testach na sandboxie podaj drugi kolor. Propozycja: pomijać parametr, ale dopiero po sprawdzeniu słownika produkcyjnego.
 
 ### Mniejsze
-
+- **Klikane `div` bez klawiatury**: kategorie na stronie głównej (`ProductSeriesCategoriesList.tsx`, powinien być link) i zdjęcie otwierające galerię (`ImagesSliderContent.tsx`, powinien być przycisk). Ostrzeżenia Biome są tam wyciszone z odesłaniem tutaj.
 - **Okno „Wybierz rozmiar” ignoruje pierwsze kliknięcie** (z czytania kodu). `isInitialMount` w `src/modules/storefront/components/product/SelectSizeDialogContent.tsx` odrzuca pierwsze `onSizeChange`, a lista rozmiarów nie woła go przy montowaniu, więc przepada pierwszy wybór klienta przed dodaniem do koszyka. Propozycja: usunąć ten ref, najpierw potwierdzić klikiem.
 - **Panel nie ma strony błędu.** Jedyny plik to `src/app/(store)/error.tsx`, więc błąd odczytu w panelu pokazuje goły ekran Next. Propozycja: `src/app/admin-panel/error.tsx` z „Spróbuj ponownie” i `src/app/global-error.tsx`.
 - **„Odrzuć” w edycji oferty nic nie robi.** Przycisk w `src/modules/offers/components/forms/EditOfferForm.tsx` nie ma obsługi kliknięcia. Propozycja: okno potwierdzenia i powrót, jak w `PostOfferForm`, albo usunąć przycisk.

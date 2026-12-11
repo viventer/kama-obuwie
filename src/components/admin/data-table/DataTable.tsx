@@ -65,7 +65,7 @@ export function DataTable<T extends { id: string }>({
   onColumnFiltersChange,
 }: {
   data: T[];
-  columnNames: ColumnName<T>[];
+  columnNames: ColumnName[];
   actions?: TableAction[];
   searchColumns: (keyof T)[];
   renderRowSubComponent?: (row: T) => React.ReactNode;
@@ -105,7 +105,7 @@ export function DataTable<T extends { id: string }>({
 
   const globalFilterFn = (
     row: Row<T>,
-    columnId: string,
+    _columnId: string,
     filterValue: string,
   ) => {
     return searchColumns.some((colKey) => {

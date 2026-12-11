@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import type { Product } from "@/modules/catalog/schemas";
 
 export type ParsedSignature = {

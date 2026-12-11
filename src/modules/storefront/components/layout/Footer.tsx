@@ -38,10 +38,7 @@ export default function Footer() {
       <div className="max-w-[1440px] w-[90vw] mx-auto lg:flex justify-start items-start gap-16">
         <div className="flex gap-x-8 gap-y-4 sm:gap-x-16 mb-8 lg:border-r-1 border-secondary/50 lg:pr-16 flex-col xs:flex-row">
           <nav className=" mb-3 md:mb-6 xs:border-r-1 border-secondary/50 xs:pr-8 sm:pr-16 shrink-0">
-            <DesktopHelpLinks
-              helpLinks={helpLinks}
-              className="hidden md:flex"
-            />
+            <DesktopHelpLinks helpLinks={helpLinks} />
             <CookieSettingsTrigger className="mt-2 text-base" />
           </nav>
           <CompanyInfo className="shrink-0 lg:pr-16" />

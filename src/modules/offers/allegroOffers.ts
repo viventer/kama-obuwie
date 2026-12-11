@@ -47,7 +47,7 @@ export const replaceVariablesInAllegroOfferDescription = (params: {
     let result = text;
 
     // Prosta podmiana zmiennych w formacie {nazwa}
-    result = result.replace(/\{rozmiar\}/g, variableValues["rozmiar"] ?? "");
+    result = result.replace(/\{rozmiar\}/g, variableValues.rozmiar ?? "");
     result = result.replace(
       /\{długość wkładki\}/g,
       variableValues["długość wkładki"] ?? "",

@@ -2,7 +2,6 @@
 
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { ProductWithId } from "../schemas";
-import { useProductTypeContext } from "./ProductsTypeContext";
 
 export default function ProductSelector({
   availableProducts,
@@ -11,8 +10,6 @@ export default function ProductSelector({
   availableProducts: ProductWithId[];
   setSelectedProductId: (productId: string) => void;
 }) {
-  const { productType } = useProductTypeContext();
-
   const columnNames = [
     { attributeName: "brand", displayName: "Marka" },
     { attributeName: "manufacturerCode", displayName: "Kod producenta" },

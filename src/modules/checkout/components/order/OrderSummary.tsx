@@ -47,7 +47,7 @@ export default function OrderSummary({
       } else {
         CheckoutDataSchema.parse(formValues);
       }
-    } catch (err) {
+    } catch {
       return false;
     }
 

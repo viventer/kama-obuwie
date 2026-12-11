@@ -21,7 +21,7 @@ Nowych zmian zachowania spowodowanych refaktorem nie znaleziono. Kod serwerowy (
 
 ## Krok 3: na końcu
 1. **Zrobione.** Żądanie o etykietę i kwoty pobrania liczy serwer, nie przeglądarka (Z1, Z9). Wymaga prób na sandboxie InPost i Allegro. Przed F8.
-2. Ostrzeżenia Biome do zera, potem błąd przy nowym ostrzeżeniu (S12).
+2. **Zrobione.** Ostrzeżenia Biome do zera, potem błąd przy nowym ostrzeżeniu (S12).
 3. Usunięcie dokumentów refaktoru, które są już tylko historią (T, tabela na końcu).
 
 Rozbieżność między recenzentami: ostrzeżenia po zapisie są w ofertach zdaniami z serwera, a gdzie indziej kodami (O10, Z2). Wybór prowadzącego: zdania z serwera wszędzie.

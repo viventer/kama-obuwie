@@ -47,7 +47,7 @@ export default function EditCartItemDialog({
   const getMaxQuantity = (size: string): number => {
     const stock = availability[size];
     if (!stock || !isSizeAvailable(stock)) return 0;
-    return parseInt(stock.value) || 0;
+    return parseInt(stock.value, 10) || 0;
   };
 
   const maxQuantity = getMaxQuantity(selectedSize);
@@ -124,7 +124,7 @@ export default function EditCartItemDialog({
             `Zaktualizowano produkt - rozmiar zmieniony na ${selectedSize}`,
             "success",
           );
-        } catch (error) {
+        } catch {
           showToast("Wystąpił błąd podczas aktualizacji produktu", "error");
           return;
         }
@@ -176,7 +176,7 @@ export default function EditCartItemDialog({
                 max={maxQuantity}
                 value={quantity}
                 onChange={(e) =>
-                  handleQuantityChange(parseInt(e.target.value) || 1)
+                  handleQuantityChange(parseInt(e.target.value, 10) || 1)
                 }
                 className="w-16 text-center no-spinner"
               />

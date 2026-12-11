@@ -30,7 +30,7 @@ export default function ImagesSliderContent({
   const [smallImagesNumber, setSmallImagesNumber] = useState(4);
 
   useEffect(() => {
-    if (currentBreakpoint == "xs") {
+    if (currentBreakpoint === "xs") {
       setSmallImagesNumber(3);
     } else if (currentBreakpoint.includes("s")) {
       setSmallImagesNumber(4);
@@ -65,6 +65,8 @@ export default function ImagesSliderContent({
         >
           {imagesUrls.map((image, index) => (
             <SwiperSlide key={index}>
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: should be a button, see docs/NOTES.md */}
+              {/* biome-ignore lint/a11y/useKeyWithClickEvents: should be a button, see docs/NOTES.md */}
               <div
                 className="relative flex h-full items-center justify-center"
                 onClick={() => {
@@ -120,6 +122,7 @@ export default function ImagesSliderContent({
         {imagesUrls.map((image, index) => (
           <SwiperSlide key={index} className="">
             <button
+              type="button"
               className={`flex ${isFullPage ? "" : "h-full w-full"}  items-center justify-center`}
             >
               <Image

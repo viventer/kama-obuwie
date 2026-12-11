@@ -10,10 +10,10 @@ export const orderByProductAvailability = (
   productB: ProductListingData,
 ): number => {
   const aUnavailable = Object.values(productA.availability).filter(
-    (value) => value == 0,
+    (value) => value === 0,
   ).length;
   const bUnavailable = Object.values(productB.availability).filter(
-    (value) => value == 0,
+    (value) => value === 0,
   ).length;
 
   return aUnavailable - bUnavailable;

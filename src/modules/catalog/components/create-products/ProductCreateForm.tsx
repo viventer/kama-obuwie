@@ -52,9 +52,6 @@ export default function ProductCreateForm({
     setProductType(oldData?.productType || productType);
   }, [oldData]);
 
-  const colorVariants = form.watch("colorVariants");
-  const purchasePrice = form.watch("purchasePrice");
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const data: Product = form.getValues();

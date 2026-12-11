@@ -6,7 +6,7 @@ export function transformOrderToEmailOrderData(
 ): EmailOrderData {
   return {
     orderDetails: {
-      status: order.fulfillment?.status!,
+      status: order.fulfillment!.status,
       number: order.number,
       id: order.id,
       createdAt: order.createdAt,

@@ -71,7 +71,7 @@ export default function SizingTableEditForm({
     const values = form.getValues("insoleLengths");
     const lastRow = values[values.length - 1];
     const lastSize = lastRow ? String(lastRow.size) : "0";
-    let newSize;
+    let newSize: string;
     if (lastSize.includes("-")) {
       const lastSizeNumbers = lastSize.split("-").map(Number);
       newSize = `${lastSizeNumbers[0] + 2}-${lastSizeNumbers[1] + 2}`;

@@ -123,7 +123,7 @@ export default function InPostSelector({ form }: InPostSelectorProps) {
   return (
     <div
       className={`space-y-4 w-full ${
-        deliveryMethod == "courier" ? "hidden" : ""
+        deliveryMethod === "courier" ? "hidden" : ""
       }`}
       ref={widgetRef}
     >
@@ -155,9 +155,7 @@ export default function InPostSelector({ form }: InPostSelectorProps) {
           <div className="absolute left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]">
             <Loader />
           </div>
-          {isLoading ? (
-            <></>
-          ) : error ? (
+          {isLoading ? null : error ? (
             <p className="text-destructive">{error}</p>
           ) : !token ? (
             <p className="text-destructive">

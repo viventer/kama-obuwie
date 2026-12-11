@@ -69,9 +69,9 @@ export function getMerchantCenterProductMaterial(
 
   const materialParam =
     parameters.required?.["materiał zewnętrzny"] ||
-    parameters.required?.["materiał"] ||
+    parameters.required?.materiał ||
     parameters.optional?.["materiał zewnętrzny"] ||
-    parameters.optional?.["materiał"];
+    parameters.optional?.materiał;
 
   if (materialParam) {
     return materialParam as string;
@@ -148,7 +148,7 @@ export function getMerchantCenterFootwearProduct(
     productAttributes: {
       title: `${offerData.title} ${size}`,
       link: `https://${
-        publicEnv.nodeEnv == "production"
+        publicEnv.nodeEnv === "production"
           ? "kama-obuwie.pl"
           : "kama-obuwie-dev--kama-obuwie-ap.europe-west4.hosted.app"
       }${buildProductPagePath({

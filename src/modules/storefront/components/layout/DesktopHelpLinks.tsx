@@ -10,10 +10,8 @@ export type NavOption = {
 
 export default function DesktopHelpLinks({
   helpLinks,
-  className,
 }: {
   helpLinks: NavOption;
-  className?: string;
 }) {
   return (
     <article>

@@ -69,12 +69,10 @@ const extractH2Blocks = (
   html: string,
 ): Array<{ html: string; index: number }> => {
   const regex = /<h2\b[^>]*>[\s\S]*?<\/h2>/gi;
-  const out: Array<{ html: string; index: number }> = [];
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(html)) !== null) {
-    out.push({ html: match[0], index: match.index });
-  }
-  return out;
+  return Array.from(html.matchAll(regex), (match) => ({
+    html: match[0],
+    index: match.index,
+  }));
 };
 
 const containsCheckmark = (value: string): boolean => value.includes("✅");

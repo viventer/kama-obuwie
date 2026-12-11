@@ -3,7 +3,6 @@ import "server-only";
 import { z } from "zod";
 import { normalizeForSearch } from "@/lib/text";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
   CategoryWithId,
   isShoeRootCategory,

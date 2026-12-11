@@ -19,7 +19,8 @@ export const getProductsListingData = async (
   const byCategoryId: Record<string, ProductListingData[]> = {};
   for (const { listing } of [...productRows, ...legacyRows]) {
     if (!listing.categoryId) continue;
-    (byCategoryId[listing.categoryId] ||= []).push(listing);
+    byCategoryId[listing.categoryId] ??= [];
+    byCategoryId[listing.categoryId].push(listing);
   }
 
   const products: Record<string, ProductListingData[]> = {};

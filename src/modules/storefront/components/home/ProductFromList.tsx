@@ -91,7 +91,7 @@ export default function ProductFromList({
 
         <Link href={ownHref} className="block">
           <p className="text-base xs:text-lg capitalize">
-            {product.brand && product.brand != "bez marki"
+            {product.brand && product.brand !== "bez marki"
               ? product.brand
               : "\u00A0"}
           </p>

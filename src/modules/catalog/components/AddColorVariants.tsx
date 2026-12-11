@@ -24,7 +24,7 @@ export default function AddColorVariants({
   return (
     <FormItem>
       <FormLabel>Warianty kolorystyczne</FormLabel>
-      {value.map((colorVariant, index) => (
+      {value.map((_, index) => (
         <ColorVariantValuesSelector
           key={index}
           index={index}

@@ -37,13 +37,13 @@ const filterColumns: ColumnDef<ProductWithId>[] = [
   },
 ];
 
-const ACCESSORY_COLUMNS: ColumnName<ProductWithId>[] = [
+const ACCESSORY_COLUMNS: ColumnName[] = [
   { attributeName: "brand", displayName: "Marka" },
   { attributeName: "manufacturerCode", displayName: "Kod producenta" },
   { attributeName: "purchasePrice", displayName: "Cena zakupu" },
   { attributeName: "suggestedPrice", displayName: "Cena sugerowana" },
 ];
-const SHOE_COLUMNS: ColumnName<ProductWithId>[] = [
+const SHOE_COLUMNS: ColumnName[] = [
   ...ACCESSORY_COLUMNS,
   { attributeName: "colorVariants", displayName: "Warianty" },
 ];

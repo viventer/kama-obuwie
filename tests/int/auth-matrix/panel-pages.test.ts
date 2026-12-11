@@ -7,7 +7,7 @@ type Page = (props: {
   searchParams: Promise<Record<string, string>>;
 }) => unknown;
 
-const PAGES = import.meta.glob(["../../../app/admin-panel/**/page.tsx"]);
+const PAGES = import.meta.glob(["../../../src/app/admin-panel/**/page.tsx"]);
 const params = { id: "test-id", orderId: "test-id" };
 
 /** Where each panel page redirects to, or what it did instead. */

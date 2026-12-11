@@ -29,9 +29,9 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Płatności i zwroty
 
-- **Klient może opłacić zamówienie dwa razy** (2026-12-11, sprawdzone w sandboxie): wystarczy, że otworzy dwie strony P24 przed pierwszą wpłatą. Druga wpłata ma `isRedundant: true`, strona zamówienia obiecuje zwrot, ale nikt go nie zleca. Ważne przy funkcji zwrotów. Miejsce w kodzie: `reportUnappliedPayment` w `server-actions/p24Internal.ts`.
+- **Klient może opłacić zamówienie dwa razy** (2026-12-11, sprawdzone w sandboxie): wystarczy, że otworzy dwie strony P24 przed pierwszą wpłatą. Druga wpłata ma `isRedundant: true`, strona zamówienia obiecuje zwrot, ale nikt go nie zleca. Ważne przy funkcji zwrotów. Miejsce w kodzie: `reportUnappliedPayment` w `src/server-actions/p24Internal.ts`.
 - **Wpłata może przyjść po anulowaniu zamówienia** (2026-12-11): zwrot uruchamiany samym anulowaniem jej nie obejmie. Przechodzi przez to samo miejsce w kodzie.
-- **Formularz zwrotu nie zwraca pieniędzy za zamówienia ze sklepu** (2026-12-11): pokazuje „Wpłata została zwrócona.”, ale zleca zwrot tylko w Allegro. Do czasu nowej funkcji zwroty P24 robi się ręcznie w panelu P24. Plik: `components/adminPanel/orders/forms/SendRefundForm.tsx`.
+- **Formularz zwrotu nie zwraca pieniędzy za zamówienia ze sklepu** (2026-12-11): pokazuje „Wpłata została zwrócona.”, ale zleca zwrot tylko w Allegro. Do czasu nowej funkcji zwroty P24 robi się ręcznie w panelu P24. Plik: `src/components/adminPanel/orders/forms/SendRefundForm.tsx`.
 - **Zwroty P24 przez API to osobna funkcja w panelu** (decyzja właściciela, 2026-12-11): anulowanie opłaconego zamówienia ma automatycznie zwracać wpłatę.
 - **P24 przestaje ponawiać powiadomienia po udanej weryfikacji** (2026-12-11, z dokumentacji P24): jeśli nasz zapis padnie, a klient nie wróci na stronę, zamówienie zostanie nieopłacone. Przydałoby się cykliczne sprawdzanie zamówień UNPAID w P24. Ważne przy zadaniach w tle.
 
@@ -41,6 +41,6 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Środowisko i testy
 
-- **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `firebase/schemas/productsSchemas.ts`.
-- **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `server-actions/emails/orderEmails.ts`.
+- **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `src/firebase/schemas/productsSchemas.ts`.
+- **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/server-actions/emails/orderEmails.ts`.
 - **Sandbox InPost odrzuca nowe przesyłki** (2026-12-11, `debt_collection`): najpewniej skończyły się środki na koncie testowym. Doładowuje je właściciel w panelu sandboxa. Do tego czasu test InPost nie przechodzi.

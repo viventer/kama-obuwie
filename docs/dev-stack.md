@@ -18,7 +18,7 @@ https://<slug>-dev.kama-obuwie.pl
 
 ## Jednorazowa konfiguracja maszyny
 
-1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `.env.dev` w głównym checkoucie repo (ignorowany przez git) i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`lib/devStackGuard.ts`).
+1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `.env.dev` w głównym checkoucie repo (ignorowany przez git) i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`src/lib/devStackGuard.ts`).
 2. **Tunel Cloudflare** (Zero Trust → Networks → Tunnels):
    - utwórz tunel typu `cloudflared`, skopiuj token do `.env.tunnel` w głównym checkoucie repo jako `TUNNEL_TOKEN=<token>`,
    - tunel jest zarządzany lokalnie: nie ma reguł „Public hostnames” w panelu, a `dev/tunnel/compose.yaml` uruchamia go z `--url http://traefik:80`, więc cały ruch trafia do Traefika, który wybiera stack po nazwie hosta.

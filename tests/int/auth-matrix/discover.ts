@@ -30,9 +30,9 @@ declare global {
 // Vite needs literal patterns, so the list appears twice: once for the source text, once for the modules.
 const SOURCES = import.meta.glob(
   [
-    "../../../server-actions/**/*.ts",
-    "../../../app/**/*.ts",
-    "../../../app/**/*.tsx",
+    "../../../src/server-actions/**/*.ts",
+    "../../../src/app/**/*.ts",
+    "../../../src/app/**/*.tsx",
   ],
   {
     query: "?raw",
@@ -41,11 +41,12 @@ const SOURCES = import.meta.glob(
   },
 );
 const MODULES = import.meta.glob([
-  "../../../server-actions/**/*.ts",
-  "../../../app/**/*.ts",
-  "../../../app/**/*.tsx",
+  "../../../src/server-actions/**/*.ts",
+  "../../../src/app/**/*.ts",
+  "../../../src/app/**/*.tsx",
 ]);
-const repoPath = (key: string): string => key.replace(/^(\.\.\/)+/, "");
+// Keys stay relative to `src/`, so the ids in policy.ts do not depend on where the code lives.
+const repoPath = (key: string): string => key.replace(/^(\.\.\/)+(src\/)?/, "");
 const DIRECTIVE = /^[ \t]*["']use server["'];?[ \t]*$/gm;
 const MODULE_DIRECTIVE =
   /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use server["']/;
@@ -84,7 +85,7 @@ export async function discoverActions(): Promise<ActionRef[]> {
 export async function discoverRoutes(): Promise<RouteRef[]> {
   const routes: RouteRef[] = [];
   for (const [key, load] of Object.entries(
-    import.meta.glob(["../../../app/api/**/route.ts"]),
+    import.meta.glob(["../../../src/app/api/**/route.ts"]),
   )) {
     const path = repoPath(key)
       .replace(/^app\/|\/route\.ts$/g, "")

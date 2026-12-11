@@ -10,8 +10,8 @@ import {
 } from "../../drivers/orders";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
+import { isolateTests } from "../../support/intTests";
 import { asRole } from "../../support/session";
-import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 

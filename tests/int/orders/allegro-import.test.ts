@@ -8,8 +8,8 @@ import {
   ordersByAllegroId,
   seedDtcOffer,
 } from "../../drivers/orders";
+import { isolateTests } from "../../support/intTests";
 import { testRedis } from "../../support/redis";
-import { isolateTests } from "./_fixtures";
 
 isolateTests();
 

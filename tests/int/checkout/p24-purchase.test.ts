@@ -8,8 +8,8 @@ import {
   postP24Status,
 } from "../../drivers/p24";
 import { buildFrontendOrder } from "../../fixtures/frontend-order";
+import { isolateTests } from "../../support/intTests";
 import { asAnonymous } from "../../support/session";
-import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 

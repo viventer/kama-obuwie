@@ -4,7 +4,7 @@ import { readOrder } from "../../drivers/orders";
 import { postP24Register } from "../../drivers/p24";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { expectClientRefusal, isolateTests } from "../orders/_fixtures";
+import { expectClientRefusal, isolateTests } from "../../support/intTests";
 
 isolateTests();
 

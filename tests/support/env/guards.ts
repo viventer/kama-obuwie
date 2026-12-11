@@ -1,11 +1,6 @@
 /**
  * Test run guards. They throw (abort the run) instead of failing a single test.
  */
-import {
-  assertDevStackIsIsolated,
-  DEV_FIREBASE_PROJECT_IDS,
-} from "../../../src/lib/devStackGuard";
-
 const REQUIRED_NODE_MAJOR = 22;
 
 export function assertNodeVersion(
@@ -49,11 +44,8 @@ const FORBIDDEN_PREFIXES = [/^GOOGLE_MERCHANT_/, /^AL1_/, /^ALLEGRO_/, /^P24_/];
 /** Hosts of real Google and Upstash services: no env variable of the int layer may point to them. */
 const REAL_ENDPOINT = /(googleapis\.com|upstash\.io|firebaseio\.com)/i;
 
-/**
- * Guard of the `int` layer: emulators (127.0.0.1), a `demo-*` project, local Redis, no real endpoints.
- * Throws instead of failing a test, because the rest of the run could touch real data.
- */
-export function assertIntEnv(env: NodeJS.ProcessEnv = process.env): void {
+/** Checks both layers share: emulators on 127.0.0.1, a `demo-*` project, local Redis and QStash. */
+function localBackendProblems(env: NodeJS.ProcessEnv, layer: string): string[] {
   const problems: string[] = [];
   for (const name of [
     "FIRESTORE_EMULATOR_HOST",
@@ -71,17 +63,22 @@ export function assertIntEnv(env: NodeJS.ProcessEnv = process.env): void {
     );
   }
   if (env.FIRESTORE_DATABASE_ID)
-    problems.push("FIRESTORE_DATABASE_ID must not be set in int");
-  if (!env.UPSTASH_REDIS_URL?.startsWith("http://127.0.0.1:")) {
-    problems.push(
-      `UPSTASH_REDIS_URL must be http://127.0.0.1:<port> (got: ${env.UPSTASH_REDIS_URL ?? "unset"})`,
-    );
+    problems.push(`FIRESTORE_DATABASE_ID must not be set in ${layer}`);
+  for (const name of ["UPSTASH_REDIS_URL", "QSTASH_URL"]) {
+    if (!env[name]?.startsWith("http://127.0.0.1:"))
+      problems.push(
+        `${name} must be http://127.0.0.1:<port> (got: ${env[name] ?? "unset"})`,
+      );
   }
-  if (!env.QSTASH_URL?.startsWith("http://127.0.0.1:")) {
-    problems.push(
-      `QSTASH_URL must be http://127.0.0.1:<port> (got: ${env.QSTASH_URL ?? "unset"})`,
-    );
-  }
+  return problems;
+}
+
+/**
+ * Guard of the `int` layer: emulators (127.0.0.1), a `demo-*` project, local Redis, no real endpoints.
+ * Throws instead of failing a test, because the rest of the run could touch real data.
+ */
+export function assertIntEnv(env: NodeJS.ProcessEnv = process.env): void {
+  const problems = localBackendProblems(env, "int");
   if (env.RESEND_API_KEY !== "re_test_dummy")
     problems.push("RESEND_API_KEY must be the test value re_test_dummy");
   for (const [name, value] of Object.entries(env)) {
@@ -111,34 +108,7 @@ const SANDBOX_URLS = [
  * Throws instead of failing a test, because the rest of the run could touch real data.
  */
 export function assertSandboxEnv(env: NodeJS.ProcessEnv = process.env): void {
-  const problems: string[] = [];
-  for (const name of [
-    "FIRESTORE_EMULATOR_HOST",
-    "FIREBASE_AUTH_EMULATOR_HOST",
-    "FIREBASE_STORAGE_EMULATOR_HOST",
-  ]) {
-    if (!env[name]?.startsWith("127.0.0.1:"))
-      problems.push(
-        `${name} must point to 127.0.0.1:<port> (got: ${env[name] ?? "unset"})`,
-      );
-  }
-  if (!env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.startsWith("demo-")) {
-    problems.push(
-      `projectId must start with demo- (got: ${env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "unset"})`,
-    );
-  }
-  if (env.FIRESTORE_DATABASE_ID)
-    problems.push("FIRESTORE_DATABASE_ID must not be set in sandbox");
-  if (!env.UPSTASH_REDIS_URL?.startsWith("http://127.0.0.1:")) {
-    problems.push(
-      `UPSTASH_REDIS_URL must be http://127.0.0.1:<port> (got: ${env.UPSTASH_REDIS_URL ?? "unset"})`,
-    );
-  }
-  if (!env.QSTASH_URL?.startsWith("http://127.0.0.1:")) {
-    problems.push(
-      `QSTASH_URL must be http://127.0.0.1:<port> (got: ${env.QSTASH_URL ?? "unset"})`,
-    );
-  }
+  const problems = localBackendProblems(env, "sandbox");
   if (env.NEXT_PUBLIC_NODE_ENV === "production")
     problems.push("NEXT_PUBLIC_NODE_ENV must not be production");
   for (const name of SANDBOX_URLS) {

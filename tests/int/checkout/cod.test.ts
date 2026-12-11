@@ -9,8 +9,8 @@ import {
   seedDtcOffer,
 } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
+import { codFrontendOrder, isolateTests } from "../../support/intTests";
 import { asAnonymous } from "../../support/session";
-import { codFrontendOrder, isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 

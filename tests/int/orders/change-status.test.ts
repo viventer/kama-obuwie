@@ -9,7 +9,7 @@ import {
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { isolateTests } from "./_fixtures";
+import { isolateTests } from "../../support/intTests";
 
 isolateTests();
 

@@ -1,53 +1,17 @@
 import { NextRequest } from "next/server";
-import { updateCategory } from "@/modules/catalog/server/categories";
-import { guardRoute } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getCategory } from "@/modules/catalog/server/queries";
+import { guardRoute, requireUser } from "@/server/auth/guards";
 import { apiResponse } from "@/server/helpers";
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const denied = await guardRoute();
   if (denied) return denied;
 
   const { id } = await params;
-  const data = await getDocumentFromAdminDB("categories", id);
-  if (!data) {
-    return apiResponse("Kategoria nie istnieje.", 404);
-  }
-  return apiResponse("Pobrano kategorię.", 200, data);
-}
-
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const denied = await guardRoute();
-  if (denied) return denied;
-
-  const { id } = await params;
-  const body = await request.json();
-
-  const updateData = body;
-  await updateCategory(id, updateData);
-
-  return apiResponse("Kategoria została zaktualizowana.", 200);
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  const denied = await guardRoute();
-  if (denied) return denied;
-
-  const { id } = await params;
-  const { data, ref } = await getDocumentFromAdminDB("categories", id);
-  if (!data) {
-    return apiResponse("Kategoria nie istnieje.", 404);
-  }
-
-  await ref.delete();
-  return apiResponse("Kategoria została usunięta.", 200);
+  const data = await getCategory(await requireUser(), id);
+  // The parameters form reads `data.data` and shows its own message when the category is missing.
+  return apiResponse("Pobrano kategorię.", 200, { data });
 }

@@ -8,8 +8,10 @@ import {
   type ProductParameters,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { updateProduct } from "@/modules/catalog/server/products";
-import { createSizingTable } from "@/modules/catalog/server/sizingTables";
+import {
+  createSizingTable,
+  updateProduct,
+} from "@/modules/catalog/server/service";
 import {
   extractSizeFromTitle,
   removeSizeFromTitle,
@@ -379,7 +381,10 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
                 id: allegroSizingTableId,
               });
 
-              sizingTableId = await createSizingTable(sizingTable);
+              sizingTableId = await createSizingTable(
+                await requireUser(),
+                sizingTable,
+              );
             }
           }
         } catch (e) {
@@ -592,7 +597,7 @@ const updateSkuForMatchingProductsStep = async (params: {
         updatedSKU,
       );
 
-      await updateProduct(product.id, {
+      await updateProduct(await requireUser(), product.id, {
         SKU: updatedSKU,
       });
 

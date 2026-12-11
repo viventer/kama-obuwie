@@ -16,6 +16,7 @@ import { choosingSizeImageFilePath } from "@/lib/constants";
 import { getFormattedSizingTable } from "@/lib/utils";
 import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
 import { OfferWithId } from "@/modules/offers/schemas";
+import { getImageUrl } from "../../actions";
 import {
   Description,
   DescriptionSchema,
@@ -26,7 +27,6 @@ import {
   ProductWithId,
   SizingTableWithId,
 } from "../../schemas";
-import { getImageUrl } from "../../server/files";
 import { getColorVariantName } from "../helpers/productsHelpers";
 import PhotosReorder from "../PhotosReorder";
 import DescriptionRow from "./DescriptionRow";

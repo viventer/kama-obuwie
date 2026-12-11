@@ -1,7 +1,6 @@
-import axios from "axios";
-import { getAllegroClientAccessToken } from "@/integrations/allegro/auth";
-import { getSingleAllegroHeaders } from "@/integrations/allegro/global";
-import { getAllegroEnv } from "@/server/env";
+import "server-only";
+
+import { allegroRequest } from "@/integrations/allegro/client";
 
 type DictionaryValue = {
   id: string;
@@ -29,21 +28,16 @@ export type AllegroProductParametersResponse = {
   [key: string]: AllegroProductParameter;
 };
 
+/** No session check: the caller authorizes. */
 export async function getProductParameters(
   allegroCategoryId: string,
 ): Promise<AllegroProductParametersResponse> {
-  const accessToken = await getAllegroClientAccessToken();
-  const allegroHeaders = getSingleAllegroHeaders(accessToken);
-  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/categories/${allegroCategoryId}/product-parameters`;
-  const response = await axios.get(url, {
-    headers: allegroHeaders,
+  const { parameters } = await allegroRequest<{
+    parameters: AllegroProductParametersResponse;
+  }>({
+    path: `/sale/categories/${allegroCategoryId}/product-parameters`,
+    errorMessage: "Błąd podczas pobierania parametrów kategorii Allegro",
   });
-
-  if (response.status !== 200) {
-    throw new Error("Failed to fetch product parameters");
-  }
-
-  const parameters = response.data.parameters;
   return parameters;
 }
 

@@ -1,12 +1,12 @@
 "use client";
 
-import axios from "axios";
-import React from "react";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { getProductDownloadName, getProductFolderPath } from "@/lib/files";
 import { cn } from "@/lib/utils";
-import { ProductWithId } from "../../schemas";
+import { createPhotosArchiveAction } from "@/modules/catalog/actions";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import { callAction } from "../helpers/callAction";
 
 export default function PhotosDownloadButton({
   className,
@@ -37,22 +37,14 @@ export default function PhotosDownloadButton({
   const downloadPhotos = async () => {
     startLoading();
     try {
-      const queryString = new URLSearchParams({
-        folderPath,
-        downloadName,
-      }).toString();
-
-      const response = await axios.get(
-        `/api/products/downloadPhotos?${queryString}`,
+      const result = await callAction(
+        createPhotosArchiveAction({ folderPath, downloadName }),
       );
-      const downloadUrl = response.data.downloadUrl;
-      if (downloadUrl) {
-        window.location.href = downloadUrl;
+      if (result.ok) {
+        window.location.href = result.data.downloadUrl;
       } else {
-        throw new Error("Brak URL do pobrania");
+        console.error("Błąd podczas pobierania zdjęć:", result.error.message);
       }
-    } catch (err) {
-      console.error("Błąd podczas pobierania zdjęć:", err);
     } finally {
       stopLoading();
     }

@@ -12,6 +12,11 @@ import { choosingSizeImageFilePath } from "@/lib/constants";
 import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
 import { OfferWithId } from "@/modules/offers/schemas";
 import {
+  deleteUnusedPhotosFromStorage,
+  getImagesUrls,
+  getImageUrl,
+} from "../../actions";
+import {
   DescriptionVariable,
   EditedPhoto,
   EditedPhotoWithUrl,
@@ -21,11 +26,6 @@ import {
   RawPhoto,
   SizingTableWithId,
 } from "../../schemas";
-import {
-  deleteUnusedPhotosFromStorage,
-  getImagesUrls,
-  getImageUrl,
-} from "../../server/files";
 import { getColorVariantName } from "../helpers/productsHelpers";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";

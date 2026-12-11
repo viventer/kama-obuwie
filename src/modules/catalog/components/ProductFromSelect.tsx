@@ -1,5 +1,4 @@
 import Image from "next/image";
-import React from "react";
 import { ProductWithId } from "../schemas";
 
 export default function ProductFromSelect({ data }: { data: ProductWithId }) {

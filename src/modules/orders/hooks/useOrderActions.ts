@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import { getImageUrl } from "@/modules/catalog/server/files";
+import { getImageUrl } from "@/modules/catalog/actions";
 import { changeOrderStatusAction } from "../actions";
 import type {
   ChangeOrderStatus,

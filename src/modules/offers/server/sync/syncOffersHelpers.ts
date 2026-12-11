@@ -4,8 +4,9 @@ import type {
   ProductParameters,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { updateProduct } from "@/modules/catalog/server/products";
+import { updateProduct } from "@/modules/catalog/server/service";
 import { generateUniqueSKU } from "@/modules/catalog/server/skuInternal";
+import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
 import { cleanOldExternalId, parseExternalId } from "../../externalId";
 import type {
@@ -231,7 +232,7 @@ export const updateProductOffersIds = async (
         updatedOffersIds,
       );
 
-      await updateProduct(product.id, {
+      await updateProduct(await requireUser(), product.id, {
         offersIds: updatedOffersIds,
       });
 

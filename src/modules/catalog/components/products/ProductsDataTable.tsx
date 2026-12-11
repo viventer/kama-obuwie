@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { CategoryWithId, ProductWithId, RootCategory } from "../../schemas";
+import {
+  CategoryWithId,
+  ProductWithId,
+  RootCategory,
+} from "@/modules/catalog/schemas";
 import { useProductTypeContext } from "../ProductsTypeContext";
 import CategoryFilterSelector from "./CategoryFilterSelector";
 import RootCategoryFilterSelector from "./RootCategoryFilterSelector";

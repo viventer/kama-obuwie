@@ -1,11 +1,14 @@
 import "server-only";
 
 import { type Actor, authorize } from "@/server/auth/permissions";
+import { AppError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import { readDocument } from "@/server/read-document";
 import type { LegacyProductWithId } from "../legacy-schemas";
 import {
+  type AllegroShoeColors,
   CategorySchema,
+  type CategoryWithAllegroCategoryName,
   type CategoryWithId,
   type ProductCreationStage,
   ProductSchema,
@@ -14,6 +17,11 @@ import {
   SizingTableSchema,
   type SizingTableWithId,
 } from "../schemas";
+import {
+  getAllegroCategories,
+  getAllegroCategoryName,
+} from "./allegroCategories";
+import { getProductParameters } from "./allegroProducts";
 
 export async function getProduct(
   actor: Actor,
@@ -94,4 +102,51 @@ export async function listLegacyProductsWithoutSizingTable(
   return (products ?? []).filter(
     (product) => !product.sizingTableId || !tableIds.has(product.sizingTableId),
   );
+}
+
+/** The categories with the name of their Allegro category, as the category list shows them. */
+export async function listCategoriesWithAllegroName(
+  actor: Actor,
+): Promise<CategoryWithAllegroCategoryName[]> {
+  const categories = await listCategories(actor);
+  return Promise.all(
+    categories.map(async (category) => ({
+      ...category,
+      allegroCategoryName:
+        (await getAllegroCategoryName(category.allegroCategoryId)) ||
+        "błędne ID",
+    })),
+  );
+}
+
+/** Colors, additional colors and shades the shoe forms offer. They are the same for every shoe category. */
+export async function getShoeColors(actor: Actor): Promise<AllegroShoeColors> {
+  authorize(actor, "panel.access");
+
+  const [category] = await getAllegroCategories("obuwie męskie");
+  if (!category) {
+    throw new AppError(
+      "EXTERNAL",
+      "Nie znaleziono kategorii obuwia w Allegro.",
+    );
+  }
+  const parameters = Object.values(await getProductParameters(category.id));
+  const byName = (name: string) => parameters.find((p) => p.name === name);
+  const color = byName("Kolor")?.dictionary;
+  const additionalColor = byName("Kolor dodatkowy")?.dictionary;
+  const shade = byName("Odcień")?.dictionary;
+  if (!color || !additionalColor || !shade) {
+    throw new AppError("EXTERNAL", "Nie znaleziono parametru koloru.");
+  }
+
+  return {
+    colors: color.map((option) => option.value),
+    additionalColors: additionalColor.map((option) => option.value),
+    colorsWithShades: color.map((option) => ({
+      color: option.value,
+      shades: shade
+        .filter((s) => s.dependsOnValueIds.includes(option.id))
+        .map((s) => s.value),
+    })),
+  };
 }

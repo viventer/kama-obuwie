@@ -3,9 +3,9 @@ import FormWrapper from "@/components/admin/form/FormWrapper";
 import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
 import { EditProductDescriptionForm } from "@/modules/catalog/components/description/EditProductDescriptionForm";
-import { EditedPhotoWithUrl, ProductWithId } from "@/modules/catalog/schemas";
+import { EditedPhotoWithUrl } from "@/modules/catalog/schemas";
+import { getProduct } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
@@ -20,11 +20,10 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   const filePaths = data?.editedPhotos?.map((photo) => photo.filePath);
   if (!data || !filePaths || !data.editedPhotos) {
     notFound();

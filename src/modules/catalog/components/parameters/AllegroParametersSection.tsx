@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import MiniLoader from "@/components/admin/MiniLoader";
@@ -10,8 +9,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ProductWithId } from "../../schemas";
-import { AllegroProductParameter } from "../../server/allegroProducts";
+import { getAllegroParametersAction } from "@/modules/catalog/actions";
+import { ProductWithId } from "@/modules/catalog/schemas";
+import type { AllegroProductParameter } from "@/modules/catalog/server/allegroProducts";
+import { callAction } from "../helpers/callAction";
 import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
 
 export const allegroParametersToSkip = [
@@ -59,11 +60,12 @@ export default function AllegroParametersSection({
 
     const fetchParameters = async () => {
       try {
-        const { data } = await axios.get(
-          `/api/allegro/parameters/${allegroCategoryId}`,
+        const result = await callAction(
+          getAllegroParametersAction({ allegroCategoryId }),
         );
+        if (!result.ok) throw new Error(result.error.message);
 
-        const listData: AllegroProductParameter[] = Object.values(data);
+        const listData: AllegroProductParameter[] = Object.values(result.data);
         const optional = listData.filter(
           (p) =>
             (p.required === false || p.name === "EAN (GTIN)") &&

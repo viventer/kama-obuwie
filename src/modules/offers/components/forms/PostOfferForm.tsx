@@ -19,8 +19,10 @@ import {
   ProductWithId,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
-import { getImagesUrls } from "@/modules/catalog/server/files";
-import { generateUniqueSKU } from "@/modules/catalog/server/SKU";
+import {
+  generateUniqueSKU,
+  getImagesUrls,
+} from "@/modules/catalog/actions";
 import { Offer, OfferWithId, PostOfferFormSchema } from "../../schemas";
 import { getPostOfferBody } from "../../server/offers";
 import { validateOfferForm } from "../helpers/validation";

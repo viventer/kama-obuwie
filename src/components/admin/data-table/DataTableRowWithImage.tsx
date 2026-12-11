@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { useEffect, useState } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { getImageUrl } from "@/modules/catalog/server/files";
+import { getImageUrl } from "@/modules/catalog/actions";
 import { isValidUrl } from "@/modules/offers/components/helpers/validation";
 
 export default function DataTableRowWithImage<T>({

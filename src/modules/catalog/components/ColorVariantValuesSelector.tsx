@@ -1,9 +1,8 @@
 import { TrashIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { AllegroColorWithShades } from "@/app/api/allegro/parameters/shoeColors/route";
 import SingleSearchSelect from "@/components/admin/form/SingleSearchSelect";
 import IconButton from "@/components/admin/IconButton";
-import { ColorVariant } from "../schemas";
+import type { AllegroColorWithShades, ColorVariant } from "../schemas";
 
 export default function ColorVariantValuesSelector({
   value,

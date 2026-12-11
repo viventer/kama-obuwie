@@ -1,20 +1,18 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import {
-  Product,
-  ProductSchema,
-  ProductWithId,
-  ProductWithStatus,
-} from "../../schemas";
+  deleteProductAction,
+  moveProductStageAction,
+} from "@/modules/catalog/actions";
+import { ProductWithId, ProductWithStatus } from "@/modules/catalog/schemas";
+import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsNewDataTable({
@@ -83,12 +81,14 @@ export default function CreateProductsNewDataTable({
       message: "Czy na pewno chcesz usunąć ten produkt?",
       description: "Ta operacja jest nieodwracalna.",
       onConfirm: async () => {
-        try {
-          await axios.delete(`/api/products/${id}`);
+        const result = await callAction(deleteProductAction({ id }));
+        if (result.ok) {
           showToast("Produkt został usunięty", "success");
-          router.refresh();
-        } catch (err) {
-          showToast(`Nie udało się usunąć produktu: ${err}`, "error");
+        } else {
+          showToast(
+            `Nie udało się usunąć produktu: ${result.error.message}`,
+            "error",
+          );
         }
       },
     });
@@ -110,15 +110,20 @@ export default function CreateProductsNewDataTable({
             return;
           }
 
-          const updateData: Partial<Product> = {
-            creationStage: "photos",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+          const moved = await callAction(
+            moveProductStageAction({ id: id ?? "", stage: "photos" }),
+          );
+          if (!moved.ok) {
+            showToast(
+              `Nie można przenieść produktu: ${moved.error.message}`,
+              "error",
+            );
+            return;
+          }
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
             "success",
           );
-          router.refresh();
         } catch (err) {
           showToast(`Nie można przenieść produktu: ${err}`, "error");
         }

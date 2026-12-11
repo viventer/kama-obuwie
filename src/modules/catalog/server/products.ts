@@ -1,7 +1,6 @@
-"use server";
+import "server-only";
 
 import { OfferWithId } from "@/modules/offers/schemas";
-import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
 import {
   buildProductsByCategoryId,
   chunkArray,
@@ -14,16 +13,10 @@ import {
   transformLegacyOfferToListingData,
   transformProductToProductListingData,
 } from "@/modules/storefront/server/listingJoins";
-import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import type { LegacyProductWithId } from "../legacy-schemas";
-import {
-  Product,
-  ProductListingData,
-  ProductPartialSchema,
-  ProductWithId,
-} from "../schemas";
+import type { ProductListingData, ProductWithId } from "../schemas";
 
 /** Firestore `in` supports at most 30 values. */
 const FIRESTORE_IN_LIMIT = 30;
@@ -80,47 +73,6 @@ const getProductsByCategoryIds = async (
         }) as ProductWithId,
     ),
   );
-};
-
-export const createProduct = async (newProduct: Product) => {
-  await requireUser();
-
-  ProductPartialSchema.parse(newProduct);
-
-  const productRef = adminDB.collection("products").doc();
-
-  await productRef.set(newProduct);
-  await invalidateSearchIndexCache();
-
-  return productRef.id;
-};
-
-export const updateProduct = async (
-  id: string,
-  updateData: Partial<Product>,
-  legacy: boolean = false,
-) => {
-  await requireUser();
-
-  let productRef;
-  let productDoc;
-  if (legacy) {
-    productRef = adminDB.collection("legacyProducts").doc(id);
-    productDoc = await productRef.get();
-
-    await productRef.update(updateData);
-  } else {
-    ProductPartialSchema.parse(updateData);
-    productRef = adminDB.collection("products").doc(id);
-    productDoc = await productRef.get();
-  }
-
-  if (!productDoc.exists) {
-    throw new Error("Produkt nie istnieje.");
-  }
-
-  await productRef.update(updateData);
-  await invalidateSearchIndexCache();
 };
 
 export const getProductsListingData = async (

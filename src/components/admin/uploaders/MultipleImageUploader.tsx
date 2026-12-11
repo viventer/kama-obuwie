@@ -22,7 +22,7 @@ import {
   deleteImageFromStorage,
   getImagesUrls,
   uploadImageToStorage,
-} from "@/modules/catalog/server/files";
+} from "@/modules/catalog/actions";
 import SortableImage from "./SortableImage";
 
 interface MultipleImageUploaderProps {

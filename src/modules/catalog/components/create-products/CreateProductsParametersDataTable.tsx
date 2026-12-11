@@ -1,12 +1,13 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { Product, ProductWithId, ProductWithStatus } from "../../schemas";
+import { moveProductStageAction } from "@/modules/catalog/actions";
+import { ProductWithId, ProductWithStatus } from "@/modules/catalog/schemas";
+import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsParametersDataTable({
@@ -90,15 +91,20 @@ export default function CreateProductsParametersDataTable({
             );
             return;
           }
-          const updateData: Partial<Product> = {
-            creationStage: "description",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+          const moved = await callAction(
+            moveProductStageAction({ id: id ?? "", stage: "description" }),
+          );
+          if (!moved.ok) {
+            showToast(
+              `Nie można przenieść produktu: ${moved.error.message}`,
+              "error",
+            );
+            return;
+          }
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
             "success",
           );
-          router.refresh();
         } catch (err) {
           showToast(`Nie można przenieść produktu: ${err}`, "error");
         }
@@ -114,15 +120,20 @@ export default function CreateProductsParametersDataTable({
       name: "Cofnij do poprzedniego etapu",
       onClick: async (id) => {
         try {
-          const updateData: Partial<Product> = {
-            creationStage: "photosEdit",
-          };
-          await axios.patch(`/api/products/${id}`, updateData);
+          const moved = await callAction(
+            moveProductStageAction({ id: id ?? "", stage: "photosEdit" }),
+          );
+          if (!moved.ok) {
+            showToast(
+              `Nie można przenieść produktu: ${moved.error.message}`,
+              "error",
+            );
+            return;
+          }
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
             "success",
           );
-          router.refresh();
           setFilteredData(filteredData);
         } catch (err) {
           showToast(`Nie można przenieść produktu: ${err}`, "error");

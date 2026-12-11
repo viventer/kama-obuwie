@@ -2,9 +2,8 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import CreateProductsPhotosForm from "@/modules/catalog/components/create-products/CreateProductsPhotosForm";
-import { ProductWithId, SizingTableWithId } from "@/modules/catalog/schemas";
+import { getProduct, getSizingTable } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
@@ -19,11 +18,10 @@ export async function generateMetadata() {
 }
 
 export default async function ProductEditPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  const { data } = result;
+  const data = await getProduct(actor, id);
   if (!data) {
     notFound();
   }
@@ -33,11 +31,10 @@ export default async function ProductEditPage(props: Props) {
     samplePhotoUrl = await getImageUrl(data.samplePhoto);
   }
 
-  const sizingTable = await getDocumentFromAdminDB<SizingTableWithId>(
-    "sizingTables",
-    data.sizingTableId!,
-  );
-  if (!sizingTable.data) {
+  const sizingTable = data.sizingTableId
+    ? await getSizingTable(actor, data.sizingTableId)
+    : null;
+  if (!sizingTable) {
     notFound();
   }
 
@@ -58,7 +55,7 @@ export default async function ProductEditPage(props: Props) {
       <CreateProductsPhotosForm
         productData={data}
         creationStage="done"
-        sizingTable={sizingTable.data}
+        sizingTable={sizingTable}
       />
     </FormWrapper>
   );

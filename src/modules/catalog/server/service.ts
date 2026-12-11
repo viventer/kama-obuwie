@@ -1,9 +1,13 @@
 import "server-only";
 
 import type { z } from "zod";
+import {
+  createAllegroSizingTable,
+  updateAllegroSizingTable,
+} from "@/modules/offers/server/allegro/sizingTables";
 import { invalidateSearchIndexCache } from "@/modules/storefront/search/indexCache";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { AppError } from "@/server/errors";
+import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import { type LegacyProduct, LegacyProductSchema } from "../legacy-schemas";
 import {
@@ -26,7 +30,7 @@ function assertValid(schema: z.ZodType, data: unknown, what: string): void {
 
 export async function createProduct(
   actor: Actor,
-  product: Product,
+  product: Partial<Product>,
 ): Promise<string> {
   authorize(actor, "panel.access");
   assertValid(ProductPartialSchema, product, "produkt");
@@ -155,6 +159,46 @@ export async function updateSizingTable(
     throw new AppError("NOT_FOUND", "Tabela rozmiarów nie istnieje.");
   }
   await ref.update(data);
+}
+
+/**
+ * Saves the table, then creates or updates its twin in Allegro. The saved table stays when Allegro refuses it: that
+ * comes back as a warning.
+ */
+export async function saveSizingTable(
+  actor: Actor,
+  id: string,
+  data: SizingTable,
+): Promise<{ warnings: "allegro"[] }> {
+  authorize(actor, "panel.access");
+
+  const { allegroId } =
+    (await adminDB.collection("sizingTables").doc(id).get()).data() ?? {};
+  await updateSizingTable(actor, id, data);
+
+  const { name, insoleLengths } = data;
+  const allegroTable = {
+    name,
+    headers: [{ name: "długość wkładki (cm)" }, { name: "rozmiar EU" }],
+    values: insoleLengths.map(({ size, insoleLength }) => ({
+      cells: [insoleLength.toString(), size.toString()],
+    })),
+  };
+  try {
+    if (allegroId) {
+      await updateAllegroSizingTable(allegroId, {
+        id: allegroId,
+        ...allegroTable,
+      });
+    } else {
+      const newAllegroId = await createAllegroSizingTable(allegroTable);
+      await updateSizingTable(actor, id, { allegroId: newAllegroId });
+    }
+  } catch (error) {
+    logError("catalog.saveSizingTable.allegro", error, id);
+    return { warnings: ["allegro"] };
+  }
+  return { warnings: [] };
 }
 
 export async function deleteSizingTable(

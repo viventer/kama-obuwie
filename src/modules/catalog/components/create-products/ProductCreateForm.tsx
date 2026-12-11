@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -18,8 +17,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
-import { Product, ProductWithId } from "../../schemas";
+import {
+  createProductAction,
+  updateProductAction,
+} from "@/modules/catalog/actions";
+import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import AddColorVariants from "../AddColorVariants";
+import { callAction } from "../helpers/callAction";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function ProductCreateForm({
@@ -57,23 +61,18 @@ export default function ProductCreateForm({
     data.purchasePrice = Number(data.purchasePrice);
     data.suggestedPrice = Number(data.suggestedPrice);
     data.productType = productType;
-    try {
-      if (oldData) {
-        const resp = await axios.patch(`/api/products/${oldData.id}`, data);
-        if (resp.status !== 200) {
-          throw new Error("Nie udało się edytować produktu.");
-        }
-      } else {
-        const resp = await axios.post("/api/products", data);
-        if (resp.status !== 201) {
-          throw new Error("Nie udało się utworzyć produktu.");
-        }
-      }
-      showToast("Produkt został pomyślnie utworzony.", "success");
-      router.push("/admin-panel/create-products/new");
-    } catch (error) {
-      showToast(`Wystąpił błąd podczas tworzenia produktu: ${error}`, "error");
+    const result = oldData
+      ? await callAction(updateProductAction({ id: oldData.id, data }))
+      : await callAction(createProductAction(data));
+    if (!result.ok) {
+      showToast(
+        `Wystąpił błąd podczas tworzenia produktu: ${result.error.message}`,
+        "error",
+      );
+      return;
     }
+    showToast("Produkt został pomyślnie utworzony.", "success");
+    router.push("/admin-panel/create-products/new");
   };
 
   const { showDialog } = useConfirmDialog();

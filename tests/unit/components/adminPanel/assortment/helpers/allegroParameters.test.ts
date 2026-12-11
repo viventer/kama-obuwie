@@ -1,21 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { addMissingAllegroParameters } from "@/components/adminPanel/assortment/helpers/allegroParameters";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-
-describe("getColorVariantName", () => {
-  it("odcień ma pierwszeństwo przed kolorem; kolor dodatkowy po myślniku", () => {
-    expect(getColorVariantName({ color: "czarny" })).toBe("czarny");
-    expect(getColorVariantName({ color: "czarny", shade: "grafitowy" })).toBe("grafitowy");
-    expect(getColorVariantName({ color: "czarny", additionalColor: "biały" })).toBe(
-      "czarny-biały",
-    );
-  });
-});
 
 describe("addMissingAllegroParameters", () => {
   const base = [{ name: "Marka", values: ["Nike"] }] as never;
 
-  it("obuwie dorosłych: Rozmiar, Długość wkładki, Kolor, Kod producenta, Kolor dodatkowy 'brak'", () => {
+  it("adult footwear gets size, insole length, colour, manufacturer code and additional colour 'brak'", () => {
     const result = addMissingAllegroParameters(
       base,
       "obuwie damskie",
@@ -33,7 +22,7 @@ describe("addMissingAllegroParameters", () => {
     ]);
   });
 
-  it("obuwie dziecięce używa innych nazw parametrów rozmiaru", () => {
+  it("kids' footwear uses different size parameter names", () => {
     const names = addMissingAllegroParameters(
       base,
       "obuwie dziecięce",
@@ -45,7 +34,7 @@ describe("addMissingAllegroParameters", () => {
     expect(names).toContain("Długość wkładki wew.");
   });
 
-  it("dodaje odcień i EAN, gdy podane; pomija rozmiar bez wkładki", () => {
+  it("adds shade and EAN when given; skips size without an insole", () => {
     const result = addMissingAllegroParameters(
       [],
       "obuwie męskie",

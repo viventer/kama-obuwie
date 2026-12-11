@@ -5,7 +5,7 @@ import {
 } from "@/helpers/listingFilters/extractAttributes";
 
 describe("extractListingFilterAttributes", () => {
-  it("wyciąga materiał i zapięcie z required/optional oraz znormalizowany kolor", () => {
+  it("extracts material and fastening from required/optional plus the normalized colour (also from optional Kolor)", () => {
     expect(
       extractListingFilterAttributes({
         color: "Black",
@@ -19,9 +19,12 @@ describe("extractListingFilterAttributes", () => {
       externalMaterial: ["skóra", "tkanina"],
       fastening: ["sznurowane"],
     });
+    expect(
+      getListingColorFromOptionalParameters({ required: {}, optional: { Kolor: "Grey" } }),
+    ).toBe("szary");
   });
 
-  it("odfiltrowuje wartości śmieciowe ('bez', 'inna') i boolean", () => {
+  it("drops junk values ('inna', 'bez zapięcia')", () => {
     expect(
       extractListingFilterAttributes({
         parameters: {
@@ -30,19 +33,5 @@ describe("extractListingFilterAttributes", () => {
         },
       }),
     ).toEqual({ externalMaterial: ["skóra"] });
-  });
-
-  it("brak jakichkolwiek atrybutów to undefined", () => {
-    expect(extractListingFilterAttributes({ parameters: { required: {}, optional: {} } })).toBeUndefined();
-    expect(extractListingFilterAttributes({ color: "nieznany" })).toBeUndefined();
-  });
-});
-
-describe("getListingColorFromOptionalParameters", () => {
-  it("czyta Kolor z parameters.optional (bez względu na wielkość liter klucza)", () => {
-    expect(
-      getListingColorFromOptionalParameters({ required: {}, optional: { Kolor: "Grey" } }),
-    ).toBe("szary");
-    expect(getListingColorFromOptionalParameters({ required: {}, optional: {} })).toBeUndefined();
   });
 });

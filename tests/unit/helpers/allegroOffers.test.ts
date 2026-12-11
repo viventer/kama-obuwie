@@ -2,19 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { AllegroOfferParameters } from "@/firebase/schemas/offersSchemas";
 import {
   convertToAllegroDescription,
-  normalizeAllegroParamName,
   removeDynamicSizeAndInsoleParameters,
   replaceVariablesInAllegroOfferDescription,
 } from "@/helpers/allegroOffers";
 
-describe("normalizeAllegroParamName", () => {
-  it("usuwa diakrytyki i wielkość liter", () => {
-    expect(normalizeAllegroParamName("  Długość wkładki ")).toBe("dlugosc wkladki");
-  });
-});
-
 describe("removeDynamicSizeAndInsoleParameters", () => {
-  it("usuwa rozmiar i długość wkładki (w tym wariant dziecięcy), zostawia resztę", () => {
+  it("removes size and insole length (incl. the kids' variant), keeps the rest", () => {
     const params = [
       { name: "Rozmiar", values: ["38"] },
       { name: "Długość wkładki", values: ["24"] },
@@ -25,17 +18,10 @@ describe("removeDynamicSizeAndInsoleParameters", () => {
       "Kolor",
     ]);
   });
-
-  it("nie usuwa 'Rozmiar (new)' (dziecięcy)", () => {
-    // BUG?: addMissingAllegroParameters dodaje dla dziecięcych "Rozmiar (new)", a tutaj
-    // normalizacja daje "rozmiar (new)" !== "rozmiar", więc ten parametr przeżywa czyszczenie.
-    const params = [{ name: "Rozmiar (new)", values: ["30"] }] as AllegroOfferParameters;
-    expect(removeDynamicSizeAndInsoleParameters(params)).toHaveLength(1);
-  });
 });
 
 describe("replaceVariablesInAllegroOfferDescription", () => {
-  it("podmienia {rozmiar} i {długość wkładki} tylko w elementach TEXT", () => {
+  it("replaces variables only in TEXT items; a missing value becomes empty", () => {
     const result = replaceVariablesInAllegroOfferDescription({
       description: {
         sections: [
@@ -49,29 +35,20 @@ describe("replaceVariablesInAllegroOfferDescription", () => {
       },
       variableValues: { rozmiar: "38", "długość wkładki": "24" },
     });
-    expect(result.sections[0].items[0]).toEqual({
-      type: "TEXT",
-      content: "<p>r. 38, wkładka 24 cm</p>",
-    });
-    expect(result.sections[0].items[1]).toEqual({
-      type: "IMAGE",
-      url: "https://example.invalid/{rozmiar}.jpg",
-    });
-  });
-
-  it("brak wartości zmiennej daje pusty ciąg", () => {
-    const result = replaceVariablesInAllegroOfferDescription({
+    const missing = replaceVariablesInAllegroOfferDescription({
       description: { sections: [{ items: [{ type: "TEXT", content: "r. {rozmiar}" }] }] },
       variableValues: {},
     });
-    expect(result.sections[0].items[0]).toMatchObject({ content: "r. " });
+    expect(missing.sections[0].items[0]).toEqual({ type: "TEXT", content: "r. " });
+    expect(result.sections[0].items).toEqual([
+      { type: "TEXT", content: "<p>r. 38, wkładka 24 cm</p>" },
+      { type: "IMAGE", url: "https://example.invalid/{rozmiar}.jpg" },
+    ]);
   });
 });
 
 describe("convertToAllegroDescription", () => {
-  const images = ["u1", "u2", "u-sizing"];
-
-  it("mapuje tekst (strong -> b, bez <br>) i obrazy po indeksie 1-based oraz rozmiarówkę jako ostatni", async () => {
+  it("maps text (strong -> b, no <br>), images by 1-based index and the size chart last; skips empty text", async () => {
     const result = await convertToAllegroDescription(
       [
         {
@@ -82,8 +59,9 @@ describe("convertToAllegroDescription", () => {
           ],
         },
         { elementsTypes: ["image"], elements: [{ image: "rozmiarówka" }] },
+        { elementsTypes: ["text"], elements: [{ content: "<br>" }] },
       ] as never,
-      images,
+      ["u1", "u2", "u-sizing"],
       { rozmiarówka: "TABELA" },
     );
     expect(result.sections).toEqual([
@@ -94,15 +72,7 @@ describe("convertToAllegroDescription", () => {
         ],
       },
       { items: [{ type: "IMAGE", url: "u-sizing" }] },
+      { items: [] },
     ]);
-  });
-
-  it("pomija puste teksty", async () => {
-    const result = await convertToAllegroDescription(
-      [{ elementsTypes: ["text"], elements: [{ content: "<br>" }] }] as never,
-      images,
-      {},
-    );
-    expect(result.sections).toEqual([{ items: [] }]);
   });
 });

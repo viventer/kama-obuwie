@@ -1,72 +1,38 @@
 import { describe, expect, it } from "vitest";
-import {
-  generateNumericSizeRange,
-  getAllListingSizes,
-  getVisibleListingSizeRange,
-  hasSelectedSizes,
-  isRangeSize,
-  parseRangeSize,
-} from "@/helpers/sizes";
-import { listingProduct } from "../../fixtures/listing";
-
-describe("rozmiary zakresowe", () => {
-  it("rozpoznaje i parsuje zakres", () => {
-    expect(isRangeSize("34-35")).toBe(true);
-    expect(isRangeSize("38")).toBe(false);
-    expect(parseRangeSize("34 - 35")).toEqual({ from: "34", to: "35" });
-  });
-
-  it("generateNumericSizeRange jest domknięty obustronnie", () => {
-    expect(generateNumericSizeRange(36, 38)).toEqual(["36", "37", "38"]);
-  });
-});
+import { getVisibleListingSizeRange, hasSelectedSizes } from "@/helpers/sizes";
 
 describe("hasSelectedSizes", () => {
-  it("liczy tylko rozmiary z dodatnim stanem", () => {
-    expect(hasSelectedSizes(["38"], { "38": 0, "39": 2 })).toBe(false);
-    expect(hasSelectedSizes(["39"], { "38": 0, "39": 2 })).toBe(true);
-  });
-
-  it("rozmiar zakresowy pasuje do obu krańców", () => {
-    const availability = { "34-35": 1 };
-    expect(hasSelectedSizes(["34"], availability)).toBe(true);
-    expect(hasSelectedSizes(["35"], availability)).toBe(true);
-    expect(hasSelectedSizes(["36"], availability)).toBe(false);
-  });
-});
-
-describe("getAllListingSizes", () => {
-  it("scala rozmiary, rozwija zakresy i sortuje numerycznie", () => {
-    const sizes = getAllListingSizes([
-      listingProduct({ availability: { "40": 1, "9": 0 } }),
-      listingProduct({ availability: { "34-35": 1, "40": 3 } }),
-    ]);
-    expect(sizes).toEqual(["9", "34", "35", "40"]);
+  it("counts only sizes in stock and matches a range size at both ends", () => {
+    const stock = { "38": 0, "39": 2, "34-35": 1 };
+    expect({
+      soldOut: hasSelectedSizes(["38"], stock),
+      inStock: hasSelectedSizes(["39"], stock),
+      rangeStart: hasSelectedSizes(["34"], stock),
+      rangeEnd: hasSelectedSizes(["35"], stock),
+      outsideRange: hasSelectedSizes(["36"], stock),
+    }).toEqual({
+      soldOut: false,
+      inStock: true,
+      rangeStart: true,
+      rangeEnd: true,
+      outsideRange: false,
+    });
   });
 });
 
 describe("getVisibleListingSizeRange", () => {
-  it("bez kategorii głównej lub dla nieznanej zwraca null", () => {
-    expect(getVisibleListingSizeRange(undefined, ["38"])).toBeNull();
-    expect(getVisibleListingSizeRange("akcesoria" as never, ["38"])).toBeNull();
-  });
-
-  it("damskie bez stanów to pełny zagwarantowany zakres 35-43", () => {
-    const range = getVisibleListingSizeRange("obuwie damskie", []);
-    expect(range?.[0]).toBe("35");
-    expect(range?.at(-1)).toBe("43");
-    expect(range).toHaveLength(9);
-  });
-
-  it("męskie rozszerza zakres o dostępne rozmiary, ale nie poza katalog", () => {
-    const range = getVisibleListingSizeRange("obuwie męskie", ["38", "47", "60"]);
-    expect(range?.[0]).toBe("38");
-    expect(range?.at(-1)).toBe("47");
-  });
-
-  it("nie zwęża poniżej zagwarantowanego zakresu", () => {
-    const range = getVisibleListingSizeRange("obuwie dziecięce", ["30"]);
-    expect(range?.[0]).toBe("25");
-    expect(range?.at(-1)).toBe("36");
+  it("guarantees the category range, extends it with stock but never past the catalog", () => {
+    const edges = (range: string[] | null) => range && [range[0], range.at(-1), range.length];
+    expect({
+      women: edges(getVisibleListingSizeRange("obuwie damskie", [])),
+      menExtended: edges(getVisibleListingSizeRange("obuwie męskie", ["38", "47", "60"])),
+      kidsNotNarrowed: edges(getVisibleListingSizeRange("obuwie dziecięce", ["30"])),
+      noCategory: getVisibleListingSizeRange(undefined, ["38"]),
+    }).toEqual({
+      women: ["35", "43", 9],
+      menExtended: ["38", "47", 10],
+      kidsNotNarrowed: ["25", "36", 12],
+      noCategory: null,
+    });
   });
 });

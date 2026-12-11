@@ -9,7 +9,7 @@ const full = {
 } as never;
 
 describe("convertOfferPartialToAllegroOfferPartial", () => {
-  it("mapuje cenę, stawki wysyłki i usługi posprzedażowe kanału AL1", () => {
+  it("maps price, shipping rates and after-sales services of the AL1 channel", () => {
     const result = convertOfferPartialToAllegroOfferPartial(full, "AL1");
     expect(result.sellingMode).toEqual({ price: { amount: "149.99", currency: "PLN" } });
     expect(result.delivery).toEqual({ shippingRates: { id: "rate-1" } });
@@ -19,13 +19,30 @@ describe("convertOfferPartialToAllegroOfferPartial", () => {
     });
   });
 
-  it.each([
-    ["sellingPrices", /ceny/],
-    ["shippingRates", /stawek/],
-    ["returnPolicy", /zwrotów/],
-    ["impliedWarranty", /reklamacji/],
-  ])("brak %s kończy się czytelnym błędem", (key, message) => {
-    const partial = { ...(full as object), [key]: undefined } as never;
-    expect(() => convertOfferPartialToAllegroOfferPartial(partial, "AL1")).toThrow(message);
+  it("reports each missing part with its own message", () => {
+    const messageWithout = (key: string) => {
+      const partial = { ...(full as object), [key]: undefined } as never;
+      try {
+        convertOfferPartialToAllegroOfferPartial(partial, "AL1");
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    };
+    const patterns = {
+      sellingPrices: /ceny/,
+      shippingRates: /stawek/,
+      returnPolicy: /zwrotów/,
+      impliedWarranty: /reklamacji/,
+    };
+    const matches = Object.fromEntries(
+      Object.entries(patterns).map(([key, re]) => [key, re.test(messageWithout(key) ?? "")]),
+    );
+    expect(matches).toEqual({
+      sellingPrices: true,
+      shippingRates: true,
+      returnPolicy: true,
+      impliedWarranty: true,
+    });
   });
 });

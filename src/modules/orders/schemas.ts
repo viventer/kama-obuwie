@@ -376,15 +376,12 @@ export const ChangeOrderStatusSchema = z.object({
 });
 
 export type PaymentType = z.infer<typeof PaymentTypeSchema>;
-export type PaymentProvider = z.infer<typeof PaymentProviderSchema>;
-export type AllegroOrderStatus = z.infer<typeof AllegroOrderStatusSchema>;
 export type FulfillmentStatus = z.infer<typeof FulfillmentStatusSchema>;
 export type Order = z.infer<typeof OrderSchema>;
 export type OrderWithId = Order & { id: string };
 export type AllegroOrder = z.infer<typeof AllegroOrderSchema>;
 export type OrderPhase = z.infer<typeof OrderPhaseSchema>;
 export type Refund = z.infer<typeof RefundSchema>;
-export type RefundReason = z.infer<typeof RefundReasonSchema>;
 export type OrderItemType = z.infer<typeof OrderItemSchema>;
 export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;

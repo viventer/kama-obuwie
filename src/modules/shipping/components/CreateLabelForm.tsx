@@ -78,7 +78,6 @@ export default function CreateLabelForm({
           ],
       reference: orderNumber,
       service: isCourier ? "inpost_courier_standard" : "inpost_locker_standard",
-      // additional_services: ["sms", "email"],
     },
   });
 

@@ -225,7 +225,6 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Przenieś do realizacji",
       onClick: async (id) => {
-        // sprawdź czy wszystkie środki zostały zwrócone, jeśli tak - nie przenoś do realizacji
         if (!(await changeStatus(id, "PROCESSING"))) return;
         showToast("Zamówienie zostało przeniesione do realizacji.", "success");
       },

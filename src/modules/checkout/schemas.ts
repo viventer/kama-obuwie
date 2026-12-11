@@ -91,7 +91,3 @@ export const RegisterPaymentSchema = z.object({
 });
 
 export type CheckoutData = z.infer<typeof CheckoutDataSchema>;
-
-export type CheckoutDataForPickupPoint = z.infer<
-  typeof CheckoutDataForPickupPointSchema
->;

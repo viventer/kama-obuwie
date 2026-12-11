@@ -1,7 +1,7 @@
 "use server";
 
-import { Client } from "@upstash/qstash";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { getQstashClient } from "@/upstash/qstash";
 import {
   ALLEGRO_SYNC_KEY,
   type AllegroSyncResults,
@@ -12,10 +12,6 @@ import {
 } from "@/upstash/syncJobState";
 import { getCurrentUserId } from "../../auth/auth";
 import { requireUser } from "../../auth/session";
-
-const qstashClient = new Client({
-  token: process.env.QSTASH_TOKEN!,
-});
 
 /**
  * Uruchamia synchronizację ofert Allegro w tle przy użyciu QStash.
@@ -49,7 +45,7 @@ export const triggerAllegroSync = async () => {
 
     console.log(`🚀 Triggering background sync to: ${url}`);
 
-    const result = await qstashClient.publishJSON({
+    const result = await getQstashClient().publishJSON({
       url,
       body: {
         triggeredAt: new Date().toISOString(),

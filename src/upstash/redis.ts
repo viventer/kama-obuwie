@@ -1,14 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Redis } from "@upstash/redis";
-
-const url = process.env.UPSTASH_REDIS_URL;
-const token = process.env.UPSTASH_REDIS_TOKEN;
-
-if (!url || !token) {
-  throw new Error(
-    "Missing UPSTASH_REDIS_URL or UPSTASH_REDIS_TOKEN environment variables",
-  );
-}
+import { getRedisEnv } from "@/server/env";
 
 const redisCommandCounts = new AsyncLocalStorage<Map<string, number>>();
 
@@ -22,33 +14,43 @@ const SKIP_PROXY_KEYS = new Set([
   "toJSON",
 ]);
 
-function wrapWithCommandLog(client: Redis): Redis {
-  return new Proxy(client, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof prop !== "string" || typeof value !== "function") {
-        return value;
-      }
-      if (SKIP_PROXY_KEYS.has(prop) || prop.startsWith("_")) {
-        return value;
-      }
+let redisClient: Redis | undefined;
 
-      return (...args: unknown[]) => {
-        const counts = redisCommandCounts.getStore();
-        if (counts) {
-          counts.set(prop, (counts.get(prop) ?? 0) + 1);
-        }
-        return value.apply(target, args);
-      };
-    },
-  });
+// Created on first use, so a build does not need the Redis secrets.
+function getRedisClient(): Redis {
+  if (!redisClient) {
+    const { UPSTASH_REDIS_URL, UPSTASH_REDIS_TOKEN } = getRedisEnv();
+    redisClient = new Redis({
+      url: UPSTASH_REDIS_URL,
+      token: UPSTASH_REDIS_TOKEN,
+    });
+  }
+  return redisClient;
 }
 
-const redisClient = new Redis({ url, token });
+export const redis: Redis = new Proxy({} as Redis, {
+  get(_target, prop) {
+    const client = getRedisClient();
+    const value = Reflect.get(client, prop, client);
+    if (
+      !COMMAND_LOG_ENABLED ||
+      typeof prop !== "string" ||
+      typeof value !== "function" ||
+      SKIP_PROXY_KEYS.has(prop) ||
+      prop.startsWith("_")
+    ) {
+      return value;
+    }
 
-export const redis = COMMAND_LOG_ENABLED
-  ? wrapWithCommandLog(redisClient)
-  : redisClient;
+    return (...args: unknown[]) => {
+      const counts = redisCommandCounts.getStore();
+      if (counts) {
+        counts.set(prop, (counts.get(prop) ?? 0) + 1);
+      }
+      return value.apply(client, args);
+    };
+  },
+});
 
 export async function withRedisCommandLog<T>(
   label: string,

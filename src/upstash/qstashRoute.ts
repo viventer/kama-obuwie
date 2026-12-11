@@ -1,20 +1,31 @@
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextRequest, NextResponse } from "next/server";
+import { hasQstashSigningKeys } from "@/server/env";
 import { withRedisCommandLog } from "./redis";
 
 type AppRouteHandler = (req: NextRequest) => Promise<Response>;
+type PostHandler = (req: NextRequest | Request) => Promise<Response>;
 
 export function qstashPostHandler(
   label: string,
   handler: AppRouteHandler,
-): (req: NextRequest | Request) => Promise<Response> {
+): PostHandler {
   const loggedHandler = (req: NextRequest | Request) =>
     withRedisCommandLog(label, () => handler(req as NextRequest));
 
-  if (
-    process.env.QSTASH_CURRENT_SIGNING_KEY &&
-    process.env.QSTASH_NEXT_SIGNING_KEY
-  ) {
+  // Decided on the first request, so a build does not need the signing keys.
+  let resolved: PostHandler | undefined;
+  return (req) => {
+    resolved ??= resolveHandler(label, loggedHandler);
+    return resolved(req);
+  };
+}
+
+function resolveHandler(
+  label: string,
+  loggedHandler: PostHandler,
+): PostHandler {
+  if (hasQstashSigningKeys()) {
     return verifySignatureAppRouter(loggedHandler);
   }
 

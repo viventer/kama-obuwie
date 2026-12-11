@@ -1,6 +1,6 @@
-import { Client } from "@upstash/qstash";
 import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { getQstashClient } from "@/upstash/qstash";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import { withRedisCommandLog } from "@/upstash/redis";
 import {
@@ -9,10 +9,6 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
-
-const qstashClient = new Client({
-  token: process.env.QSTASH_TOKEN!,
-});
 
 // Wywoływane przez QStash (publishJSON z server actions) - wymaga podpisu QStash.
 async function handler(req: NextRequest) {
@@ -54,7 +50,7 @@ async function handler(req: NextRequest) {
 
       console.log(`📤 Publishing job to QStash: ${workerUrl}`);
 
-      const result = await qstashClient.publishJSON({
+      const result = await getQstashClient().publishJSON({
         url: workerUrl,
         body: { userId, batch, channel },
         retries: 2,

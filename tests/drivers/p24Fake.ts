@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 
 /**
- * Local stand-in for P24, Resend and the Allegro order status, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend and the Allegro order status and refunds, the one approved exception to the no-mocks rule.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
  * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
@@ -14,6 +14,8 @@ export interface P24Fake {
   subjects: string[];
   /** Order statuses Allegro accepted, by its order id. */
   allegroStatuses: Map<string, string>;
+  /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
+  allegroRefunds: Map<string, Record<string, unknown>>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
   mode: {
     /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
@@ -21,6 +23,8 @@ export interface P24Fake {
     lookup: "ok" | "down";
     emails: "ok" | "down";
     allegro: "ok" | "down";
+    /** ok refunds; lost refunds and drops the response; reject refuses. */
+    allegroRefund: "ok" | "lost" | "reject";
   };
   /** When set, /transaction/register answers only after the gate resolves. */
   registerGate: Promise<void> | null;
@@ -43,15 +47,29 @@ export async function startP24Fake(): Promise<P24Fake> {
     calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
     subjects: [],
     allegroStatuses: new Map(),
+    allegroRefunds: new Map(),
     sessions: new Map(),
-    mode: { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" },
+    mode: {
+      verify: "ok",
+      lookup: "ok",
+      emails: "ok",
+      allegro: "ok",
+      allegroRefund: "ok",
+    },
     registerGate: null,
     reset() {
       fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
       fake.subjects = [];
       fake.allegroStatuses.clear();
+      fake.allegroRefunds.clear();
       fake.sessions.clear();
-      fake.mode = { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" };
+      fake.mode = {
+        verify: "ok",
+        lookup: "ok",
+        emails: "ok",
+        allegro: "ok",
+        allegroRefund: "ok",
+      };
       fake.registerGate = null;
     },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
@@ -118,6 +136,15 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.allegroStatuses.set(allegroOrder[1], String(body.status));
       return send(204, {});
     }
+    if (req.method === "POST" && url === "/payments/refunds") {
+      if (fake.mode.allegroRefund === "reject")
+        return send(422, { errors: [{ code: "ERROR", message: "refused" }] });
+      fake.allegroRefunds.set(String(body.commandId), body);
+      if (fake.mode.allegroRefund === "lost") return void req.socket.destroy();
+      return send(200, { id: "refund-1", status: "IN_PROGRESS" });
+    }
+    if (req.method === "GET" && url.startsWith("/payments/refunds?"))
+      return send(200, { refunds: [] });
     return send(404, {});
   });
 

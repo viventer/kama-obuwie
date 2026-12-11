@@ -1,3 +1,4 @@
+import { google } from "googleapis";
 import { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { MerchantCenterFootwearProduct } from "@/firebase/schemas/merchantCenterSchemas";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
@@ -6,11 +7,10 @@ import {
   ColorVariant,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getOfferPriceForDTC, moneyValueToMicros } from "./prices";
 import { toBase64UrlNoPadding } from "./encoding";
 import { getRequiredEnv } from "./env";
+import { getOfferPriceForDTC, moneyValueToMicros } from "./prices";
 import { buildProductPagePath } from "./productUrl";
-import { google } from "googleapis";
 
 const NO_BRAND_SENTINELS = new Set(["bez marki"]);
 const MAX_ADDITIONAL_IMAGE_LINKS = 10;

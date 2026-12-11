@@ -11,11 +11,11 @@ import { changeIndividualSizeMerchantCenterAvailability } from "../merchantCente
 // Wewnętrzna wersja (bez sprawdzania sesji) - wywoływana m.in. z createOrder
 // (checkout/webhook/sync Allegro). Wersja dla klienta: syncOffersAvailability w offers.ts.
 
-export const syncOffersAvailabilityInternal = async function (
+export const syncOffersAvailabilityInternal = async (
   orderItems: Order["lineItems"],
   salesChannel: SalesChannel,
   eventType: "order" | "return",
-) {
+) => {
   // Konto AL2 jest zamknięte: nigdy nie wołamy jego API. Dla AL1 nie ma innych
   // kont do synchronizacji; dla AL2 (historyczne zamówienia) i POS/DTC
   // synchronizujemy tylko AL1.

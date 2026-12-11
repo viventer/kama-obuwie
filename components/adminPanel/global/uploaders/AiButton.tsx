@@ -1,13 +1,13 @@
 "use client";
 
 import { SparklesIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 export default function AiButton({
   isAiCoCreated,

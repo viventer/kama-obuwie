@@ -1,6 +1,34 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import {
+  ColumnDef,
+  ColumnFiltersState,
+  ExpandedState,
+  flexRender,
+  getCoreRowModel,
+  getExpandedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  RowSelectionState,
+  SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import axios from "axios";
+import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Fragment, useState } from "react";
+import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -9,51 +37,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  ColumnDef,
-  ColumnFiltersState,
-  ExpandedState,
-  RowSelectionState,
-  SortingState,
-  flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ChevronLeft, ChevronRight, CheckCircle, Download } from "lucide-react";
+import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import {
   AllegroReturn,
   CustomerBankAccountData,
   ReturnFormData,
 } from "@/firebase/schemas/returnsSchemas";
-import { ReturnInfoDisplay } from "./ReturnInfoDisplay";
-import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
-import { ReturnItemsDisplay } from "./ReturnItemsDisplay";
-import IconButton from "../../global/IconButton";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import { useToast } from "@/hooks/useToast";
-import { useRouter } from "next/navigation";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { getOrderByAllegroId } from "@/server-actions/orders/orders";
-import axios from "axios";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import RefundTransferDetails from "../RefundTransferDetails";
-import { syncOffersAvailability } from "@/server-actions/offers/offers";
+import { useToast } from "@/hooks/useToast";
 import { returnStatusTranslations } from "@/lib/constants";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { syncOffersAvailability } from "@/server-actions/offers/offers";
+import { getOrderByAllegroId } from "@/server-actions/orders/orders";
+import { useFullPageLoading } from "../../global/FullPageLoader";
+import IconButton from "../../global/IconButton";
+import RefundTransferDetails from "../RefundTransferDetails";
+import { ReturnBuyerDataDisplay } from "./ReturnBuyerDataDisplay";
+import { ReturnInfoDisplay } from "./ReturnInfoDisplay";
+import { ReturnItemsDisplay } from "./ReturnItemsDisplay";
 
 interface ReturnsDataTableProps {
   returns: AllegroReturn[];

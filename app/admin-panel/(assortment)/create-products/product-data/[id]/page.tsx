@@ -1,17 +1,17 @@
+import { notFound } from "next/navigation";
 import LongProductInfo from "@/components/adminPanel/assortment/LongProductInfo";
+import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
+import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
 import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/firebase/getters";
 import {
   CategoryWithId,
   EditedPhotoWithUrl,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { notFound } from "next/navigation";
-import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
-import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
 import { getImagesUrls } from "@/server-actions/files/storageUrls";
 
 type Props = {

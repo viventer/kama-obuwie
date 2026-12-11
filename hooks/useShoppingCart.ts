@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, useId } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { flushSync } from "react-dom";
+import { z } from "zod";
 import {
   ShoppingCartItemSchema,
   ShoppingCartItemType,
 } from "@/firebase/schemas/shoppingCartSchemas";
-import { z } from "zod";
 
 const SHOPPING_CART_KEY = "shopping-cart";
 

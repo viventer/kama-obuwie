@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import {
   createRequestContext,
   getRequestContext,
-  withRequest,
   type RequestContext,
+  withRequest,
 } from "./shims/next/request-context";
 
 type RouteParams = Record<string, string | string[]>;

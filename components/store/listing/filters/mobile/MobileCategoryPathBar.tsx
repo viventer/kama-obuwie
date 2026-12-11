@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useMemo } from "react";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
 import { ROOT_CATEGORY_LABELS } from "@/helpers/listingFilters/types";
 import FilterChipGroup from "../FilterChipGroup";

@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   ChartConfig,
   ChartContainer,
@@ -19,14 +19,14 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   buildSalesChartSeries,
   formatPln,
   formatPlnAxis,
   SalesDailyPoint,
 } from "@/lib/stats/sales";
+import { cn } from "@/lib/utils";
 
 const splitConfig = {
   allegro: { label: "Allegro", color: "var(--chart-2)" },

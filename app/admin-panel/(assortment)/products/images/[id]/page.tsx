@@ -1,13 +1,13 @@
-import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
+import Image from "next/image";
+import { notFound } from "next/navigation";
 import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosForm";
+import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
 import {
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
-import Image from "next/image";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ id: string }>;

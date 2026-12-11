@@ -1,13 +1,14 @@
+import { z } from "zod";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   CategoryWithId,
+  ParamValueSchema,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { getCategoryDisplayName } from "@/helpers/categories";
-import { ParamValueSchema } from "@/firebase/schemas/productsSchemas";
-import { z } from "zod";
+import { normalizeForSearch } from "@/helpers/text";
 import {
   chunkArray,
   collectOfferIdsFromProducts,
@@ -23,7 +24,6 @@ import {
   SearchDoc,
   SHOE_ROOT_CATEGORIES,
 } from "@/lib/search/types";
-import { normalizeForSearch } from "@/helpers/text";
 
 type ParamValue = z.infer<typeof ParamValueSchema>;
 

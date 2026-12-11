@@ -14,9 +14,9 @@ import {
   emptyChannel,
   isCountedFulfillmentStatus,
   isStatsSalesChannel,
-  salesDayFromCreatedAt,
   type SalesChannelTotals,
   type StatsSalesChannel,
+  salesDayFromCreatedAt,
 } from "@/lib/stats/sales";
 import { resolveOrderEconomics } from "@/server-actions/stats/salesStats";
 

@@ -1,15 +1,15 @@
 "use server";
 
+import { z } from "zod";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
-import { expandQueryWithSynonyms } from "@/lib/search/synonyms";
 import { getSearchBundle } from "@/lib/search/indexCache";
 import {
   extractSearchIntent,
-  rerankSearchResults,
   type RankedSearchHit,
+  rerankSearchResults,
 } from "@/lib/search/ranking";
+import { expandQueryWithSynonyms } from "@/lib/search/synonyms";
 import { isShoeRootCategory, SHOE_ROOT_CATEGORIES } from "@/lib/search/types";
-import { z } from "zod";
 
 const SearchProductsInputSchema = z.object({
   query: z.string().trim().min(1).max(200),
@@ -33,12 +33,12 @@ export type SearchProductsResult = {
   byRootCategory?: SearchHitsByRoot;
 };
 
-export const searchProducts = async function (input: {
+export const searchProducts = async (input: {
   query: string;
   rootCategory?: RootCategory;
   limit?: number;
   groupByRoot?: boolean;
-}): Promise<SearchProductsResult> {
+}): Promise<SearchProductsResult> => {
   const parsed = SearchProductsInputSchema.safeParse(input);
   if (!parsed.success) {
     return { results: [], query: input.query || "", expandedQuery: "" };

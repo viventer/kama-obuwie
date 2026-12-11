@@ -1,12 +1,12 @@
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { verifyUser } from "../auth/auth";
 import {
   getAllegroAccessTokensForBackgroundJob,
   getAllegroUserAccessToken,
   getAllegroUserAccessTokens,
 } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-import { redirect } from "next/navigation";
-import { verifyUser } from "../auth/auth";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 

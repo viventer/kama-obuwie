@@ -1,15 +1,14 @@
 "use client";
 
-import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { AllegroOffer, OfferWithId } from "@/firebase/schemas/offersSchemas";
+import axios from "axios";
 import { FormEvent, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
-
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { Button } from "@/components/ui/button";
+import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { AllegroOffer, OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { useToast } from "@/hooks/useToast";
-import axios from "axios";
 
 type FormValues = {
   DTC: string | undefined;

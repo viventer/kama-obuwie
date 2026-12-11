@@ -7,18 +7,18 @@ import {
   it,
   vi,
 } from "vitest";
-import { buildOrder } from "../../fixtures/order";
-import { seedOrder } from "../../fixtures/seed";
-import {
-  notificationSign,
-  postP24Status,
-  postP24StatusWatchingVerify,
-  type P24Notification,
-} from "../../drivers/p24";
-import { readOrder } from "../../drivers/orders";
-import { readDtcSalesDay } from "../../drivers/stats";
 import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
 import { salesDayFromCreatedAt } from "@/lib/stats/sales";
+import { readOrder } from "../../drivers/orders";
+import {
+  notificationSign,
+  type P24Notification,
+  postP24Status,
+  postP24StatusWatchingVerify,
+} from "../../drivers/p24";
+import { readDtcSalesDay } from "../../drivers/stats";
+import { buildOrder } from "../../fixtures/order";
+import { seedOrder } from "../../fixtures/seed";
 import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();

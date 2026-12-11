@@ -1,8 +1,8 @@
 "use client";
 
 import { PolarGrid, RadialBar, RadialBarChart } from "recharts";
-import { ChartConfig, ChartContainer } from "@/components/ui/chart";
 import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
+import { ChartConfig, ChartContainer } from "@/components/ui/chart";
 import { ProductStageCount } from "@/lib/stats/sales";
 
 const chartConfig = {

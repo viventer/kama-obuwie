@@ -1,14 +1,14 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
+import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import { transformOrderToEmailOrderData } from "@/helpers/orders";
+import { guardRoute } from "@/server-actions/auth/session";
 import {
   OrderTemplateName,
   sendOrderEmail,
 } from "@/server-actions/emails/orderEmails";
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
-import { guardRoute } from "@/server-actions/auth/session";
-import { z } from "zod";
 
 // Klient podaje tylko id zamówienia i szablon - odbiorca, temat i treść
 // pochodzą z zapisanego zamówienia.

@@ -1,7 +1,7 @@
+import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
 import { refreshFirebaseIdToken } from "@/lib/firebaseTokenRefresh";
 import { redis } from "@/upstash/redis";
-import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const sessionId = request.cookies.get("sessionId")?.value;

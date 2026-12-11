@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { useEffect, useState } from "react";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 
 type OffersByVariant = Record<string, OfferWithId>;

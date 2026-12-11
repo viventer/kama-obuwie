@@ -1,7 +1,7 @@
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import RetryPaymentButton from "./RetryPaymentButton";
 import { CircleDollarSignIcon, TriangleAlertIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import RetryPaymentButton from "./RetryPaymentButton";
 
 export default function OrderTransactionDetails({
   orderData,

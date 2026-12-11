@@ -1,11 +1,11 @@
+import { NextRequest } from "next/server";
 import { AllegroSizingTable } from "@/firebase/schemas/productsSchemas";
 import {
   getAllegroSizingTable,
   updateAllegroSizingTable,
 } from "@/server-actions/allegro/sizingTables";
-import { apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
 
 export async function GET(
   request: NextRequest,

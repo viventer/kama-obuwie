@@ -1,16 +1,16 @@
 "use client";
 
-import type { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { logEvent } from "firebase/analytics";
+import { EditIcon, InfoIcon, TrashIcon } from "lucide-react";
 import Image from "next/image";
 import IconButton from "@/components/adminPanel/global/IconButton";
-import { EditIcon, InfoIcon, TrashIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import EditCartItemDialog from "./EditCartItemDialog";
 import LinkText from "@/components/adminPanel/global/LinkText";
+import { Card, CardContent } from "@/components/ui/card";
 import { analytics } from "@/firebase/firebase";
-import { logEvent } from "firebase/analytics";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import type { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
+import EditCartItemDialog from "./EditCartItemDialog";
 
 interface ShoppingCartItemProps {
   cartItem: ShoppingCartItemType;

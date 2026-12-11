@@ -1,6 +1,6 @@
+import axios from "axios";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
-import axios from "axios";
 
 /**
  * Fetches offer data for all unique offer IDs in the cart

@@ -2,11 +2,11 @@ import type {
   AllegroOfferDescription,
   AllegroOfferParameters,
 } from "@/firebase/schemas/offersSchemas";
+import type { DescriptionVariable } from "@/firebase/schemas/productsSchemas";
 import {
   type Description,
   DescriptionVariables,
 } from "@/firebase/schemas/productsSchemas";
-import type { DescriptionVariable } from "@/firebase/schemas/productsSchemas";
 
 export const normalizeAllegroParamName = (value: string): string => {
   return value

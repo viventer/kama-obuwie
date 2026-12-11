@@ -1,3 +1,4 @@
+import { ClockIcon, CopyrightIcon, InfoIcon, MapPinIcon } from "lucide-react";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import {
   Card,
@@ -6,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MapPinIcon, ClockIcon, InfoIcon, CopyrightIcon } from "lucide-react";
 import { companyData } from "@/lib/constants";
 
 export default function AboutPage() {

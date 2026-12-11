@@ -1,7 +1,7 @@
-import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { notFound } from "next/navigation";
+import ProductCreateForm from "@/components/adminPanel/assortment/create-products/ProductCreateForm";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 
 type Props = {
   params: Promise<{ id: string }>;

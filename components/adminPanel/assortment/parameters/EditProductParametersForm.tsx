@@ -1,14 +1,10 @@
 "use client";
 
-import {
-  CategoryWithId,
-  Product,
-  ProductWithId,
-  RangeSize,
-} from "@/firebase/schemas/productsSchemas";
-import { useProductTypeContext } from "../ProductsTypeContext";
-import { useToast } from "@/hooks/useToast";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -17,33 +13,37 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import AddColorVariants from "../AddColorVariants";
-import { Button } from "@/components/ui/button";
-import { useConfirmDialog } from "../../../../app/providers/ConfirmDialogProvider";
-import { FormEvent, useEffect, useState } from "react";
-import axios from "axios";
-import { useRouter } from "next/navigation";
-import CategorySelector from "../categories/CategorySelector";
-import RootCategorySelector from "../categories/RootCategorySelector";
-import SizingTableSelector from "../sizing-tables/SizingTableSelector";
-import ImageUploader from "../../global/uploaders/ImageUploader";
-import AllegroParametersSection from "./AllegroParametersSection";
 import type { DocumentDataWithRef } from "@/firebase/getters";
-import RangeSizesFormItem, { RangeSizeString } from "./RangeSizesFormItem";
-import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";
-import MultipleSearchSelect from "../../global/form/MultipleSearchSelect";
-import { availableProductFeatures } from "@/lib/constants";
-import TextEditor from "../description/TextEditor";
-import ResponsibleProducerSelector from "./ResponsibleProducerSelector";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import { formatAllegroProductParameters } from "@/server-actions/allegro/offers";
 import {
   AllegroOffer,
-  Offer,
   AllegroOfferParameters,
+  Offer,
 } from "@/firebase/schemas/offersSchemas";
+import {
+  CategoryWithId,
+  Product,
+  ProductWithId,
+  RangeSize,
+} from "@/firebase/schemas/productsSchemas";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useToast } from "@/hooks/useToast";
+import { availableProductFeatures } from "@/lib/constants";
+import { formatAllegroProductParameters } from "@/server-actions/allegro/offers";
 import { AllegroProductParametersResponse } from "@/server-actions/allegro/products";
+import { useConfirmDialog } from "../../../../app/providers/ConfirmDialogProvider";
+import { useFullPageLoading } from "../../global/FullPageLoader";
+import MultipleSearchSelect from "../../global/form/MultipleSearchSelect";
+import ImageUploader from "../../global/uploaders/ImageUploader";
+import AddColorVariants from "../AddColorVariants";
+import CategorySelector from "../categories/CategorySelector";
+import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";
+import RootCategorySelector from "../categories/RootCategorySelector";
+import TextEditor from "../description/TextEditor";
+import { useProductTypeContext } from "../ProductsTypeContext";
+import SizingTableSelector from "../sizing-tables/SizingTableSelector";
+import AllegroParametersSection from "./AllegroParametersSection";
+import RangeSizesFormItem, { RangeSizeString } from "./RangeSizesFormItem";
+import ResponsibleProducerSelector from "./ResponsibleProducerSelector";
 
 export type ProductParametersFormData = Omit<Product, "rangeSizes"> & {
   rangeSizes: RangeSizeString[];
@@ -108,7 +108,7 @@ export default function EditProductParametersForm({
   useEffect(() => {
     if (!categoryId) return;
 
-    (async function () {
+    (async () => {
       const { data } = await axios.get<DocumentDataWithRef<CategoryWithId>>(
         `/api/categories/${categoryId}`,
       );

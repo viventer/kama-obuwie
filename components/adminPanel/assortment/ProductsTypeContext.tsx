@@ -1,6 +1,5 @@
 "use client";
 
-import { ProductType } from "@/firebase/schemas/productsSchemas";
 import {
   createContext,
   Dispatch,
@@ -8,6 +7,7 @@ import {
   useContext,
   useState,
 } from "react";
+import { ProductType } from "@/firebase/schemas/productsSchemas";
 
 interface ProductTypeContext {
   productType: ProductType;

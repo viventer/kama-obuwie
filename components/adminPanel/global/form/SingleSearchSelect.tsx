@@ -1,21 +1,21 @@
+import { ChevronsUpDown, XIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Command,
-  CommandInput,
-  CommandList,
   CommandEmpty,
   CommandGroup,
+  CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import { FormItem, FormLabel } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useState } from "react";
 import IconButton from "../IconButton";
-import { XIcon, ChevronsUpDown } from "lucide-react";
 
 type Option = {
   label: string;

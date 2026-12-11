@@ -1,8 +1,8 @@
+import { NextRequest } from "next/server";
 import { AllegroOrderStatus } from "@/firebase/schemas/ordersSchemas";
 import { updateAllegroOrderStatus } from "@/server-actions/allegro/orders";
-import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export type AllegroStatusUpdateData = {
   status: AllegroOrderStatus;

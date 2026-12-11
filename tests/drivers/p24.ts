@@ -1,7 +1,7 @@
+import { vi } from "vitest";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
 import { computeP24Sign, p24NotificationSignParams } from "@/helpers/p24Sign";
-import { vi } from "vitest";
 import {
   callRoute,
   type RouteHandler,

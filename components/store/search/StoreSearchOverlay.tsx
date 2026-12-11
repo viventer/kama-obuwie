@@ -1,9 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
-import { useStoreSearch } from "./StoreSearchContext";
-import SearchResultsPanel from "./SearchResultsPanel";
 import MobileSearchScreen from "./MobileSearchScreen";
+import SearchResultsPanel from "./SearchResultsPanel";
+import { useStoreSearch } from "./StoreSearchContext";
 
 type PanelBox = {
   top: number;

@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
-import { buildCategory } from "../../fixtures/category";
-import { buildOffer } from "../../fixtures/offer";
-import { buildProduct } from "../../fixtures/product";
-import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
 import {
   listStoreCategory,
   readStoreCategory,
   readStoreProduct,
 } from "../../drivers/catalog";
+import { buildCategory } from "../../fixtures/category";
+import { buildOffer } from "../../fixtures/offer";
+import { buildProduct } from "../../fixtures/product";
+import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
 
 it("a DTC offer with stock is listed and has a product page, while one without stock stays inactive", async () => {
   const categoryId = "cat-store";

@@ -1,11 +1,11 @@
-import { Suspense } from "react";
-import ProductPage from "@/components/store/product/ProductPage";
-import ProductPageSkeleton from "@/components/store/loading/ProductPageSkeleton";
 import { notFound } from "next/navigation";
-import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
+import { Suspense } from "react";
+import ProductPageSkeleton from "@/components/store/loading/ProductPageSkeleton";
+import ProductPage from "@/components/store/product/ProductPage";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
 
 export const revalidate = 86400; // 24h (ISR)
 

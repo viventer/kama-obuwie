@@ -1,14 +1,14 @@
 "use server";
 
+import axios from "axios";
 import {
   CreateInpostShipmentData,
   CreateInpostShipmentDataSchema,
   InpostShipment,
 } from "@/firebase/schemas/inpost/shipmentsSchemas";
 import { verifyUser } from "../auth/auth";
-import { getInpostHeaders } from "./global";
-import axios from "axios";
 import { handleInpostApiError } from "../errorHandlers";
+import { getInpostHeaders } from "./global";
 
 const INPOST_API_BASE_URL = process.env.NEXT_PUBLIC_INPOST_API_BASE_URL!;
 const INPOST_ORGANIZATION_ID = process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID!;

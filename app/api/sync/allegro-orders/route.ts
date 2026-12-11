@@ -1,5 +1,5 @@
-import { syncAllegroOrders } from "@/server-actions/allegro/orders";
 import { NextRequest, NextResponse } from "next/server";
+import { syncAllegroOrders } from "@/server-actions/allegro/orders";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 
 async function handler(_req: NextRequest) {

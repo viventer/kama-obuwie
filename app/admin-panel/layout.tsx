@@ -1,7 +1,7 @@
+import { redirect } from "next/navigation";
 import AppSidebar from "@/components/adminPanel/global/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { verifyUser } from "@/server-actions/auth/auth";
-import { redirect } from "next/navigation";
 
 export default async function layout({
   children,

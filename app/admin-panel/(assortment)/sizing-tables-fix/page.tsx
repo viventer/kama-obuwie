@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { notFound } from "next/navigation";
 import AddSizingTableButton from "@/components/adminPanel/assortment/products/AddSizingTableButton";
 import {
   getDocumentFromAdminDB,
@@ -5,8 +7,6 @@ import {
 } from "@/firebase/getters";
 import { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
-import Image from "next/image";
-import { notFound } from "next/navigation";
 
 export default async function SizingTablesFix() {
   const products =

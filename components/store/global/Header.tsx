@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import HeaderBanner from "./HeaderBanner";
-import ShoppingCartButton from "../shopping-cart/ShoppingCartButton";
-import IconButton from "@/components/adminPanel/global/IconButton";
 import { SearchIcon } from "lucide-react";
+import Image from "next/image";
+import IconButton from "@/components/adminPanel/global/IconButton";
 import { useStoreSearch } from "../search/StoreSearchContext";
 import StoreSearchInput from "../search/StoreSearchInput";
+import ShoppingCartButton from "../shopping-cart/ShoppingCartButton";
+import HeaderBanner from "./HeaderBanner";
 
 export default function Header() {
   const { isOpen, openSearch, closeSearch, query, setQuery, buildResultsHref } =

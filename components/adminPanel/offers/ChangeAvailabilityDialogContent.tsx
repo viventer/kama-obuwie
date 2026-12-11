@@ -1,13 +1,13 @@
-import { Form } from "@/components/ui/form";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import axios from "axios";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import AvailabilityField from "./forms/AvailabilityField";
-import axios from "axios";
+import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { useToast } from "@/hooks/useToast";
 import { useFullPageLoading } from "../global/FullPageLoader";
-import { Button } from "@/components/ui/button";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import AvailabilityField from "./forms/AvailabilityField";
 import { validateAvailability } from "./helpers/validation";
 
 export default function ChangeAvailabilityDialogContent({

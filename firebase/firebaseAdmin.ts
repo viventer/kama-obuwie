@@ -1,7 +1,7 @@
 import {
-  initializeApp,
   cert,
   getApps,
+  initializeApp,
   ServiceAccount,
 } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -49,4 +49,4 @@ const adminDB = process.env.FIRESTORE_DATABASE_ID
 const adminAuth = getAuth(adminApp);
 const adminStorage = getStorage(adminApp);
 
-export { adminApp, adminDB, adminAuth, adminStorage };
+export { adminApp, adminAuth, adminDB, adminStorage };

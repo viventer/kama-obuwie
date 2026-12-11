@@ -1,5 +1,8 @@
 "use client";
 
+import axios from "axios";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -9,11 +12,8 @@ import {
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
 import { useUser } from "@/hooks/useUser";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, Suspense, useState } from "react";
-import Loader from "../global/Loader";
 import { allegroSalesChannels } from "@/lib/constants";
-import axios from "axios";
+import Loader from "../global/Loader";
 
 function AllegroConnectContent() {
   const router = useRouter();

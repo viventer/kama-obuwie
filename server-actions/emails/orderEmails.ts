@@ -1,11 +1,11 @@
 "use server";
 
+import { CreateEmailResponseSuccess, Resend } from "resend";
 import OrderCancelled from "@/components/store/emails/order/OrderCancelled";
 import OrderCreated from "@/components/store/emails/order/OrderCreated";
 import OrderPaymentConfirmation from "@/components/store/emails/order/OrderPaymentConfirmation";
 import OrderSent from "@/components/store/emails/order/OrderSent";
 import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
-import { CreateEmailResponseSuccess, Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 

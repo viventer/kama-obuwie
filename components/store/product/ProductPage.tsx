@@ -1,47 +1,47 @@
 "use client";
 
-import {
-  CategoryWithId,
-  SizingTableWithId,
-  ColorVariant,
-  ProductParameters,
-} from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import ProductImagesSlider from "./ProductImagesSlider";
-import SelectProductVariant from "./SelectProductVariant";
-import SizingTableDialog from "./SizingTableDialog";
-import { useEffect, useRef, useState } from "react";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { logEvent } from "firebase/analytics";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import AdvantagesBox from "./AdvantagesBox";
-import ProductPrice from "./ProductPrice";
+import { useEffect, useRef, useState } from "react";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
-import { useToast } from "@/hooks/useToast";
-import ShoppingCartPreviewItem from "../shopping-cart/ShoppingCartPreviewItem";
-import ShippingInfo from "../global/ShippingInfo";
-import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { Button } from "@/components/ui/button";
 import { analytics } from "@/firebase/firebase";
-import { logEvent } from "firebase/analytics";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
-import ProductPageSizeSelector from "./ProductPageSizeSelector";
-import SelectSizeDialogContent from "./SelectSizeDialogContent";
-import TrustmateWidget from "../global/TrustmateWidget";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
-import MobileProductPageShopAdvantages from "./MobileProductPageShopAdvantages";
-import ReturnToListingButton from "./ReturnToListingButton";
-import ProductInfo from "./ProductInfo";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
-  connectedOfferData,
-  StoreProductDataForStore,
-} from "@/server-actions/store/getStoreProductPageData";
+  CategoryWithId,
+  ColorVariant,
+  ProductParameters,
+  SizingTableWithId,
+} from "@/firebase/schemas/productsSchemas";
+import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
 import { getLowestPrice30dReference } from "@/helpers/prices";
 import {
   applyProductAdsParams,
   buildProductPagePath,
 } from "@/helpers/productUrl";
+import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useLiveProductAvailability } from "@/hooks/useLiveProductAvailability";
+import { useToast } from "@/hooks/useToast";
+import {
+  connectedOfferData,
+  StoreProductDataForStore,
+} from "@/server-actions/store/getStoreProductPageData";
+import ShippingInfo from "../global/ShippingInfo";
+import TrustmateWidget from "../global/TrustmateWidget";
+import ShoppingCartPreviewItem from "../shopping-cart/ShoppingCartPreviewItem";
+import AdvantagesBox from "./AdvantagesBox";
+import MobileProductPageShopAdvantages from "./MobileProductPageShopAdvantages";
+import ProductImagesSlider from "./ProductImagesSlider";
+import ProductInfo from "./ProductInfo";
+import ProductPageSizeSelector from "./ProductPageSizeSelector";
+import ProductPrice from "./ProductPrice";
+import ReturnToListingButton from "./ReturnToListingButton";
+import SelectProductVariant from "./SelectProductVariant";
+import SelectSizeDialogContent from "./SelectSizeDialogContent";
+import SizingTableDialog from "./SizingTableDialog";
 
 export type VariantToChoose = {
   name: string;

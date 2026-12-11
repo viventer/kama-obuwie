@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
 import { POST as login } from "@/app/api/auth/login/route";
-import { mintEmulatorTokens, type EmulatorTokens } from "./firebase";
+import { adminAuth, adminDB } from "@/firebase/firebaseAdmin";
+import { type EmulatorTokens, mintEmulatorTokens } from "./firebase";
 import { callRoute } from "./route";
 import { withRequest } from "./shims/next/request-context";
 

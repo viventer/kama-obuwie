@@ -3,9 +3,9 @@
 import { cubicBezier, motion } from "framer-motion";
 import { X } from "lucide-react";
 import FilterChipGroup from "../FilterChipGroup";
+import { useListingFilters } from "../ListingFiltersContext";
 import PriceRangeChipGroup, { toSizeChipOptions } from "../PriceRangeChipGroup";
 import SortSelector from "../SortSelector";
-import { useListingFilters } from "../ListingFiltersContext";
 
 export type MobileFilterPanel = "sort" | "size" | "price";
 

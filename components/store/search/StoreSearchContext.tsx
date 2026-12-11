@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   createContext,
+  type ReactNode,
   Suspense,
   useCallback,
   useContext,
@@ -9,11 +11,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
-import type { RankedSearchHit } from "@/lib/search/ranking";
 import { ROOT_CATEGORY_FROM_URL } from "@/helpers/listingFilters/types";
 import { rootCategoryToUrlSlug } from "@/helpers/listingFilters/url";
 import {
@@ -21,6 +20,7 @@ import {
   SEARCH_INSTANT_DISPLAY_LIMIT,
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/lib/search/constants";
+import type { RankedSearchHit } from "@/lib/search/ranking";
 import { isShoeRootCategory } from "@/lib/search/types";
 
 type StoreSearchContextValue = {

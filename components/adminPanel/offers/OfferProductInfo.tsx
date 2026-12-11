@@ -1,6 +1,6 @@
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 
 export default function OfferProductInfo({
   thumbnail,

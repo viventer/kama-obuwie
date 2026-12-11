@@ -1,6 +1,6 @@
-import { redis } from "@/upstash/redis";
 import { NextResponse } from "next/server";
 import { guardRoute } from "@/server-actions/auth/session";
+import { redis } from "@/upstash/redis";
 
 export async function GET() {
   const denied = await guardRoute();

@@ -1,11 +1,11 @@
-import { convertToAllegroDescription } from "@/helpers/allegroOffers";
-import { apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
 import {
   Description,
   DescriptionVariable,
 } from "@/firebase/schemas/productsSchemas";
+import { convertToAllegroDescription } from "@/helpers/allegroOffers";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
 
 export type ConvertDescriptionBody = {
   description: Description;

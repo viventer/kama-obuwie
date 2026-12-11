@@ -1,23 +1,23 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { adminDB } from "@/firebase/firebaseAdmin";
+import { getDocumentFromAdminDB } from "@/firebase/getters";
 import {
   Order,
   OrderWithId,
   P24Transaction,
 } from "@/firebase/schemas/ordersSchemas";
-import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   RegisterTransactionData,
   RegisterTransactionDataSchema,
 } from "@/firebase/schemas/p24Schemas";
 import { getOrderAmountInGrosze } from "@/helpers/orders";
-import { z } from "zod";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { registerTransaction, verifyTransaction } from "@/server-actions/p24";
 import {
   lookupP24Transaction,
   recordVerifiedPayment,
 } from "@/server-actions/p24Internal";
-import { NextRequest } from "next/server";
-import { getDocumentFromAdminDB } from "@/firebase/getters";
 
 // Amount and e-mail are taken from the order on the server; the client is not trusted.
 const RegisterRequestSchema = z.object({

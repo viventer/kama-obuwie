@@ -1,9 +1,9 @@
+import axios from "axios";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import {
   CategoryWithId,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
-import axios from "axios";
 import { useToast } from "@/hooks/useToast";
 import SingleSelect from "../../global/form/SingleSelect";
 
@@ -24,7 +24,7 @@ export default function CategorySelector({
   const [categories, setCategories] = useState<CategoryWithId[]>([]);
 
   useEffect(() => {
-    (async function () {
+    (async () => {
       if (!rootCategory) return;
 
       const { data } = await axios.get<CategoryWithId[]>(`/api/categories`);

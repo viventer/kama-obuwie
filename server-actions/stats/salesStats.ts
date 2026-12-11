@@ -7,8 +7,8 @@ import {
   isCountedFulfillmentStatus,
   isReversedFulfillmentStatus,
   isStatsSalesChannel,
-  salesDayFromCreatedAt,
   StatsSalesChannel,
+  salesDayFromCreatedAt,
 } from "@/lib/stats/sales";
 
 type OrderEconomics = {

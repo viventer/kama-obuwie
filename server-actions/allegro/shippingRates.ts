@@ -1,9 +1,9 @@
 "use server";
 
 import axios from "axios";
+import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-import { handleAllegroApiError } from "../errorHandlers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 

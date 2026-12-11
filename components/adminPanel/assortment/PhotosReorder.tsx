@@ -1,6 +1,5 @@
 "use client";
 
-import { EditedPhotoWithUrl } from "@/firebase/schemas/productsSchemas";
 import {
   closestCenter,
   DndContext,
@@ -14,8 +13,9 @@ import {
   rectSortingStrategy,
   SortableContext,
 } from "@dnd-kit/sortable";
-import SortableImage from "../global/uploaders/SortableImage";
 import { useEffect, useState } from "react";
+import { EditedPhotoWithUrl } from "@/firebase/schemas/productsSchemas";
+import SortableImage from "../global/uploaders/SortableImage";
 
 export default function PhotosReorder({
   photos,

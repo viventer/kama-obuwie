@@ -1,3 +1,5 @@
+import { BanknoteIcon } from "lucide-react";
+import Image from "next/image";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import GoogleIcon from "@/components/icons/GoogleIcon";
 import {
@@ -8,8 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { BanknoteIcon } from "lucide-react";
-import Image from "next/image";
 
 export default function ShippingAndPaymentMethods() {
   return (

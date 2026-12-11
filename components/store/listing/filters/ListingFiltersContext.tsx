@@ -1,21 +1,20 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   ProductListingData,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import { PriceRange, priceRangeToKey } from "@/helpers/prices";
 import {
   applyListingFilters,
   countActiveFilters,
@@ -23,10 +22,10 @@ import {
 import { getListingFacets } from "@/helpers/listingFilters/facets";
 import {
   DEFAULT_LISTING_FILTERS_STATE,
-  PRODUCTS_PER_PAGE,
   type ListingFacets,
   type ListingFiltersState,
   type ListingSort,
+  PRODUCTS_PER_PAGE,
 } from "@/helpers/listingFilters/types";
 import {
   PAGE_URL_KEY,
@@ -34,8 +33,9 @@ import {
   parsePageFromSearch,
   serializeListingFiltersToSearchParams,
 } from "@/helpers/listingFilters/url";
-import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
 import { groupVariantsByProductId } from "@/helpers/listingVariants";
+import { PriceRange, priceRangeToKey } from "@/helpers/prices";
+import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
 
 type ListingFiltersContextValue = {
   state: ListingFiltersState;

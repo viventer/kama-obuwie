@@ -1,3 +1,4 @@
+import { RootCategory } from "@/firebase/schemas/productsSchemas";
 import {
   PriceRange,
   parsePriceRangeKey,
@@ -9,7 +10,6 @@ import {
   ROOT_CATEGORY_FROM_URL,
   ROOT_CATEGORY_URL_VALUES,
 } from "./types";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
 
 export const URL_KEYS = {
   sort: "sort",

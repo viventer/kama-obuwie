@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   FormControl,
   FormField,
@@ -10,8 +10,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export default function MerchantCenterField({
   colorVariants,

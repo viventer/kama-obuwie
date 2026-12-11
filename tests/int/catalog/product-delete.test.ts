@@ -1,15 +1,15 @@
 import { expect } from "vitest";
-import { buildCategory } from "../../fixtures/category";
-import { buildOffer } from "../../fixtures/offer";
-import { buildProduct } from "../../fixtures/product";
-import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
-import { knownBug } from "../../support/known-bug";
 import {
   deleteStoreProduct,
   listStoreCategory,
   readStoreProduct,
 } from "../../drivers/catalog";
 import { offersForProduct } from "../../drivers/offers";
+import { buildCategory } from "../../fixtures/category";
+import { buildOffer } from "../../fixtures/offer";
+import { buildProduct } from "../../fixtures/product";
+import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
+import { knownBug } from "../../support/known-bug";
 
 knownBug(
   "B12",

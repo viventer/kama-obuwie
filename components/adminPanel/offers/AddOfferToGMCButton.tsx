@@ -1,11 +1,8 @@
 "use client";
 
-import SelectOfferDialog from "./SelectOfferDialog";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { useState } from "react";
 import axios from "axios";
-import { useToast } from "@/hooks/useToast";
-import { useFullPageLoading } from "../global/FullPageLoader";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -15,9 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { useToast } from "@/hooks/useToast";
+import { useFullPageLoading } from "../global/FullPageLoader";
+import SelectOfferDialog from "./SelectOfferDialog";
 
 export default function AddOfferToGMCButton({
   offers,

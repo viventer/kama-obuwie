@@ -1,11 +1,11 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import CategoriesDataTable from "@/components/adminPanel/assortment/categories/CategoriesDataTable";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import {
   CategoryWithAllegroCategoryName,
   CategoryWithId,
 } from "@/firebase/schemas/productsSchemas";
 import { getAllegroCategoryById } from "@/server-actions/allegro/categories";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
 
 export default async function CategoriesPage() {
   const categories =

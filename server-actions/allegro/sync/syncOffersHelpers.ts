@@ -1,3 +1,4 @@
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import type {
   AllegroOffer,
@@ -12,10 +13,9 @@ import type {
 } from "@/firebase/schemas/productsSchemas";
 import { cleanOldExternalId, parseExternalId } from "@/helpers/externalId";
 import { parseSignature } from "@/helpers/signature";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { generateUniqueSKU } from "../../products/skuInternal";
-import { updateProduct } from "../../products/products";
 import { updateOffer } from "../../offers/offers";
+import { updateProduct } from "../../products/products";
+import { generateUniqueSKU } from "../../products/skuInternal";
 
 const normalizeLegacyAllegroDescriptionText = (text: string): string => {
   let result = text;

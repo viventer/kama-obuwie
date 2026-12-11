@@ -1,7 +1,7 @@
-import { syncAllegroOffers } from "@/server-actions/allegro/sync/syncOffers";
-import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { syncAllegroOffers } from "@/server-actions/allegro/sync/syncOffers";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,

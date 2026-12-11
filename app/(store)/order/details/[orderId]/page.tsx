@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import CustomerOrderDetails from "@/components/store/checkout/CustomerOrderDetails";
 import OrderContactInfo from "@/components/store/order/OrderContactInfo";
 import OrderDeliveryDetails from "@/components/store/order/OrderDeliveryDetails";
@@ -5,7 +6,6 @@ import OrderInfo from "@/components/store/order/OrderInfo";
 import OrderTransactionDetails from "@/components/store/order/OrderTransactionDetails";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ orderId: string }>;

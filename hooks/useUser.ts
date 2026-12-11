@@ -1,6 +1,6 @@
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import useSWR from "swr";
-import { usePathname, useRouter } from "next/navigation";
 
 type User = {
   uid: string;

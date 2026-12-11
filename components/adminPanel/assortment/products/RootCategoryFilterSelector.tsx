@@ -1,5 +1,7 @@
 "use client";
 
+import { ColumnFiltersState } from "@tanstack/react-table";
+import { Dispatch, SetStateAction } from "react";
 import {
   Select,
   SelectContent,
@@ -8,8 +10,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ProductType, RootCategory } from "@/firebase/schemas/productsSchemas";
-import { ColumnFiltersState } from "@tanstack/react-table";
-import { Dispatch, SetStateAction } from "react";
 
 const rootCategoryOptionsByProductType: Record<
   ProductType,

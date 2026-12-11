@@ -7,10 +7,10 @@ import {
   it,
   vi,
 } from "vitest";
+import { readOrder } from "../../drivers/orders";
+import { postP24Register } from "../../drivers/p24";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { postP24Register } from "../../drivers/p24";
-import { readOrder } from "../../drivers/orders";
 import { expectClientRefusal, isolateTests } from "../orders/_fixtures";
 
 isolateTests();

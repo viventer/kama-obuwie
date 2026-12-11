@@ -2,16 +2,16 @@
 
 import { Client } from "@upstash/qstash";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
-import { getCurrentUserId } from "../../auth/auth";
-import { requireUser } from "../../auth/session";
 import {
   ALLEGRO_SYNC_KEY,
+  type AllegroSyncResults,
   getSyncJobState,
   parseSyncJobResults,
   patchSyncJobState,
   resetSyncJobState,
-  type AllegroSyncResults,
 } from "@/upstash/syncJobState";
+import { getCurrentUserId } from "../../auth/auth";
+import { requireUser } from "../../auth/session";
 
 const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,

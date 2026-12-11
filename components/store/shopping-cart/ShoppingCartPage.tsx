@@ -1,29 +1,29 @@
 "use client";
 
+import { logEvent } from "firebase/analytics";
+import { InfoIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { useShoppingCart } from "@/app/providers/ShoppingCartProvider";
-import { useToast } from "@/hooks/useToast";
+import LinkText from "@/components/adminPanel/global/LinkText";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import ShoppingCartPageSkeleton from "@/components/store/loading/ShoppingCartPageSkeleton";
-import { useEffect, useState, useCallback } from "react";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import ShoppingCartItem from "./ShoppingCartItem";
 import { Button } from "@/components/ui/button";
-import AdvantagesBox from "../product/AdvantagesBox";
-import TrustmateWidget from "../global/TrustmateWidget";
-import { useRouter } from "next/navigation";
-import ShippingInfo from "../global/ShippingInfo";
 import { Card, CardContent } from "@/components/ui/card";
-import { InfoIcon } from "lucide-react";
-import {
-  fetchOffersData,
-  checkCartItemsAvailability,
-} from "@/helpers/checkCartAvailability";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import LinkText from "@/components/adminPanel/global/LinkText";
+import { Label } from "@/components/ui/label";
 import { analytics } from "@/firebase/firebase";
-import { logEvent } from "firebase/analytics";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import {
+  checkCartItemsAvailability,
+  fetchOffersData,
+} from "@/helpers/checkCartAvailability";
+import { useToast } from "@/hooks/useToast";
+import ShippingInfo from "../global/ShippingInfo";
+import TrustmateWidget from "../global/TrustmateWidget";
+import AdvantagesBox from "../product/AdvantagesBox";
+import ShoppingCartItem from "./ShoppingCartItem";
 
 export default function ShoppingCartPage() {
   const {

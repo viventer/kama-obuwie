@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { ProductSeriesCategory } from "./ProductSeriesSection";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { ProductSeriesCategory } from "./ProductSeriesSection";
 
 export default function ProductSeriesCategoriesList({
   filteredCategories,

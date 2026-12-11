@@ -1,13 +1,13 @@
 "use client";
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import { ReturnBucketCount } from "@/lib/stats/sales";
 
 const chartConfig = {

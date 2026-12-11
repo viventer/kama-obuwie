@@ -1,11 +1,11 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { SearchIcon, X } from "lucide-react";
-import { FormEvent, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { FormEvent, useRef } from "react";
+import { Input } from "@/components/ui/input";
 import { SEARCH_MIN_QUERY_LENGTH } from "@/lib/search/constants";
+import { cn } from "@/lib/utils";
 
 export default function StoreSearchInput({
   value,

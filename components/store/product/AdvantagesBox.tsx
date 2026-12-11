@@ -1,6 +1,6 @@
+import { CreditCardIcon, PackageIcon, TruckIcon, UndoIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { CreditCardIcon, PackageIcon, TruckIcon, UndoIcon } from "lucide-react";
 
 export default function AdvantagesBox({ className }: { className?: string }) {
   return (

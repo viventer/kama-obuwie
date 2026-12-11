@@ -1,13 +1,13 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   getAllegroSyncStatus,
   triggerAllegroSync,
 } from "@/server-actions/allegro/sync/syncOffersBackground";
-import { useState, useEffect } from "react";
-import { Loader2 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 
 export default function Page() {
   const [isLoading, setIsLoading] = useState(false);

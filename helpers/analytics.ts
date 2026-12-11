@@ -1,8 +1,8 @@
-import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 import {
   UserDataAddressType,
   UserDataType,
 } from "@/firebase/schemas/analyticsSchemas";
+import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 
 function nonEmpty(value: string | undefined | null): string | undefined {
   const trimmed = value?.trim();

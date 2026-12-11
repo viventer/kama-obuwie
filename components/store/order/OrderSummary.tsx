@@ -1,16 +1,16 @@
 "use client";
 
-import { useShoppingCart } from "@/hooks/useShoppingCart";
-import ShippingInfo from "../global/ShippingInfo";
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { UseFormReturn } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   CheckoutData,
   CheckoutDataForPickupPointSchema,
   CheckoutDataSchema,
 } from "@/firebase/schemas/checkoutSchemas";
-import { useEffect } from "react";
+import { useShoppingCart } from "@/hooks/useShoppingCart";
 import ShoppingCartItemsAccordion from "../checkout/ShoppingCartItemsAccordion";
+import ShippingInfo from "../global/ShippingInfo";
 
 export default function OrderSummary({
   orderButtonHandler,

@@ -1,10 +1,10 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import { adminAuth } from "@/firebase/firebaseAdmin";
 import { refreshFirebaseIdToken } from "@/lib/firebaseTokenRefresh";
 import { apiErrorResponse } from "@/server-actions/helpers";
 import { redis } from "@/upstash/redis";
-import { cookies } from "next/headers";
 
 export type SessionUser = { userId: string; role: string };
 

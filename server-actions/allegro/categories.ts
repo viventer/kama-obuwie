@@ -1,13 +1,13 @@
 "use server";
 
-import { requireUser } from "@/server-actions/auth/session";
+import axios from "axios";
+import { RootCategory } from "@/firebase/schemas/productsSchemas";
 import {
   AllegroHeaders,
   getSingleAllegroHeaders,
 } from "@/server-actions/allegro/global";
-import axios from "axios";
+import { requireUser } from "@/server-actions/auth/session";
 import { getAllegroClientAccessToken } from "./auth";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 

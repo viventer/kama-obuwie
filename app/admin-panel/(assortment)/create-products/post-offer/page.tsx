@@ -1,7 +1,7 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import CreateProductsPostOfferDataTable from "@/components/adminPanel/assortment/create-products/CreateProductsPostOfferDataTable";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 
 export const revalidate = 0;
 

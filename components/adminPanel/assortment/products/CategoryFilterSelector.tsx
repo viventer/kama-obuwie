@@ -1,5 +1,7 @@
 "use client";
 
+import { ColumnFiltersState } from "@tanstack/react-table";
+import { Dispatch, SetStateAction, useMemo } from "react";
 import {
   Select,
   SelectContent,
@@ -13,8 +15,6 @@ import {
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
 import { getCategoryDisplayName } from "@/helpers/categories";
-import { ColumnFiltersState } from "@tanstack/react-table";
-import { Dispatch, SetStateAction, useMemo } from "react";
 import { getRootCategoriesForProductType } from "./RootCategoryFilterSelector";
 
 export default function CategoryFilterSelector({

@@ -1,17 +1,17 @@
 "use client";
 
+import { FormEvent } from "react";
+import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
-import { FormEvent } from "react";
-import { UseFormReturn } from "react-hook-form";
 
 export default function FirstStepForm({
   form,

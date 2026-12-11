@@ -1,9 +1,9 @@
 import { beforeAll, expect, it } from "vitest";
+import { searchStore } from "../../drivers/search";
 import { buildCategory } from "../../fixtures/category";
 import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
 import { seedCategory, seedOffer, seedProduct } from "../../fixtures/seed";
-import { searchStore } from "../../drivers/search";
 
 const rows = [
   {

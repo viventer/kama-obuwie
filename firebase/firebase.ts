@@ -1,8 +1,8 @@
-import { initializeApp, getApps, FirebaseApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { Analytics, getAnalytics, settings } from "firebase/analytics";
+import { FirebaseApp, getApps, initializeApp } from "firebase/app";
+import { GoogleAuthProvider, getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-import { Analytics, getAnalytics, settings } from "firebase/analytics";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -35,4 +35,4 @@ if (typeof window !== "undefined") {
   analytics = getAnalytics(app);
 }
 
-export { db, app, storage, auth, googleAuthProvider, analytics };
+export { analytics, app, auth, db, googleAuthProvider, storage };

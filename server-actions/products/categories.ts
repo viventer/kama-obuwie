@@ -1,16 +1,16 @@
 "use server";
 
-import { requireUser } from "@/server-actions/auth/session";
+import { revalidatePath } from "next/cache";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   Category,
   CategorySchema,
   CategoryUpdateDataSchema,
 } from "@/firebase/schemas/productsSchemas";
+import { requireUser } from "@/server-actions/auth/session";
 import { verifyUser } from "../auth/auth";
-import { revalidatePath } from "next/cache";
 
-export const createCategory = async function (newCategory: Category) {
+export const createCategory = async (newCategory: Category) => {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   CategorySchema.parse(newCategory);
@@ -22,10 +22,10 @@ export const createCategory = async function (newCategory: Category) {
   return categoryRef.id;
 };
 
-export const updateCategory = async function (
+export const updateCategory = async (
   id: string,
   updateData: Partial<Category>,
-) {
+) => {
   await requireUser(["ADMIN", "VERIFIED"]);
 
   CategoryUpdateDataSchema.parse(updateData);

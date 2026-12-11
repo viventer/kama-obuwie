@@ -1,4 +1,6 @@
 "use client";
+import { ThumbsUpIcon } from "lucide-react";
+import Image from "next/image";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { ThumbsUpIcon } from "lucide-react";
 import ReviewsDialogContent from "./ReviewsDialogContent";
-import Image from "next/image";
 
 export default function ShopReviewsWidget({
   className,

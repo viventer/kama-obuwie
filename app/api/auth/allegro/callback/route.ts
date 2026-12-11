@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   checkAccountInfo,
@@ -5,7 +6,6 @@ import {
 } from "@/server-actions/allegro/auth";
 import { invalidateAllegroTokenCacheInternal } from "@/server-actions/allegro/tokenCache";
 import { redis } from "@/upstash/redis";
-import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

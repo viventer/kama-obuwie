@@ -1,11 +1,10 @@
 import { z } from "zod";
-
+import { AllegroOfferDescriptionSchema } from "./offersSchemas";
 import {
   ColorVariantSchema,
   ProductParametersSchema,
   RootCategoryValues,
 } from "./productsSchemas";
-import { AllegroOfferDescriptionSchema } from "./offersSchemas";
 
 export const LegacyProductSchema = z.object({
   id: z.string().optional(),

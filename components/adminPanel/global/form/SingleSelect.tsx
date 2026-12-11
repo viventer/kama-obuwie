@@ -1,3 +1,4 @@
+import { XIcon } from "lucide-react";
 import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
 import {
   Select,
@@ -7,7 +8,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import IconButton from "../IconButton";
-import { XIcon } from "lucide-react";
 
 export type Option = {
   name: string;

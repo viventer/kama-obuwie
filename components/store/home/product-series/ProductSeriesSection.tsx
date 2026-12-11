@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { AnimatePresence, cubicBezier, motion } from "framer-motion";
-import ProductSeriesRootCategorySelector from "./ProductSeriesRootCategorySelector";
-import ProductSeriesCategoriesList from "./ProductSeriesCategoriesList";
-import BestsellersSection from "./BestsellersSection";
+import { useMemo, useState } from "react";
 import type { Bestsellers, BestsellersRootCategory } from "@/lib/bestsellers";
+import BestsellersSection from "./BestsellersSection";
+import ProductSeriesCategoriesList from "./ProductSeriesCategoriesList";
+import ProductSeriesRootCategorySelector from "./ProductSeriesRootCategorySelector";
 
 export type ProductSeriesCategory = {
   name: string;

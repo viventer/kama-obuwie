@@ -1,11 +1,11 @@
 "use client";
 
-import { Description, ProductWithId } from "@/firebase/schemas/productsSchemas";
-import SelectProductDialog from "../SelectProductDialog";
-import { useEffect, useState } from "react";
 import axios from "axios";
-import { useProductTypeContext } from "../ProductsTypeContext";
+import { useEffect, useState } from "react";
+import { Description, ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
+import { useProductTypeContext } from "../ProductsTypeContext";
+import SelectProductDialog from "../SelectProductDialog";
 
 export default function ImportProductDescription({
   setDescription,

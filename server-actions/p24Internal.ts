@@ -1,5 +1,6 @@
 import "server-only";
 
+import axios from "axios";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { Order, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { TransactionBySessionIdResponseSchema } from "@/firebase/schemas/p24Schemas";
@@ -8,7 +9,6 @@ import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
 import { handleP24ApiError } from "@/server-actions/errorHandlers";
 import { reconcileOrderSale } from "@/server-actions/stats/salesStats";
-import axios from "axios";
 
 export const P24_TIMEOUT_MS = 10_000;
 

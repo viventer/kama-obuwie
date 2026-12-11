@@ -1,13 +1,13 @@
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
+import type { LegacyProduct } from "@/firebase/schemas/legacyProductsSchemas";
 import type { Offer } from "@/firebase/schemas/offersSchemas";
 import type {
   AllegroSizingTable,
+  ProductWithId,
   SizingTable,
   SizingTableWithId,
-  ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import type { LegacyProduct } from "@/firebase/schemas/legacyProductsSchemas";
 import { updateOffer } from "../../offers/offers";
 
 export const transformAllegroSizingTableToSizingTable = (

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
+import { readOffer, saveAl1OfferSize } from "../../drivers/offers";
 import { buildOffer } from "../../fixtures/offer";
 import { seedOffer } from "../../fixtures/seed";
-import { readOffer, saveAl1OfferSize } from "../../drivers/offers";
 
 it("saving an AL1 sync keeps the AL2 offer ids and the AL2 price", async () => {
   const offerId = "offer-al2";

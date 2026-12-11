@@ -1,19 +1,17 @@
 "use client";
 
+import axios from "axios";
+import { useEffect, useState } from "react";
 import type {
   AllegroColorWithShades,
   AllegroColorWithShadesResponse,
 } from "@/app/api/allegro/parameters/shoeColors/route";
+import { Button } from "@/components/ui/button";
 import { FormItem, FormLabel } from "@/components/ui/form";
-
 import { ColorVariant } from "@/firebase/schemas/productsSchemas";
-
-import axios from "axios";
-import { useEffect, useState } from "react";
+import { useToast } from "@/hooks/useToast";
 import MiniLoader from "../global/MiniLoader";
 import ColorVariantValuesSelector from "./ColorVariantValuesSelector";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/useToast";
 
 export default function AddColorVariants({
   value = [{ color: "", additionalColor: "", shade: "" }],
@@ -34,7 +32,7 @@ export default function AddColorVariants({
   const { showToast } = useToast();
 
   useEffect(() => {
-    (async function () {
+    (async () => {
       const { data } = await axios.get<AllegroColorWithShadesResponse>(
         `/api/allegro/parameters/shoeColors`,
       );

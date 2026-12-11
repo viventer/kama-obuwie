@@ -1,39 +1,40 @@
 "use server";
 
-import { extractSizeFromTitle, removeSizeFromTitle } from "@/helpers/titles";
-import { createSizingTable } from "../../products/sizingTables";
+import axios from "axios";
+import { adminDB } from "@/firebase/firebaseAdmin";
+import type { LegacyProduct } from "@/firebase/schemas/legacyProductsSchemas";
 import {
-  AllegroOfferFromListing,
   AllegroOffer,
+  AllegroOfferFromListing,
   Offer,
 } from "@/firebase/schemas/offersSchemas";
-import { verifyUser } from "../../auth/auth";
-import {
-  getAllegroUserAccessToken,
-  getAllegroAccessTokensForBackgroundJob,
-} from "../auth";
-import { getSingleAllegroHeaders } from "../global";
-import axios from "axios";
-import { editAllegroOffer, getAllegroOffer } from "../offers";
-import { getAllegroSizingTable } from "../sizingTables";
-import { getAllegroResponsibleProducer } from "../responsibleProducers";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { createOffer, updateOffer } from "../../offers/offers";
-import {
-  buildExternalId,
-  cleanOldExternalId,
-  parseExternalId,
-} from "@/helpers/externalId";
-import { updateProduct } from "../../products/products";
 import {
   type ProductParameters,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
 import {
+  buildExternalId,
+  cleanOldExternalId,
+  parseExternalId,
+} from "@/helpers/externalId";
+import {
   legacyProductIdFromSignature,
   parseSignature,
 } from "@/helpers/signature";
-import type { LegacyProduct } from "@/firebase/schemas/legacyProductsSchemas";
+import { extractSizeFromTitle, removeSizeFromTitle } from "@/helpers/titles";
+import { verifyUser } from "../../auth/auth";
+import { createOffer, updateOffer } from "../../offers/offers";
+import { updateProduct } from "../../products/products";
+import { createSizingTable } from "../../products/sizingTables";
+import { revalidateStorefrontListings } from "../../store/revalidate";
+import {
+  getAllegroAccessTokensForBackgroundJob,
+  getAllegroUserAccessToken,
+} from "../auth";
+import { getSingleAllegroHeaders } from "../global";
+import { editAllegroOffer, getAllegroOffer } from "../offers";
+import { getAllegroResponsibleProducer } from "../responsibleProducers";
+import { getAllegroSizingTable } from "../sizingTables";
 import {
   fillAvailabilityFromSizingTableIfNeeded,
   transformAllegroSizingTableToSizingTable,
@@ -46,12 +47,11 @@ import {
   getProductsBySignature,
   groupAl1OffersBySignature,
   normalizeLegacyAllegroDescription,
-  resolveSkuForOffer,
   removeDynamicSizeAndInsoleFromProductParameters,
+  resolveSkuForOffer,
   updateOfferInDB,
   updateProductOffersIds,
 } from "./syncOffersHelpers";
-import { revalidateStorefrontListings } from "../../store/revalidate";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -654,8 +654,8 @@ const syncAL1Offers = async (
   console.log(`🔍 Found ${offersBySignature.size} unique signatures`);
 
   let processedSignatures = 0;
-  let skippedSignatures = 0;
-  let errorCount = 0;
+  const skippedSignatures = 0;
+  const errorCount = 0;
   const totalSignatures = offersBySignature.size;
 
   // Przetwarzaj każdą grupę signature sekwencyjnie

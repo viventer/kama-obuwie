@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 import { UseFormReturn } from "react-hook-form";
-import DeliveryMethodSelector from "./DeliveryMethodSelector";
+import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
 import DeliveryAddressFields from "./DeliveryAddressFields";
+import DeliveryMethodSelector from "./DeliveryMethodSelector";
 
 export default function SecondStepForm({
   form,

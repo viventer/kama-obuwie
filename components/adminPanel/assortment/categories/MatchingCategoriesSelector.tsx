@@ -1,9 +1,9 @@
+import axios from "axios";
+import { useEffect, useState } from "react";
 import {
   CategoryWithId,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import { useEffect, useState } from "react";
-import axios from "axios";
 import { useToast } from "@/hooks/useToast";
 import MultipleSearchSelect from "../../global/form/MultipleSearchSelect";
 
@@ -22,7 +22,7 @@ export default function MatchingCategoriesSelector({
   const [categories, setCategories] = useState<CategoryWithId[]>([]);
 
   useEffect(() => {
-    (async function () {
+    (async () => {
       if (!rootCategory) return;
 
       const { data } = await axios.get<CategoryWithId[]>(`/api/categories`);

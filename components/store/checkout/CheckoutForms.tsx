@@ -1,33 +1,33 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import FirstStepForm from "./FirstStepForm";
-import SecondStepForm from "./SecondStepForm";
-import { Form } from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
-import InPostSelector from "./InPostSelector";
-import { useToast } from "@/hooks/useToast";
-import PaymentMethodSelector from "./PaymentMethodSelector";
-import OrderSummary from "../order/OrderSummary";
-import { FrontendOrder, OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { useShoppingCart } from "@/hooks/useShoppingCart";
 import axios from "axios";
-import { useRouter } from "next/navigation";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
-import {
-  fetchOffersData,
-  checkCartItemsAvailability,
-} from "@/helpers/checkCartAvailability";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { useEffect, useState } from "react";
-import { analytics } from "@/firebase/firebase";
 import { logEvent } from "firebase/analytics";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
+import { Form } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { analytics } from "@/firebase/firebase";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
+import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
+import { FrontendOrder, OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { buildPurchaseUserData, setGtagUserData } from "@/helpers/analytics";
+import {
+  checkCartItemsAvailability,
+  fetchOffersData,
+} from "@/helpers/checkCartAvailability";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useShoppingCart } from "@/hooks/useShoppingCart";
+import { useToast } from "@/hooks/useToast";
 import { readConsentCookie } from "@/lib/consent";
+import OrderSummary from "../order/OrderSummary";
+import FirstStepForm from "./FirstStepForm";
+import InPostSelector from "./InPostSelector";
+import PaymentMethodSelector from "./PaymentMethodSelector";
+import SecondStepForm from "./SecondStepForm";
 
 export default function CheckoutForms() {
   const { showToast } = useToast();

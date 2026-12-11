@@ -1,30 +1,29 @@
 "use client";
 
-import React, { useCallback, useState, useEffect } from "react";
+import {
+  closestCenter,
+  DndContext,
+  DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  rectSortingStrategy,
+  SortableContext,
+} from "@dnd-kit/sortable";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
+import { useToast } from "@/hooks/useToast";
+import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
   getImagesUrls,
   uploadImageToStorage,
 } from "@/server-actions/files/files";
-import { useToast } from "@/hooks/useToast";
-import { cn } from "@/lib/utils";
-
-import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-} from "@dnd-kit/sortable";
-import SortableImage from "./SortableImage";
 import { getNewFileName } from "../../../../helpers/files";
+import SortableImage from "./SortableImage";
 
 interface MultipleImageUploaderProps {
   setFilePaths: (filePaths: string[]) => void;

@@ -1,11 +1,9 @@
 "use client";
 
-import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
-import { useToast } from "@/hooks/useToast";
-import { updateCategory } from "@/server-actions/products/categories";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -21,13 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
+import { useToast } from "@/hooks/useToast";
 import {
   AllegroLeafCategory,
   getAllegroCategories,
 } from "@/server-actions/allegro/categories";
-import { Button } from "@/components/ui/button";
-import RootCategorySelector from "./RootCategorySelector";
+import { updateCategory } from "@/server-actions/products/categories";
 import FormWrapper from "../../global/form/FormWrapper";
+import RootCategorySelector from "./RootCategorySelector";
 
 export default function CategoryEditForm({
   oldData,
@@ -50,7 +50,7 @@ export default function CategoryEditForm({
   const selectedRootCategory = form.watch("rootCategory");
 
   useEffect(() => {
-    (async function () {
+    (async () => {
       const resp = await getAllegroCategories(
         selectedRootCategory || "obuwie męskie",
       );

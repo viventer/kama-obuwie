@@ -1,42 +1,42 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import type { PostOfferBody } from "@/app/api/allegro/offers/route";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import {
-  PostOfferFormSchema,
   Offer,
   OfferWithId,
+  PostOfferFormSchema,
 } from "@/firebase/schemas/offersSchemas";
 import {
   OffersIds,
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useToast } from "@/hooks/useToast";
+import { handleApiError } from "@/server-actions/errorHandlers";
+import { getImagesUrls } from "@/server-actions/files/files";
+import { getPostOfferBody } from "@/server-actions/offers/offers";
+import { generateUniqueSKU } from "@/server-actions/products/SKU";
+import { getColorVariantName } from "../../assortment/helpers/productsHelpers";
+import MiniLoader from "../../global/MiniLoader";
+import { validateOfferForm } from "../helpers/validation";
+import AvailabilityField from "./AvailabilityField";
+import EANsField from "./EANsField";
+import ImpliedWarrantySelector from "./ImpliedWarrantySelector";
+import MerchantCenterField from "./MerchantCenterField";
+import ReturnPolicySelector from "./ReturnPolicySelector";
 import SellingPricesField from "./SellingPricesField";
 import ShippingRatesSelector from "./ShippingRatesSelector";
-import AvailabilityField from "./AvailabilityField";
-import { FormEvent, useEffect, useState } from "react";
-import axios from "axios";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/useToast";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import type { PostOfferBody } from "@/app/api/allegro/offers/route";
-import { getPostOfferBody } from "@/server-actions/offers/offers";
-import { getColorVariantName } from "../../assortment/helpers/productsHelpers";
-import { getImagesUrls } from "@/server-actions/files/files";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { useRouter } from "next/navigation";
-import MiniLoader from "../../global/MiniLoader";
-import ReturnPolicySelector from "./ReturnPolicySelector";
-import { handleApiError } from "@/server-actions/errorHandlers";
-import ImpliedWarrantySelector from "./ImpliedWarrantySelector";
-import WarrantySelector from "./WarrantySelector";
 import TitlesField from "./TitlesField";
-import MerchantCenterField from "./MerchantCenterField";
-import EANsField from "./EANsField";
-import { generateUniqueSKU } from "@/server-actions/products/SKU";
-import { validateOfferForm } from "../helpers/validation";
+import WarrantySelector from "./WarrantySelector";
 
 export type PostOfferFormValues = Pick<
   Offer,

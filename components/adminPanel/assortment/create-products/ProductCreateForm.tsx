@@ -1,8 +1,10 @@
 "use client";
 
-import { Product, ProductWithId } from "@/firebase/schemas/productsSchemas";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import SubpageHeading from "../../global/SubpageHeading";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -10,18 +12,15 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { useProductTypeContext } from "../ProductsTypeContext";
 import { Input } from "@/components/ui/input";
-
-import AddColorVariants from "../AddColorVariants";
-import { Button } from "@/components/ui/button";
-import { FormEvent, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Product, ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
-import axios from "axios";
 import { useConfirmDialog } from "../../../../app/providers/ConfirmDialogProvider";
-import ImageUploader from "../../global/uploaders/ImageUploader";
 import FormWrapper from "../../global/form/FormWrapper";
+import SubpageHeading from "../../global/SubpageHeading";
+import ImageUploader from "../../global/uploaders/ImageUploader";
+import AddColorVariants from "../AddColorVariants";
+import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function ProductCreateForm({
   oldData,

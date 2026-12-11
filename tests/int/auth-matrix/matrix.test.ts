@@ -13,7 +13,7 @@ import {
   inlineUseServerHits,
   type RouteRef,
 } from "./discover";
-import { policy, type Access } from "./policy";
+import { type Access, policy } from "./policy";
 
 const CALL_MS = 10_000;
 const CONCURRENCY = 8;

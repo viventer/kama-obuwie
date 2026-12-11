@@ -2,17 +2,17 @@
 
 import React, {
   createContext,
-  useContext,
-  useState,
-  useEffect,
   useCallback,
+  useContext,
+  useEffect,
   useId,
+  useState,
 } from "react";
+import { z } from "zod";
 import {
   ShoppingCartItemSchema,
   ShoppingCartItemType,
 } from "@/firebase/schemas/shoppingCartSchemas";
-import { z } from "zod";
 
 const SHOPPING_CART_KEY = "shopping-cart";
 

@@ -1,18 +1,18 @@
 "use server";
 
-import { requireUser } from "@/server-actions/auth/session";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   SizingTable,
   SizingTableSchema,
   SizingTableUpdateDataSchema,
 } from "@/firebase/schemas/productsSchemas";
+import { requireUser } from "@/server-actions/auth/session";
 import { verifyUser } from "../auth/auth";
 
-export const createSizingTable = async function (
+export const createSizingTable = async (
   newSizingTable: SizingTable,
   opts?: { userId?: string },
-) {
+) => {
   if (!opts?.userId) {
     await verifyUser(["ADMIN", "VERIFIED"]);
   }
@@ -25,10 +25,10 @@ export const createSizingTable = async function (
   return sizingTableRef.id;
 };
 
-export const updateSizingTable = async function (
+export const updateSizingTable = async (
   id: string,
   updateData: Partial<SizingTable>,
-) {
+) => {
   await requireUser(["ADMIN", "VERIFIED"]);
 
   SizingTableUpdateDataSchema.parse(updateData);

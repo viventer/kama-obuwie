@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -7,9 +10,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FormItem, FormControl, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 export interface RangeSizeString {
   from: string;

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { SalesChannelSchema } from "./otherSchemas";
 import { CheckoutDataSchema, DeliveryMethodSchema } from "./checkoutSchemas";
-import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 import { AddressSchema, PickupPointSchema, PriceSchema } from "./commonSchemas";
+import { SalesChannelSchema } from "./otherSchemas";
+import { ShoppingCartItemSchema } from "./shoppingCartSchemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),

@@ -4,8 +4,8 @@ import {
   SerializedAllegroCategory,
 } from "@/server-actions/allegro/categories";
 import { getProductParameters } from "@/server-actions/allegro/products";
-import { apiResponse } from "@/server-actions/helpers";
 import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
 
 export type AllegroColorWithShades = {
   color: string;

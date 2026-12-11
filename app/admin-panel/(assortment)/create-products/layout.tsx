@@ -1,6 +1,3 @@
-import PhaseSelector from "@/components/adminPanel/global/PhaseSelector";
-import { ProductTypeContextProvider } from "@/components/adminPanel/assortment/ProductsTypeContext";
-import ProductTypeSelector from "@/components/adminPanel/assortment/ProductTypeSelector";
 import {
   ImageIcon,
   InfoIcon,
@@ -10,6 +7,9 @@ import {
   Wand2Icon,
 } from "lucide-react";
 import { ReactNode } from "react";
+import { ProductTypeContextProvider } from "@/components/adminPanel/assortment/ProductsTypeContext";
+import ProductTypeSelector from "@/components/adminPanel/assortment/ProductTypeSelector";
+import PhaseSelector from "@/components/adminPanel/global/PhaseSelector";
 
 export default async function layout({ children }: { children: ReactNode }) {
   return (

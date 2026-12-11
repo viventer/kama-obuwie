@@ -3,8 +3,8 @@ import { getDocumentFromAdminDB } from "@/firebase/getters";
 import type { CategoryWithId } from "@/firebase/schemas/productsSchemas";
 import { getProductsListingData } from "@/server-actions/products/products";
 import { getStoreProductPageData } from "@/server-actions/store/getStoreProductPageData";
-import { asRole } from "../support/session";
 import { callRoute, type RouteHandler } from "../support/route";
+import { asRole } from "../support/session";
 
 export type StoreCategory = {
   id: string;

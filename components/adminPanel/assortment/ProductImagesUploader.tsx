@@ -1,13 +1,13 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { Dispatch, useEffect, useState } from "react";
 import {
   ColorVariant,
   EditedPhoto,
   RawPhoto,
 } from "@/firebase/schemas/productsSchemas";
-import { Dispatch, useEffect, useState } from "react";
 import { deleteRawPhoto } from "@/server-actions/files/files";
-import { useParams } from "next/navigation";
 import MultipleImageUploader from "../global/uploaders/MultipleImageUploader";
 import { getColorVariantName } from "./helpers/productsHelpers";
 

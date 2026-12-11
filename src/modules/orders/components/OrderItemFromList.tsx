@@ -3,7 +3,6 @@
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { extractSizeFromTitle } from "@/modules/catalog/titles";
 import { Order } from "../schemas";
 
 export default function OrderItemFromList({

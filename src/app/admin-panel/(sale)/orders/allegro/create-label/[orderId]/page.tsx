@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
 import { OrderWithId } from "@/modules/orders/schemas";
+import { getOrder } from "@/modules/orders/server/queries";
 import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
 import { getAllegroDeliveryService } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -22,7 +22,7 @@ export default async function CreateLabelPage(props: Props) {
   const actor = await requirePageUser();
 
   const { orderId } = await props.params;
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data || !data?.delivery || !data.allegroId) {
     return notFound();
@@ -53,7 +53,7 @@ export default async function CreateLabelPage(props: Props) {
 
   return (
     <FormWrapper headingText="Utwórz etykietę">
-      <OrderDataWidget data={data as OrderWithId} />
+      <OrderDataWidget data={data} />
       <CreateAllegroLabelForm
         orderData={data as OrderWithId}
         deliveryService={selectedService}

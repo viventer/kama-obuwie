@@ -33,7 +33,9 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 - **Klient może opłacić zamówienie dwa razy** (2026-12-11, sprawdzone w sandboxie): wystarczy, że otworzy dwie strony P24 przed pierwszą wpłatą. Druga wpłata ma `isRedundant: true`, strona zamówienia obiecuje zwrot, ale nikt go nie zleca. Ważne przy funkcji zwrotów. Miejsce w kodzie: `reportUnappliedPayment` w `src/modules/checkout/server/p24Internal.ts`.
 - **Wpłata może przyjść po anulowaniu zamówienia** (2026-12-11): zwrot uruchamiany samym anulowaniem jej nie obejmie. Przechodzi przez to samo miejsce w kodzie.
-- **Formularz zwrotu nie zwraca pieniędzy za zamówienia ze sklepu** (2026-12-11): pokazuje „Wpłata została zwrócona.”, ale zleca zwrot tylko w Allegro. Do czasu nowej funkcji zwroty P24 robi się ręcznie w panelu P24. Plik: `src/modules/returns/components/SendRefundForm.tsx`.
+- **Formularz zwrotu działa tylko dla zamówień z Allegro** (2026-12-11): za zamówienia ze sklepu odmawia. Do czasu nowej funkcji zwroty P24 robi się ręcznie w panelu P24.
+- **Zwroty z panelu sprzed refaktoru mogły nie dojść** (2026-12-11, sprawdzone w sandboxie): Allegro odrzuca żądanie bez `commandId` i `order` (422), a stary formularz ich nie wysyłał i mimo błędu zapisywał zwrot w zamówieniu. `refund` w starym zamówieniu nie dowodzi, że pieniądze wyszły. Przed wdrożeniem porównać z listą zwrotów w Allegro (`GET /payments/refunds`).
+- **Kolekcja `refundAttempts`** (2026-12-11): dokument o ID zamówienia oznacza zwrot w toku albo bez znanego wyniku (zgubiona odpowiedź Allegro). Znika po zapisaniu zwrotu. Nie usuwać ręcznie bez sprawdzenia zwrotu w Allegro: chroni przed drugim przelewem.
 - **Zwroty P24 przez API to osobna funkcja w panelu** (decyzja właściciela, 2026-12-11): anulowanie opłaconego zamówienia ma automatycznie zwracać wpłatę.
 - **P24 przestaje ponawiać powiadomienia po udanej weryfikacji** (2026-12-11, z dokumentacji P24): jeśli nasz zapis padnie, a klient nie wróci na stronę, zamówienie zostanie nieopłacone. Przydałoby się cykliczne sprawdzanie zamówień UNPAID w P24. Ważne przy zadaniach w tle.
 
@@ -41,8 +43,13 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 - **Synchronizacja ofert i GMC może stanąć po awarii** (2026-12-11, z czytania kodu): worker zapisuje paczkę jako wykonaną przed publikacją następnej, a stan `running` blokuje nową synchronizację do 7 dni. Właściciel chce to naprawić w osobnym wątku po refaktorze. Projekt: `docs/refactor/stage-3-architecture.md` punkt 8.
 
+- **Import zamówień Allegro może zgubić zamówienie** (2026-12-11, z czytania kodu): kursor zdarzeń (`allegro:lastEventId` w Redis) przesuwa się przed zapisem zamówień. Gdy pobranie lub zapis jednego się nie uda, zostaje tylko wpis `orders.importAllegroOrder` w logu i zamówienie nie wraca przy następnym uruchomieniu. Plik: `src/modules/orders/server/allegroOrders.ts`.
+- **Dwa zamówienia tego samego rozmiaru naraz mogą odjąć jedną parę zamiast dwóch** (2026-12-11, z czytania kodu): `syncOffersAvailabilityInternal` czyta stan i zapisuje go bez transakcji, a import przetwarza 5 zamówień równolegle. Plik: `src/modules/offers/server/availability.ts`.
+
 ## Środowisko i testy
 
+- **Allegro cytuje token w treści błędu OAuth** (2026-12-11, sprawdzone w sandboxie): odmowa odświeżenia ma `error_description: "Invalid refresh token: <token>"`. Nie loguj i nie pokazuj `error_description` z Allegro, wystarczy pole `error`.
+- **Równoległe odświeżenie tokenu Allegro** (2026-12-11): w emulatorze odczyt w transakcji nie wstrzymuje drugiej instancji, obie pytają Allegro, a druga po odmowie bierze token z Firestore. Na prawdziwym Firestore niesprawdzone. Miejsce: `refreshInTransaction` w `src/integrations/allegro/auth.ts`.
 - **Reguła importów `src/lib/**` w Biome jest łagodniejsza niż punkt 2.3** (2026-12-11): blokuje `@/server/**` i `@/modules/**`, bo `lib` importuje dziś stary kod serwerowy (`@/upstash`, `@/firebase/{firebaseAdmin,getters}`, `@/server-actions`, `firebase-admin`) w `lib/search/{indexCache,buildDocs}` i `lib/products/listingJoins`. Gdy te pliki przejdą do modułów, dopisz stare ścieżki do `biome.json`.
 - **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `src/modules/catalog/schemas.ts`.
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/modules/orders/server/orderEmails.ts`.

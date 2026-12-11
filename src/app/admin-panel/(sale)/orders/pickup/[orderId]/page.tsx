@@ -1,10 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
-import { OrderWithId } from "@/modules/orders/schemas";
+import { getOrder } from "@/modules/orders/server/queries";
 import RequestPickupForm from "@/modules/shipping/components/RequestPickupForm";
 import { getPickupProposals } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -24,7 +23,7 @@ export default async function RequestPickupPage(props: Props) {
   const searchParams = await props.searchParams;
   const shipmentId = searchParams.shipmentId as string;
 
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data) {
     return notFound();

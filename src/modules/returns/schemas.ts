@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { RefundSchema } from "@/modules/orders/schemas";
+import type { RefundMethod } from "./refund-method";
 
 const returnStatusSchema = z.enum([
   "CREATED",
@@ -112,27 +114,41 @@ export const allegroReturnSchema = z.object({
   status: returnStatusSchema,
 });
 
-export const returnFormDataSchema = z.object({
-  sellerData: z.object({
-    companyName: z.string(),
-    nip: z.string(),
-    street: z.string(),
-    city: z.string(),
-    zipCode: z.string(),
-    country: z.string(),
-  }),
-  items: z.array(customerReturnItemSchema),
-  totalValue: z.string(),
-  orderDate: z.string(),
-  buyerData: z.object({
-    name: z.string().optional(),
-    allegroLogin: z.string(),
-    companyName: z.string().optional(),
-    street: z.string(),
-    city: z.string(),
-    zipCode: z.string(),
-    country: z.string(),
-  }),
+const ReturnFormItemSchema = customerReturnItemSchema
+  .pick({ name: true, quantity: true, price: true })
+  .extend({
+    price: priceSchema.extend({ amount: z.string().regex(/^\d+(\.\d+)?$/) }),
+    reason: z.object({ type: z.string() }).nullish(),
+  });
+
+export const CreateReturnFormSchema = z.object({
+  orderId: z.string().min(1),
+  items: z.array(ReturnFormItemSchema).min(1),
+});
+
+/** `amount` is the refund for the whole line in PLN, e.g. "189.90". */
+export const RefundAllegroPaymentSchema = z.object({
+  orderId: z.string().min(1),
+  reason: RefundSchema.shape.reason.unwrap(),
+  sellerComment: z.string().max(250),
+  lineItems: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        quantity: z.number().int().min(0),
+        amount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+      }),
+    )
+    .min(1),
+});
+
+export const RecordTransferRefundSchema = z.object({
+  orderId: z.string().min(1),
+  items: z
+    .array(
+      z.object({ offerId: z.string(), quantity: z.number().int().positive() }),
+    )
+    .min(1),
 });
 
 export type AllegroReturn = z.infer<typeof allegroReturnSchema>;
@@ -149,4 +165,27 @@ export type CustomerBankAccountData = z.infer<
 export type CustomerReturnRejection = z.infer<
   typeof customerReturnRejectionSchema
 >;
-export type ReturnFormData = z.infer<typeof returnFormDataSchema>;
+export type ReturnFormItem = z.infer<typeof ReturnFormItemSchema>;
+export type CreateReturnForm = z.infer<typeof CreateReturnFormSchema>;
+export type RefundAllegroPayment = z.infer<typeof RefundAllegroPaymentSchema>;
+export type RecordTransferRefund = z.infer<typeof RecordTransferRefundSchema>;
+
+export type RefundResult = {
+  /** Steps that failed after the refund was saved. */
+  warnings: ("allegroStatus" | "stock" | "document")[];
+  /** Signed link to the refund confirmation, null when it was not created. */
+  documentUrl: string | null;
+};
+
+/** A return from Allegro with what the list needs from our order. `order` is null when the app does not have it. */
+export type ReturnWithOrder = AllegroReturn & {
+  order: {
+    id: string;
+    refundMethod: RefundMethod;
+    offers: {
+      allegroId: string | null;
+      thumbnail: string;
+      signature: string;
+    }[];
+  } | null;
+};

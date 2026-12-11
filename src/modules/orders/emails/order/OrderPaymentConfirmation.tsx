@@ -1,21 +1,14 @@
 import {
   Body,
-  Column,
   Container,
   Head,
-  Heading,
   Hr,
   Html,
-  Img,
-  Link,
   Preview,
-  Row,
-  Section,
   Tailwind,
-  Text,
 } from "@react-email/components";
 import { publicEnv } from "@/lib/public-env";
-import { EmailOrderData } from "../../schemas";
+import { EmailOrderData } from "@/modules/orders/schemas";
 import ContactSection from "../ContactSection";
 import EmailFooter from "../EmailFooter";
 import EmailHeader from "../EmailHeader";

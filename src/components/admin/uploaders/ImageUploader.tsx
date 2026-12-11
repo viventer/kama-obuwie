@@ -93,8 +93,8 @@ export default function ImageUploader({
     disabled,
   });
 
-  const handleDeleteImage = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleDeleteImage = async (e?: React.FormEvent) => {
+    e?.stopPropagation();
     if (!filePath) return;
     try {
       deleteImageFromStorage(filePath);
@@ -145,7 +145,7 @@ export default function ImageUploader({
               <div className="text-3xl z-10 w-full h-full bg-transparent backdrop-brightness-100 items-center justify-center flex relative transition-all ease-in-out opacity-0 hover:backdrop-brightness-[25%] hover:opacity-100">
                 <IconButton
                   className="absolute right-0 top-0 m-2 hover:text-destructive"
-                  onClick={(e: any) => handleDeleteImage(e)}
+                  onClick={handleDeleteImage}
                 >
                   <TrashIcon className="size-6" />
                 </IconButton>

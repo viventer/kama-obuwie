@@ -1,8 +1,7 @@
 "use client";
 
-import axios from "axios";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import Loader from "@/components/admin/Loader";
 import {
   Card,
@@ -12,66 +11,32 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
-import { useUser } from "@/hooks/useUser";
-import { allegroSalesChannels } from "@/lib/constants";
 
-function AllegroConnectContent() {
+export default function AllegroConnectForm({
+  isConnected,
+  isIncorrectAccount,
+}: {
+  isConnected: boolean;
+  isIncorrectAccount: boolean;
+}) {
   const router = useRouter();
-  const { user, loading: userLoading } = useUser();
   const { showToast } = useToast();
-  const searchParams = useSearchParams();
-  const [connectedAccounts, setConnectedAccounts] = useState<{
-    AL1: boolean;
-    configured?: { AL1: boolean };
-  } | null>(null);
-  const [statusLoading, setStatusLoading] = useState(true);
 
-  if (searchParams.get("error") === "incorrect_account") {
-    showToast("Podłącz prawidłowe konto Allegro.", "error");
-  }
-
-  // Sprawdź rolę użytkownika
   useEffect(() => {
-    if (!user && !userLoading) {
-      router.push("/admin-auth/login");
-      return;
-    }
-
-    if (user && user.role !== "ADMIN") {
-      router.push("/admin-auth/allegro-connect/disconnected");
-      return;
-    }
-  }, [user, userLoading]);
-
-  // Pobierz status połączonych kont z Redis
-  useEffect(() => {
-    const fetchAllegroStatus = async () => {
-      try {
-        const response = await axios.get("/api/allegro/status");
-        if (response.data) {
-          const data = response.data;
-          setConnectedAccounts(data);
-
-          if (data.AL1) {
-            router.replace("/admin-panel");
-            showToast("Konto Allegro zostało już podłączone.");
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching Allegro status:", error);
-      } finally {
-        setStatusLoading(false);
+    // Deferred, because a toast shown before the Toaster in the root layout mounts is lost.
+    const timer = setTimeout(() => {
+      if (isIncorrectAccount) {
+        showToast("Podłącz prawidłowe konto Allegro.", "error");
       }
-    };
+      if (isConnected) {
+        router.replace("/admin-panel");
+        showToast("Konto Allegro zostało już podłączone.");
+      }
+    });
+    return () => clearTimeout(timer);
+  }, [isConnected, isIncorrectAccount]);
 
-    if (user?.role === "ADMIN") {
-      fetchAllegroStatus();
-    }
-  }, [user]);
-
-  if (userLoading || statusLoading || !connectedAccounts) {
-    return <Loader />;
-  }
+  if (isConnected) return <Loader />;
 
   return (
     <Card className="w-full max-w-[600px]">
@@ -83,38 +48,16 @@ function AllegroConnectContent() {
         </CardDescription>
       </CardHeader>
       <CardContent className="my-2 flex gap-4">
-        {allegroSalesChannels
-          .filter((key) => connectedAccounts.configured?.[key] !== false)
-          .map((key) => {
-            const isConnected = connectedAccounts[key];
-            return (
-              <button
-                key={key}
-                onClick={() => {
-                  router.push(`/api/auth/allegro?account=${key}`);
-                }}
-                className={`text-l border-[0.1rem] border-solid border-${
-                  isConnected ? "success" : "primary"
-                } flex items-center gap-2 px-3 py-2 rounded-md ${
-                  isConnected ? "" : "hover:border-accent hover:cursor-pointer"
-                } ${isConnected ? "text-muted-foreground" : "text-text"}`}
-                disabled={isConnected}
-              >
-                {isConnected
-                  ? `Konto ${key} podłączone`
-                  : `Podłącz konto ${key}`}
-              </button>
-            );
-          })}
+        <button
+          type="button"
+          onClick={() =>
+            window.location.assign("/api/auth/allegro?account=AL1")
+          }
+          className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-md hover:border-accent hover:cursor-pointer text-text"
+        >
+          Podłącz konto AL1
+        </button>
       </CardContent>
     </Card>
-  );
-}
-
-export default function AllegroConnectForm() {
-  return (
-    <Suspense fallback={<Loader />}>
-      <AllegroConnectContent />
-    </Suspense>
   );
 }

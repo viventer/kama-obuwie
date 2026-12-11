@@ -1,3 +1,5 @@
+import "server-only";
+
 import { getAllegroEnv } from "@/server/env";
 
 export type AllegroHeaders = {

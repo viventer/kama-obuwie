@@ -16,7 +16,6 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
-import { isAxiosError } from "axios";
 import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
 import { srhToken } from "../../tests/infra/srh-tokens.gen";
 
@@ -100,7 +99,6 @@ function fail(message: string): never {
 }
 
 function safeMessage(error: unknown): string {
-  if (isAxiosError(error)) return `HTTP ${error.response?.status ?? "?"}`;
   if (!(error instanceof Error)) return "Error";
   if (/ECONNREFUSED|ENOTFOUND|fetch failed|20905/.test(error.message))
     return "the local Redis SRH is unavailable (127.0.0.1:20905)";

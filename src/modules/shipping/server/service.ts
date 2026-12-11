@@ -13,13 +13,12 @@ import {
 } from "@/integrations/inpost/client";
 import type { InpostShipment } from "@/integrations/inpost/schemas";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
-import type { StoredOrder } from "@/modules/orders/change-status";
-import { OrderSchema } from "@/modules/orders/schemas";
-import { updateOrder } from "@/modules/orders/server/orders";
+import type { StoredOrder } from "@/modules/orders/schemas";
+import { getOrder } from "@/modules/orders/server/queries";
+import { saveShipment } from "@/modules/orders/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { getInpostEnv } from "@/server/env";
 import { AppError, logError } from "@/server/errors";
-import { readDocument } from "@/server/read-document";
 import {
   type CreateAllegroShipmentInput,
   type CreatedShipment,
@@ -59,7 +58,7 @@ export async function createInpostShipment(
   { orderId, data }: CreateInpostShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(orderId);
+  const order = await readOrder(actor, orderId);
 
   // A locker template fixes the weight at 25 kg. For a courier InPost ignores the form weight when a template is sent.
   const body =
@@ -86,7 +85,7 @@ export async function createInpostShipment(
 
   const confirmed = await confirmInpostShipment(created.id);
   const shipmentId = String(created.id);
-  return finishShipment("createInpostShipment", orderId, order, {
+  return finishShipment(actor, "createInpostShipment", orderId, order, {
     shipmentId,
     parcelNumber: confirmed.tracking_number,
     carrier: INPOST_CARRIER,
@@ -103,7 +102,7 @@ export async function createAllegroShipment(
   { orderId, carrierId, data }: CreateAllegroShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(orderId);
+  const order = await readOrder(actor, orderId);
   assertAllegroOrder(order);
 
   let commandId: string;
@@ -128,7 +127,7 @@ export async function createAllegroShipment(
   const created = await readCreatedAllegroShipment(shipmentId);
 
   const reference = data.referenceNumber ?? shipmentId;
-  return finishShipment("createAllegroShipment", orderId, order, {
+  return finishShipment(actor, "createAllegroShipment", orderId, order, {
     shipmentId,
     parcelNumber: created.packages[0].waybill,
     carrier: carrierId,
@@ -146,7 +145,7 @@ export async function requestPickup(
   { orderId, shipmentId, pickupDateProposalId, pickupDate }: RequestPickupInput,
 ): Promise<RequestPickupResult> {
   authorize(actor, "panel.access");
-  const order = await readOrder(orderId);
+  const order = await readOrder(actor, orderId);
   assertAllegroOrder(order);
   const { shipment } = order;
   if (!shipment) throw new AppError("INVALID", "Zamówienie nie ma przesyłki.");
@@ -187,12 +186,10 @@ export async function requestPickup(
   const warnings: RequestPickupResult["warnings"] = [];
   if (status.status === "IN_PROGRESS") warnings.push("pending");
   try {
-    await updateOrder(orderId, {
-      shipment: {
-        ...shipment,
-        ...(pickupDate && { pickupDate }),
-        isPickupOrdered: true,
-      },
+    await saveShipment(actor, orderId, {
+      ...shipment,
+      ...(pickupDate && { pickupDate }),
+      isPickupOrdered: true,
     });
   } catch (error) {
     logError("shipping.requestPickup.order", error, orderId);
@@ -210,9 +207,10 @@ export async function getLabelUrl(
   orderId: string,
 ): Promise<string> {
   authorize(actor, "panel.access");
-  const order = await readOrder(orderId);
+  const order = await readOrder(actor, orderId);
 
-  const path = order.shipment?.labelFilePath ?? (await restoreLabel(order));
+  const path =
+    order.shipment?.labelFilePath ?? (await restoreLabel(actor, order));
   const url = await signedLabelUrl(path, HOUR_MS);
   if (!url) {
     throw new AppError(
@@ -223,7 +221,7 @@ export async function getLabelUrl(
   return url;
 }
 
-async function restoreLabel(order: StoredOrder): Promise<string> {
+async function restoreLabel(actor: Actor, order: StoredOrder): Promise<string> {
   const { shipment } = order;
   const parcelNumber = shipment?.parcelNumbers.at(-1);
   const shipmentId = parcelNumber && shipment?.shipmentIds[parcelNumber];
@@ -241,18 +239,16 @@ async function restoreLabel(order: StoredOrder): Promise<string> {
     shipmentId,
     { shipmentId },
   );
-  await updateOrder(order.id, {
-    shipment: {
-      ...shipment,
-      labelFilePath,
-      updatedAt: getCurrentDateTimeInPoland(),
-    },
+  await saveShipment(actor, order.id, {
+    ...shipment,
+    labelFilePath,
+    updatedAt: getCurrentDateTimeInPoland(),
   }).catch((error) => logError("shipping.getLabelUrl.order", error, order.id));
   return labelFilePath;
 }
 
-async function readOrder(orderId: string): Promise<StoredOrder> {
-  const order = await readDocument<StoredOrder>("orders", orderId, OrderSchema);
+async function readOrder(actor: Actor, orderId: string): Promise<StoredOrder> {
+  const order = await getOrder(actor, orderId);
   if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
   return order;
 }
@@ -381,6 +377,7 @@ async function readCreatedAllegroShipment(
  * leaves the order without a label path (see `getLabelUrl`), the second returns the parcel number to the user.
  */
 async function finishShipment(
+  actor: Actor,
   operation: string,
   orderId: string,
   { shipment: previous }: StoredOrder,
@@ -402,21 +399,19 @@ async function finishShipment(
 
   const now = getCurrentDateTimeInPoland();
   try {
-    await updateOrder(orderId, {
-      shipment: {
-        isCreated: true,
-        isPickupOrdered: paid.isPickupOrdered,
-        parcelNumbers: [...(previous?.parcelNumbers ?? []), paid.parcelNumber],
-        ...(labelPath && { labelFilePath: labelPath }),
-        shipmentIds: {
-          ...previous?.shipmentIds,
-          [paid.parcelNumber]: paid.shipmentId,
-        },
-        isPickupAvailable: paid.isPickupAvailable,
-        createdAt: previous?.createdAt ?? now,
-        updatedAt: now,
-        ...(paid.carrier && { carrier: paid.carrier }),
+    await saveShipment(actor, orderId, {
+      isCreated: true,
+      isPickupOrdered: paid.isPickupOrdered,
+      parcelNumbers: [...(previous?.parcelNumbers ?? []), paid.parcelNumber],
+      ...(labelPath && { labelFilePath: labelPath }),
+      shipmentIds: {
+        ...previous?.shipmentIds,
+        [paid.parcelNumber]: paid.shipmentId,
       },
+      isPickupAvailable: paid.isPickupAvailable,
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+      ...(paid.carrier && { carrier: paid.carrier }),
     });
   } catch (error) {
     logError(`shipping.${operation}.order`, error, orderId);

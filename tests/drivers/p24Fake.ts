@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage } from "node:http";
+import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend, the Allegro order status and InPost shipments, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend, InPost shipments and the Allegro orders and refunds, the one approved exception to the no-mocks rule.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
  * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
@@ -18,6 +19,10 @@ export interface P24Fake {
   inpostShipments: number;
   /** How many status reads of each InPost shipment still answer "offers_prepared" without a parcel number. */
   inpostPendingReads: number;
+  /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
+  allegroOrders: Map<string, AllegroOrder>;
+  /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
+  allegroRefunds: Map<string, Record<string, unknown>>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
   mode: {
     /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
@@ -25,6 +30,8 @@ export interface P24Fake {
     lookup: "ok" | "down";
     emails: "ok" | "down";
     allegro: "ok" | "down";
+    /** ok refunds; lost refunds and drops the response; reject refuses. */
+    allegroRefund: "ok" | "lost" | "reject";
     inpostLabel: "ok" | "down";
   };
   /** When set, /transaction/register answers only after the gate resolves. */
@@ -50,12 +57,15 @@ export async function startP24Fake(): Promise<P24Fake> {
     allegroStatuses: new Map(),
     inpostShipments: 0,
     inpostPendingReads: 0,
+    allegroOrders: new Map(),
+    allegroRefunds: new Map(),
     sessions: new Map(),
     mode: {
       verify: "ok",
       lookup: "ok",
       emails: "ok",
       allegro: "ok",
+      allegroRefund: "ok",
       inpostLabel: "ok",
     },
     registerGate: null,
@@ -66,12 +76,15 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.inpostShipments = 0;
       fake.inpostPendingReads = 0;
       statusReads.clear();
+      fake.allegroOrders.clear();
+      fake.allegroRefunds.clear();
       fake.sessions.clear();
       fake.mode = {
         verify: "ok",
         lookup: "ok",
         emails: "ok",
         allegro: "ok",
+        allegroRefund: "ok",
         inpostLabel: "ok",
       };
       fake.registerGate = null;
@@ -136,10 +149,37 @@ export async function startP24Fake(): Promise<P24Fake> {
     );
     if (req.method === "PUT" && allegroOrder) {
       if (fake.mode.allegro === "down")
-        return send(500, { errors: [{ message: "allegro-response-body" }] });
+        return send(500, {
+          errors: [{ message: "down", details: "allegro-response-body" }],
+        });
       fake.allegroStatuses.set(allegroOrder[1], String(body.status));
       return send(204, {});
     }
+    if (req.method === "GET" && url.startsWith("/order/events?")) {
+      const events = [...fake.allegroOrders.keys()].flatMap((id, index) =>
+        [0, 1].map((n) => ({
+          id: `event-${index}-${n}`,
+          occurredAt: `2026-01-01T00:0${n}:00.000Z`,
+          order: { checkoutForm: { id } },
+        })),
+      );
+      return send(200, { events });
+    }
+    if (req.method === "GET" && url.startsWith("/order/checkout-forms/")) {
+      const order = fake.allegroOrders.get(url.split("/")[3]);
+      return order ? send(200, order) : send(404, {});
+    }
+    if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
+      return send(200, { images: ["https://example.invalid/allegro.jpg"] });
+    if (req.method === "POST" && url === "/payments/refunds") {
+      if (fake.mode.allegroRefund === "reject")
+        return send(422, { errors: [{ code: "ERROR", message: "refused" }] });
+      fake.allegroRefunds.set(String(body.commandId), body);
+      if (fake.mode.allegroRefund === "lost") return void req.socket.destroy();
+      return send(200, { id: "refund-1", status: "IN_PROGRESS" });
+    }
+    if (req.method === "GET" && url.startsWith("/payments/refunds?"))
+      return send(200, { refunds: [] });
     if (
       req.method === "POST" &&
       /^\/v1\/organizations\/[^/]+\/shipments$/.test(url)

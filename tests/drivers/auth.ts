@@ -1,4 +1,3 @@
-import { GET as allegroStatus } from "@/app/api/allegro/status/route";
 import { GET as connectAllegro } from "@/app/api/auth/allegro/route";
 import { POST as loginRoute } from "@/app/api/auth/login/route";
 import { POST as logoutRoute } from "@/app/api/auth/logout/route";
@@ -135,40 +134,4 @@ export async function seedAllegroTokenOnlyInFirestore(): Promise<void> {
         expiresAt: Math.floor(Date.now() / 1000) + 3600,
       },
     });
-}
-
-export interface AllegroStatusBody {
-  AL1?: boolean;
-  configured?: { AL1?: boolean };
-}
-
-/** Reads the status route with dummy AL1 credentials set: without them AL1 is "true" because the account is unconfigured, not because of a token. */
-export async function readAllegroStatus(
-  session: TestSession,
-): Promise<{ status: number; body: AllegroStatusBody }> {
-  const previous = {
-    id: process.env.AL1_CLIENT_ID,
-    secret: process.env.AL1_CLIENT_SECRET,
-  };
-  process.env.AL1_CLIENT_ID = "fixture-client-id";
-  process.env.AL1_CLIENT_SECRET = "fixture-client-secret";
-  try {
-    const result = await callRoute(allegroStatus, {
-      method: "GET",
-      path: "/api/allegro/status",
-      cookies: session.cookies,
-    });
-    return {
-      status: result.status,
-      body: await result.json<AllegroStatusBody>(),
-    };
-  } finally {
-    restoreEnv("AL1_CLIENT_ID", previous.id);
-    restoreEnv("AL1_CLIENT_SECRET", previous.secret);
-  }
-}
-
-function restoreEnv(name: string, value: string | undefined): void {
-  if (value === undefined) delete process.env[name];
-  else process.env[name] = value;
 }

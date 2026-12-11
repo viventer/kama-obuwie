@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
@@ -8,22 +7,18 @@ import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import SingleSelect from "@/components/admin/form/SingleSelect";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import {
-  AllegroSalesChannel,
-  bankAccountData,
-  senderAddress,
-} from "@/lib/constants";
-import { getCurrentDateTimeInPoland } from "@/lib/datetime";
+import { bankAccountData, senderAddress } from "@/lib/constants";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
+import { createAllegroShipmentAction } from "@/modules/shipping/actions";
 import {
   availableInpostSendingMethods,
   CreateShipmentData,
   DeliveryService,
   inpostSendingMethodsTranslation,
   PackageData,
-} from "../../schemas";
+} from "@/modules/shipping/schemas";
+import { NO_RESPONSE, reportShipment } from "../reportShipment";
 import AllegroPackageDataFormSection from "./AllegroPackageDataFormSection";
 import AllegroReceiverAddressField from "./AllegroReceiverAddressField";
 
@@ -45,15 +40,12 @@ export default function CreateAllegroLabelForm({
     number: orderNumber,
     buyer,
     delivery: orderDeliveryData,
-    salesChannel,
   } = orderData as OrderWithId & {
     delivery: NonNullable<Order["delivery"]>;
-    salesChannel: AllegroSalesChannel;
   };
 
   const router = useRouter();
   const { showToast } = useToast();
-  const { handleError } = useErrorHandler();
   const { startLoading, stopLoading } = useFullPageLoading();
 
   if (!orderDeliveryData?.address) {
@@ -159,74 +151,33 @@ export default function CreateAllegroLabelForm({
       };
     }
 
-    try {
-      const response = await axios.post(
-        "/api/allegro/shipment-management/label",
-        {
-          data,
-          account: salesChannel,
-        },
-      );
-
-      if (response.data.downloadUrl) {
-        window.open(response.data.downloadUrl, "_blank");
-
-        await axios.patch(`/api/orders/${orderData.id}`, {
-          shipment: {
-            isCreated: true,
-            isPickupOrdered:
-              deliveryService.carrierId === "INPOST" ||
-              orderData?.shipment?.isPickupOrdered ||
-              false,
-            parcelNumbers: [
-              ...(orderData?.shipment?.parcelNumbers || []),
-              response.data.parcelNumber,
-            ],
-            labelFilePath: response.data.storagePath,
-            shipmentIds: {
-              ...(orderData?.shipment?.shipmentIds || {}),
-              [response.data.parcelNumber]: response.data.shipmentId,
-            },
-            isPickupAvailable: response.data.isPickupAvailable,
-            createdAt:
-              orderData?.shipment?.createdAt || getCurrentDateTimeInPoland(),
-            updatedAt: getCurrentDateTimeInPoland(),
-            carrier: deliveryService.carrierId,
-          },
-        });
-
-        stopLoading();
-
-        if (
-          response.data.isPickupAvailable &&
-          deliveryService.carrierId !== "INPOST"
-        ) {
-          router.replace(
-            `/admin-panel/orders/pickup/${orderData.id}?shipmentId=${response.data.shipmentId}`,
-          );
-        } else {
-          router.back();
-        }
-
-        showToast(
-          `Etykieta została pomyślnie utworzona i zapisana w chmurze (${response.data.storagePath})`,
-          "success",
-        );
-      } else {
-        stopLoading();
-        console.error("Brak downloadUrl w odpowiedzi:", response.data);
-        showToast(
-          "Etykieta została utworzona, ale nie znaleziono linku do pobrania",
-          "error",
-        );
-      }
-    } catch (err: any) {
-      handleError(
-        err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
-      );
-      stopLoading();
+    const result = await createAllegroShipmentAction({
+      orderId: orderData.id,
+      carrierId: deliveryService.carrierId,
+      data,
+    }).catch(() => null);
+    stopLoading();
+    if (!result) {
+      showToast(NO_RESPONSE, "error");
       return;
+    }
+    if (!result.ok) {
+      showToast(result.error.message, "error");
+      return;
+    }
+
+    const shipment = result.data;
+    reportShipment(shipment, showToast);
+    if (
+      shipment.isPickupAvailable &&
+      deliveryService.carrierId !== "INPOST" &&
+      !shipment.warnings.includes("order")
+    ) {
+      router.replace(
+        `/admin-panel/orders/pickup/${orderData.id}?shipmentId=${shipment.shipmentId}`,
+      );
+    } else {
+      router.back();
     }
   };
 
@@ -235,7 +186,7 @@ export default function CreateAllegroLabelForm({
       <div className="flex flex-col gap-6 mt-6">
         <AllegroReceiverAddressField />
         <AllegroPackageDataFormSection />
-        {deliveryService.carrierId == "INPOST" && (
+        {deliveryService.carrierId === "INPOST" && (
           <FormField
             control={form.control}
             name="additionalProperties.inpost#sendingMethod"

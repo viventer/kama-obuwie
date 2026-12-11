@@ -1,27 +1,19 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
-import SingleSelect from "@/components/admin/form/SingleSelect";
 import { Button } from "@/components/ui/button";
-import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
 import { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
-import { bankAccountData, senderAddress } from "@/lib/constants";
-import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
-import {
-  availableInpostSendingMethods,
-  CreateShipmentData,
-  inpostSendingMethodsTranslation,
-  PackageData,
-} from "../schemas";
+import { createInpostShipmentAction } from "../actions";
+import type { CreateShipmentData, PackageData } from "../schemas";
 import PackageDataFormSection from "./PackageDataFormSection";
 import ReceiverAddressField from "./ReceiverAddressField";
+import { NO_RESPONSE, reportShipment } from "./reportShipment";
 
 export type CreateAllegroLabelFormValues = Pick<
   CreateShipmentData,
@@ -39,7 +31,6 @@ export default function CreateLabelForm({
     number: orderNumber,
     buyer,
     delivery: orderDeliveryData,
-    salesChannel,
     summary: orderSummary,
   } = orderData as OrderWithId & {
     delivery: NonNullable<Order["delivery"]>;
@@ -47,7 +38,6 @@ export default function CreateLabelForm({
 
   const router = useRouter();
   const { showToast } = useToast();
-  const { handleError } = useErrorHandler();
   const { startLoading, stopLoading } = useFullPageLoading();
 
   const isCourier = orderDeliveryData.method === "courier";
@@ -116,7 +106,7 @@ export default function CreateLabelForm({
     const deliveryPrice = Number(orderDeliveryData?.cost?.amount) || 0;
     const refundAmount = Number(orderData.refund?.amount?.amount) || 0;
     const totalToPay = Number(orderSummary.totalToPay.amount);
-    const isCOD = orderData.paymentType == "COD";
+    const isCOD = orderData.paymentType === "COD";
 
     // InPost wymaga, żeby insurance === cod; dla COD nie odejmujemy dostawy/zwrotu
     const insuranceAmount = isCOD
@@ -170,7 +160,7 @@ export default function CreateLabelForm({
       };
     }
 
-    if (orderDeliveryData.method == "parcelLocker") {
+    if (orderDeliveryData.method === "parcelLocker") {
       data.custom_attributes = {
         target_point: orderDeliveryData.pickupPoint!.name,
         sending_method: "dispatch_order",
@@ -181,67 +171,22 @@ export default function CreateLabelForm({
       };
     }
 
-    try {
-      const response = await axios.post("/api/inpost/shipment", data);
-      const shipmentId = String(response.data.shipmentId);
-      const parcelNumber = response.data.parcelNumber;
-
-      if (!shipmentId || !parcelNumber) {
-        stopLoading();
-        showToast("Nie udało się utworzyć przesyłki InPost", "error");
-        return;
-      }
-
-      const labelResponse = await axios.get(
-        `/api/inpost/shipment/label/${shipmentId}`,
-      );
-      const downloadUrl = labelResponse?.data?.downloadUrl;
-
-      if (!downloadUrl) {
-        stopLoading();
-        showToast("Nie udało się pobrać etykiety InPost", "error");
-        return;
-      }
-
-      window.open(downloadUrl, "_blank");
-
-      await axios.patch(`/api/orders/${orderData.id}`, {
-        shipment: {
-          isCreated: true,
-          isPickupOrdered: true,
-          parcelNumbers: [
-            ...(orderData?.shipment?.parcelNumbers || []),
-            parcelNumber,
-          ],
-          labelFilePath: labelResponse.data.storagePath,
-          shipmentIds: {
-            ...(orderData?.shipment?.shipmentIds || {}),
-            [parcelNumber]: shipmentId,
-          },
-          isPickupAvailable: false,
-          createdAt:
-            orderData?.shipment?.createdAt || getCurrentDateTimeInPoland(),
-          updatedAt: getCurrentDateTimeInPoland(),
-          carrier: "Inpost",
-        },
-      });
-
-      stopLoading();
-
-      router.back();
-
-      showToast(
-        `Etykieta została pomyślnie utworzona i zapisana w chmurze (${labelResponse.data.storagePath})`,
-        "success",
-      );
-    } catch (err: any) {
-      handleError(
-        err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
-      );
-      stopLoading();
+    const result = await createInpostShipmentAction({
+      orderId: orderData.id,
+      data,
+    }).catch(() => null);
+    stopLoading();
+    if (!result) {
+      showToast(NO_RESPONSE, "error");
       return;
     }
+    if (!result.ok) {
+      showToast(result.error.message, "error");
+      return;
+    }
+
+    reportShipment(result.data, showToast);
+    router.back();
   };
 
   return (

@@ -35,7 +35,7 @@ export default function PackageDataFormSection() {
             </FormItem>
           )}
         />
-        {serviceName == "inpost_locker_standard" ? (
+        {serviceName === "inpost_locker_standard" ? (
           <FormField
             control={control}
             name="parcels.0.template"

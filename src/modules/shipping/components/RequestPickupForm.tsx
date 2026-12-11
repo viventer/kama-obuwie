@@ -1,12 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import type { PickupRequestBody } from "@/app/api/allegro/shipment-management/pickup/route";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,11 +17,9 @@ import {
 } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { AllegroSalesChannel } from "@/lib/constants";
-import { OrderWithId } from "@/modules/orders/schemas";
-import { PickupProposal } from "../schemas";
+import { requestPickupAction } from "../actions";
+import type { PickupProposal, RequestPickupResult } from "../schemas";
 
 const requestPickupSchema = z.object({
   pickupDateProposalId: z.string().min(1, "Musisz wybrać datę podjazdu"),
@@ -31,18 +27,21 @@ const requestPickupSchema = z.object({
 
 type RequestPickupFormData = z.infer<typeof requestPickupSchema>;
 
+const WARNINGS: Record<RequestPickupResult["warnings"][number], string> = {
+  pending:
+    "Allegro nie potwierdziło jeszcze podjazdu. Sprawdź w Allegro Wysyłam, czy został zamówiony.",
+  order:
+    "Podjazd został zamówiony, ale nie udało się zapisać tego w zamówieniu.",
+};
+
 export default function RequestPickupForm({
-  shipmentData,
   pickupProposals,
   shipmentId,
   orderId,
-  salesChannel,
 }: {
-  shipmentData: OrderWithId["shipment"];
   pickupProposals: PickupProposal[];
   shipmentId: string;
   orderId: string;
-  salesChannel: AllegroSalesChannel;
 }) {
   const form = useForm<RequestPickupFormData>({
     resolver: zodResolver(requestPickupSchema),
@@ -53,44 +52,41 @@ export default function RequestPickupForm({
 
   const { startLoading, stopLoading } = useFullPageLoading();
   const { showToast } = useToast();
-  const { handleError } = useErrorHandler();
   const router = useRouter();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     startLoading();
 
-    const data = form.getValues();
-    const requestData: PickupRequestBody = {
-      shipmentId,
-      pickupDateProposalId: data.pickupDateProposalId,
-      salesChannel,
+    const { pickupDateProposalId } = form.getValues();
+    const result = await requestPickupAction({
       orderId,
-    };
-
-    try {
-      await axios.post("/api/allegro/shipment-management/pickup", requestData);
-      const pickupDate = pickupProposals.find(
-        (proposal) => proposal.id === data.pickupDateProposalId,
-      )?.name;
-
-      await axios.patch(`/api/orders/${orderId}`, {
-        shipment: {
-          ...shipmentData,
-          pickupDate,
-          isPickupOrdered: true,
-        },
-      });
-      showToast("Podjazd kuriera został zamówiony pomyślnie.", "success");
-      router.replace(`/admin-panel/orders/processing`);
-    } catch (err: any) {
-      handleError(
-        err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
+      shipmentId,
+      pickupDateProposalId,
+      pickupDate: pickupProposals.find(
+        (proposal) => proposal.id === pickupDateProposalId,
+      )?.name,
+    }).catch(() => null);
+    stopLoading();
+    if (!result) {
+      showToast(
+        "Brak odpowiedzi serwera. Sprawdź w Allegro Wysyłam, czy podjazd został zamówiony.",
+        "error",
       );
-    } finally {
-      stopLoading();
+      return;
     }
+    if (!result.ok) {
+      showToast(result.error.message, "error");
+      return;
+    }
+
+    for (const warning of result.data.warnings) {
+      showToast(WARNINGS[warning], "error");
+    }
+    if (result.data.warnings.length === 0) {
+      showToast("Podjazd kuriera został zamówiony pomyślnie.", "success");
+    }
+    router.replace(`/admin-panel/orders/processing`);
   };
 
   const handleReject = (e: FormEvent) => {

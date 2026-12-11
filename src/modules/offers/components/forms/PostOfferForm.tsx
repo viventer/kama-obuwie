@@ -13,16 +13,13 @@ import { Form } from "@/components/ui/form";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
 import { handleApiError } from "@/integrations/allegro/errorHandlers";
+import { generateUniqueSKU, getImagesUrls } from "@/modules/catalog/actions";
 import { getColorVariantName } from "@/modules/catalog/components/helpers/productsHelpers";
 import {
   OffersIds,
   ProductWithId,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
-import {
-  generateUniqueSKU,
-  getImagesUrls,
-} from "@/modules/catalog/actions";
 import { Offer, OfferWithId, PostOfferFormSchema } from "../../schemas";
 import { getPostOfferBody } from "../../server/offers";
 import { validateOfferForm } from "../helpers/validation";

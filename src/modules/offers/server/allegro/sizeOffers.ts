@@ -199,7 +199,7 @@ async function findProductId(offer: OfferWithId): Promise<string | null> {
     "products",
     (ref) => ref.where("manufacturerCode", "==", manufacturerCode),
   );
-  const matching = (products ?? []).filter((product) =>
+  const matching = products.filter((product) =>
     product.colorVariants?.some(
       (variant) => getColorVariantName(variant) === colorVariantName,
     ),

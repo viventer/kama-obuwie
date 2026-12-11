@@ -195,7 +195,7 @@ export async function confirmPayment(
   const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
     ref.where("P24SessionIds", "array-contains", sessionId).limit(1),
   );
-  const order = orders?.[0];
+  const order = orders[0];
   if (!order) {
     return { status: "rejected", reason: "no order has this session" };
   }

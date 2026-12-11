@@ -41,14 +41,13 @@ const getProductsByCategoryIds = async (
   if (limit === undefined) {
     const chunks = chunkArray(categoryIds, FIRESTORE_IN_LIMIT);
     const batches = await Promise.all(
-      chunks.map(
-        (chunk) =>
-          getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-            ref.where("categoryId", "in", chunk),
-          ) ?? [],
+      chunks.map((chunk) =>
+        getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
+          ref.where("categoryId", "in", chunk),
+        ),
       ),
     );
-    return batches.flat().filter(Boolean) as ProductWithId[];
+    return batches.flat();
   }
 
   // Limit = 0: nie pobieramy nic.

@@ -58,20 +58,18 @@ export async function addOrdersToReturns(
     ),
   );
   const orders = new Map(
-    found
-      .flatMap((list) => list ?? [])
-      .map((order) => [
-        order.allegroId,
-        {
-          id: order.id,
-          refundMethod: getRefundMethod(order),
-          offers: order.lineItems.map(({ offer }) => ({
-            allegroId: offer.allegroId,
-            thumbnail: offer.thumbnail,
-            signature: offer.signature,
-          })),
-        },
-      ]),
+    found.flat().map((order) => [
+      order.allegroId,
+      {
+        id: order.id,
+        refundMethod: getRefundMethod(order),
+        offers: order.lineItems.map(({ offer }) => ({
+          allegroId: offer.allegroId,
+          thumbnail: offer.thumbnail,
+          signature: offer.signature,
+        })),
+      },
+    ]),
   );
   return returns.map((item) => ({
     ...item,

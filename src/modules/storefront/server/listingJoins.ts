@@ -216,9 +216,7 @@ export const getLegacyProductsByCategoryIds = async (
         ),
       ),
     )
-  )
-    .flat()
-    .filter(Boolean) as LegacyProductWithId[];
+  ).flat();
 
   return legacyProductsAll;
 };

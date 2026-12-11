@@ -25,7 +25,7 @@ export { searchProducts } from "./searchProducts";
 
 /** Every category, for `generateStaticParams` and the listing shell. */
 async function readCategories(): Promise<CategoryWithId[]> {
-  return (await getDocumentsFromAdminDB<CategoryWithId>("categories")) ?? [];
+  return getDocumentsFromAdminDB<CategoryWithId>("categories");
 }
 
 export async function listCategoryIds(): Promise<string[]> {
@@ -36,15 +36,15 @@ export async function listCategoryIds(): Promise<string[]> {
 
 /** Ids of the product pages built at build time: products with offers and legacy offers. */
 export async function listProductPageIds(): Promise<string[]> {
-  const productsWithOffers =
-    (await getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-      ref.where("offersIds", "!=", null),
-    )) ?? [];
+  const productsWithOffers = await getDocumentsFromAdminDB<ProductWithId>(
+    "products",
+    (ref) => ref.where("offersIds", "!=", null),
+  );
 
-  const legacyOffers =
-    (await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
-      ref.where("legacyProductId", ">", ""),
-    )) ?? [];
+  const legacyOffers = await getDocumentsFromAdminDB<OfferWithId>(
+    "offers",
+    (ref) => ref.where("legacyProductId", ">", ""),
+  );
 
   return [...productsWithOffers, ...legacyOffers]
     .filter((entity) => Boolean(entity.id))

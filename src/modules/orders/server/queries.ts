@@ -25,11 +25,10 @@ export async function getOrdersByStatus(
   limit = 60,
 ): Promise<StoredOrder[]> {
   authorize(actor, "panel.access");
-  const orders = await getDocumentsFromAdminDB<StoredOrder>("orders", (ref) =>
+  return getDocumentsFromAdminDB<StoredOrder>("orders", (ref) =>
     ref
       .where("fulfillment.status", "==", status)
       .orderBy("createdAt", "desc")
       .limit(limit),
   );
-  return orders ?? [];
 }

@@ -112,7 +112,7 @@ async function getExistingOrdersByAllegroIds(
       ),
     );
   }
-  return (await Promise.all(batches)).flatMap((orders) => orders ?? []);
+  return (await Promise.all(batches)).flat();
 }
 
 async function createNewOrder(checkoutFormId: string) {
@@ -254,10 +254,10 @@ async function transformAllegroToOrder(
     const offerResp = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
       ref.where("SKU", "==", SKU),
     );
-    if (!offerResp) {
+    const offer = offerResp[0];
+    if (!offer) {
       console.log(`Offer not found for SKU: ${SKU}`);
     }
-    const offer = offerResp?.[0];
 
     return {
       id: item.id,

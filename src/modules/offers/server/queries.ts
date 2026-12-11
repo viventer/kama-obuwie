@@ -34,16 +34,15 @@ export async function getOffer(
 /** All offers, without any order. */
 export async function getOffers(actor: Actor): Promise<OfferWithId[]> {
   authorize(actor, "panel.access");
-  return (await getDocumentsFromAdminDB<OfferWithId>("offers")) ?? [];
+  return getDocumentsFromAdminDB<OfferWithId>("offers");
 }
 
 /** Offers synced from Allegro, which have no product. Only they can be connected as variants. */
 export async function getLegacyOffers(actor: Actor): Promise<OfferWithId[]> {
   authorize(actor, "panel.access");
-  const offers = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
+  return getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
     ref.where("legacyProductId", ">", ""),
   );
-  return offers ?? [];
 }
 
 /** What the shop and the cart need to refresh: stock and prices. Public, so it returns nothing else. */

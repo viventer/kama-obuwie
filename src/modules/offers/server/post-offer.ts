@@ -49,7 +49,7 @@ export async function createOfferDraft(
   const existing = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
     ref.where("productId", "==", productId).limit(1),
   );
-  if (existing) return { offerId: existing[0].id, isNew: false };
+  if (existing.length > 0) return { offerId: existing[0].id, isNew: false };
   return { offerId: await insertOffer({ productId }), isNew: true };
 }
 
@@ -164,10 +164,10 @@ async function saveVariantOffers(
     merchantCenterTitle: _gmcTitle,
     ...shared
   } = values;
-  const offersOfProduct =
-    (await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
-      ref.where("productId", "==", product.id),
-    )) ?? [];
+  const offersOfProduct = await getDocumentsFromAdminDB<OfferWithId>(
+    "offers",
+    (ref) => ref.where("productId", "==", product.id),
+  );
 
   const saved = [];
   for (const [index, variant] of variants.entries()) {

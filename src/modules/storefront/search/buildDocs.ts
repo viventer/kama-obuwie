@@ -86,7 +86,7 @@ export const buildFacetLexicon = (docs: SearchDoc[]): FacetLexicon => {
 
 export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   const categories =
-    (await getDocumentsFromAdminDB<CategoryWithId>("categories")) ?? [];
+    await getDocumentsFromAdminDB<CategoryWithId>("categories");
 
   const shoeCategories = categories.filter((c) =>
     isShoeRootCategory(c.rootCategory),
@@ -101,14 +101,13 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   // Fetch all products for shoe categories in chunks of 10 (Firestore `in` limit)
   const productChunks = chunkArray(shoeCategoryIds, 10);
   const productsArrays = await Promise.all(
-    productChunks.map(
-      (chunk) =>
-        getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-          ref.where("categoryId", "in", chunk),
-        ) ?? [],
+    productChunks.map((chunk) =>
+      getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
+        ref.where("categoryId", "in", chunk),
+      ),
     ),
   );
-  const products = productsArrays.flat().filter(Boolean) as ProductWithId[];
+  const products = productsArrays.flat();
 
   const offerIds = collectOfferIdsFromProducts(products);
   const offers = await getOffersByDocumentIds(offerIds);
@@ -116,17 +115,13 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
 
   const legacyProducts = (
     await Promise.all(
-      productChunks.map(
-        (chunk) =>
-          getDocumentsFromAdminDB<LegacyProductWithId>(
-            "legacyProducts",
-            (ref) => ref.where("categoryId", "in", chunk),
-          ) ?? [],
+      productChunks.map((chunk) =>
+        getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts", (ref) =>
+          ref.where("categoryId", "in", chunk),
+        ),
       ),
     )
-  )
-    .flat()
-    .filter(Boolean) as LegacyProductWithId[];
+  ).flat();
 
   const legacyById = new Map(legacyProducts.map((l) => [l.id, l] as const));
   const legacyOffersAll = await getLegacyOffersByLegacyProductIds(

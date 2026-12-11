@@ -33,6 +33,15 @@ export async function getProduct(
   return readDocument<ProductWithId>("products", id, ProductSchema);
 }
 
+export async function requireProduct(
+  actor: Actor,
+  id: string,
+): Promise<ProductWithId> {
+  const product = await getProduct(actor, id);
+  if (!product) throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
+  return product;
+}
+
 export async function getSizingTable(
   actor: Actor,
   id: string,

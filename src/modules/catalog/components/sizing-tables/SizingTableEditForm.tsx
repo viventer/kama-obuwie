@@ -126,11 +126,9 @@ export default function SizingTableEditForm({
       "Błąd aktualizacji tabeli rozmiarów",
     );
     if (!result) return;
-    if (result.data.warnings.includes("allegro")) {
-      showToast(
-        "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
-        "error",
-      );
+    const { warnings } = result.data;
+    if (warnings.length > 0) {
+      showToast(warnings.join("; "), "error");
     } else {
       showToast("Tabela rozmiarów została zaktualizowana.", "success");
     }

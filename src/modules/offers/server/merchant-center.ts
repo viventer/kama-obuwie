@@ -1,10 +1,9 @@
 import "server-only";
 
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { AppError } from "@/server/errors";
 import type { AddOfferToGmc } from "../action-schemas";
 import { addOfferToGmc } from "./gmc/sync";
-import { getLegacyOffers, readOffer } from "./queries";
+import { getLegacyOffers, requireOffer } from "./queries";
 import { patchOffer } from "./store";
 
 /** The title is saved first and stays when Google refuses the offer. */
@@ -13,8 +12,7 @@ export async function addToMerchantCenter(
   { offerId, title }: AddOfferToGmc,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const offer = await readOffer(offerId);
-  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
+  const offer = await requireOffer(offerId);
 
   const merchantCenterData = { title };
   await patchOffer(offerId, { merchantCenterData });

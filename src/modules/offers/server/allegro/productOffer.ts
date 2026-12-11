@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   AllegroOfferParameters,
@@ -11,9 +12,9 @@ import type {
 import { safetyInformation } from "@/modules/offers/constants";
 import { buildExternalId } from "@/modules/offers/externalId";
 import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
+import { buildSignature } from "@/modules/offers/signature";
 import { getAllegroEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
-import { getImageUrl } from "@/server/storage-urls";
 import {
   addMissingAllegroParameters,
   formatAllegroProductParameters,
@@ -27,6 +28,7 @@ import {
   type ResponsibleProducer,
   resolveResponsibleProducerName,
 } from "./responsibleProducers";
+import { buildSaleTerms } from "./saleTerms";
 
 /** What all the sizes of one color variant share. */
 export type VariantSource = {
@@ -57,26 +59,18 @@ export async function buildProductOffer(
     );
   }
 
-  const images = await withChoosingSizeImage(source.images);
+  const { delivery, ...terms } = buildSaleTerms(offer);
+  const images = withChoosingSizeImage(source.images);
   const colorVariantName = getColorVariantName(colorVariant);
-  const aiImages = (
-    await getAiImages(product.editedPhotos ?? [], colorVariantName)
+  const aiImages = getAiImages(
+    product.editedPhotos ?? [],
+    colorVariantName,
   ).filter(({ url }) => images.includes(url));
 
   return {
-    sellingMode: {
-      price: { amount: offer.sellingPrices.AL1 as string, currency: "PLN" },
-    },
-    delivery: {
-      handlingTime: "PT24H",
-      shippingRates: { id: offer.shippingRates.AL1?.allegroId as string },
-    },
+    ...terms,
+    delivery: { handlingTime: "PT24H", ...delivery },
     images,
-    afterSalesServices: {
-      returnPolicy: { id: offer.returnPolicy?.AL1 as string },
-      impliedWarranty: { id: offer.impliedWarranty?.AL1 as string },
-      ...(offer.warranty?.AL1 ? { warranty: { id: offer.warranty.AL1 } } : {}),
-    },
     ...(sizingTable.allegroId
       ? { sizeTable: { id: sizingTable.allegroId } }
       : {}),
@@ -117,7 +111,7 @@ export async function buildProductOffer(
     },
     external: {
       id: buildExternalId({
-        signature: `${product.brand || ""} ${product.manufacturerCode} ${colorVariantName}`,
+        signature: buildSignature(product, colorVariantName),
         SKU,
         size,
       }),
@@ -150,17 +144,14 @@ export function buildProductSetItem({
 }
 
 /** Pictures of the variant that Allegro has to mark as made with AI. */
-export async function getAiImages(
+export function getAiImages(
   photos: EditedPhoto[],
   colorVariantName: string,
-): Promise<{ url: string }[]> {
-  const urls = await Promise.all(
-    photos
-      .filter(
-        (photo) =>
-          photo.isAiCoCreated && photo.colorVariantName === colorVariantName,
-      )
-      .map((photo) => getImageUrl(photo.filePath)),
-  );
-  return urls.filter((url) => url !== null).map((url) => ({ url }));
+): { url: string }[] {
+  return photos
+    .filter(
+      (photo) =>
+        photo.isAiCoCreated && photo.colorVariantName === colorVariantName,
+    )
+    .map((photo) => ({ url: getImageUrl(photo.filePath) }));
 }

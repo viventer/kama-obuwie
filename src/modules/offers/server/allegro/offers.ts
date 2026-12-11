@@ -1,7 +1,6 @@
 import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
-import type { AllegroAccount } from "@/integrations/allegro/tokenCache";
 import type { AllegroOffer } from "@/modules/offers/schemas";
 
 // Offer calls of the Allegro API. No access check here: the calling service authorizes.
@@ -12,13 +11,9 @@ export type AllegroOfferPatch = Partial<AllegroOffer> & {
   publication?: { status: "ACTIVE" | "ENDED" };
 };
 
-export async function getAllegroOffer(
-  id: string,
-  account: AllegroAccount = "AL1",
-): Promise<AllegroOffer> {
+export async function getAllegroOffer(id: string): Promise<AllegroOffer> {
   return allegroRequest<AllegroOffer>({
     path: `${PATH}/${id}`,
-    account,
     errorMessage: "Błąd podczas pobierania oferty z Allegro",
   });
 }

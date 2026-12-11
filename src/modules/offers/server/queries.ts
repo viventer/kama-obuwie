@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type Actor, authorize } from "@/server/auth/permissions";
+import { AppError } from "@/server/errors";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -57,6 +58,12 @@ export async function getPublicOffer(id: string) {
 /** For the services of this module: the caller authorizes. */
 export async function readOffer(id: string): Promise<OfferWithId | null> {
   return readDocument<OfferWithId>("offers", id, OfferSchema.partial());
+}
+
+export async function requireOffer(id: string): Promise<OfferWithId> {
+  const offer = await readOffer(id);
+  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
+  return offer;
 }
 
 /** Price lists and after-sales conditions for the offer forms. Throws when the Allegro account is not connected. */

@@ -1,14 +1,13 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
-import { isValidUrl } from "@/lib/utils";
+import { getImageUrl } from "@/lib/image-url";
 import ConnectOffer from "@/modules/offers/components/ConnectOffer";
 import DisconnectOffer from "@/modules/offers/components/DisconnectOffer";
 import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { getLegacyOffers, getOffer } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -37,21 +36,6 @@ export default async function Multivariants(props: Props) {
     }
   }
 
-  const thumbnailUrl = isValidUrl(offerData.thumbnail)
-    ? offerData.thumbnail
-    : await getImageUrl(offerData.thumbnail!);
-
-  const connectedOffersThumbnails: Record<string, string | null> = {};
-  for (const co of connectedOffersData) {
-    if (isValidUrl(co.thumbnail)) {
-      connectedOffersThumbnails[co.id] = co.thumbnail as string;
-    } else if (co.thumbnail) {
-      connectedOffersThumbnails[co.id] = await getImageUrl(co.thumbnail);
-    } else {
-      connectedOffersThumbnails[co.id] = null;
-    }
-  }
-
   const availableOffersToConnect = await getLegacyOffers(actor);
 
   return (
@@ -59,7 +43,7 @@ export default async function Multivariants(props: Props) {
       <SubpageHeading text="Edytuj warianty" />
       <div className="flex flex-col gap-4">
         <OfferProductInfo
-          thumbnail={thumbnailUrl!}
+          thumbnail={offerData.thumbnail}
           SKU={offerData.SKU || ""}
           signature={offerData.signature || ""}
         />
@@ -78,9 +62,9 @@ export default async function Multivariants(props: Props) {
                 className="p-4 border rounded mb-4 flex items-center gap-4 justify-between"
               >
                 <div className="flex gap-4 items-center">
-                  {connectedOffersThumbnails[offer.id] ? (
+                  {offer.thumbnail ? (
                     <Image
-                      src={connectedOffersThumbnails[offer.id]!}
+                      src={getImageUrl(offer.thumbnail)}
                       alt={offer.signature}
                       width={100}
                       height={100}

@@ -8,10 +8,13 @@ import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
-import type { EditOffer } from "@/modules/offers/action-schemas";
+import {
+  type EditOffer,
+  findMissingSaleTerm,
+} from "@/modules/offers/action-schemas";
 import { editOfferAction } from "@/modules/offers/actions";
 import type { OfferOptions, OfferWithId } from "@/modules/offers/schemas";
-import { validateOfferForm } from "../helpers/validation";
+import { findFieldError } from "../helpers/validation";
 import OfferOptionsFields from "./OfferOptionsFields";
 import SellingPricesField from "./SellingPricesField";
 
@@ -40,9 +43,10 @@ export default function EditOfferForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const validationResult = await validateOfferForm(form, "edit");
-    if (!validationResult.isValid) {
-      showToast(validationResult.message, "error");
+    const problem =
+      (await findFieldError(form)) ?? findMissingSaleTerm(form.getValues());
+    if (problem) {
+      showToast(problem, "error");
       return;
     }
     const saved = await runAction(

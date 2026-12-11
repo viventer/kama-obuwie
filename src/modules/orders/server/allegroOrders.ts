@@ -226,7 +226,7 @@ async function transformAllegroToOrder(
 ): Promise<Order> {
   // Pobierz wszystkie oferty równolegle
   const lineItemsPromises = allegroOrder.lineItems.map(async (item) => {
-    const allegroOffer = await getAllegroOffer(item.offer.id, salesChannel);
+    const allegroOffer = await getAllegroOffer(item.offer.id);
     if (
       !allegroOffer ||
       !allegroOffer.images ||

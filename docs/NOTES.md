@@ -87,7 +87,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Odmowa zwrotu wpłaty ma różne teksty** w tabeli zamówień i po wysłaniu formularza, mimo jednej reguły. Ujednolicenie zmieni komunikaty w panelu, więc wymaga zgody właściciela.
 
 - **Sprzedaż nie odświeża indeksu wyszukiwarki.** `saveStock` nie woła `invalidateSearchIndex`, więc wyniki mogą traktować wyprzedany but jako dostępny do następnej zmiany oferty lub produktu, najdłużej 24 godziny. Propozycja: unieważniać tylko, gdy stan schodzi do 0 albo wraca, żeby nie budować indeksu po każdym zamówieniu.
-- **Cztery zwykłe funkcje w `src/modules/catalog/actions.ts`** (`getImageUrl`, `getImagesUrls`, `uploadImageToStorage`, `deleteImageFromStorage`) sprawdzają sesję, ale nie wejście, i rzucają błąd zamiast zwracać wynik. Propozycja: przenieść do `createAction` razem z formularzami, które je wołają. To porządki, nie błąd widoczny dla użytkownika.
+- **Dwie zwykłe funkcje w `src/modules/catalog/actions.ts`** (`uploadImageToStorage`, `deleteImageFromStorage`) sprawdzają sesję, ale nie wejście, i rzucają błąd zamiast zwracać wynik. Propozycja: przenieść do `createAction` razem z formularzami, które je wołają. To porządki, nie błąd widoczny dla użytkownika.
 
 ## Środowisko i testy
 

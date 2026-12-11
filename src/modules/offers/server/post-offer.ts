@@ -1,11 +1,15 @@
 import "server-only";
 
-import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import {
+  getColorVariantName,
+  getVariantImages,
+} from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
   EditedPhoto,
   ProductWithId,
 } from "@/modules/catalog/schemas";
+import { requireProduct } from "@/modules/catalog/server/queries";
 import {
   generateUniqueSKU,
   updateProduct,
@@ -13,13 +17,10 @@ import {
 import { mapWithConcurrency } from "@/modules/offers/concurrency";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
+import { getDocumentsFromAdminDB } from "@/server/firestore";
 import type { PostOffer, SavedWithWarnings } from "../action-schemas";
 import type { AllegroOffer, Offer, OfferWithId } from "../schemas";
+import { buildSignature } from "../signature";
 import { createAllegroOffer } from "./allegro/offers";
 import { buildProductOffer, type VariantSource } from "./allegro/productOffer";
 import {
@@ -67,11 +68,7 @@ export async function postOffer(
   if (!draft?.productId) {
     throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
   }
-  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
-    "products",
-    draft.productId,
-  );
-  if (!product) throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
+  const product = await requireProduct(actor, draft.productId);
   const variants = readVariants(product);
   const sizingTable = await readSizingTable(product.sizingTableId);
   const category = await readAllegroCategory(product.categoryId);
@@ -84,7 +81,6 @@ export async function postOffer(
   const notInGmc: string[] = [];
   let isPublished = false;
   for (const { name, colorVariant, photos, offer } of saved) {
-    const images = await getImagesUrls(photos.map((photo) => photo.filePath));
     const { ids, failed } = await createSizes(
       {
         offer,
@@ -92,7 +88,7 @@ export async function postOffer(
         product,
         colorVariant,
         sizingTable,
-        images: images ?? [],
+        images: getVariantImages(photos, name),
         ...category,
       },
       { stopOnFirstFailure: !isPublished },
@@ -177,9 +173,7 @@ async function saveVariantOffers(
       title: title[name],
       EAN: EAN?.[name] ?? {},
       colorVariantName: name,
-      signature:
-        `${product.brand || ""} ${product.manufacturerCode}`.trim() +
-        ` ${name}`,
+      signature: buildSignature(product, name),
       thumbnail: photos[0].filePath,
       SKU: await generateUniqueSKU(),
       productId: product.id,

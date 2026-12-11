@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
+import { getImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
 export default function OfferProductInfo({
@@ -8,7 +9,7 @@ export default function OfferProductInfo({
   signature,
   className,
 }: {
-  thumbnail: string;
+  thumbnail?: string;
   SKU: string;
   signature: string;
   className?: string;
@@ -17,7 +18,7 @@ export default function OfferProductInfo({
     <Card className={cn("w-fit py-3 px-6", className)}>
       <CardContent className="flex flex-row items-center gap-4">
         <Image
-          src={thumbnail}
+          src={thumbnail ? getImageUrl(thumbnail) : ""}
           alt={signature}
           width={200}
           height={200}

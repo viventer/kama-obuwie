@@ -52,7 +52,6 @@ export function DataTable<T extends { id: string }>({
   searchPlaceholder = "Szukaj",
   hasImages = false,
   imageAttribute,
-  imageFolderPath,
   isReadyAttribute,
   onRowClick,
   maxSelectable,
@@ -73,7 +72,6 @@ export function DataTable<T extends { id: string }>({
   searchPlaceholder?: string;
   hasImages?: boolean;
   imageAttribute?: keyof T;
-  imageFolderPath?: string;
   isReadyAttribute?: keyof T;
   onRowClick?: (row: T) => void;
   maxSelectable?: number;
@@ -287,7 +285,6 @@ export function DataTable<T extends { id: string }>({
                     <DataTableRowWithImage<T>
                       row={row}
                       imageAttribute={imageAttribute}
-                      imageFolderPath={imageFolderPath}
                       isReadyAttribute={isReadyAttribute}
                       onRowClick={() => onRowClick?.(row.original)}
                       additionalContent={additionalContent}

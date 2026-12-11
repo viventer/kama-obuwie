@@ -1,6 +1,7 @@
 import "server-only";
 
 import { FieldPath } from "firebase-admin/firestore";
+import { getImageUrl } from "@/lib/image-url";
 import { isValidUrl } from "@/lib/utils";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
@@ -17,7 +18,6 @@ import { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { adminDB } from "@/server/firebase";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import { getImageUrl } from "@/server/storage-urls";
 import { extractListingFilterAttributes } from "../listingFilters/extractAttributes";
 
 export const toUniqueNonEmptyStrings = (values: string[]): string[] =>
@@ -98,7 +98,7 @@ const resolveThumbnail = async (
   if (offer.thumbnail) {
     if (isValidUrl(offer.thumbnail)) {
       for (const photo of editedPhotosForVariant) {
-        const url = await getImageUrl(photo.filePath);
+        const url = getImageUrl(photo.filePath);
         if (url === offer.thumbnail) {
           return {
             url: offer.thumbnail,
@@ -113,7 +113,7 @@ const resolveThumbnail = async (
       (photo) => photo.filePath === offer.thumbnail,
     );
     return {
-      url: (await getImageUrl(offer.thumbnail)) || "",
+      url: getImageUrl(offer.thumbnail),
       isAiCoCreated: matchingPhoto?.isAiCoCreated === true,
     };
   }
@@ -121,7 +121,7 @@ const resolveThumbnail = async (
   const editedPhotoForVariant = editedPhotosForVariant[0];
   if (editedPhotoForVariant) {
     return {
-      url: (await getImageUrl(editedPhotoForVariant.filePath)) || "",
+      url: getImageUrl(editedPhotoForVariant.filePath),
       isAiCoCreated: editedPhotoForVariant.isAiCoCreated === true,
     };
   }

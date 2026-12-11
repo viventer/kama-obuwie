@@ -377,6 +377,8 @@ export const EmailOrderDataSchema = z.object({
   deliveryPrice: PriceSchema,
 });
 
+export const OrderIdSchema = z.object({ orderId: z.string().min(1) });
+
 /** The statuses set by hand in the panel. */
 export const ChangeOrderStatusSchema = z.object({
   orderId: z.string().min(1),

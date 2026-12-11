@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import type { CreateEmailResponseSuccess } from "resend";
 import { sendEmail } from "@/integrations/resend/client";

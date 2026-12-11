@@ -1,19 +1,18 @@
 "use server";
 
 import { requireUser } from "@/server/auth/guards";
-import { getDocumentsFromAdminDB } from "@/server/firestore";
-import type { Order } from "../schemas";
+import { AppError } from "@/server/errors";
+import type { OrderWithId } from "../schemas";
+import * as queries from "./queries";
 
+/** For the returns components only. Delete it when they read the order through `queries.ts`. */
 export const getOrderByAllegroId = async (allegroId: string) => {
-  await requireUser();
-
-  const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
-    ref.where("allegroId", "==", allegroId).limit(1),
+  const order = await queries.getOrderByAllegroId(
+    await requireUser(),
+    allegroId,
   );
-
-  if (!orders) {
-    throw new Error("Zamówienie o podanym ID nie istnieje.");
+  if (!order) {
+    throw new AppError("NOT_FOUND", "Zamówienie o podanym ID nie istnieje.");
   }
-
-  return orders[0];
+  return order as OrderWithId;
 };

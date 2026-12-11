@@ -1,3 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
@@ -20,37 +24,18 @@ declare global {
     glob(
       patterns: string[],
     ): Record<string, () => Promise<Record<string, unknown>>>;
-    glob(
-      patterns: string[],
-      options: { query: "?raw"; import: "default"; eager: true },
-    ): Record<string, string>;
   }
 }
 
-// Vite needs literal patterns, so the list appears twice: once for the source text, once for the modules.
-const SOURCES = import.meta.glob(
-  [
-    "../../../src/server/**/*.ts",
-    "../../../src/integrations/**/*.ts",
-    "../../../src/modules/**/*.ts",
-    "../../../src/app/**/*.ts",
-    "../../../src/app/**/*.tsx",
-  ],
-  {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  },
-);
-const MODULES = import.meta.glob([
-  "../../../src/server/**/*.ts",
-  "../../../src/integrations/**/*.ts",
-  "../../../src/modules/**/*.ts",
-  "../../../src/app/**/*.ts",
-  "../../../src/app/**/*.tsx",
-]);
 // Keys stay relative to `src/`, so the ids in policy.ts do not depend on where the code lives.
 const repoPath = (key: string): string => key.replace(/^(\.\.\/)+(src\/)?/, "");
+const SRC = fileURLToPath(new URL("../../../src/", import.meta.url));
+const SOURCES = new Map(
+  readdirSync(SRC, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file))
+    .map((file) => [file, readFileSync(join(SRC, file), "utf8")]),
+);
+const MODULES = import.meta.glob(["../../../src/**/*.{ts,tsx}"]);
 const DIRECTIVE = /^[ \t]*["']use server["'];?[ \t]*$/gm;
 const MODULE_DIRECTIVE =
   /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use server["']/;
@@ -58,12 +43,10 @@ const MODULE_DIRECTIVE =
 /** `"use server"` anywhere but as the first statement of a file cannot be discovered by importing the module. */
 export function inlineUseServerHits(): string[] {
   const hits: string[] = [];
-  for (const [key, source] of Object.entries(SOURCES)) {
+  for (const [file, source] of SOURCES) {
     const first = MODULE_DIRECTIVE.test(source) ? 1 : 0;
     [...source.matchAll(DIRECTIVE)].slice(first).forEach((match) => {
-      hits.push(
-        `${repoPath(key)}:${source.slice(0, match.index).split("\n").length}`,
-      );
+      hits.push(`${file}:${source.slice(0, match.index).split("\n").length}`);
     });
   }
   return hits.sort();
@@ -73,7 +56,7 @@ export function inlineUseServerHits(): string[] {
 export async function discoverActions(): Promise<ActionRef[]> {
   const actions: ActionRef[] = [];
   for (const [key, load] of Object.entries(MODULES)) {
-    if (!MODULE_DIRECTIVE.test(SOURCES[key] ?? "")) continue;
+    if (!MODULE_DIRECTIVE.test(SOURCES.get(repoPath(key)) ?? "")) continue;
     for (const [name, value] of Object.entries(await load())) {
       if (typeof value === "function")
         actions.push({

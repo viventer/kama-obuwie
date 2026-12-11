@@ -1,11 +1,14 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
-import { ProductWithId } from "@/modules/catalog/schemas";
+import { ProductWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import PostOfferForm from "@/modules/offers/components/forms/PostOfferForm";
-import { OfferWithId } from "@/modules/offers/schemas";
+import {
+  getAllegroOfferOptions,
+  getOffer,
+} from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 
@@ -21,11 +24,10 @@ export async function generateMetadata() {
 }
 
 export default async function CreateOfferPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { id } = await props.params;
-  const result = await getDocumentFromAdminDB<OfferWithId>("offers", id);
-  const { data } = result;
+  const data = await getOffer(actor, id);
   if (!data) {
     notFound();
   }
@@ -39,6 +41,16 @@ export default async function CreateOfferPage(props: Props) {
     notFound();
   }
 
+  const { data: sizingTable } = productData.sizingTableId
+    ? await getDocumentFromAdminDB<SizingTableWithId>(
+        "sizingTables",
+        productData.sizingTableId,
+      )
+    : { data: null };
+  const options = await getAllegroOfferOptions(actor).catch(() =>
+    redirect("/admin-auth/allegro-connect"),
+  );
+
   return (
     <FormWrapper headingText="Wystaw ofertę">
       <ShortProductInfo product={productData} />
@@ -49,7 +61,12 @@ export default async function CreateOfferPage(props: Props) {
           Zobacz dane produktu
         </LinkText>
       </Button>
-      <PostOfferForm oldOfferData={data} productData={productData} />
+      <PostOfferForm
+        oldOfferData={data}
+        productData={productData}
+        sizes={(sizingTable?.insoleLengths ?? []).map(({ size }) => size)}
+        options={options}
+      />
     </FormWrapper>
   );
 }

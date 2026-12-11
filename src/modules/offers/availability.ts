@@ -1,24 +1,5 @@
 import { ProductListingData } from "@/modules/catalog/schemas";
-
-/**
- * Zwraca klucz dostępności dla ofert bez rozmiaru.
- *
- * W praktyce dla akcesoriów w `offer.availability` jest zwykle jeden wpis (np. "0").
- * Gdy wpisów jest więcej, preferujemy "0" jeśli istnieje.
- */
-export const resolveSingleAvailabilityKey = (
-  availability: Record<string, unknown> | null | undefined,
-): string => {
-  const safeAvailability =
-    availability && typeof availability === "object" ? availability : {};
-
-  const keys = Object.keys(safeAvailability);
-  if (keys.length === 1) return keys[0];
-
-  if (Object.hasOwn(safeAvailability, "0")) return "0";
-
-  return keys[0] || "0";
-};
+import type { Offer } from "./schemas";
 
 export const orderByProductAvailability = (
   productA: ProductListingData,
@@ -32,4 +13,29 @@ export const orderByProductAvailability = (
   ).length;
 
   return aUnavailable - bUnavailable;
+};
+
+export const validateAvailability = (
+  availability: Offer["availability"],
+  mode: "edit" | "create" = "create",
+) => {
+  if (!availability || Object.keys(availability).length === 0) {
+    return {
+      message: "Brak dostępności produktu",
+      isValid: false,
+    };
+  }
+
+  for (const [size, sizeAvailability] of Object.entries(availability)) {
+    if (
+      !sizeAvailability?.value ||
+      sizeAvailability.value === "" ||
+      (sizeAvailability.value === "0" && mode === "create")
+    ) {
+      return {
+        message: `Minimalna dostępność dla rozmiaru ${size} wynosi 1.`,
+        isValid: false,
+      };
+    }
+  }
 };

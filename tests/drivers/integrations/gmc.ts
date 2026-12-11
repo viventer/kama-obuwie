@@ -1,10 +1,10 @@
 import { google, type merchantapi_accounts_v1 } from "googleapis";
-import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
+import { createGmcAuth } from "@/integrations/gmc/auth";
 import {
-  createGoogleMerchantServiceAccountAuth,
-  getMerchantApiDataSourceName,
-  getMerchantCenterProductInputResourceName,
-} from "@/modules/offers/server/merchantCenter/helpers";
+  getGmcDataSourceName,
+  getGmcProductInputName,
+} from "@/integrations/gmc/client";
+import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { assertOwnSandboxId } from "./ids";
 
 const DEV_SERVICE_ACCOUNT_PROJECT = "kama-obuwie-ap";
@@ -32,7 +32,7 @@ export async function assertGmcTestAccount(): Promise<void> {
   const { data: account } = await google
     .merchantapi("accounts_v1")
     .accounts.get({
-      auth: createGoogleMerchantServiceAccountAuth(),
+      auth: createGmcAuth(),
       name: `accounts/${merchantId}`,
     });
   if (!isTestAccount(account))
@@ -80,17 +80,11 @@ export function sandboxGmcProduct(
 /** Deletes only a product this run created. A missing product counts as deleted. */
 export async function deleteOwnGmcProduct(offerId: string): Promise<boolean> {
   assertOwnSandboxId(offerId);
-  const merchantId = requiredEnv("GOOGLE_MERCHANT_ID");
   try {
     await google.merchantapi("products_v1").accounts.productInputs.delete({
-      auth: createGoogleMerchantServiceAccountAuth(),
-      name: getMerchantCenterProductInputResourceName({
-        merchantId,
-        contentLanguage: "pl",
-        feedLabel: "PL",
-        offerId,
-      }),
-      dataSource: getMerchantApiDataSourceName(merchantId),
+      auth: createGmcAuth(),
+      name: getGmcProductInputName(offerId),
+      dataSource: getGmcDataSourceName(),
     });
     return true;
   } catch (error) {

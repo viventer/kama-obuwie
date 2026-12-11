@@ -4,10 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  getAllegroSyncStatus,
-  triggerAllegroSync,
-} from "../server/sync/syncOffersBackground";
+import { getAllegroSyncStatusAction, startAllegroSyncAction } from "../actions";
 
 export default function AllegroSyncPanel() {
   const [isLoading, setIsLoading] = useState(false);
@@ -17,7 +14,9 @@ export default function AllegroSyncPanel() {
 
   const fetchStatus = async () => {
     try {
-      const syncStatus = await getAllegroSyncStatus();
+      const result = await getAllegroSyncStatusAction();
+      if (!result.ok) return;
+      const syncStatus = result.data;
       setStatus(syncStatus.status);
 
       if (syncStatus.status === "running") {
@@ -75,24 +74,17 @@ export default function AllegroSyncPanel() {
     setIsLoading(true);
     setMessage("");
 
-    try {
-      console.log("Uruchamiam synchronizację ofert Allegro w tle...");
-      const result = await triggerAllegroSync();
-
-      setMessage(
-        `✅ ${result.message} (ID zadania: ${result.jobId?.substring(0, 8)}...)`,
-      );
+    const result = await startAllegroSyncAction().catch(() => null);
+    setIsLoading(false);
+    if (result?.ok) {
+      setMessage("✅ Synchronizacja została uruchomiona w tle");
       setStatus("queued");
-
       setTimeout(fetchStatus, 2000);
-    } catch (error) {
-      console.error("Błąd podczas uruchamiania synchronizacji:", error);
+    } else {
       setMessage(
-        `❌ Błąd: ${error instanceof Error ? error.message : "Nieznany błąd"}`,
+        `❌ Błąd: ${result?.error.message ?? "Brak odpowiedzi serwera"}`,
       );
       setStatus("error");
-    } finally {
-      setIsLoading(false);
     }
   };
 

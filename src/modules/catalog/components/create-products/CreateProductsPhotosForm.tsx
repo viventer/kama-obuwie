@@ -1,31 +1,18 @@
 "use client";
 
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { FormEvent, Fragment, useEffect, useState } from "react";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import MiniLoader from "@/components/admin/MiniLoader";
 import { Button } from "@/components/ui/button";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { choosingSizeImageFilePath } from "@/lib/constants";
-import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
-import { OfferWithId } from "@/modules/offers/schemas";
-import {
-  DescriptionVariable,
+import type {
   EditedPhoto,
-  EditedPhotoWithUrl,
-  Product,
   ProductCreationStage,
   ProductWithId,
   RawPhoto,
-  SizingTableWithId,
-} from "../../schemas";
-import {
-  deleteUnusedPhotosFromStorage,
-  getImagesUrls,
-  getImageUrl,
-} from "../../server/files";
+} from "@/modules/catalog/schemas";
+import { saveProductPhotosAction } from "@/modules/offers/actions";
+import { useRunAction } from "@/modules/offers/components/useRunAction";
 import { getColorVariantName } from "../helpers/productsHelpers";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";
@@ -33,11 +20,9 @@ import { useProductTypeContext } from "../ProductsTypeContext";
 export default function CreateProductsPhotosForm({
   productData,
   creationStage,
-  sizingTable,
 }: {
   productData: ProductWithId;
   creationStage: ProductCreationStage;
-  sizingTable?: SizingTableWithId;
 }) {
   const { id, colorVariants, rawPhotos, editedPhotos } = productData;
 
@@ -59,10 +44,10 @@ export default function CreateProductsPhotosForm({
     editedPhotos || [],
   );
   const [isUploading, setIsUploading] = useState(false);
-  const [activeUploads, setActiveUploads] = useState<number>(0);
+  const [, setActiveUploads] = useState<number>(0);
 
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const runAction = useRunAction();
 
   // Funkcja do śledzenia aktywnych uploadów
   const handleUploadChange = (isStarting: boolean) => {
@@ -80,290 +65,32 @@ export default function CreateProductsPhotosForm({
 
   const router = useRouter();
 
-  const { handleError } = useErrorHandler();
-
-  const editAllegroOffersPhotos = async (
-    newEditedPhotos: EditedPhotoWithUrl[],
-  ) => {
-    try {
-      if (!productData?.SKU) {
-        showToast("Brak danych SKU dla produktu", "error");
-        return;
-      }
-
-      // 1. Pobierz oferty z bazy danych poprzez SKU
-      const offers: OfferWithId[] = [];
-      for (const colorVariantName in productData.SKU) {
-        const SKU = productData.SKU[colorVariantName];
-        try {
-          const response = await axios.get(`/api/offers?SKU=${SKU}`);
-          const offerData = Object.values(response.data)[0] as OfferWithId;
-          if (offerData) {
-            offers.push(offerData);
-          }
-        } catch (error) {
-          showToast(`Nie znaleziono oferty dla SKU: ${SKU}`, "error");
-          return;
-        }
-      }
-
-      if (offers.length === 0) {
-        showToast("Nie znaleziono ofert dla tego produktu", "error");
-        return;
-      }
-
-      // 2. Edytuj zdjęcia dla wszystkich ofert na Allegro
-      for (const offer of offers) {
-        if (!offer.allegroOffersIds) continue;
-
-        // Znajdź odpowiedni wariant kolorystyczny
-        const colorVariant = productData.colorVariants?.find(
-          (variant) =>
-            getColorVariantName(variant) ===
-            Object.keys(productData.SKU!).find(
-              (key) => productData.SKU![key] === offer.SKU,
-            ),
-        );
-
-        if (!colorVariant) continue;
-
-        // Przygotuj zdjęcia dla tego wariantu kolorystycznego
-        const colorVariantName = getColorVariantName(colorVariant);
-        const variantPhotos = newEditedPhotos.filter(
-          (photo) => photo.colorVariantName === colorVariantName,
-        );
-
-        if (variantPhotos.length === 0) {
-          showToast(
-            `Brak zdjęć dla wariantu kolorystycznego: ${colorVariantName}`,
-            "error",
-          );
-          return;
-        }
-
-        // Pobierz URLs zdjęć
-        const imageUrls: string[] = [];
-        for (const photo of variantPhotos) {
-          if (photo.url) {
-            imageUrls.push(photo.url);
-          } else if (photo.filePath) {
-            try {
-              const imageUrl = await getImageUrl(photo.filePath);
-              if (imageUrl) {
-                imageUrls.push(imageUrl);
-              } else {
-                showToast(
-                  `Nie udało się pobrać URL dla zdjęcia: ${photo.filePath}`,
-                  "error",
-                );
-                return;
-              }
-            } catch (error) {
-              showToast(
-                `Błąd podczas pobierania URL dla zdjęcia: ${photo.filePath}`,
-                "error",
-              );
-              return;
-            }
-          }
-        }
-
-        // Update offer.thumbnail
-        try {
-          const thumbnailUrl = imageUrls[0];
-          if (thumbnailUrl) {
-            await axios.patch(`/api/offers/${offer.id}`, {
-              thumbnail: thumbnailUrl,
-            });
-            console.log(thumbnailUrl);
-          }
-        } catch (error) {
-          showToast(
-            `Nie udało się podmienić miniaturki dla oferty: ${offer.id}.`,
-            "error",
-          );
-          return;
-        }
-
-        // Dodaj zdjęcie wyboru rozmiaru na końcu
-        try {
-          const sizingImageUrl = await getImageUrl(choosingSizeImageFilePath);
-          if (sizingImageUrl) {
-            imageUrls.push(sizingImageUrl);
-          } else {
-            showToast("Nie udało się pobrać zdjęcia wyboru rozmiaru", "error");
-            return;
-          }
-        } catch (error) {
-          showToast("Błąd podczas pobierania zdjęcia wyboru rozmiaru", "error");
-          return;
-        }
-
-        if (imageUrls.length === 0) {
-          showToast(
-            `Brak dostępnych URL-ów zdjęć dla wariantu: ${colorVariantName}`,
-            "error",
-          );
-          return;
-        }
-
-        const aiImages = variantPhotos
-          .filter((photo) => photo.isAiCoCreated && photo.url)
-          .map((photo) => ({ url: photo.url }))
-          .filter(({ url }) => imageUrls.includes(url));
-
-        const updateData = {
-          images: imageUrls,
-          ...(aiImages.length > 0
-            ? { aiCoCreatedContent: { images: aiImages } }
-            : {}),
-        };
-
-        // Pobierz wszystkie rozmiary dla tego wariantu kolorystycznego
-        const AL1Offers = offer.allegroOffersIds.AL1 || {};
-
-        // Konto AL2 jest zamknięte - rozmiary tylko z ofert AL1
-        const allSizes = new Set(Object.keys(AL1Offers));
-
-        // Edytuj wszystkie rozmiary równolegle
-        const editPromises: Promise<any>[] = [];
-
-        const baseVariableValues: Partial<Record<DescriptionVariable, string>> =
-          {
-            kolor: colorVariant.color,
-            marka: productData.brand || "",
-            "kod producenta": productData.manufacturerCode || "",
-            "tytuł oferty": offer.title,
-          };
-
-        for (const size of allSizes) {
-          const insoleLength = sizingTable!.insoleLengths.find(
-            (insole) => Number(insole.size) === Number(size),
-          )?.insoleLength;
-
-          if (!insoleLength) {
-            showToast(
-              `Brak długości wkładki dla rozmiaru ${size} w tabeli rozmiarów`,
-              "error",
-            );
-            return;
-          }
-
-          const sizeSpecificVariables: Record<DescriptionVariable, string> = {
-            ...baseVariableValues,
-            rozmiar: size,
-            "długość wkładki": `${insoleLength
-              .toString()
-              .replace(".", ",")} cm`,
-          } as Record<DescriptionVariable, string>;
-
-          const newDescription = await convertToAllegroDescription(
-            productData.description!,
-            imageUrls,
-            sizeSpecificVariables,
-          );
-
-          console.log("Nowy opis dla rozmiaru", size, newDescription);
-
-          // Edytuj oferty na obu kontach
-          if (AL1Offers[size]) {
-            editPromises.push(
-              axios.patch(`/api/allegro/offers/${AL1Offers[size]}`, {
-                offerPartial: { ...updateData, description: newDescription },
-                salesChannel: "AL1",
-              }),
-            );
-          }
-        }
-
-        // Wykonaj wszystkie edycje równolegle dla tego wariantu kolorystycznego
-        try {
-          await Promise.all(editPromises);
-        } catch (error) {
-          handleError(
-            error,
-            `Błąd podczas edycji zdjęć dla wariantu ${colorVariantName}`,
-          );
-          showToast(
-            `Błąd podczas edycji zdjęć dla wariantu ${colorVariantName}`,
-            "error",
-          );
-        }
-      }
-
-      showToast("Zdjęcia ofert Allegro zostały zaktualizowane", "success");
-    } catch (error) {
-      handleError(error, `Błąd podczas edycji zdjęć Allegro`);
-    }
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    startLoading();
-    let updateData: Partial<Product> | null = null;
-
-    if (creationStage === "photos") {
-      updateData = {
-        rawPhotos: newRawPhotos,
-      };
-    } else {
-      updateData = {
-        editedPhotos: newEditedPhotos,
-      };
+    if (creationStage === "done" && newEditedPhotos.length < oldPhotosNum) {
+      showToast(
+        "Nowa liczba zdjęć nie może być mniejsza niż poprzednia",
+        "error",
+      );
+      return;
     }
 
-    if (creationStage === "done") {
-      // Pobierz wszystkie URLs za jednym razem przez getImagesUrls
-      const filePaths = newEditedPhotos.map((photo) => photo.filePath);
-
-      if (filePaths.length < oldPhotosNum) {
-        showToast(
-          "Nowa liczba zdjęć nie może być mniejsza niż poprzednia",
-          "error",
-        );
-        stopLoading();
-        return;
-      }
-
-      try {
-        const urls = await getImagesUrls(filePaths);
-
-        if (!urls) {
-          showToast("Nie udało się pobrać URL-ów dla zdjęć", "error");
-          stopLoading();
-          return;
-        }
-
-        // Przekonwertuj EditedPhoto[] na EditedPhotoWithUrl[]
-        const editedPhotosWithUrls: EditedPhotoWithUrl[] = newEditedPhotos.map(
-          (photo, index) => ({
-            ...photo,
-            url: urls[index],
-          }),
-        );
-
-        await editAllegroOffersPhotos(editedPhotosWithUrls);
-      } catch (error) {
-        stopLoading();
-        showToast("Błąd podczas pobierania URL-ów zdjęć", "error");
-        return;
-      }
-    }
-
-    try {
-      await axios.patch(`/api/products/${id}`, updateData);
-      await deleteUnusedPhotosFromStorage(productData.id, storageEndpoint);
+    const saved = await runAction(
+      saveProductPhotosAction(
+        creationStage === "photos"
+          ? { productId: id, kind: "raw-photos", photos: newRawPhotos }
+          : { productId: id, kind: "edited-photos", photos: newEditedPhotos },
+      ),
+    );
+    if (!saved) return;
+    if (!saved.hasWarnings) {
       showToast("Zdjęcia zostały dodane do produktu", "success");
-      if (creationStage === "done") {
-        router.push("/admin-panel/products");
-      } else {
-        router.push(`/admin-panel/create-products/${urlEndpoint}`);
-      }
-    } catch (err) {
-      showToast("Nie udało się zapisać zmian w produkcie", "error");
-    } finally {
-      stopLoading();
     }
+    router.push(
+      creationStage === "done"
+        ? "/admin-panel/products"
+        : `/admin-panel/create-products/${urlEndpoint}`,
+    );
   };
 
   const handleReject = (e: FormEvent) => {

@@ -11,8 +11,8 @@ import {
   formatPLN,
   getLowestPrice30dReference,
   type PriceHistoryChannel,
-} from "../../prices";
-import { OfferWithId } from "../../schemas";
+} from "@/modules/offers/prices";
+import { OfferWithId } from "@/modules/offers/schemas";
 import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
 import ChangePricesDialogContent from "../ChangePricesDialogContent";
 
@@ -62,8 +62,6 @@ export default function OffersDataTable({
             <ChangeAvailabilityDialogContent
               offerId={id!}
               availability={offer.availability!}
-              allegroOffersIds={offer.allegroOffersIds}
-              isAddedToMerchantCenter={offer?.isAddedToMerchantCenter || false}
             />
           ),
           hasCancelButton: false,

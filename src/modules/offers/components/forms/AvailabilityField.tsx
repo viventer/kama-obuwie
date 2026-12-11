@@ -31,9 +31,7 @@ export default function AvailabilityField({
               key={size}
               control={control}
               name={
-                (namePrefix
-                  ? `${namePrefix}.${size}.value`
-                  : `${size}.value`) as any
+                namePrefix ? `${namePrefix}.${size}.value` : `${size}.value`
               }
               render={({ field }) => (
                 <FormItem className="w-[70px]">

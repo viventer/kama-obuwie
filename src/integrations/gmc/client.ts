@@ -1,0 +1,81 @@
+import "server-only";
+
+import { google } from "googleapis";
+import { toBase64UrlNoPadding } from "@/lib/encoding";
+import { getGmcEnv } from "@/server/env";
+import { AppError } from "@/server/errors";
+import { createGmcAuth } from "./auth";
+import type {
+  MerchantCenterAvailability,
+  MerchantCenterFootwearProduct,
+} from "./schemas";
+
+const CONTENT_LANGUAGE: MerchantCenterFootwearProduct["contentLanguage"] = "pl";
+const FEED_LABEL: MerchantCenterFootwearProduct["feedLabel"] = "PL";
+const REQUEST_OPTIONS = { timeout: 60_000 };
+
+export function getGmcDataSourceName(): string {
+  const { GOOGLE_MERCHANT_ID, GOOGLE_MERCHANT_DATASOURCE: dataSource } =
+    getGmcEnv();
+  if (dataSource.includes("/")) return dataSource;
+  return `accounts/${GOOGLE_MERCHANT_ID}/dataSources/${dataSource}`;
+}
+
+export function getGmcProductInputName(offerId: string): string {
+  const encodedId = toBase64UrlNoPadding(
+    `${CONTENT_LANGUAGE}~${FEED_LABEL}~${offerId}`,
+  );
+  return `accounts/${getGmcEnv().GOOGLE_MERCHANT_ID}/productInputs/${encodedId}`;
+}
+
+/** Creates the product or replaces the one with the same `offerId`. */
+export async function insertGmcProduct(product: MerchantCenterFootwearProduct) {
+  return send(() =>
+    google.merchantapi("products_v1").accounts.productInputs.insert(
+      {
+        auth: createGmcAuth(),
+        parent: `accounts/${getGmcEnv().GOOGLE_MERCHANT_ID}`,
+        dataSource: getGmcDataSourceName(),
+        requestBody: product,
+      },
+      REQUEST_OPTIONS,
+    ),
+  );
+}
+
+/** `offerId` is the Merchant Center one: `{SKU}r{size}`. */
+export async function patchGmcAvailability(
+  offerId: string,
+  availability: MerchantCenterAvailability,
+) {
+  return send(() => {
+    const name = getGmcProductInputName(offerId);
+    return google.merchantapi("products_v1").accounts.productInputs.patch(
+      {
+        auth: createGmcAuth(),
+        name,
+        dataSource: getGmcDataSourceName(),
+        updateMask: "productAttributes.availability",
+        requestBody: {
+          name,
+          offerId,
+          contentLanguage: CONTENT_LANGUAGE,
+          feedLabel: FEED_LABEL,
+          productAttributes: { availability },
+        },
+      },
+      REQUEST_OPTIONS,
+    );
+  });
+}
+
+async function send<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    throw new AppError(
+      "EXTERNAL",
+      `Google Merchant Center: ${error instanceof Error ? error.message : "nieznany błąd"}`,
+    );
+  }
+}

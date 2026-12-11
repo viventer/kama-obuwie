@@ -19,8 +19,9 @@ export const LegacyProductSchema = z.object({
   brand: z.string().optional(),
   colorVariantName: z.string().optional(),
 
-  colorVariants: z.array(ColorVariantSchema).default([]).optional(),
-  parameters: ProductParametersSchema.default({}).optional(),
+  // Zod 3 never applied `.default()` under `.optional()`; Zod 4 would, so the defaults are dropped.
+  colorVariants: z.array(ColorVariantSchema).optional(),
+  parameters: ProductParametersSchema.optional(),
 
   // ID dokumentu z kolekcji `categories`
   categoryId: z.string().optional(),

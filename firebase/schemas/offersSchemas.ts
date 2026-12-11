@@ -33,7 +33,9 @@ export const ShippingRatesSchema = z.object({
 
 export const AvailabilitySchema = z.object({
   value: z.string(),
-  allegroOffersIds: z.record(z.enum(["AL1", "AL2"]), z.string()).optional(),
+  allegroOffersIds: z
+    .partialRecord(z.enum(["AL1", "AL2"]), z.string())
+    .optional(),
 });
 
 export const PriceHistoryEntrySchema = z.object({
@@ -54,19 +56,21 @@ export const OfferSchema = z.object({
   thumbnail: z.string().optional(),
   signature: z.string(), // brand + manufacturer code + color variant name
   colorVariantName: z.string().optional(),
-  sellingPrices: z.record(SalesChannelSchema, z.string()),
-  initialSellingPrices: z.record(SalesChannelSchema, z.string()),
+  sellingPrices: z.partialRecord(SalesChannelSchema, z.string()),
+  initialSellingPrices: z.partialRecord(SalesChannelSchema, z.string()),
   priceHistory: PriceHistorySchema.optional(),
   statsId: z.string().optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
-  shippingRates: z.record(SalesChannelSchema, ShippingRatesSchema),
-  returnPolicy: z.record(SalesChannelSchema, z.string()).optional(),
-  warranty: z.record(SalesChannelSchema, z.string().optional()).optional(),
-  impliedWarranty: z.record(SalesChannelSchema, z.string()).optional(),
+  shippingRates: z.partialRecord(SalesChannelSchema, ShippingRatesSchema),
+  returnPolicy: z.partialRecord(SalesChannelSchema, z.string()).optional(),
+  warranty: z
+    .partialRecord(SalesChannelSchema, z.string().optional())
+    .optional(),
+  impliedWarranty: z.partialRecord(SalesChannelSchema, z.string()).optional(),
   availability: z.record(z.string(), AvailabilitySchema),
   allegroOffersIds: z
-    .record(z.enum(["AL1", "AL2"]), z.record(z.string(), z.string()))
+    .partialRecord(z.enum(["AL1", "AL2"]), z.record(z.string(), z.string()))
     .optional(), // { AL1: { 41: "offerId1" }, AL2: { 42: "offerId2" } }
   offerGroupId: z.string().optional(),
   allegroProductsIds: z

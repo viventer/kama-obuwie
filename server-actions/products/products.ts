@@ -4,7 +4,6 @@ import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   Product,
   ProductPartialSchema,
-  ProductSchema,
   ProductWithId,
   ProductListingData,
 } from "@/firebase/schemas/productsSchemas";
@@ -86,7 +85,7 @@ const getProductsByCategoryIds = async (
 export const createProduct = async function (newProduct: Product) {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
-  ProductSchema.partial().parse(newProduct);
+  ProductPartialSchema.parse(newProduct);
 
   const productRef = adminDB.collection("products").doc();
 

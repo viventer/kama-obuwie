@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ShoppingCartItemType } from "../../cart-schemas";
+import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 
 export default function ShoppingCartPreviewItem({
   item,

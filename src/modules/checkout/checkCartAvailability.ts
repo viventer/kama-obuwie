@@ -1,4 +1,3 @@
-import axios from "axios";
 import { OfferWithId } from "@/modules/offers/schemas";
 import { ShoppingCartItemType } from "./cart-schemas";
 
@@ -25,8 +24,12 @@ export async function fetchOffersData(
 
   try {
     const offersPromises = missingOfferIds.map(async (offerId) => {
-      const response = await axios.get(`/api/offers/${offerId}`);
-      return { id: offerId, ...response.data.data };
+      const response = await fetch(`/api/offers/${offerId}`);
+      if (!response.ok) {
+        throw new Error(`Offer ${offerId}: HTTP ${response.status}`);
+      }
+      const { data }: { data: OfferWithId } = await response.json();
+      return { ...data, id: offerId };
     });
 
     const newOffers: OfferWithId[] = await Promise.all(offersPromises);

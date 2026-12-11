@@ -2,7 +2,7 @@
 
 import { returnStatusTranslations } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { AllegroReturn } from "../../schemas";
+import { AllegroReturn } from "@/modules/returns/schemas";
 
 interface ReturnInfoDisplayProps {
   return: AllegroReturn;

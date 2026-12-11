@@ -16,9 +16,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
+import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import { Availability } from "@/modules/offers/schemas";
 import ProductPageSizeSelector from "@/modules/storefront/components/product/ProductPageSizeSelector";
-import { ShoppingCartItemType } from "../../cart-schemas";
 
 export default function EditCartItemDialog({
   cartItem,

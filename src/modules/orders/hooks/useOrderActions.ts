@@ -1,15 +1,15 @@
-import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import { getImageUrl } from "@/modules/catalog/actions";
-import { changeOrderStatusAction } from "../actions";
+import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
+import { changeOrderStatusAction, getOrderAction } from "../actions";
 import type {
   ChangeOrderStatus,
   ChangeOrderStatusResult,
-} from "../change-status";
-import { OrderPhase } from "../schemas";
+  OrderPhase,
+} from "../schemas";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];
@@ -24,6 +24,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   const { showToast } = useToast();
   const { startLoading, stopLoading } = useFullPageLoading();
   const router = useRouter();
+  const run = useRunAction();
 
   const createLabelRedirect = (isFromAllegro: boolean, orderId: string) => {
     const createLabelUrl = isFromAllegro
@@ -33,7 +34,10 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     router.push(createLabelUrl);
   };
 
-  const sendRefundRedirect = (order: ChangeOrderStatusResult["order"]) => {
+  const openRefund = (
+    order: ChangeOrderStatusResult["order"],
+    noPaymentToast: "default" | "error",
+  ) => {
     if (order.salesChannel === "AL2") {
       showToast(
         "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
@@ -43,11 +47,10 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     }
     if (
       !order.allegroPayment?.paidAmount ||
-      !order.allegroPayment?.id ||
-      (order?.refund?.type && order.refund.type !== "NONE") ||
-      order.allegroPayment.type === "CASH_ON_DELIVERY"
+      !order.allegroPayment.id ||
+      (order.refund?.type && order.refund.type !== "NONE")
     ) {
-      showToast("Brak wpłaty do zwrotu", "default");
+      showToast("Brak wpłaty do zwrotu", noPaymentToast);
       return;
     }
     router.push(`/admin-panel/orders/allegro/send-refund/${order.id}`);
@@ -58,25 +61,11 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     id: string | undefined,
     status: ChangeOrderStatus["status"],
   ): Promise<boolean> => {
-    const result = await changeOrderStatusAction({
-      orderId: id ?? "",
-      status,
-    }).catch(() => null);
-    if (!result) {
-      showToast(
-        "Brak odpowiedzi serwera. Odśwież stronę i sprawdź status zamówienia.",
-        "error",
-      );
-      return false;
-    }
-    if (!result.ok) {
-      const { code, message } = result.error;
-      showToast(
-        `Błąd podczas zmiany statusu zamówienia: ${message} (${code})`,
-        "error",
-      );
-      return false;
-    }
+    const result = await run(
+      changeOrderStatusAction({ orderId: id ?? "", status }),
+      "Błąd podczas zmiany statusu zamówienia",
+    );
+    if (!result) return false;
 
     const { order, warnings } = result.data;
     for (const warning of warnings) {
@@ -97,7 +86,12 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
         order.id,
       );
     } else if (status === "CANCELLED") {
-      sendRefundRedirect(order);
+      // A cancelled cash-on-delivery order has no payment to return.
+      if (order.allegroPayment?.type === "CASH_ON_DELIVERY") {
+        showToast("Brak wpłaty do zwrotu", "default");
+      } else {
+        openRefund(order, "default");
+      }
     }
 
     if (warnings.length === 0) {
@@ -109,24 +103,11 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   const refundAction: TableAction = {
     name: "Zwróć wpłatę",
     onClick: async (id) => {
-      const { data } = await axios.get(`/api/orders/${id}`);
-      if (data.salesChannel === "AL2") {
-        showToast(
-          "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
-          "error",
-        );
-        return;
-      }
-      if (
-        !data.allegroPayment?.paidAmount ||
-        !data.allegroPayment?.id ||
-        (data?.refund?.type && data.refund.type !== "NONE")
-      ) {
-        showToast("Brak wpłaty do zwrotu", "error");
-        return;
-      }
-
-      router.push(`/admin-panel/orders/allegro/send-refund/${id}`);
+      const result = await run(
+        getOrderAction({ orderId: id ?? "" }),
+        "Błąd podczas pobierania zamówienia",
+      );
+      if (result) openRefund(result.data, "error");
     },
   };
 
@@ -141,24 +122,12 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     name: "Potwierdzenie zwrotu wpłaty",
     onClick: async (id) => {
       startLoading();
-      const order = await axios.get(`/api/orders/${id}`);
-      const filePath = order.data.refund?.refundDocument?.filePath;
-      if (!filePath) {
-        showToast("Brak potwierdzenia zwrotu wpłaty.", "error");
-        stopLoading();
-        return;
-      }
-      const url = await getImageUrl(filePath);
-      if (!url) {
-        showToast("Nie udało się pobrać potwierdzenia zwrotu wpłaty.", "error");
-        stopLoading();
-        return;
-      }
-
-      window.open(url, "_blank");
-
+      const result = await run(
+        getRefundDocumentLinkAction({ orderId: id ?? "" }),
+        "Nie udało się pobrać potwierdzenia zwrotu wpłaty",
+      );
       stopLoading();
-      router.refresh();
+      if (result) window.open(result.data, "_blank");
     },
   };
 
@@ -167,21 +136,22 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     onClick: async (id) => {
       startLoading();
       try {
-        const response = await axios.get(
+        const response = await fetch(
           `/api/orders/shipment-management/label/${id}`,
         );
-
-        if (response.data.url) {
-          window.open(response.data.url, "_blank");
+        const { url, error }: { url?: string; error?: string } =
+          await response.json();
+        if (url) {
+          window.open(url, "_blank");
           showToast("Etykieta przesyłki została otwarta", "success");
         } else {
-          showToast("Nie udało się pobrać etykiety przesyłki", "error");
+          showToast(
+            error || "Nie udało się pobrać etykiety przesyłki",
+            "error",
+          );
         }
-      } catch (error: any) {
-        const errorMessage =
-          error.response?.data?.error ||
-          "Wystąpił błąd podczas pobierania etykiety";
-        showToast(errorMessage, "error");
+      } catch {
+        showToast("Wystąpił błąd podczas pobierania etykiety", "error");
       } finally {
         stopLoading();
       }
@@ -205,7 +175,12 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Oznacz jako gotowe do wysyłki",
       onClick: async (id) => {
-        const { data } = await axios.get(`/api/orders/${id}`);
+        const result = await run(
+          getOrderAction({ orderId: id ?? "" }),
+          "Błąd podczas pobierania zamówienia",
+        );
+        if (!result) return;
+        const { data } = result;
         if (!data.invoice?.isAdded && data.invoice?.required) {
           showToast(
             "Aby przenieść zamówienie do kolejnego etapu, dodaj fakturę.",

@@ -10,7 +10,7 @@ export const ShoppingCartItemSchema = z.object({
     brand: z.string().optional(),
     price: z.number().min(0),
     size: z.string(),
-    quantity: z.number().min(1),
+    quantity: z.number().int().min(1),
     formattedMainColor: z.string(),
     formattedAdditionalColor: z.string().optional(),
     isAvailable: z.boolean(),

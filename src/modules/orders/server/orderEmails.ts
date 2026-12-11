@@ -1,21 +1,13 @@
-"use server";
+import "server-only";
 
-import { CreateEmailResponseSuccess, Resend } from "resend";
-import { publicEnv } from "@/lib/public-env";
-import { getResendEnv } from "@/server/env";
+import type { CreateEmailResponseSuccess } from "resend";
+import { sendEmail } from "@/integrations/resend/client";
+import { logError } from "@/server/errors";
 import OrderCancelled from "../emails/order/OrderCancelled";
 import OrderCreated from "../emails/order/OrderCreated";
 import OrderPaymentConfirmation from "../emails/order/OrderPaymentConfirmation";
 import OrderSent from "../emails/order/OrderSent";
 import { EmailOrderData } from "../schemas";
-
-let resendClient: Resend | undefined;
-
-// Created on first use, so a build does not need the Resend key.
-function getResend(): Resend {
-  resendClient ??= new Resend(getResendEnv().RESEND_API_KEY);
-  return resendClient;
-}
 
 const emailTemplates = {
   orderCreated: OrderCreated,
@@ -39,31 +31,14 @@ export async function sendOrderEmail({
   subject,
   emailOrderData,
 }: SendOrderEmailPayload): Promise<CreateEmailResponseSuccess> {
-  const isProduction = publicEnv.nodeEnv === "production";
-
   try {
-    const { data, error } = await getResend().emails.send({
-      from: isProduction
-        ? "kama-obuwie.pl <email@powiadomienia.kama-obuwie.pl>"
-        : "dev-kama <onboarding@resend.dev>",
-      to: isProduction
-        ? [to]
-        : [
-            getResendEnv().EMAIL_NONPROD_RECIPIENT ??
-              "studio.codebucket@gmail.com",
-          ],
-      subject: subject,
+    return await sendEmail({
+      to,
+      subject,
       react: emailTemplates[templateName]({ emailOrderData }),
     });
-
-    if (error) {
-      console.error("Błąd podczas wysyłania emaila:", error);
-      throw new Error("Błąd podczas wysyłania emaila");
-    }
-
-    return data;
-  } catch (err) {
-    console.error("Nieoczekiwany błąd podczas wysyłania emaila:", err);
+  } catch (error) {
+    logError("orders.sendOrderEmail", error);
     throw new Error("Błąd podczas wysyłania emaila");
   }
 }

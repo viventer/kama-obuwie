@@ -112,7 +112,9 @@ export async function startP24Fake(): Promise<P24Fake> {
     );
     if (req.method === "PUT" && allegroOrder) {
       if (fake.mode.allegro === "down")
-        return send(500, { errors: [{ message: "allegro-response-body" }] });
+        return send(500, {
+          errors: [{ message: "down", details: "allegro-response-body" }],
+        });
       fake.allegroStatuses.set(allegroOrder[1], String(body.status));
       return send(204, {});
     }

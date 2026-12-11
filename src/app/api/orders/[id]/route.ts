@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { Order } from "@/modules/orders/schemas";
-import { updateOrder } from "@/modules/orders/server/orders";
+import { updateOrder } from "@/modules/orders/server/updateOrder";
 import { deleteOrderReversingSale } from "@/modules/stats/server/service";
 import { guardRoute } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
@@ -29,9 +29,9 @@ export async function PATCH(
   if (denied) return denied;
 
   const { id } = await params;
-  const body: Partial<Order> = await request.json();
+  const { stats: _stats, ...fields }: Partial<Order> = await request.json();
 
-  await updateOrder(id, body);
+  await updateOrder(id, fields);
 
   return apiResponse("Zamówienie zostało zaaktualizowane.", 200);
 }

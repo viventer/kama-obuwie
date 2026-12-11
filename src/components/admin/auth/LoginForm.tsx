@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { signInWithPopup } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -14,20 +13,21 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
-import { useUser } from "@/hooks/useUser";
 import { auth, googleAuthProvider } from "@/lib/firebase-client";
 
-export default function LoginForm() {
+export default function LoginForm({ isLoggedIn }: { isLoggedIn: boolean }) {
   const { showToast } = useToast();
   const router = useRouter();
-  const { user, loading: userLoading } = useUser();
 
   useEffect(() => {
-    if (!userLoading && user) {
+    if (!isLoggedIn) return;
+    // Deferred, because a toast shown before the Toaster in the root layout mounts is lost.
+    const timer = setTimeout(() => {
       router.replace("/admin-panel");
       showToast("Jesteś już zalogowany.");
-    }
-  }, [user]);
+    });
+    return () => clearTimeout(timer);
+  }, [isLoggedIn]);
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,16 +41,12 @@ export default function LoginForm() {
       const token = await user.getIdToken(true);
       const refreshToken = user.refreshToken;
 
-      const resp = await axios.post("/api/auth/login", {
-        idToken: token,
-        refreshToken: refreshToken,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: token, refreshToken }),
       });
-
-      if (resp.status === 401) {
-        showToast("Błąd autoryzacji. Spróbuj ponownie.", "error");
-        setIsLoading(false);
-        return;
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       router.replace("/admin-panel");
       showToast("Pomyślnie zalogowano.", "success");
@@ -62,7 +58,7 @@ export default function LoginForm() {
     }
   };
 
-  if (isLoading || userLoading) {
+  if (isLoading || isLoggedIn) {
     return <Loader />;
   }
 
@@ -76,6 +72,7 @@ export default function LoginForm() {
       </CardHeader>
       <CardContent className="my-2">
         <button
+          type="button"
           onClick={handleGoogleSignIn}
           className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-md hover:border-accent text-text"
         >

@@ -1,10 +1,11 @@
 import "server-only";
 
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
-import { transformOrderToEmailOrderData } from "@/modules/orders/emailData";
 import type { Order, OrderWithId } from "@/modules/orders/schemas";
-import { sendOrderEmail } from "@/modules/orders/server/service";
-import { reconcileOrderSale } from "@/modules/stats/server/service";
+import {
+  sendOrderEmail,
+  syncOrderSaleStats,
+} from "@/modules/orders/server/service";
 import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import { reportUnappliedPayment } from "./unappliedPayment";
@@ -103,19 +104,10 @@ export async function recordVerifiedPayment(
 
 /** Runs only in the request that moved the order to NEW. Failures here never change the response. */
 async function afterPaymentConfirmed(order: OrderWithId): Promise<void> {
-  try {
-    await reconcileOrderSale(order.id);
-  } catch (error) {
-    logError("checkout.paymentStats", error, order.id);
-  }
+  await syncOrderSaleStats(order.id);
 
   try {
-    await sendOrderEmail({
-      templateName: "orderPaymentConfirmation",
-      to: order.buyer.email,
-      subject: `Potwierdzenie płatności za zamówienie #${order.number}`,
-      emailOrderData: transformOrderToEmailOrderData(order),
-    });
+    await sendOrderEmail("orderPaymentConfirmation", order);
   } catch (error) {
     logError("checkout.paymentEmail", error, order.id);
   }

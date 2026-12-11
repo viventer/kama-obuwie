@@ -124,7 +124,12 @@ it("the refund stays on the order when Allegro does not take the status", async 
 
   expect(result).toMatchObject({
     ok: true,
-    data: { warnings: ["allegroStatus"], documentUrl: expect.any(String) },
+    data: {
+      warnings: [
+        "Zwrot został zapisany, ale Allegro nie dostało statusu „anulowane”. Zmień go w panelu Allegro.",
+      ],
+      documentUrl: expect.any(String),
+    },
   });
   const saved = await readOrder(orderId);
   expect(saved?.refund?.type).toBe("FULL");

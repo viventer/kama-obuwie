@@ -73,7 +73,14 @@ it("a failed e-mail still updates Allegro and returns a warning", async () => {
 
   const result = await changeStatusAsAdmin({ orderId: id, status: "SENT" });
 
-  expect(result).toMatchObject({ ok: true, data: { warnings: ["email"] } });
+  expect(result).toMatchObject({
+    ok: true,
+    data: {
+      warnings: [
+        "Status został zapisany, ale e-mail do klienta nie został wysłany.",
+      ],
+    },
+  });
   expect(fake.allegroStatuses.get(ALLEGRO_ID)).toBe("SENT");
   expect((await readOrder(id))?.fulfillment?.status).toBe("SENT");
 });
@@ -85,7 +92,14 @@ it("a failed Allegro call keeps the status, returns a warning and logs no token 
 
   const result = await changeStatusAsAdmin({ orderId: id, status: "SENT" });
 
-  expect(result).toMatchObject({ ok: true, data: { warnings: ["allegro"] } });
+  expect(result).toMatchObject({
+    ok: true,
+    data: {
+      warnings: [
+        "Status został zapisany, ale Allegro nie dostało nowego statusu. Zmień go w panelu Allegro.",
+      ],
+    },
+  });
   expect((await readOrder(id))?.fulfillment?.status).toBe("SENT");
   const logged = JSON.stringify(error.mock.calls);
   expect(logged).toContain(id);

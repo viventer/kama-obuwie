@@ -162,8 +162,8 @@ export type RefundAllegroPayment = z.infer<typeof RefundAllegroPaymentSchema>;
 export type RecordTransferRefund = z.infer<typeof RecordTransferRefundSchema>;
 
 export type RefundResult = {
-  /** Steps that failed after the refund was saved. */
-  warnings: ("allegroStatus" | "stock" | "document")[];
+  /** In Polish: what failed after the refund was saved. */
+  warnings: string[];
   /** Signed link to the refund confirmation, null when it was not created. */
   documentUrl: string | null;
 };

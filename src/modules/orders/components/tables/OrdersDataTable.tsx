@@ -2,10 +2,8 @@
 
 import {
   ColumnFiltersState,
-  ExpandedState,
   flexRender,
   getCoreRowModel,
-  getExpandedRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -14,7 +12,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -50,7 +48,6 @@ export default function OrdersDataTable({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [expanded, setExpanded] = useState<ExpandedState>({});
   const [globalFilter, setGlobalFilter] = useState("");
   const [salesChannelFilter, setSalesChannelFilter] = useState<
     "all" | "AL1" | "AL2" | "DTC" | "POS"
@@ -79,7 +76,6 @@ export default function OrdersDataTable({
         salesChannel: false,
       },
       rowSelection,
-      expanded,
       pagination,
     },
     onGlobalFilterChange: setGlobalFilter,
@@ -87,13 +83,11 @@ export default function OrdersDataTable({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onExpandedChange: setExpanded,
     onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
   });
 
   return (
@@ -136,47 +130,19 @@ export default function OrdersDataTable({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <Fragment key={row.id}>
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    // className="cursor-pointer"
-                    // onClick={(e) => {
-                    //   const target = e.target as HTMLElement;
-                    //   if (
-                    //     target.closest("[role='checkbox']") ||
-                    //     target.closest("[data-ignore-row-click]") ||
-                    //     target.closest("[data-radix-popper-content-wrapper]") ||
-                    //     target.closest("button") ||
-                    //     target.closest("[role='menuitem']")
-                    //   ) {
-                    //     return;
-                    //   }
-                    //   row.toggleExpanded();
-                    // }}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                  {row.getIsExpanded() && (
-                    <TableRow>
-                      <TableCell colSpan={columns.length} className="p-0">
-                        <div className="p-4 bg-gray-50">
-                          {/* Tutaj będą dodatkowe informacje o zamówieniu */}
-                          <p className="text-sm text-gray-600">
-                            Dodatkowe informacje o zamówieniu (do implementacji)
-                          </p>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </Fragment>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
               ))
             ) : (
               <TableRow>

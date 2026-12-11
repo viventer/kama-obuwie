@@ -47,7 +47,12 @@ it("a failed label after a paid shipment still saves the shipment on the order a
 
   expect(result).toMatchObject({
     ok: true,
-    data: { parcelNumber: "TRACK1001", labelUrl: null, warnings: ["label"] },
+    data: {
+      parcelNumber: "TRACK1001",
+      labelUrl: null,
+      isSaved: true,
+      warnings: [expect.stringContaining("nie udało się pobrać etykiety")],
+    },
   });
   expect(fake.inpostShipments).toBe(1);
   const saved = (await readOrder(orderId))?.shipment;

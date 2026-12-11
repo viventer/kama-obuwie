@@ -16,7 +16,7 @@ export function useErrorHandler() {
    * @param duration - czas wyświetlania toast w milisekundach (opcjonalny)
    */
   const handleError = (
-    error: any,
+    error: unknown,
     defaultMessage: string,
     onError?: () => void,
     duration?: number,

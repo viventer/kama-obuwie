@@ -386,6 +386,19 @@ export const EmailOrderDataSchema = z.object({
   deliveryPrice: PriceSchema,
 });
 
+export const OrderIdSchema = z.object({ orderId: z.string().min(1) });
+
+/** The statuses set by hand in the panel. */
+export const ChangeOrderStatusSchema = z.object({
+  orderId: z.string().min(1),
+  status: FulfillmentStatusSchema.extract([
+    "PROCESSING",
+    "READY_FOR_SHIPMENT",
+    "SENT",
+    "CANCELLED",
+  ]),
+});
+
 export type PaymentType = z.infer<typeof PaymentTypeSchema>;
 export type PaymentProvider = z.infer<typeof PaymentProviderSchema>;
 export type AllegroOrderStatus = z.infer<typeof AllegroOrderStatusSchema>;
@@ -403,3 +416,24 @@ export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;
 export type P24Transaction = z.infer<typeof P24TransactionSchema>;
 export type EmailOrderData = z.infer<typeof EmailOrderDataSchema>;
+export type OrderShipment = z.infer<typeof OrderShipmentSchema>;
+export type ChangeOrderStatus = z.infer<typeof ChangeOrderStatusSchema>;
+
+/** An order as it is read: orders from 2025 can lack these fields. `OrderSchema` is the shape of a write. */
+export type StoredOrder = Omit<OrderWithId, "number" | "paymentType"> &
+  Partial<Pick<Order, "number" | "paymentType">>;
+
+export type ChangeOrderStatusResult = {
+  /** Steps that failed after the status was saved. */
+  warnings: ("email" | "allegro")[];
+  /** What the panel needs to choose the next screen. */
+  order: Pick<
+    StoredOrder,
+    | "id"
+    | "salesChannel"
+    | "allegroId"
+    | "allegroPayment"
+    | "refund"
+    | "shipment"
+  >;
+};

@@ -32,9 +32,12 @@ const fill = (
 export const policy: Record<string, PolicyEntry> = {
   ...fill(panel(), [
     "modules/orders/actions.ts#changeOrderStatusAction",
+    "modules/orders/actions.ts#getOrderAction",
+    "modules/orders/actions.ts#getRefundDocumentUrlAction",
+    "modules/orders/actions.ts#markInvoiceAddedAction",
+    "modules/orders/actions.ts#markMessageReadAction",
     "modules/offers/server/allegro/offers.ts#editAllegroOffer",
     "modules/offers/server/allegro/offers.ts#getAllegroOffer",
-    "modules/orders/server/allegroOrders.ts#syncAllegroOrders",
     "modules/offers/server/sync/syncGMCAvailability.ts#syncGMCAvailability",
     "modules/offers/server/sync/syncOffers.ts#syncAllegroOffers",
     "modules/catalog/server/allegroCategories.ts#getAllegroCategories",
@@ -54,7 +57,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/server/categories.ts#updateCategory",
     "modules/catalog/server/sizingTables.ts#updateSizingTable",
     "modules/stats/server/allegroCustomers.ts#generateAllegroCustomersCsv",
-    "integrations/allegro/auth.ts#invalidateAllegroTokenCache",
     "modules/offers/server/merchantCenter/manageProducts.ts#resetLegacyOffersMerchantCenterFlags",
     "modules/returns/server/refunds.ts#createAllegroRefund",
     "modules/offers/server/allegro/sizingTables.ts#createAllegroSizingTable",
@@ -69,8 +71,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/shipping/server/inpostShipments.ts#getInpostShipmentLabel",
     "modules/offers/server/offers.ts#createOffer",
     "modules/offers/server/offers.ts#updateOffer",
-    "modules/orders/server/orders.ts#updateOrder",
-    "modules/orders/server/orders.ts#getOrders",
     "modules/catalog/server/categories.ts#createCategory",
     "modules/catalog/server/products.ts#createProduct",
     "modules/catalog/server/products.ts#updateProduct",
@@ -93,9 +93,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/allegro/offers.ts#convertToAllegroDescription",
     "modules/offers/server/allegro/offers.ts#postIndividualAllegroOffer",
     "modules/offers/server/allegro/offers.ts#postIndividualAllegroOfferFromLegacy",
-    "modules/orders/server/allegroOrders.ts#updateAllegroOrderStatus",
-    "modules/orders/server/allegroOrders.ts#getAllegroOrderEvents",
-    "modules/orders/server/allegroOrders.ts#getAllegroOrderDetails",
     "modules/returns/server/returns.ts#getAllegroReturns",
     "modules/shipping/server/allegroShipments.ts#getAllegroDeliveryServices",
     "modules/shipping/server/allegroShipments.ts#createAllegroShipment",
@@ -114,12 +111,7 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/server/SKU.ts#getUsedSKUsCount",
     "modules/catalog/server/SKU.ts#clearAllUsedSKUs",
   ]),
-  ...fill(panel("B15", "Token getter or GMC registration without a session."), [
-    "integrations/allegro/auth.ts#getAllegroClientAccessToken",
-    "integrations/allegro/auth.ts#getAllegroUserAccessTokens",
-    "integrations/allegro/auth.ts#getAllegroUserAccessToken",
-    "integrations/allegro/auth.ts#exchangeCodeForTokens",
-    "integrations/allegro/auth.ts#checkAccountInfo",
+  ...fill(panel("B15", "GMC registration without a session."), [
     "integrations/gmc/auth.ts#registerGcpWithMerchant",
     "integrations/gmc/auth.ts#getExistingGcpRegistration",
     "modules/offers/server/merchantCenter/manageProducts.ts#insertGoogleMerchantProduct",
@@ -127,17 +119,11 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "modules/offers/server/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "modules/orders/server/orderEmails.ts#sendOrderEmail": pub(
-    "Called by guest checkout, the P24 webhook and the order status change. Importing it in a client component would open a mail relay.",
-  ),
   "modules/catalog/server/files.ts#getImageUrl": pub(
     "Explicitly public file URL, no I/O, no secrets.",
   ),
   "modules/catalog/server/files.ts#getImagesUrls": pub(
     "Explicitly public file URL, no I/O, no secrets.",
-  ),
-  "modules/orders/server/orders.ts#transformFrontendOrderToOrder": pub(
-    "Cart conversion in the public checkout; the order write is in createOrder.",
   ),
   "modules/catalog/server/products.ts#getProductsListingData": pub(
     "Storefront listing.",
@@ -171,7 +157,6 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/allegro/offers/[id]",
     "POST /api/allegro/offers/individual",
     "POST /api/allegro/offers",
-    "GET /api/allegro/orders/events",
     "POST /api/allegro/orders/refunds",
     "PUT /api/allegro/orders/status/[id]",
     "GET /api/allegro/parameters/[categoryId]",
@@ -197,17 +182,12 @@ export const policy: Record<string, PolicyEntry> = {
     "DELETE /api/offers/[id]",
     "POST /api/offers",
     "GET /api/offers",
-    "GET /api/orders/[id]",
     "PATCH /api/orders/[id]",
-    "DELETE /api/orders/[id]",
     "POST /api/orders/refund-document",
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",
   ]),
-  "GET /api/allegro/status": panel(
-    undefined,
-    "B18: with AL1 configured the status reads only the Redis cache, not Firestore.",
-  ),
+  "GET /api/allegro/status": panel(),
   "GET /api/auth/allegro": panel(),
   "POST /api/orders": pub("Guest checkout."),
   "POST /api/p24/register": pub(
@@ -219,16 +199,10 @@ export const policy: Record<string, PolicyEntry> = {
   "GET /api/inpost/geowidget/token": pub("Geowidget token for the cart."),
   "POST /api/auth/login": pub("Login."),
   "POST /api/auth/logout": pub("Logout."),
-  "GET /api/auth/me": pub("Without a session it returns user: null, not 401."),
-  "POST /api/auth/refresh/firebase-token": entry(
-    "SESSION",
-    undefined,
-    "Any logged-in role; without a session 401.",
-  ),
   "GET /api/auth/allegro/callback": entry(
     "SESSION",
     undefined,
-    "Without a Redis session 401, before the code is exchanged (B6).",
+    "Without a valid one-time state 401, before the code is exchanged.",
   ),
   ...fill(entry("QSTASH"), [
     "POST /api/sync/allegro-offers",

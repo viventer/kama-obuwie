@@ -1,9 +1,8 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import axios from "axios";
 import { FilePlus2Icon, Mail, MoreHorizontal, PackageIcon } from "lucide-react";
-import { redirect, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import IconButton from "@/components/admin/IconButton";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import { Order } from "../../schemas";
+import {
+  markInvoiceAddedAction,
+  markMessageReadAction,
+} from "@/modules/orders/actions";
+import { useRunAction } from "@/modules/orders/hooks/useRunAction";
+import { StoredOrder } from "@/modules/orders/schemas";
 import InvoiceInfo from "../InvoiceInfo";
 import ShipmentsDialogContent from "../ShipmentsDialogContent";
 import OrderCostDisplay from "./OrderCostDisplay";
@@ -35,12 +39,62 @@ function OrderRowActions({
   order,
   actions,
 }: {
-  order: Order;
+  order: StoredOrder;
   actions: TableAction[];
 }) {
   const router = useRouter();
   const { openDialog } = useDialogWindow();
   const { showToast } = useToast();
+  const run = useRunAction();
+
+  const createLabel = async () => {
+    // D-AL2-1: zamówienia z zamkniętego konta AL2 nie trafiają do Allegro.
+    if (order.salesChannel === "AL2") {
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety.",
+        "error",
+      );
+      return;
+    }
+    if (order.salesChannel !== "AL1") {
+      router.push(`/admin-panel/orders/create-label/${order.id}`);
+      return;
+    }
+
+    const openLabelForm = () =>
+      router.push(`/admin-panel/orders/allegro/create-label/${order.id}`);
+
+    let returns: { AL1: unknown[] };
+    try {
+      const response = await fetch(
+        `/api/allegro/returns?allegroOrderId=${order.allegroId}`,
+      );
+      if (!response.ok) throw new Error(String(response.status));
+      returns = await response.json();
+    } catch {
+      router.push("/admin-auth/allegro-connect");
+      return;
+    }
+
+    if (returns.AL1.length === 0) {
+      openLabelForm();
+      return;
+    }
+    openDialog({
+      title: "Zamówienie ma zwroty",
+      content: (
+        <p>
+          Do tego zamówienia został już zgłoszony zwrot. Czy na pewno chcesz
+          wygenerować etykietę?
+        </p>
+      ),
+      cancelText: "Anuluj tworzenie etykiety",
+      hasCancelButton: true,
+      onConfirm: openLabelForm,
+      onCancel: () =>
+        showToast("Etykieta nie została wygenerowana.", "default"),
+    });
+  };
 
   return (
     <div className="flex items-center gap-2 flex-col">
@@ -54,14 +108,10 @@ function OrderRowActions({
               title: "Wiadomość do sprzedawcy",
               content: <p>{order.messageToSeller?.content}</p>,
               onConfirm: async () => {
-                await axios.patch(`/api/orders/${order.id}`, {
-                  messageToSeller: {
-                    content: order.messageToSeller?.content,
-                    isRead: true,
-                  },
-                });
-
-                router.refresh();
+                await run(
+                  markMessageReadAction({ orderId: order.id }),
+                  "Błąd podczas oznaczania wiadomości",
+                );
               },
               confirmText: "Ok",
             })
@@ -80,17 +130,12 @@ function OrderRowActions({
               title: "Dodaj fakturę",
               content: <InvoiceInfo data={order.invoice} />,
               onConfirm: async () => {
-                if (!order.invoice?.isAdded) {
-                  await axios.patch(`/api/orders/${order.id}`, {
-                    invoice: {
-                      ...order.invoice,
-                      sendingMethod: "inBox",
-                      isAdded: true,
-                    },
-                  });
-                  router.refresh();
-                  showToast("Faktura została dodana", "success");
-                }
+                if (order.invoice?.isAdded) return;
+                const saved = await run(
+                  markInvoiceAddedAction({ orderId: order.id }),
+                  "Błąd podczas dodawania faktury",
+                );
+                if (saved) showToast("Faktura została dodana", "success");
               },
               confirmText: order.invoice?.isAdded
                 ? "Zamknij"
@@ -109,70 +154,21 @@ function OrderRowActions({
             className={`${
               order?.shipment?.isCreated ? "text-success" : "text-destructive"
             } hover:text-primary`}
-            onClick={async () => {
+            onClick={() => {
               if (order?.shipment?.isCreated) {
                 openDialog({
                   title: "Informacje o wysyłce",
                   content: (
                     <ShipmentsDialogContent
                       shipmentData={order?.shipment}
-                      orderId={order.id as string}
+                      orderId={order.id}
                     />
                   ),
                 });
                 return;
               }
 
-              // D-AL2-1: zamówienia z zamkniętego konta AL2 nie trafiają do Allegro.
-              if (order.salesChannel === "AL2") {
-                showToast(
-                  "Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety.",
-                  "error",
-                );
-                return;
-              }
-
-              if (order.salesChannel === "AL1") {
-                let returnsForOrder;
-                try {
-                  const { data } = await axios.get(
-                    `/api/allegro/returns?allegroOrderId=${order.allegroId}`,
-                  );
-                  returnsForOrder = data;
-                } catch (err) {
-                  redirect("/admin-auth/allegro-connect");
-                }
-
-                if (returnsForOrder.AL1.length > 0) {
-                  openDialog({
-                    title: "Zamówienie ma zwroty",
-                    content: (
-                      <p>
-                        Do tego zamówienia został już zgłoszony zwrot. Czy na
-                        pewno chcesz wygenerować etykietę?
-                      </p>
-                    ),
-                    cancelText: "Anuluj tworzenie etykiety",
-                    hasCancelButton: true,
-                    onCancel: () => {
-                      showToast(
-                        "Etykieta nie została wygenerowana.",
-                        "default",
-                      );
-                      router.back();
-                      return;
-                    },
-                  });
-                }
-
-                router.push(
-                  `/admin-panel/orders/allegro/create-label/${order.id}`,
-                );
-              }
-
-              router.push(`/admin-panel/orders/create-label/${order.id}`);
-
-              return;
+              createLabel();
             }}
           >
             <PackageIcon className="size-4" />
@@ -200,7 +196,9 @@ function OrderRowActions({
   );
 }
 
-export function getOrdersColumns(actions: TableAction[]): ColumnDef<Order>[] {
+export function getOrdersColumns(
+  actions: TableAction[],
+): ColumnDef<StoredOrder>[] {
   return [
     {
       id: "select",

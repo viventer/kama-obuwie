@@ -228,8 +228,6 @@ export type EditedPhotoWithUrl = z.infer<typeof EditedPhotoWithUrlSchema>;
 
 export type AllegroSizingTable = z.infer<typeof AllegroSizingTableSchema>;
 
-export type ProductWithStatus = ProductWithId & { isReady: boolean };
-
 export const SizingTableUpdateDataSchema = SizingTableSchema.partial()
   .extend({
     sizingAccuracy: SizingTableSchema.shape.sizingAccuracy

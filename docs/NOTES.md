@@ -22,6 +22,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Firebase App Hosting nie ma Next 16 na liście wspieranych wersji** (2026-12-11, 15.5 też na niej nie ma). Build przez adapter 14.0.22 przechodzi lokalnie, prawdziwego wdrożenia nie było. Sprawdź najpierw na backendzie dev.
 - **Pamięć Cloud Run** (2026-12-11, apphosting-adapters#690): strony ISR (`/product/[id]`, `/listing/[categoryId]`) zapisują się na dysku w pamięci i mogą ją z czasem zapełnić. Po wdrożeniu obserwuj pamięć. Obejście ze zgłoszenia: `experimental.isrFlushToDisk: false`.
 - **Odmiana słów w wyszukiwarce** (2026-12-11): paczka z adaptera może nie zawierać `multilingual-stemmer`, a wyszukiwarka wtedy po cichu działa gorzej. Po wdrożeniu `?q=sandalami` ma dać wyniki, a w logu nie może być `multilingual-stemmer failed to load`.
+- **Zod 4 sprawdzony tylko na danych dev** (2026-12-11): na dev wszystkie dokumenty przyjęte przez Zod 3 przyjmuje też Zod 4 z tym samym wynikiem. Dev nie ma pełnej historii, więc przed wdrożeniem sparsuj schematami dokumenty z produkcji (tylko odczyt, za zgodą właściciela). Liczby `z.number().int()` powyżej 2^53 są teraz odrzucane.
 
 ## Płatności i zwroty
 
@@ -33,5 +34,6 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 ## Środowisko i testy
 
+- **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `firebase/schemas/productsSchemas.ts`.
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `server-actions/emails/orderEmails.ts`.
 - **Sandbox InPost odrzuca nowe przesyłki** (2026-12-11, `debt_collection`): najpewniej skończyły się środki na koncie testowym. Doładowuje je właściciel w panelu sandboxa. Do tego czasu test InPost nie przechodzi.

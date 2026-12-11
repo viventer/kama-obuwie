@@ -34,3 +34,14 @@ Rozbieżność między recenzentami: ostrzeżenia po zapisie są w ofertach zdan
 
 ## Widoczne dla użytkownika: nie naprawiać
 Właściciel odłożył okno „Wybierz rozmiar” (S1), stronę błędu panelu (S2), „Odrzuć” w edycji oferty (O6) i ujednolicenie tekstów odmowy zwrotu (Z3). Opisy są w `docs/NOTES.md`, sekcja „Błędy do naprawy”.
+
+## Zasady dla agentów etapu 5
+- **Zachowanie się nie zmienia:** teksty, adresy, kształt dokumentów w Firestore, żądania do Allegro, P24, InPost, GMC i Resend. Porównuj z kodem sprzed zmiany. Błędy odłożone w `docs/NOTES.md` i `stage-4-review.md` zostają, nawet gdy je właśnie widzisz. Nowe znalezisko: do raportu.
+- Punkt z listy sprawdź najpierw w kodzie. Jeśli okaże się nietrafiony albo wychodzi więcej kodu niż przedtem, pomiń go i napisz dlaczego.
+- Ma być mniej kodu i mniej pojęć. Bez warstw, opcji i helperów „na zapas”, bez `any`, bez rzutowań ukrywających brak danych. Kod, komentarze i tytuły testów po angielsku.
+- Zmieniasz tylko swój obszar. W cudzym pliku wolno poprawić import albo wywołanie tego, co przenosisz.
+- Testy: istniejących nie osłabiasz. Nowy test tylko tam, gdzie plan go wymienia, albo gdy scalasz powtórzoną regułę o pieniądzach, która nie ma testu.
+- Maszyna: `export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock TEST_SLOT=<Twój>`. W nowym worktree `npm ci --prefer-offline`. Każde `typecheck`, `build`, `check` i test int przez `flock /tmp/kama-heavy.lock …`, z logiem do pliku w `/tmp/claude-1000/`.
+- Bez dev-stacku, E2E, sandboxów, bazy dev i produkcji, chyba że zadanie mówi inaczej. Kluczy nie wypisujesz. Bez push i PR.
+- Osobny commit na każdy punkt, opis po angielsku. Przed oddaniem: `git merge refactor/stage-5`, konflikty rozwiązane, `npm run check` zielony.
+- Pracujesz sam, bez podagentów. Raport po polsku, najwyżej 25 linii: gałąź i SHA, wynik `check`, zrobione i pominięte punkty z powodem, bilans linii, ryzykowne miejsca do sprawdzenia w review.

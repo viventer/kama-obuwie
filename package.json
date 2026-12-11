@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "NODE_OPTIONS=--max-old-space-size=6144 next build",
     "start": "next start",
-    "lint": "eslint app components lib",
+    "lint": "biome check",
     "email": "email dev --dir ./components/store/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --import tsx scripts/rebuild-sales-daily.ts",
     "typecheck": "tsc --noEmit",
@@ -21,7 +21,8 @@
     "test:infra:status": "scripts/test/infra.sh status",
     "test:check": "scripts/test/check-no-skip.sh",
     "test:e2e": "scripts/test/run.sh e2e",
-    "check": "scripts/test/check.sh"
+    "check": "scripts/test/check.sh",
+    "format": "biome format --write"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -91,6 +92,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2",
     "@react-email/preview-server": "^5.1.0",
     "@tailwindcss/postcss": "^4.1.4",
@@ -99,8 +101,6 @@
     "@types/puppeteer": "^5.4.7",
     "@types/react": "~19.2.18",
     "@types/react-dom": "~19.2.7",
-    "eslint": "^9",
-    "eslint-config-next": "16.5.1",
     "tailwind-scrollbar": "^4.0.2",
     "tailwindcss": "^4.1.4",
     "tsx": "^4.23.15",

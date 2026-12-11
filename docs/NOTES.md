@@ -15,7 +15,7 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 ## Przed najbliższym wdrożeniem na produkcję
 
 - **Hotfix uprawnień czeka na wdrożenie** (2026-12-09): produkcja nadal ma akcje i route'y admina bez autoryzacji, poprawka jest tylko na `main`. Szczegóły: `docs/refactor/PLAN.md` §8.
-- **Strony panelu wysyłają dane przed sprawdzeniem dostępu** (2026-12-11): poprawka `90b21c8` jest tylko w refaktorze, `hotfix/auth` jej nie ma. Na produkcji jest ten sam wzorzec kodu (nie testowano na żywo).
+- **Strony panelu wysyłają dane przed sprawdzeniem dostępu** (2026-12-11): poprawka jest w refaktorze i na lokalnej gałęzi `hotfix/auth` (`47dec5c`), niewdrożona. Na kodzie produkcyjnym uruchomionym lokalnie wyciek jest potwierdzony.
 - **Nadpłaty P24** (2026-12-11): musi działać automatyczny zwrot albo mail do właściciela o wpłacie do zwrotu. Adres maila poda właściciel. Szczegóły: „Płatności i zwroty” niżej.
 - **Sekrety** (2026-12-11): bez `P24_CRC` webhook P24 odpowiada 503, a bez `QSTASH_CURRENT_SIGNING_KEY` i `QSTASH_NEXT_SIGNING_KEY` synchronizacje są odrzucane. Sprawdź, czy są ustawione na produkcji.
 - **Logowanie przez Google do panelu** (2026-12-11): testy go nie obejmują, sprawdź ręcznie.

@@ -34,3 +34,5 @@
 | 2026-12-11 | merge etapu 2 do lokalnego `main` (068a91a) | supervisor | drzewo identyczne ze sprawdzonym `refactor/stage-2` | push wstrzymany: repo jest publiczne, a produkcja nie ma hotfixa uprawnień |
 | 2026-12-11 | 3.1 architektura (6dd1a05) | Opus 5.5, review supervisor | decyzje właściciela w punkcie 11 | 3.4 wypada z etapu 3 (A6) |
 | 2026-12-11 | 3.0 kontrola dostępu na stronach panelu (90b21c8) | supervisor | `npm run check` OK (unit 55, int 36), E2E 4/4; na buildzie produkcyjnym treść przekierowania nie zawiera już danych zamówień | 40 stron; konto UNVERIFIED też jest odsyłane |
+| 2026-12-11 | 3.2 przeniesienie do `src/` (ad14419, aea216b) | Sonnet 5.5, review supervisor | `npm run check` OK, lista route'ów i CSS bez różnic, E2E 4/4 po restarcie stacku | stary `.next` psuje `tsc` (odwołuje się do dawnego `app/`): uruchom `npx next typegen` albo build |
+| 2026-12-11 | 3.0 na `hotfix/auth` (47dec5c) | Sonnet 5.5, review supervisor | próba kontrolna na danych dev: przed poprawką strona anulowanych zamówień oddawała gościowi 16 e-maili, po poprawce 0 | lokalnie, bez wypychania i wdrożenia |

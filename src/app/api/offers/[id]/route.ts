@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { Offer } from "@/firebase/schemas/offersSchemas";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiResponse } from "@/server-actions/helpers";
 import { updateOffer } from "@/server-actions/offers/offers";
 

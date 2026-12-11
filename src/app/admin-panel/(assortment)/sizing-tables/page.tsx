@@ -2,7 +2,7 @@ import SizingTablesDataTable from "@/components/adminPanel/assortment/sizing-tab
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 

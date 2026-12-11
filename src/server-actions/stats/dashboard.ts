@@ -16,8 +16,8 @@ import {
   type SalesChannelTotals,
   type SalesDailyPoint,
 } from "@/lib/stats/sales";
+import { requireUser } from "@/server/auth/guards";
 import { getAllegroReturns } from "@/server-actions/allegro/returns";
-import { verifyUser } from "@/server-actions/auth/auth";
 
 const salesWindowSchema = z.union([z.literal(7), z.literal(30)]);
 
@@ -54,7 +54,7 @@ function firestoreErrorMessage(error: unknown): string {
 export async function getSalesDaily(
   days: 7 | 30 = 30,
 ): Promise<SalesDailyResult> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const windowDays = salesWindowSchema.parse(days);
   const today = getPolandDateString();
@@ -111,7 +111,7 @@ async function countOrders(
 }
 
 export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
@@ -196,7 +196,7 @@ export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
 }
 
 export async function getProductStageCounts(): Promise<ProductStageCount[]> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   return Promise.all(
     PRODUCT_STAGE_WIDGETS.map(async (widget) => {
@@ -216,7 +216,7 @@ export async function getProductStageCounts(): Promise<ProductStageCount[]> {
 }
 
 export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResult> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   try {
     const response = await getAllegroReturns();

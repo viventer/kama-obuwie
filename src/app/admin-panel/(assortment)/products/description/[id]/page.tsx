@@ -8,7 +8,7 @@ import {
   EditedPhotoWithUrl,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 import { getImagesUrls } from "@/server-actions/files/storageUrls";
 
 type Props = {

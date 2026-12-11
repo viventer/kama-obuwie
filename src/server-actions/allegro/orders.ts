@@ -12,8 +12,10 @@ import {
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { parseExternalId } from "@/helpers/externalId";
 import { AllegroSalesChannel } from "@/lib/constants";
-import { createOrder, updateOrder } from "@/server-actions/orders/orders";
+import { createOrder } from "@/server-actions/orders/createOrder";
+import { updateOrder } from "@/server-actions/orders/orders";
 import { redis } from "@/upstash/redis";
+import { requireUser } from "../auth/session";
 import { handleAllegroApiError } from "../errorHandlers";
 import { generateOrderNumber } from "../helpers";
 import { getAllegroUserAccessToken } from "./auth";
@@ -117,6 +119,9 @@ export async function getAllegroOrderDetails(
 }
 
 export async function syncAllegroOrders() {
+  // Before the first step: errors of single orders are only logged, after the event cursor has already moved.
+  await requireUser();
+
   try {
     // 1. Pobierz nowe zdarzenia
     const events = await getAllegroOrderEvents();

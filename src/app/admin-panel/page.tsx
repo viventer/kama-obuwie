@@ -13,7 +13,7 @@ import ReturnsSection from "@/components/adminPanel/dashboard/ReturnsSection";
 import SalesStatsSection from "@/components/adminPanel/dashboard/SalesStatsSection";
 import SalesValueChartSection from "@/components/adminPanel/dashboard/SalesValueChartSection";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export default async function AdminDashboardPage() {
   await requirePageUser();

@@ -10,7 +10,6 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
-import { getCurrentUserId } from "../../auth/auth";
 import { requireUser } from "../../auth/session";
 
 const qstashClient = new Client({
@@ -22,12 +21,7 @@ const qstashClient = new Client({
  * Zadanie będzie kontynuowane nawet jeśli serwer się zrestartuje.
  */
 export const triggerAllegroSync = async () => {
-  await requireUser(["ADMIN", "VERIFIED"]);
-
-  const userId = await getCurrentUserId();
-  if (!userId) {
-    throw new Error("Nie można zidentyfikować użytkownika");
-  }
+  await requireUser();
 
   const current = await getSyncJobState(ALLEGRO_SYNC_KEY);
   if (current.status === "running") {
@@ -53,7 +47,6 @@ export const triggerAllegroSync = async () => {
       url,
       body: {
         triggeredAt: new Date().toISOString(),
-        userId,
       },
       retries: 2,
     });
@@ -86,7 +79,7 @@ export const triggerAllegroSync = async () => {
 };
 
 export const getAllegroSyncStatus = async () => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
 

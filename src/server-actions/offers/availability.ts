@@ -5,8 +5,8 @@ import { adminDB } from "@/firebase/firebaseAdmin";
 import { Offer } from "@/firebase/schemas/offersSchemas";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { SalesChannel } from "@/lib/constants";
-import { editAllegroOffer } from "../allegro/offers";
-import { changeIndividualSizeMerchantCenterAvailability } from "../merchantCenter/manageProducts";
+import { editAllegroOfferInternal } from "../allegro/offersInternal";
+import { changeIndividualSizeMerchantCenterAvailability } from "../merchantCenter/availabilityInternal";
 
 // Wewnętrzna wersja (bez sprawdzania sesji) - wywoływana m.in. z createOrder
 // (checkout/webhook/sync Allegro). Wersja dla klienta: syncOffersAvailability w offers.ts.
@@ -114,7 +114,11 @@ export const syncOffersAvailabilityInternal = async (
 
         if (channelOfferId) {
           try {
-            await editAllegroOffer(channelOfferId, channel, updateOfferData);
+            await editAllegroOfferInternal(
+              channelOfferId,
+              channel,
+              updateOfferData,
+            );
           } catch (error) {
             console.error(
               `Błąd podczas aktualizacji oferty Allegro ${channelOfferId} na kanale ${channel}:`,
@@ -136,7 +140,7 @@ export const syncOffersAvailabilityInternal = async (
         salesChannel === "AL1"
       ) {
         try {
-          await editAllegroOffer(
+          await editAllegroOfferInternal(
             mainChannelOfferId,
             salesChannel,
             updateOfferData,

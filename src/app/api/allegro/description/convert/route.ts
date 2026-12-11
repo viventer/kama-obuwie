@@ -4,7 +4,7 @@ import {
   DescriptionVariable,
 } from "@/firebase/schemas/productsSchemas";
 import { convertToAllegroDescription } from "@/helpers/allegroOffers";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiResponse } from "@/server-actions/helpers";
 
 export type ConvertDescriptionBody = {

@@ -2,7 +2,7 @@ import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import OffersDataTable from "@/components/adminPanel/offers/tables/OffersDataTable";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 

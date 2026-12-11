@@ -1,11 +1,7 @@
 import axios from "axios";
 import { redirect } from "next/navigation";
 import { verifyUser } from "../auth/auth";
-import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-  getAllegroUserAccessTokens,
-} from "./auth";
+import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
@@ -37,15 +33,8 @@ export const DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME = "Wolka24Hurt.eu";
 
 export async function getAllegroResponsibleProducersForChannel(
   channel: "AL1",
-  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer[]> {
-  let accessToken: string;
-  if (options?.userId) {
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[channel];
-  } else {
-    accessToken = await getAllegroUserAccessToken(channel);
-  }
+  const accessToken = await getAllegroUserAccessToken(channel);
 
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
@@ -64,14 +53,12 @@ export async function resolveAllegroResponsibleProducerName(
   channel: "AL1",
   options?: {
     availableProducers?: ResponsibleProducer[];
-    userId?: string;
-    skipAuth?: boolean;
   },
 ): Promise<string> {
   const trimmedName = producerName.trim();
   const availableProducers =
     options?.availableProducers ??
-    (await getAllegroResponsibleProducersForChannel(channel, options));
+    (await getAllegroResponsibleProducersForChannel(channel));
 
   if (availableProducers.some((producer) => producer.name === trimmedName)) {
     return trimmedName;
@@ -110,23 +97,14 @@ export async function getAllegroResponsibleProducers(): Promise<
 export async function getAllegroResponsibleProducer(
   responsibleProducerId: string,
   channel: "AL1",
-  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer> {
   if (!responsibleProducerId) {
     throw new Error("Brak responsibleProducerId.");
   }
 
-  if (!options?.userId && !options?.skipAuth) {
-    await verifyUser(["ADMIN", "VERIFIED"]);
-  }
+  await verifyUser();
 
-  let accessToken: string;
-  if (options?.userId) {
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[channel];
-  } else {
-    accessToken = await getAllegroUserAccessToken(channel);
-  }
+  const accessToken = await getAllegroUserAccessToken(channel);
 
   const headers = getSingleAllegroHeaders(accessToken);
 

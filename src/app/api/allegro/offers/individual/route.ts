@@ -15,14 +15,13 @@ import type {
 } from "@/firebase/schemas/productsSchemas";
 import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { parseSignature } from "@/helpers/signature";
+import { guardRoute } from "@/server/auth/guards";
 import {
   formatAllegroProductParameters,
   postIndividualAllegroOffer,
   postIndividualAllegroOfferFromLegacy,
 } from "@/server-actions/allegro/offers";
 import { getProductParametersNames } from "@/server-actions/allegro/products";
-import { verifyUser } from "@/server-actions/auth/auth";
-import { guardRoute } from "@/server-actions/auth/session";
 import { getImagesUrls } from "@/server-actions/files/storageUrls";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { updateOffer } from "@/server-actions/offers/offers";
@@ -66,8 +65,6 @@ export async function POST(request: NextRequest) {
   if (denied) return denied;
 
   try {
-    await verifyUser(["ADMIN", "VERIFIED"]);
-
     const body: PostIndividualAllegroOfferBody = await request.json();
     const { offerId, salesChannel } = body;
     const requestedSize = (body.size || "").toString().trim();

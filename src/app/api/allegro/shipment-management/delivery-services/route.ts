@@ -1,5 +1,5 @@
+import { guardRoute } from "@/server/auth/guards";
 import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
-import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
 
 export async function GET() {

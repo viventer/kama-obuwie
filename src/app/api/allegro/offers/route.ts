@@ -5,8 +5,8 @@ import {
   Product,
   SizingTable,
 } from "@/firebase/schemas/productsSchemas";
+import { guardRoute } from "@/server/auth/guards";
 import { postAllegroOffer } from "@/server-actions/allegro/offers";
-import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export type PostOfferBody = {

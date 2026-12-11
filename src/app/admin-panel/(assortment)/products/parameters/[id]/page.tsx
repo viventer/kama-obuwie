@@ -3,7 +3,7 @@ import EditProductParametersForm from "@/components/adminPanel/assortment/parame
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
   params: Promise<{ id: string }>;

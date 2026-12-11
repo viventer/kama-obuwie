@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
+import { guardRoute } from "@/server/auth/guards";
 import { getProductParameters } from "@/server-actions/allegro/products";
-import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
 
 export async function GET(

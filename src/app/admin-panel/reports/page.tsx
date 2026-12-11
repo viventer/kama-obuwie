@@ -1,6 +1,6 @@
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import DownloadAllegroCustomersButton from "@/components/adminPanel/reports/DownloadAllegroCustomersButton";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export default async function ReportsPage() {
   await requirePageUser();

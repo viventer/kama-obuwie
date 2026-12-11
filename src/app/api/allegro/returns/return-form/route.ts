@@ -5,7 +5,7 @@ import { ReturnFormData } from "@/firebase/schemas/returnsSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { reasonTranslations } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 // Wymuszamy Node.js runtime

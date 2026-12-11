@@ -36,9 +36,6 @@ export async function POST(request: Request) {
       userId: uid,
       firebaseIdToken: idToken,
       refreshToken: refreshToken || "", // Dodaj refresh token
-      role: userDoc.exists
-        ? userDoc.data()?.role || "UNVERIFIED"
-        : "UNVERIFIED",
       perms: JSON.stringify({}),
     });
 

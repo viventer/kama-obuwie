@@ -16,7 +16,7 @@ const INPOST_ORGANIZATION_ID = process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID!;
 export async function createInpostShipment(
   createShipmentData: CreateInpostShipmentData,
 ): Promise<InpostShipment> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   CreateInpostShipmentDataSchema.parse(createShipmentData);
 
@@ -49,7 +49,7 @@ export async function createInpostShipment(
 export async function getInpostShipmentData(
   shipmentId: number,
 ): Promise<InpostShipment> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   const url = `${INPOST_API_BASE_URL}/v1/shipments/${shipmentId}`;
 
@@ -70,7 +70,7 @@ export async function getInpostShipmentData(
 export async function getInpostShipmentLabel(
   shipmentId: number,
 ): Promise<Buffer> {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   const url = `${INPOST_API_BASE_URL}/v1/shipments/${shipmentId}/label`;
 

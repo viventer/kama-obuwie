@@ -27,10 +27,7 @@ import { createOffer, updateOffer } from "../../offers/offers";
 import { updateProduct } from "../../products/products";
 import { createSizingTable } from "../../products/sizingTables";
 import { revalidateStorefrontListings } from "../../store/revalidate";
-import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-} from "../auth";
+import { getAllegroUserAccessToken } from "../auth";
 import { getSingleAllegroHeaders } from "../global";
 import { editAllegroOffer, getAllegroOffer } from "../offers";
 import { getAllegroResponsibleProducer } from "../responsibleProducers";
@@ -57,22 +54,12 @@ const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export const getAllAllegroOffers = async (
   channel: "AL1",
-  userId?: string, // Opcjonalny userId dla zadań w tle
 ): Promise<AllegroOfferFromListing[]> => {
-  if (!userId) {
-    await verifyUser(["ADMIN", "VERIFIED"]);
-  }
+  await verifyUser();
 
   console.log(`🔄 Fetching all offers for ${channel}...`);
 
-  let accessToken: string;
-  if (userId) {
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[channel];
-  } else {
-    accessToken = await getAllegroUserAccessToken(channel);
-  }
-
+  const accessToken = await getAllegroUserAccessToken(channel);
   const headers = getSingleAllegroHeaders(accessToken);
 
   let allOffers: AllegroOfferFromListing[] = [];
@@ -216,10 +203,9 @@ const syncAl1SizesForSignature = async (params: {
   signature: string;
   groupedOffers: AllegroOfferFromListing[];
   SKU: string;
-  userId?: string;
   existingOffer: Offer | null;
 }): Promise<Offer | null> => {
-  const { signature, groupedOffers, SKU, userId } = params;
+  const { signature, groupedOffers, SKU } = params;
   let { existingOffer } = params;
 
   const processedSizes = new Set<string>();
@@ -247,21 +233,14 @@ const syncAl1SizesForSignature = async (params: {
         );
 
         try {
-          const allegroOfferDetails = await getAllegroOffer(offer.id, "AL1", {
-            userId,
-          });
+          const allegroOfferDetails = await getAllegroOffer(offer.id, "AL1");
 
-          await editAllegroOffer(
-            offer.id,
-            "AL1",
-            {
-              stock: {
-                available: 0,
-                unit: allegroOfferDetails.stock.unit,
-              },
+          await editAllegroOffer(offer.id, "AL1", {
+            stock: {
+              available: 0,
+              unit: allegroOfferDetails.stock.unit,
             },
-            { userId },
-          );
+          });
         } catch (e) {
           console.warn(
             `⚠️  AL1: Failed to force stock.available=0 on Allegro for offerId=${offer.id}. Will still store availability=0 in DB.`,
@@ -270,16 +249,11 @@ const syncAl1SizesForSignature = async (params: {
         }
       }
 
-      await editAllegroOffer(
-        offer.id,
-        "AL1",
-        {
-          external: {
-            id: buildExternalId({ signature, SKU, size }),
-          },
+      await editAllegroOffer(offer.id, "AL1", {
+        external: {
+          id: buildExternalId({ signature, SKU, size }),
         },
-        { userId },
-      );
+      });
 
       if (existingOffer?.id) {
         await updateOfferInDB(existingOffer, {
@@ -326,7 +300,6 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
   groupedOffers: AllegroOfferFromListing[];
   representativeOffer: AllegroOfferFromListing;
   representativeSize: string;
-  userId?: string;
   existingOffer: Offer;
   parsed: ReturnType<typeof parseSignature>;
 }): Promise<{ existingOffer: Offer | null; legacySizingTableId?: string }> => {
@@ -335,7 +308,6 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
     groupedOffers,
     representativeOffer,
     representativeSize,
-    userId,
     existingOffer,
     parsed,
   } = params;
@@ -375,9 +347,6 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
       allegroOfferDetails = await getAllegroOffer(
         representativeOffer.id,
         "AL1",
-        {
-          userId,
-        },
       );
     } catch (e) {
       console.warn(
@@ -394,7 +363,6 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
           const allegroTable = await getAllegroSizingTable(
             allegroSizingTableId,
             "AL1",
-            userId ? { userId } : undefined,
           );
 
           if (allegroTable) {
@@ -413,10 +381,7 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
                 id: allegroSizingTableId,
               });
 
-              sizingTableId = await createSizingTable(
-                sizingTable,
-                userId ? { userId } : undefined,
-              );
+              sizingTableId = await createSizingTable(sizingTable);
             }
           }
         } catch (e) {
@@ -465,7 +430,6 @@ const maybeEnrichLegacyForAl1Signature = async (params: {
         const producer = await getAllegroResponsibleProducer(
           responsibleProducerIdFromAllegro,
           "AL1",
-          userId ? { userId } : undefined,
         );
         if (producer?.name) {
           derivedResponsibleProducerName = producer.name;
@@ -643,10 +607,7 @@ const updateSkuForMatchingProductsStep = async (params: {
   }
 };
 
-const syncAL1Offers = async (
-  offers: AllegroOfferFromListing[],
-  userId?: string,
-) => {
+const syncAL1Offers = async (offers: AllegroOfferFromListing[]) => {
   console.log(`🚀 AL1: Starting synchronization of ${offers.length} offers`);
 
   const offersBySignature = groupAl1OffersBySignature(offers);
@@ -681,7 +642,6 @@ const syncAL1Offers = async (
       signature,
       groupedOffers,
       SKU,
-      userId,
       existingOffer,
     });
 
@@ -696,7 +656,6 @@ const syncAL1Offers = async (
         groupedOffers,
         representativeOffer,
         representativeSize,
-        userId,
         existingOffer,
         parsed,
       });
@@ -744,7 +703,6 @@ const syncAL1Offers = async (
 };
 
 export const syncAllegroOffers = async (
-  userId?: string,
   channel: "AL1" = "AL1",
   batch: number = 0,
 ) => {
@@ -753,13 +711,10 @@ export const syncAllegroOffers = async (
   console.log(
     `🚀 Starting Allegro offers synchronization for ${channel}, batch ${batch}...`,
   );
-  if (userId) {
-    console.log(`👤 Running as background job for user: ${userId}`);
-  }
 
   // Pobierz wszystkie oferty dla danego kanału
   console.log(`📥 Fetching ${channel} offers...`);
-  const allOffers = await getAllAllegroOffers(channel, userId);
+  const allOffers = await getAllAllegroOffers(channel);
   console.log(`✅ Found ${allOffers.length} ${channel} offers`);
 
   // Oblicz zakres dla tego batcha
@@ -780,7 +735,7 @@ export const syncAllegroOffers = async (
   try {
     if (batchOffers.length > 0) {
       console.log(`🔄 Starting AL1 batch ${batch} synchronization...`);
-      await syncAL1Offers(batchOffers, userId);
+      await syncAL1Offers(batchOffers);
       console.log(`✅ AL1 batch ${batch} synchronization completed`);
     }
 

@@ -4,7 +4,7 @@ import { adminStorage } from "@/firebase/firebaseAdmin";
 import { RefundDocumentSchema } from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { formatDate } from "@/lib/utils";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 // Wymuszamy Node.js runtime

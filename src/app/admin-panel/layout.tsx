@@ -1,6 +1,6 @@
 import AppSidebar from "@/components/adminPanel/global/AppSidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export default async function layout({
   children,

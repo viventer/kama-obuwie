@@ -14,7 +14,7 @@ import {
 export const generateUniqueSKU = async (
   maxAttempts: number = 100,
 ): Promise<string> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   return generateUniqueSKUInternal(maxAttempts);
 };
 

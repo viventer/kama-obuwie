@@ -21,7 +21,6 @@ async function handler(req: NextRequest) {
       console.log("🚀 Queueing GMC sync job to QStash...");
 
       const body = await req.json();
-      const userId = body?.userId || null;
       const batch = body.batch ?? 0;
 
       console.log(`👤 Queueing sync batch: ${batch}`);
@@ -42,7 +41,7 @@ async function handler(req: NextRequest) {
 
       const result = await qstashClient.publishJSON({
         url: workerUrl,
-        body: { userId, batch },
+        body: { batch },
         retries: 2,
         timeout: "14m",
       });

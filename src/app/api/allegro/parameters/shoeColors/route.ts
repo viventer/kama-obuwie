@@ -1,10 +1,10 @@
+import { guardRoute } from "@/server/auth/guards";
 import {
   AllegroLeafCategory,
   getAllegroCategories,
   SerializedAllegroCategory,
 } from "@/server-actions/allegro/categories";
 import { getProductParameters } from "@/server-actions/allegro/products";
-import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
 
 export type AllegroColorWithShades = {

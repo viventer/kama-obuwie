@@ -354,7 +354,7 @@ export type SyncOffersWithGoogleMerchantCenterBatch = {
 export async function syncOffersWithGoogleMerchantCenter(
   batch?: SyncOffersWithGoogleMerchantCenterBatch,
 ) {
-  await verifyUser(["ADMIN"]);
+  await verifyUser();
 
   const batchSize = Math.max(1, batch?.batchSize ?? 50);
   const lastOfferIndex = batch?.lastOfferIndex ?? -1;
@@ -420,7 +420,7 @@ export async function syncOffersWithGoogleMerchantCenter(
 }
 
 export async function syncAllOffersWithGoogleMerchantCenter(batchSize = 50) {
-  await verifyUser(["ADMIN"]);
+  await verifyUser();
 
   let lastOfferIndex = -1;
   let totalInserted = 0;
@@ -452,7 +452,7 @@ export async function syncMerchantCenterProductAvailability(
   SKU: string,
   availability: OfferWithId["availability"],
 ) {
-  await verifyUser(["ADMIN"]);
+  await verifyUser();
 
   const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
   const auth = createGoogleMerchantServiceAccountAuth();
@@ -507,58 +507,8 @@ export async function syncMerchantCenterProductAvailability(
   return responses;
 }
 
-export async function changeIndividualSizeMerchantCenterAvailability(
-  SKU: string,
-  size: string,
-  isAvailable: boolean,
-) {
-  await verifyUser(["ADMIN"]);
-
-  if (!size) {
-    throw new Error(`Brak rozmiaru do zmiany dostępności (SKU: ${SKU}).`);
-  }
-
-  const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
-  const auth = createGoogleMerchantServiceAccountAuth();
-  const merchantapi = google.merchantapi("products_v1");
-  const dataSource = getMerchantApiDataSourceName(merchantId);
-
-  const contentLanguage: MerchantCenterFootwearProduct["contentLanguage"] =
-    "pl";
-  const feedLabel: MerchantCenterFootwearProduct["feedLabel"] = "PL";
-
-  const offerId: MerchantCenterFootwearProduct["offerId"] = `${SKU}r${size}`;
-  const name = getMerchantCenterProductInputResourceName({
-    merchantId,
-    contentLanguage,
-    feedLabel,
-    offerId,
-  });
-
-  const nextAvailability: MerchantCenterFootwearProduct["productAttributes"]["availability"] =
-    isAvailable ? "in_stock" : "out_of_stock";
-
-  const requestBody: merchantapi_products_v1.Schema$ProductInput = {
-    name,
-    offerId,
-    contentLanguage,
-    feedLabel,
-    productAttributes: {
-      availability: nextAvailability as any,
-    },
-  };
-
-  return merchantapi.accounts.productInputs.patch({
-    auth,
-    name,
-    dataSource,
-    updateMask: "productAttributes.availability",
-    requestBody,
-  });
-}
-
 export async function insertNewOfferToMerchantCenter(offer: OfferWithId) {
-  await verifyUser(["ADMIN"]);
+  await verifyUser();
 
   const result = await convertOfferToMerchantCenterProducts(offer);
   if (!result.ok) {
@@ -593,7 +543,7 @@ export async function insertNewOfferToMerchantCenter(offer: OfferWithId) {
 }
 
 export async function resetLegacyOffersMerchantCenterFlags() {
-  await requireUser(["ADMIN"]);
+  await requireUser();
 
   const offers = await getDocumentsFromAdminDB<OfferWithId>("offers", (ref) =>
     ref.where("legacyProductId", ">", ""),

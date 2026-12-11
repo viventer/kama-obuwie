@@ -9,7 +9,7 @@ const encode = (value: unknown): string =>
 export function signedQstashRequest(
   url: string,
   body: unknown,
-  signingKey: string,
+  signingKey: string = process.env.QSTASH_CURRENT_SIGNING_KEY ?? "",
 ): NextRequest {
   const raw = JSON.stringify(body);
   const now = Math.floor(Date.now() / 1000);

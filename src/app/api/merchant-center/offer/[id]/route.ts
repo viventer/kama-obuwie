@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OfferSchema, OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import {
   insertNewOfferToMerchantCenter,

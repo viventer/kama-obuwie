@@ -5,7 +5,7 @@ import {
   SizingTable,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiResponse } from "@/server-actions/helpers";
 import { updateSizingTable } from "@/server-actions/products/sizingTables";
 

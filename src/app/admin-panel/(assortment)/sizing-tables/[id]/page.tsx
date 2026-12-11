@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import SizingTableEditForm from "@/components/adminPanel/assortment/sizing-tables/SizingTableEditForm";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
   params: Promise<{ id: string }>;

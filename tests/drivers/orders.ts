@@ -1,7 +1,6 @@
 import { POST as allegroOrdersCron } from "@/app/api/sync/allegro-orders/route";
 import { changeOrderStatusAction } from "@/modules/orders/actions";
 import type { ChangeOrderStatus, Order } from "@/modules/orders/schemas";
-import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { nextId } from "../fixtures/build";
 import { buildOffer, type OfferOverrides } from "../fixtures/offer";
 import { seedOffer } from "../fixtures/seed";
@@ -63,11 +62,6 @@ export async function offerSizeAvailability(
   if (!snap.exists) return null;
   const value = snap.get(`availability.${size}.value`);
   return value == null ? null : String(value);
-}
-
-/** salesDaily bucket day for an order's createdAt (Europe/Warsaw). */
-export function orderSalesDay(createdAt: string): string | null {
-  return salesDayFromCreatedAt(createdAt);
 }
 
 /** The cron call that imports the Allegro orders, signed like QStash does. Returns the status. */

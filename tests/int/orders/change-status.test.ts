@@ -1,26 +1,19 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
+import { fake } from "../../drivers/fakeServices";
 import {
   changeStatusAsAdmin,
   connectFakeAllegro,
-  orderSalesDay,
   readOrder,
 } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { isolateTests } from "./_fixtures";
+import { isolateTests } from "../../support/intTests";
 
 isolateTests();
 
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(() => {
-  fake.reset();
   vi.restoreAllMocks();
 });
 
@@ -59,7 +52,7 @@ it("a cancelled order is saved, the customer gets an e-mail and Allegro the stat
 it("a store order sends no e-mail while it is processed and leaves the sales stats when cancelled", async () => {
   const order = buildOrder("COD");
   const id = await seedOrder(order);
-  const day = orderSalesDay(order.createdAt)!;
+  const day = salesDayFromCreatedAt(order.createdAt)!;
 
   await changeStatusAsAdmin({ orderId: id, status: "PROCESSING" });
   expect(fake.subjects).toEqual([]);

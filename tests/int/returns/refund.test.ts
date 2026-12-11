@@ -1,6 +1,7 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { refundAllegroPaymentAction } from "@/modules/returns/actions";
 import type { RefundAllegroPayment } from "@/modules/returns/schemas";
+import { fake } from "../../drivers/fakeServices";
 import {
   connectFakeAllegro,
   offerSizeAvailability,
@@ -9,20 +10,12 @@ import {
 } from "../../drivers/orders";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
+import { isolateTests } from "../../support/intTests";
 import { asRole } from "../../support/session";
-import { isolateTests } from "../orders/_fixtures";
 
 isolateTests();
 
-// The stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
 beforeEach(() => {
-  fake.reset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

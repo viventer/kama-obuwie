@@ -10,10 +10,7 @@ import { syncAllegroOffers } from "@/modules/offers/server/sync/syncOffers";
 import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
 import { requireUser } from "@/server/auth/guards";
 import { adminDB } from "@/server/firebase";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/server/firestore";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 import {
   callRoute,
   type RouteHandler,
@@ -58,22 +55,6 @@ export async function readOffer(id: string): Promise<StoredOffer | null> {
     allegroOffersIds: data.allegroOffersIds,
     sellingPrices: data.sellingPrices,
   };
-}
-
-/** Offers whose `productId` points at the product. */
-export async function offersForProduct(
-  productId: string,
-): Promise<StoredOffer[]> {
-  const rows = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
-    ref.where("productId", "==", productId),
-  );
-  if (!rows) return [];
-  return rows.map((row) => ({
-    id: row.id,
-    productId: row.productId,
-    allegroOffersIds: row.allegroOffersIds,
-    sellingPrices: row.sellingPrices,
-  }));
 }
 
 type Input<T extends (input: never) => unknown> = Parameters<T>[0];

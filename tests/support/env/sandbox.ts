@@ -28,7 +28,7 @@ Object.assign(
   readAllowlistedDevEnv(),
   emulatorEnv("sandbox-dummy-api-key"),
   {
-    QSTASH_URL: "http://127.0.0.1:20906",
+    QSTASH_URL: "http://127.0.0.1:9",
     QSTASH_TOKEN:
       "eyJVc2VySUQiOiJkZWZhdWx0VXNlciIsIlBhc3N3b3JkIjoiZGVmYXVsdFBhc3N3b3JkIn0=",
     QSTASH_CURRENT_SIGNING_KEY: "sig_7kYjw48mhY7kAjqNGcy6cr29RJ6r",

@@ -1,23 +1,15 @@
 import { beforeEach, expect } from "vitest";
-import { buildFrontendOrder } from "../../fixtures/frontend-order";
-import { wipeAll } from "../../support/firebase";
-import type { RouteResult } from "../../support/route";
+import { buildFrontendOrder } from "../fixtures/frontend-order";
+import { wipeAll } from "./firebase";
+import type { RouteResult } from "./route";
 
-const addressWithApartment = {
-  city: "Warszawa",
-  postalCode: "00-001",
-  street: "Testowa",
-  buildingNumber: "1",
-  apartmentNumber: "2",
-};
-
-/** A cash-on-delivery cart for one offer. The address has an apartment number: without it the order write fails (B27). */
+/** A cash-on-delivery cart for one offer. */
 export function codFrontendOrder(
   offerId: string,
   item: { price?: number; size?: string; quantity?: number } = {},
 ) {
   return buildFrontendOrder({
-    checkoutData: { paymentMethod: "COD", address: addressWithApartment },
+    checkoutData: { paymentMethod: "COD" },
     items: [
       {
         offerId,

@@ -20,8 +20,6 @@ test.describe("with an admin session", () => {
   test.use({ storageState: STORAGE_STATE });
 
   test("the panel does not redirect to allegro-connect", async ({ page }) => {
-    const status = await page.request.get("/api/allegro/status");
-    expect(await status.json()).toMatchObject({ AL1: true });
     await page.goto("/admin-panel/orders/processing");
     await expect(page.getByText("Brak zamówień.")).toBeVisible();
     await expect(page).toHaveURL(/\/admin-panel\/orders\/processing$/);

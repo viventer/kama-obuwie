@@ -1,4 +1,4 @@
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, beforeEach } from "vitest";
 import { emulatorEnv } from "./emulator";
 import { assertIntEnv, assertNodeVersion, INT_ENV_ALLOWLIST } from "./guards";
 
@@ -32,20 +32,20 @@ Object.assign(process.env, emulatorEnv("int-dummy-api-key"), {
   QSTASH_TOKEN: "int-dummy",
   QSTASH_CURRENT_SIGNING_KEY: "sig_7kYjw48mhY7kAjqNGcy6cr29RJ6r",
   QSTASH_NEXT_SIGNING_KEY: "sig_5ZB6DVzB1wjE8S6rZ7eenA8Pdnhs",
-  // External integrations: a closed port means a real request and a real connection error.
+  // A closed port means a real request and a real connection error.
   NEXT_PUBLIC_BASE_URL: "http://localhost:3000",
-  INTERNAL_BASE_URL: "http://127.0.0.1:9",
-  NEXT_PUBLIC_ALLEGRO_API_BASE_URL: DEAD,
-  NEXT_PUBLIC_ALLEGRO_BASE_URL: DEAD,
+  INTERNAL_BASE_URL: DEAD,
   NEXT_PUBLIC_P24_BASE_URL: DEAD,
-  NEXT_PUBLIC_P24_API_BASE_URL: DEAD,
-  NEXT_PUBLIC_INPOST_API_BASE_URL: DEAD,
-  INPOST_API_SHIPX: DEAD,
   RESEND_API_KEY: "re_test_dummy",
-  RESEND_BASE_URL: DEAD,
 });
 
 assertIntEnv();
+
+// P24, Resend, InPost and Allegro answer from one local server. It sets their URLs, so it starts after the checks
+// and before the app is imported (Resend reads its URL when its module loads).
+const { fake } = await import("../../drivers/fakeServices");
+beforeEach(() => fake.reset());
+afterAll(() => fake.close());
 
 // Wiping at the start matters more (it recovers an interrupted run); nothing is left in the emulator at the end.
 beforeAll(async () => {

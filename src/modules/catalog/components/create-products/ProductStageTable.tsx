@@ -10,7 +10,6 @@ import { DataTable } from "@/components/admin/data-table/DataTable";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
-import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import {
   deleteProductAction,
@@ -112,7 +111,7 @@ export default function ProductStageTable({
   const { showToast } = useToast();
   const { showDialog } = useConfirmDialog();
   const run = useRunAction();
-  const runWithLoader = useSaveAction();
+  const runWithLoader = useRunAction({ loading: true });
 
   // A new array takes the table back to the first page, so it is kept between renders.
   const rows = useMemo(

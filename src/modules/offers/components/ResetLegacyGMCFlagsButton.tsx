@@ -1,13 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useSaveAction } from "@/hooks/useSaveAction";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { resetLegacyMerchantCenterFlagsAction } from "../actions";
 
 export default function ResetLegacyGMCFlagsButton() {
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useRunAction({ loading: true });
 
   const handleReset = async () => {
     const confirmed = window.confirm(

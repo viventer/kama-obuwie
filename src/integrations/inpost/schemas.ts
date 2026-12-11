@@ -25,26 +25,6 @@ export const ServiceNameSchema = z.enum([
   "inpost_courier_standard",
 ]);
 
-export const ServiceSchema = z.object({
-  id: z.string(),
-  name: ServiceNameSchema,
-  description: z.string().optional(),
-});
-
-export const CarrierSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().optional(),
-});
-
-export const TransactionSchema = z.object({
-  id: z.string(),
-  status: z.enum(["initiated", "success", "failure"]),
-  created_at: z.iso.datetime(),
-  updated_at: z.iso.datetime(),
-  offer_id: z.number().int(),
-});
-
 export const parcelSizeTemplateSchema = z.enum([
   "small",
   "medium",
@@ -57,30 +37,6 @@ export const availableParcelSizeTemplates = [
   { value: "medium", label: "B: 64x38x19cm" },
   { value: "large", label: "C: 64x38x41cm" },
 ];
-
-export const InpostOfferSchema = z.object({
-  id: z.number().int(),
-  service: ServiceSchema,
-  carrier: CarrierSchema,
-
-  additional_services: z.array(z.string()).optional(),
-
-  status: z.enum([
-    "in_preparation",
-    "available",
-    "unavailable",
-    "selected",
-    "bought",
-    "expired",
-  ]),
-
-  expires_at: z.iso.datetime(),
-
-  rate: z.number(), // Decimal → number
-  currency: z.string(),
-
-  unavailability_reasons: z.array(z.any()).optional(),
-});
 
 export const InpostParcelSchema = z.object({
   id: z.string().optional(),
@@ -120,48 +76,6 @@ export const CustomAttributesSchema = z.object({
   dispatch_order_id: z.number().int().optional(),
 });
 
-export const InpostShipmentSchema = z.object({
-  href: z.string().optional(),
-  id: z.number().int(),
-  status: z.string(),
-  tracking_number: z.string(),
-  return_tracking_number: z.string().optional(),
-
-  service: ServiceNameSchema,
-  reference: z.string().optional(),
-  is_return: z.boolean().optional(),
-
-  application_id: z.number().int(),
-  created_by_id: z.number().int().optional(),
-
-  external_customer_id: z.string().optional(),
-  sending_method: z.string().optional(),
-  end_of_week_collection: z.boolean().optional(),
-
-  comments: z.string().optional(),
-  mpk: z.string().optional(),
-
-  additional_services: z
-    .array(z.enum(["insurance", "cod", "sms", "email", "saturday"]))
-    .optional(),
-
-  custom_attributes: CustomAttributesSchema.optional(),
-  cod: MoneyDataSchema.optional(),
-  insurance: MoneyDataSchema.optional(),
-
-  sender: PeerSchema.optional(),
-  receiver: PeerSchema,
-
-  selected_offer: InpostOfferSchema.optional(),
-  offers: z.array(InpostOfferSchema).optional(),
-
-  transactions: z.array(TransactionSchema).optional(),
-  parcels: z.array(InpostParcelSchema),
-
-  created_at: z.iso.datetime(),
-  updated_at: z.iso.datetime(),
-});
-
 export const CreateInpostShipmentDataSchema = z.object({
   receiver: PeerSchema,
   sender: PeerSchema.optional(),
@@ -179,7 +93,13 @@ export const CreateInpostShipmentDataSchema = z.object({
   comments: z.string().min(3).max(100).optional().or(z.literal("")),
 });
 
-export type InpostShipment = z.infer<typeof InpostShipmentSchema>;
+/** The fields of a shipment that the app reads. */
+export type InpostShipment = {
+  id: number;
+  status: string;
+  /** Missing until InPost confirms the shipment, and for a moment after. */
+  tracking_number?: string | null;
+};
 export type InpostServiceName = z.infer<typeof ServiceNameSchema>;
 
 export type CreateInpostShipmentData = z.infer<

@@ -1,12 +1,5 @@
 import { getShippingInfo } from "@/lib/shipping-date";
-import { EmailOrderData, Order, OrderWithId } from "./schemas";
-
-/**
- * Oczekiwana kwota płatności zamówienia w groszach (źródło prawdy: order.summary.totalToPay).
- */
-export function getOrderAmountInGrosze(order: Pick<Order, "summary">): number {
-  return Math.round(parseFloat(order.summary.totalToPay.amount) * 100);
-}
+import { EmailOrderData, OrderWithId } from "./schemas";
 
 export function transformOrderToEmailOrderData(
   order: OrderWithId,

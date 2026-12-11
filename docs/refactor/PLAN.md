@@ -242,6 +242,8 @@ Kolejność: 2.1 → (2.2 ‖ 2.3) → 2.4.
 
 ### Etap 4: Migracja do modułów i konsolidacja API
 
+**Zrobiony 2026-12-11.** Faktyczny podział na moduły: `stage-4.md`, wyniki: `LOG.md`. SWR usunięty całkowicie.
+
 **4A. Integracje** ‖ (każda to osobny agent, S–M):
 - `integrations/allegro` (klient HTTP, OAuth/tokeny AL1, typy),
 - `p24`, `inpost`, `gmc`, `resend`.
@@ -325,22 +327,22 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 |---|---|---|---|
 | B1 | Usunięcie zamówienia nie przywraca stanów magazynowych oferty (cofa tylko statystyki) | `deleteOrderReversingSale` | test w 1.3, naprawa po decyzji |
 | B2 | **Zamknięte (D4): żądanie jest odrzucane, zostaje bez zmian.** Zły podpis QStash nie daje 401. W 1.3b biblioteka zwraca 403 (wcześniejszy opis „500” był niedokładny). Brak nagłówka też daje 403 (B28) | `upstash/qstashRoute.ts` | 3.4 |
-| B3 | `POST /api/orders` połyka błędy bez logu, przy złych danych 500 | `app/api/orders/route.ts` | 4B `checkout` |
+| B3 | **Zamknięte w etapie 4.** `POST /api/orders` połyka błędy bez logu, przy złych danych 500 | `app/api/orders/route.ts` | 4B `checkout` |
 | B4 | **Naprawione w etapie 1.** Webhook P24 nie weryfikuje pola `sign` | `app/api/p24/status` | **bezpieczeństwo**, osobny hotfix po decyzji |
 | B5 | Brak rate limitingu na publicznych endpointach (zamówienia, P24, wyszukiwarka) | `app/api/*` | po decyzji |
-| B6 | OAuth Allegro: `state` = `sessionId` | `app/api/auth/allegro*` | **bezpieczeństwo**, 4A `allegro` |
+| B6 | **Zamknięte w etapie 4.** OAuth Allegro: `state` = `sessionId` | `app/api/auth/allegro*` | **bezpieczeństwo**, 4A `allegro` |
 | B7 | **Naprawione w etapie 1.** Ceny pozycji (`lineItems[].price`) przychodzą z koszyka klienta | checkout | **bezpieczeństwo**, osobny hotfix po decyzji |
 | B8 | Strony podziękowania i szczegółów zamówienia czytelne po samym ID | `app/(store)` | 4B `orders` |
-| B9 | **Decyzja D3: docelowo `{ id, number, totalToPay }`.** `POST /api/orders` zwraca całe zamówienie (`{ id, order }`, nie `{ id, number }`). Checkout w przeglądarce bierze `id` i `order.summary.totalToPay`; numer dociąga strona podziękowania z Firestore. Kontrakt T10 `{ id, number }` odciąłby pole, którego klient dziś używa | `app/api/orders/route.ts` | 4B `checkout`; kształt odpowiedzi do decyzji przed zmianą |
+| B9 | **Zamknięte w etapie 4.** **Decyzja D3: docelowo `{ id, number, totalToPay }`.** `POST /api/orders` zwraca całe zamówienie (`{ id, order }`, nie `{ id, number }`). Checkout w przeglądarce bierze `id` i `order.summary.totalToPay`; numer dociąga strona podziękowania z Firestore. Kontrakt T10 `{ id, number }` odciąłby pole, którego klient dziś używa | `app/api/orders/route.ts` | 4B `checkout`; kształt odpowiedzi do decyzji przed zmianą |
 | B10 | **Zamknięte w 3.3b.** Rola VERIFIED ma prawie pełne uprawnienia admina | auth | decyzja przy ADR auth (3.1) |
 | B11 | **Zamknięte w 3.3b.** ~40 wywołań `verifyUser` poza ścieżkami klienta ignoruje wynik (nieosiągalne z klienta, ale mylące) | `server-actions/*` | 4B, zastąpienie przez `ctx` |
 | B12 | `DELETE /api/products/[id]` kasuje tylko produkt. Oferta z tym `productId` zostaje. Potwierdzone testem 1.4, to ścieżka w kodzie, nie tylko brudne dane dev | `app/api/products/[id]` | naprawa po decyzji |
 | B13 | Brak env w dev: `NEXT_PUBLIC_BASE_URL`, `INPOST_GEOWIDGET`, `GOOGLE_MERCHANT_*` | `.env.dev` | 0.3 |
 | B14 | **Naprawione w etapie 2.** 4 ostrzeżenia lintu `<a>` zamiast `<Link>` | `info/*`, `Header.tsx` | 2.2 (Biome) |
-| B15 | Moduły `"use server"` eksportują funkcje bez auth: gettery tokenów Allegro i `exchangeCodeForTokens` (`server-actions/allegro/auth.ts`), `editAllegroOffer`/`getAllegroOffer` z obejściem `skipAuth`/`userId` (`offers.ts`), funkcje `shipmentManagement.ts`. Ich ID akcji nie trafiają do publicznych bundli (sprawdzone na buildzie 2026-12-09) i w Next 15 są losowe per build, więc dziś nie da się ich wywołać z zewnątrz, ale to jedna pomyłka od wycieku tokenu AL1 | `server-actions/allegro/*` | **bezpieczeństwo**, 4A `allegro` (przeniesienie do `server-only`) |
-| B16 | `ordersColumns.tsx`: po `router.push` do etykiety Allegro brak `return`, więc od razu przechodzi też na zwykłą stronę etykiety; dialog „zamówienie ma zwroty” nie blokuje nawigacji | `components/adminPanel/orders/tables/ordersColumns.tsx` | 4B `shipping` |
-| B17 | `getAllegroUserAccessToken(account)` sprawdza konto tylko typem; runtime „AL2” z akcji bez guardu daje `Bearer undefined` i 401 z Allegro (bez wycieku tokenu) | `server-actions/allegro/auth.ts` | 4A `allegro` |
-| B18 | `/api/allegro/status` czyta tylko cache tokenów w Redis: na świeżym środowisku zwraca `AL1:false`, choć token jest w Firestore (sidebar może przekierować admina do łączenia konta) | `app/api/allegro/status/route.ts` | 4A `allegro` |
+| B15 | **Zamknięte w etapie 4.** Moduły `"use server"` eksportują funkcje bez auth: gettery tokenów Allegro i `exchangeCodeForTokens` (`server-actions/allegro/auth.ts`), `editAllegroOffer`/`getAllegroOffer` z obejściem `skipAuth`/`userId` (`offers.ts`), funkcje `shipmentManagement.ts`. Ich ID akcji nie trafiają do publicznych bundli (sprawdzone na buildzie 2026-12-09) i w Next 15 są losowe per build, więc dziś nie da się ich wywołać z zewnątrz, ale to jedna pomyłka od wycieku tokenu AL1 | `server-actions/allegro/*` | **bezpieczeństwo**, 4A `allegro` (przeniesienie do `server-only`) |
+| B16 | **Zamknięte w etapie 4.** `ordersColumns.tsx`: po `router.push` do etykiety Allegro brak `return`, więc od razu przechodzi też na zwykłą stronę etykiety; dialog „zamówienie ma zwroty” nie blokuje nawigacji | `components/adminPanel/orders/tables/ordersColumns.tsx` | 4B `shipping` |
+| B17 | **Zamknięte w etapie 4.** `getAllegroUserAccessToken(account)` sprawdza konto tylko typem; runtime „AL2” z akcji bez guardu daje `Bearer undefined` i 401 z Allegro (bez wycieku tokenu) | `server-actions/allegro/auth.ts` | 4A `allegro` |
+| B18 | **Zamknięte w etapie 4.** `/api/allegro/status` czyta tylko cache tokenów w Redis: na świeżym środowisku zwraca `AL1:false`, choć token jest w Firestore (sidebar może przekierować admina do łączenia konta) | `app/api/allegro/status/route.ts` | 4A `allegro` |
 | B19 | Oferty w bazie dev wskazują na ID ofert, których nie ma w sandboksie AL1 (sandbox pusty) — testy sandbox (1.5) muszą same tworzyć i sprzątać oferty | dane dev / sandbox | 1.5 |
 | B20 | **Naprawione w etapie 1.** P24: wyjątek przy weryfikacji transakcji (np. timeout) albo podrobione powiadomienie ze znanym `sessionId` oznacza transakcję FAILED na stałe; ponowione powiadomienie P24 dostaje 200 bez zmian → zapłacone zamówienie zostaje „nieopłacone” | `app/api/p24/status/route.ts` | hotfix po 1.3a (D11) |
 | B21 | **Naprawione w etapie 1.** `POST /api/p24/register` nie sprawdza typu płatności ani statusu zamówienia | `app/api/p24/register/route.ts` | hotfix razem z B20 |
@@ -352,6 +354,6 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B27 | **Zamknięte 2026-12-11: nie dotyczy klientów.** Formularz wysyła pusty numer mieszkania jako `""`, więc zamówienie się zapisuje (potwierdzone zakupem P24 i E2E). Błąd 500 wychodzi tylko przy bezpośrednim wywołaniu API bez tego pola | `transformFrontendOrderToOrder` | przy okazji 4B `checkout` |
 | B28 | **Zamknięte (D4): żądanie jest odrzucane, zostaje bez zmian.** Brak nagłówka `Upstash-Signature` daje 403, nie 401. | `upstash/qstashRoute.ts` | razem z B2, etap 3.4 |
 | B29 | **Zamknięte w 3.3b.** `getPostOfferBody` woła `requireUser`, ale najpierw destrukturyzuje argument, więc wywołanie bez argumentów rzuca `TypeError` zamiast `UNAUTHORIZED`. | `server-actions/allegro/offers.ts` | 4A, razem z B15 |
-| B30 | Błąd zapytania do Allegro wypisuje do logu cały obiekt axios razem z nagłówkiem `Authorization: Bearer`. Widziane w logach backendu dev 2026-12-11. | `server-actions/allegro/*` | 4A-1 `integrations/allegro` |
+| B30 | **Zamknięte w etapie 4.** Błąd zapytania do Allegro wypisuje do logu cały obiekt axios razem z nagłówkiem `Authorization: Bearer`. Widziane w logach backendu dev 2026-12-11. | `server-actions/allegro/*` | 4A-1 `integrations/allegro` |
 
 Sprawy wykraczające poza refaktor (wdrożenie, płatności i zwroty, środowisko) są w `docs/NOTES.md`.

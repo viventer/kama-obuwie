@@ -45,7 +45,15 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Synchronizacja ofert i GMC może stanąć po awarii** (2026-12-11, z czytania kodu): worker zapisuje paczkę jako wykonaną przed publikacją następnej, a stan `running` blokuje nową synchronizację do 7 dni. Właściciel chce to naprawić w osobnym wątku po refaktorze. Projekt: `docs/refactor/stage-3-architecture.md` punkt 8.
 - **Import zamówień Allegro może zgubić zamówienie** (2026-12-11, z czytania kodu): kursor zdarzeń (`allegro:lastEventId` w Redis) przesuwa się przed zapisem zamówień. Gdy pobranie lub zapis jednego się nie uda, zostaje tylko wpis `orders.importAllegroOrder` w logu i zamówienie nie wraca przy następnym uruchomieniu. Plik: `src/modules/orders/server/allegroOrders.ts`.
 
-## Sklep
+## Oferty Allegro i sklep
+
+- **Synchronizacja zeruje stan ofert nieaktywnych** (2026-12-11, z czytania kodu i próby w sandboxie): oferta `INACTIVE` albo `ENDED` ze stanem powyżej 0 dostaje 0 w sklepie i na Allegro. Dotyczy też oferty, której publikacja jeszcze się nie skończyła. Do poprawy razem z synchronizacją, w osobnym wątku.
+- **Panel nie wie o nieudanej aktywacji oferty** (2026-12-11): Allegro odpowiada 202 na zlecenie publikacji, a wyniku nikt potem nie odczytuje.
+- **Edycja oferty nadpisuje ceny AL1 wszystkich rozmiarów** (2026-12-11, z czytania kodu), a `allegroIndividualPrices` zostaje ze starymi wartościami. Czeka na decyzję właściciela.
+- **„Zmień dostępność” zapisuje całą mapę stanów** (2026-12-11): sprzedaż w trakcie edycji formularza zostanie cofnięta.
+- **Treść oferty trafia na Allegro przed zapisem produktu** (2026-12-11): gdy zapis w Firestore padnie, sklep i Allegro się różnią.
+- **Zmiana stanu przez zamówienie nie odświeża indeksu wyszukiwarki** (2026-12-11): indeks poprawia się przy następnej zmianie oferty lub produktu.
+- **Dwie wersje `useShoppingCart`** (2026-12-11): `modules/checkout/hooks/useShoppingCart.ts` i `ShoppingCartProvider`. Przed zmianą koszyka sprawdź, której używa ekran.
 
 
 ## Środowisko i testy
@@ -55,3 +63,5 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Zod 4, pułapki przy nowych schematach** (2026-12-11, sprawdzone porównaniem 3 vs 4): `z.record(enum, …)` wymaga wszystkich kluczy, dla map częściowych użyj `z.partialRecord`. `.default()` pod `.optional()` i `.partial()` dodaje pole przy parsowaniu, a `.default({})` na obiekcie nie stosuje domyślnych wartości jego pól (użyj `.prefault({})`). Szczegóły: komentarze w `src/modules/catalog/schemas.ts`.
 - **Kategorie i kolory obuwia z Allegro wymagają połączonego konta AL1** (2026-12-11): `modules/catalog/server/allegro*.ts` wołają Allegro przez `allegroRequest` (token użytkownika), a nie jak dawniej tokenem aplikacji. Bez AL1 strona kategorii nie otworzy się, a formularz produktu pokaże „Błąd pobierania kolorów.”.
 - **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `src/integrations/resend/client.ts`.
+- **Sandbox Allegro: aktywacja ofert wisi** (2026-12-11): wystawione oferty zostają `INACTIVE` („Previous status changes have not been finished yet”), choć żądanie jest przyjęte. Testy nie mogą czekać na `ACTIVE`.
+- **Sandbox Allegro nie zna wartości `brak` dla „Kolor dodatkowy”** (2026-12-11), a aplikacja wysyła ją dla wariantów bez drugiego koloru. Na produkcji niesprawdzone. W sandboxie podaj drugi kolor.

@@ -1,11 +1,15 @@
 import { GET as publicOffer } from "@/app/api/offers/[id]/route";
 import {
   changePricesAction,
+  createOfferDraftAction,
   postOfferAction,
   setAvailabilityAction,
 } from "@/modules/offers/actions";
 import type { Offer, OfferWithId } from "@/modules/offers/schemas";
+import { syncAllegroOffers } from "@/modules/offers/server/sync/syncOffers";
 import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
+import { requireUser } from "@/server/auth/guards";
+import { adminDB } from "@/server/firebase";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -98,3 +102,18 @@ export const getPublicOffer = (id: string): Promise<RouteResult> =>
     path: `/api/offers/${id}`,
     params: { id },
   });
+
+/** One full run of the offer sync, batch after batch, as the worker does it. */
+export const syncAllOffersAsAdmin = () =>
+  asRole("ADMIN", async () => {
+    const actor = await requireUser();
+    for (let batch = 0, hasMore = true; hasMore; batch += 1) {
+      ({ hasMore } = await syncAllegroOffers(actor, "AL1", batch));
+    }
+  });
+
+export const createDraftAsAdmin = (productId: string) =>
+  asRole("ADMIN", () => createOfferDraftAction({ productId }));
+
+export const deleteStoredOffer = (id: string) =>
+  adminDB.collection("offers").doc(id).delete();

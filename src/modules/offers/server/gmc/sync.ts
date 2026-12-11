@@ -5,7 +5,7 @@ import {
   patchGmcAvailability,
 } from "@/integrations/gmc/client";
 import { MerchantCenterFootwearProductSchema } from "@/integrations/gmc/schemas";
-import { mapWithConcurrency } from "@/lib/other";
+import { mapWithConcurrency } from "@/modules/offers/concurrency";
 import type { Offer, OfferWithId } from "@/modules/offers/schemas";
 import { AppError } from "@/server/errors";
 import { patchOffer } from "../store";

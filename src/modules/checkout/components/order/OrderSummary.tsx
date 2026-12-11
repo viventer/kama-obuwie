@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { UseFormReturn } from "react-hook-form";
-import ShippingInfo from "@/components/store/ShippingInfo";
 import { Button } from "@/components/ui/button";
 import { useShoppingCart } from "@/modules/checkout/hooks/useShoppingCart";
 import {
@@ -10,6 +9,7 @@ import {
   CheckoutDataForPickupPointSchema,
   CheckoutDataSchema,
 } from "@/modules/checkout/schemas";
+import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
 import ShoppingCartItemsAccordion from "../ShoppingCartItemsAccordion";
 
 export default function OrderSummary({

@@ -1,4 +1,4 @@
-import CookieSettingsTrigger from "@/components/store/cookie-consent/CookieSettingsTrigger";
+import CookieSettingsTrigger from "@/modules/storefront/components/layout/cookie-consent/CookieSettingsTrigger";
 import CompanyInfo from "./CompanyInfo";
 import DesktopHelpLinks, { type NavOption } from "./DesktopHelpLinks";
 import FooterDeliveryAndPaymentMethods from "./FooterDeliveryAndPaymentMethods";
@@ -43,7 +43,6 @@ export default function Footer() {
               className="hidden md:flex"
             />
             <CookieSettingsTrigger className="mt-2 text-base" />
-            {/* <MobileFooterLinks navOptions={navOptions} className="md:hidden" /> */}
           </nav>
           <CompanyInfo className="shrink-0 lg:pr-16" />
         </div>

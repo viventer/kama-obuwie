@@ -7,8 +7,8 @@ import {
   Link,
   Text,
 } from "@react-email/components";
-import { orderStatusTranslations } from "@/lib/constants";
 import { publicEnv } from "@/lib/public-env";
+import { orderStatusTranslations } from "@/modules/orders/constants";
 
 export type UnappliedPaymentReason =
   | "second payment"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateShippingDays } from "@/modules/storefront/store";
+import { calculateShippingDays } from "@/lib/shipping-date";
 
 // Local dates, so the tests do not depend on the machine time zone.
 // December 2026: 7 Mon, 8 Tue, 9 Wed, 10 Thu, 11 Fri, 12 Sat, 13 Sun.

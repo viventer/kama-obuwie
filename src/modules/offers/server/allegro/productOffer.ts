@@ -1,24 +1,23 @@
 import "server-only";
 
-import { safetyInformation } from "@/lib/constants";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
-import { addMissingAllegroParameters } from "@/modules/catalog/components/helpers/allegroParameters";
 import type {
+  AllegroOfferParameters,
   ColorVariant,
   EditedPhoto,
   Product,
   SizingTable,
 } from "@/modules/catalog/schemas";
+import { safetyInformation } from "@/modules/offers/constants";
 import { buildExternalId } from "@/modules/offers/externalId";
-import type {
-  AllegroOffer,
-  AllegroOfferParameters,
-  Offer,
-} from "@/modules/offers/schemas";
+import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
 import { getAllegroEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
 import { getImageUrl } from "@/server/storage-urls";
-import { formatAllegroProductParameters } from "./parameters";
+import {
+  addMissingAllegroParameters,
+  formatAllegroProductParameters,
+} from "./parameters";
 import {
   buildSizeDescription,
   type InsoleLength,

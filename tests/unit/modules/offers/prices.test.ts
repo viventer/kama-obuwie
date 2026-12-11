@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addPercentToPrice,
   appendPriceHistoryForChangedChannels,
   getDiscountInfo,
   getLowestPrice30dReference,
@@ -144,15 +143,5 @@ describe("moneyValueToMicros", () => {
       integer: "7000000",
     });
     expect(() => moneyValueToMicros("x.y")).toThrow();
-  });
-});
-
-describe("addPercentToPrice", () => {
-  it("rounds to grosze without float artifacts and leaves garbage untouched", () => {
-    expect({
-      vat: addPercentToPrice("100.00", 23),
-      rounding: addPercentToPrice("1.005", 0),
-      garbage: addPercentToPrice("abc", 10),
-    }).toEqual({ vat: "123.00", rounding: "1.01", garbage: "abc" });
   });
 });

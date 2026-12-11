@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { CreateInpostShipmentDataSchema } from "@/integrations/inpost/schemas";
 
-export interface AllegroAuthError {
-  error: string;
-  error_description: string;
-}
-
 export const availableInpostSendingMethods = [
   "parcel_locker",
   "dispatch_order",
@@ -19,19 +14,6 @@ export const inpostSendingMethodsTranslation: Record<string, string> = {
   pop: "Paczkopunkt",
   any_point: "Dowolny punkt",
 };
-
-export type InpostSendingMethod =
-  | "parcel_locker"
-  | "dispatch_order"
-  | "pop"
-  | "any_point";
-
-export const InpostSendingMethodSchema = z.enum([
-  "parcel_locker",
-  "dispatch_order",
-  "pop",
-  "any_point",
-]);
 
 const AdditionalServiceSchema = z.object({
   id: z.string(),
@@ -191,17 +173,6 @@ export type PickupCreationCommandStatus = {
   carrierPickupId: string;
 };
 
-// Schema dla metadanych zapisanych etykiet
-export const LabelMetadataSchema = z.object({
-  orderNumber: z.string(),
-  shipmentId: z.string(),
-  filename: z.string(),
-  storagePath: z.string(),
-  downloadUrl: z.string(),
-  createdAt: z.string(),
-  account: z.enum(["AL1", "AL2"]),
-});
-
 /** The fields of a created Allegro shipment that the order needs. */
 export const CreatedShipmentSchema = z.object({
   id: z.string().min(1),
@@ -220,7 +191,6 @@ export const PickupProposalSchema = z.object({
 export type CreateShipmentData = z.infer<typeof CreateShipmentDataSchema>;
 export type DeliveryService = z.infer<typeof DeliveryServiceSchema>;
 export type PackageData = z.infer<typeof PackageRequestSchema>;
-export type LabelMetadata = z.infer<typeof LabelMetadataSchema>;
 export type PickupProposal = z.infer<typeof PickupProposalSchema>;
 
 export const CreateInpostShipmentInputSchema = z.object({

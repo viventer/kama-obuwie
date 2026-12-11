@@ -182,22 +182,6 @@ export const ProductPartialSchema = ProductSchema.partial().extend({
   parameters: ProductParametersSchema.optional(),
 });
 
-export const AccessoriesGroupSchema = z.object({
-  id: z.string().optional(),
-  type: z.string().min(3).max(32),
-  brand: z.string().min(3).max(32),
-  productName: z.string().min(3).max(32),
-  samplePhoto: z.string(),
-  connectingParameters: z.array(z.string()),
-});
-
-export const BrandInfoSchema = z.object({
-  id: z.string().optional(),
-  brandName: z.string().min(3).max(32),
-  brandDescription: z.string().min(3).max(256),
-  brandLogo: z.string().optional(),
-});
-
 export const AllegroSizingTableSchema = z.object({
   id: z.string().optional(),
   name: z.string(),
@@ -219,16 +203,10 @@ export const AllegroSizingTableSchema = z.object({
 export type SizingTable = z.infer<typeof SizingTableSchema>;
 export type Category = z.infer<typeof CategorySchema>;
 export type Product = z.infer<typeof ProductSchema>;
-export type AccessoriesGroup = z.infer<typeof AccessoriesGroupSchema>;
-export type BrandInfo = z.infer<typeof BrandInfoSchema>;
 
 export type SizingTableWithId = Omit<SizingTable, "id"> & { id: string };
 export type CategoryWithId = Omit<Category, "id"> & { id: string };
 export type ProductWithId = Omit<Product, "id"> & { id: string };
-export type AccessoriesGroupWithId = Omit<AccessoriesGroup, "id"> & {
-  id: string;
-};
-export type BrandInfoWithId = Omit<BrandInfo, "id"> & { id: string };
 export type CategoryWithAllegroCategoryName = Omit<
   z.infer<typeof CategorySchemaWithAllegroCategoryName>,
   "id"
@@ -267,13 +245,6 @@ export const CategoryUpdateDataSchema = CategorySchema.partial()
       .optional(),
   })
   .strict();
-
-export const ProductUpdateDataSchema = ProductPartialSchema.strict();
-
-export const AccessoriesGroupUpdateDataSchema =
-  AccessoriesGroupSchema.partial().strict();
-
-export const BrandInfoUpdateDataSchema = BrandInfoSchema.partial().strict();
 
 export type AllegroColorWithShades = {
   color: string;
@@ -335,3 +306,35 @@ export type AllegroProductParameter = {
 export type AllegroProductParametersResponse = {
   [key: string]: AllegroProductParameter;
 };
+
+export const AllegroDescriptionItemSchema = z.object({
+  type: z.enum(["TEXT", "IMAGE"]),
+  content: z.string().optional(),
+  url: z.url().optional(),
+});
+
+export const AllegroDescriptionSectionSchema = z.object({
+  items: z.array(AllegroDescriptionItemSchema).min(1),
+});
+
+export const AllegroOfferDescriptionSchema = z.object({
+  sections: z.array(AllegroDescriptionSectionSchema).min(1),
+});
+
+export const AllegroOfferParametersSchema = z.array(
+  z.object({
+    name: z.string(),
+    values: z.array(ParamValueSchema),
+    valuesIds: z.array(z.string()).optional(),
+  }),
+);
+
+export type AllegroDescriptionSection = z.infer<
+  typeof AllegroDescriptionSectionSchema
+>;
+export type AllegroOfferDescription = z.infer<
+  typeof AllegroOfferDescriptionSchema
+>;
+export type AllegroOfferParameters = z.infer<
+  typeof AllegroOfferParametersSchema
+>;

@@ -1,9 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { resetLegacyMerchantCenterFlagsAction } from "../actions";
-import { useSaveAction } from "./useSaveAction";
 
 export default function ResetLegacyGMCFlagsButton() {
   const { showToast } = useToast();

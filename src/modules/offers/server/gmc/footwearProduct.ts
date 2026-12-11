@@ -3,6 +3,7 @@ import "server-only";
 import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { publicEnv } from "@/lib/public-env";
 import { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
+import { buildProductPagePath } from "@/modules/catalog/productUrl";
 import {
   CategoryWithId,
   ColorVariant,
@@ -13,7 +14,6 @@ import {
   moneyValueToMicros,
 } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
-import { buildProductPagePath } from "@/modules/storefront/productUrl";
 import { AppError } from "@/server/errors";
 
 const NO_BRAND_SENTINELS = new Set(["bez marki"]);

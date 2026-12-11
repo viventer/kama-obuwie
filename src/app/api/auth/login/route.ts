@@ -1,6 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
-import { v4 as uuidv4 } from "uuid";
 import { publicEnv } from "@/lib/public-env";
 import { logError } from "@/server/errors";
 import { adminAuth, adminDB } from "@/server/firebase";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const { uid, name, email } = decoded;
 
     // 2. Generate sessionId & store in Redis
-    const sessionId = uuidv4();
+    const sessionId = randomUUID();
     const sessionKey = `session:${sessionId}`;
 
     // 3. Set HttpOnly, Secure, SameSite=Strict cookie

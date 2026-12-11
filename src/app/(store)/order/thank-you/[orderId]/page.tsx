@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TrustmateReviewInvitation from "@/components/store/TrustmateReviewInvitation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CustomerOrderDetails from "@/modules/checkout/components/CustomerOrderDetails";
 import { Order } from "@/modules/orders/schemas";
+import TrustmateReviewInvitation from "@/modules/storefront/components/layout/TrustmateReviewInvitation";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {

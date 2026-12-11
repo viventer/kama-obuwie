@@ -1,6 +1,10 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "**",
@@ -28,10 +32,18 @@
       "trailingCommas": "all"
     }
   },
-  "css": { "parser": { "tailwindDirectives": true } },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "assist": {
     "enabled": true,
-    "actions": { "source": { "organizeImports": "on" } }
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
   },
   "linter": {
     "enabled": true,
@@ -79,9 +91,7 @@
   "overrides": [
     {
       "includes": ["tests/**", "scripts/**"],
-      "linter": {
-        "rules": { "correctness": { "useHookAtTopLevel": "off" } }
-      }
+      "linter": { "rules": { "correctness": { "useHookAtTopLevel": "off" } } }
     },
     {
       "includes": ["src/modules/**"],
@@ -91,7 +101,6 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "paths": { "axios": "Use an action or an integration." },
                 "patterns": [
                   {
                     "group": [
@@ -112,7 +121,210 @@
       }
     },
     {
-      "includes": ["src/integrations/**"],
+      "includes": [
+        "src/modules/catalog/server/**",
+        "src/modules/catalog/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/offers/**",
+                      "@/modules/orders/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/storefront/**",
+                      "@/modules/stats/**"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/offers/server/**",
+        "src/modules/offers/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/orders/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/storefront/**",
+                      "@/modules/stats/**"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/orders/server/**",
+        "src/modules/orders/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/storefront/**"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/storefront/server/**",
+        "src/modules/storefront/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/orders/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/stats/**"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/checkout/server/**",
+        "src/modules/checkout/*schemas.ts",
+        "src/modules/shipping/server/**",
+        "src/modules/shipping/*schemas.ts",
+        "src/modules/returns/server/**",
+        "src/modules/returns/*schemas.ts",
+        "src/modules/stats/server/**",
+        "src/modules/stats/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/storefront/**"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries"
+                    ],
+                    "message": "A page or route may use only the service and queries of a module."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/integrations/**", "src/server/**", "src/hooks/**"],
       "linter": {
         "rules": {
           "style": {
@@ -127,7 +339,7 @@
                       "../**/modules/**",
                       "../**/app/**"
                     ],
-                    "message": "An integration must not import modules or app."
+                    "message": "Integrations, server and hooks must not import modules or app."
                   }
                 ]
               }

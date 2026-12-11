@@ -1,6 +1,5 @@
 import "server-only";
 
-import { mapWithConcurrency } from "@/lib/other";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
@@ -11,6 +10,7 @@ import {
   generateUniqueSKU,
   updateProduct,
 } from "@/modules/catalog/server/service";
+import { mapWithConcurrency } from "@/modules/offers/concurrency";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import {

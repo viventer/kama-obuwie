@@ -2,9 +2,9 @@
 
 import { TrashIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { disconnectOfferAction } from "../actions";
-import { useSaveAction } from "./useSaveAction";
 
 export default function DisconnectOffer({
   offerId,

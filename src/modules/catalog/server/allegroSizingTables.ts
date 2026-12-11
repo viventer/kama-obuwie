@@ -2,24 +2,13 @@ import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
 import type { AllegroAccount } from "@/integrations/allegro/tokenCache";
-import {
-  type AllegroSizingTable,
-  AllegroSizingTableSchema,
-} from "@/modules/catalog/schemas";
 import { AppError } from "@/server/errors";
+import { type AllegroSizingTable, AllegroSizingTableSchema } from "../schemas";
 
 // No access check here: the calling service or route authorizes.
 
 const PATH = "/sale/size-tables";
 const SHOES_TEMPLATE_NAME = "Obuwie - wkładka";
-
-export async function getAllegroSizingTables(): Promise<AllegroSizingTable[]> {
-  const { tables } = await allegroRequest<{ tables: AllegroSizingTable[] }>({
-    path: PATH,
-    errorMessage: "Błąd podczas pobierania tabel rozmiarów z Allegro",
-  });
-  return tables;
-}
 
 export async function getAllegroSizingTable(
   id: string,

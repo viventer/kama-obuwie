@@ -20,6 +20,7 @@ import { syncOrderSaleStats } from "./createOrder";
 import { sendOrderEmail } from "./orderEmails";
 import { updateOrder } from "./updateOrder";
 
+export { syncAllegroOrders } from "./allegroOrders";
 export { createOrder } from "./createOrder";
 export { sendOrderEmail } from "./orderEmails";
 

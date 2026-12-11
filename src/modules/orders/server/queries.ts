@@ -18,18 +18,6 @@ export async function getOrder(
   return readDocument<StoredOrder>("orders", id, OrderSchema);
 }
 
-/** The order with this Allegro order id (`allegroId`), or null. */
-export async function getOrderByAllegroId(
-  actor: Actor,
-  allegroId: string,
-): Promise<StoredOrder | null> {
-  authorize(actor, "panel.access");
-  const orders = await getDocumentsFromAdminDB<StoredOrder>("orders", (ref) =>
-    ref.where("allegroId", "==", allegroId).limit(1),
-  );
-  return orders?.[0] ?? null;
-}
-
 /** The newest orders with this status. */
 export async function getOrdersByStatus(
   actor: Actor,

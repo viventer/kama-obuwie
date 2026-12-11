@@ -10,8 +10,8 @@ import "swiper/css/effect-fade";
 import { useEffect, useRef, useState } from "react";
 import { EffectFade, FreeMode, Navigation, Thumbs, Zoom } from "swiper/modules";
 import { Swiper as SwiperType } from "swiper/types";
-import AiImageBadge from "@/components/store/AiImageBadge";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import AiImageBadge from "@/modules/storefront/components/layout/AiImageBadge";
 
 export default function ImagesSliderContent({
   imagesUrls,

@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
-import ImageUploader from "@/components/admin/uploaders/ImageUploader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,15 +13,17 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
-import { availableProductFeatures } from "@/lib/constants";
+import MultipleSearchSelect from "@/modules/catalog/components/form/MultipleSearchSelect";
+import ImageUploader from "@/modules/catalog/components/uploaders/ImageUploader";
+import { availableProductFeatures } from "@/modules/catalog/constants";
 import type {
   Product,
   ProductWithId,
   RangeSize,
 } from "@/modules/catalog/schemas";
 import { saveProductParametersAction } from "@/modules/offers/actions";
-import { useSaveAction } from "@/modules/offers/components/useSaveAction";
 import type { OfferOption } from "@/modules/offers/schemas";
 import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";

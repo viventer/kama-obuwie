@@ -1,4 +1,4 @@
-import { getShippingInfo } from "@/modules/storefront/store";
+import { getShippingInfo } from "@/lib/shipping-date";
 import { EmailOrderData, Order, OrderWithId } from "./schemas";
 
 /**

@@ -36,3 +36,5 @@ export const PaymentMethodSchema = z.enum([
   "card",
   "COD",
 ]);
+
+export const DeliveryMethodSchema = z.enum(["courier", "parcelLocker"]);

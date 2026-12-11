@@ -1,5 +1,5 @@
 import { ClockIcon } from "lucide-react";
-import { getShippingInfo } from "@/modules/storefront/store";
+import { getShippingInfo } from "@/lib/shipping-date";
 
 export default function ShippingInfo({ className }: { className?: string }) {
   return (

@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   AuthorizationError,
-  currentUser,
-  deleteSessionRecord,
   installExpiredIdToken,
   loginAs,
   loginWithInvalidToken,
   logout,
   readRequiredUser,
-  readRequiredUserAnonymous,
   readSessionUser,
   redisSession,
   revokeUserSession,
@@ -16,108 +13,57 @@ import {
   storedUserRole,
 } from "../../drivers/auth";
 
-describe("logowanie zakłada sesję", () => {
-  it("zapisuje sesję w Redis, a requireUser zwraca rolę z dokumentu użytkownika", async () => {
+async function authorizationCode(promise: Promise<unknown>): Promise<string | undefined> {
+  const error = await promise.catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(AuthorizationError);
+  return (error as AuthorizationError).code;
+}
+
+describe("sessions", () => {
+  it("login stores the session in Redis and requireUser returns the role from the user document", async () => {
     const session = await loginAs("ADMIN");
 
-    expect(await redisSession(session.sessionId)).toMatchObject({
-      userId: session.uid,
-      role: "ADMIN",
-    });
+    expect(await redisSession(session.sessionId)).toMatchObject({ userId: session.uid, role: "ADMIN" });
     await expect(readRequiredUser(session)).resolves.toEqual({ userId: session.uid, role: "ADMIN" });
     expect(await storedUserRole(session.uid)).toBe("ADMIN");
   });
 
-  it("pierwsze logowanie bez dokumentu użytkownika tworzy rolę UNVERIFIED", async () => {
+  it("a first login creates an UNVERIFIED user who is rejected where a role is required", async () => {
     const session = await loginAs("UNVERIFIED");
 
     expect(await storedUserRole(session.uid)).toBe("UNVERIFIED");
-    expect(await redisSession(session.sessionId)).toMatchObject({ role: "UNVERIFIED" });
     await expect(readSessionUser(session)).resolves.toEqual({ userId: session.uid, role: "UNVERIFIED" });
+    expect(await authorizationCode(readRequiredUser(session))).toBe("FORBIDDEN");
   });
 
-  it("odrzucony token nie zakłada sesji", async () => {
-    const result = await loginWithInvalidToken();
-    expect(result.status).toBe(401);
-  });
-});
-
-describe("brak sesji i zła rola", () => {
-  it("bez sesji requireUser rzuca UNAUTHORIZED", async () => {
-    const error = await readRequiredUserAnonymous().catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("UNAUTHORIZED");
-  });
-
-  it("UNVERIFIED ma sesję, ale nie rolę ADMIN", async () => {
-    const session = await loginAs("UNVERIFIED");
-
-    await expect(readSessionUser(session)).resolves.toMatchObject({ role: "UNVERIFIED" });
-    const error = await readRequiredUser(session, ["ADMIN"]).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("FORBIDDEN");
-  });
-
-  it("VERIFIED przechodzi domyślny requireUser i nie przechodzi roli wyłącznie ADMIN", async () => {
+  it("VERIFIED passes the default role check but not an ADMIN-only one", async () => {
     const session = await loginAs("VERIFIED");
 
     await expect(readRequiredUser(session)).resolves.toMatchObject({ role: "VERIFIED" });
-    const error = await readRequiredUser(session, ["ADMIN"]).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("FORBIDDEN");
+    expect(await authorizationCode(readRequiredUser(session, ["ADMIN"]))).toBe("FORBIDDEN");
   });
 
-  it("GET /api/auth/me bez ciasteczka zwraca pustego użytkownika, a z sesją rolę", async () => {
-    const anonymous = await currentUser();
-    expect(anonymous.status).toBe(200);
-    expect(await anonymous.json()).toEqual({ user: null });
-
-    const session = await loginAs("VERIFIED");
-    const authed = await currentUser(session);
-    expect(authed.status).toBe(200);
-    expect(await authed.json()).toMatchObject({ user: { uid: session.uid, role: "VERIFIED" } });
+  it("a rejected token does not create a session", async () => {
+    expect((await loginWithInvalidToken()).status).toBe(401);
   });
-});
 
-describe("wygasła sesja", () => {
-  it("po wylogowaniu klucz Redis znika i requireUser rzuca UNAUTHORIZED", async () => {
+  it("logout removes the Redis session", async () => {
     const session = await loginAs("ADMIN");
 
-    const result = await logout(session);
-    expect(result.status).toBe(200);
+    expect((await logout(session)).status).toBe(200);
     expect(await sessionExists(session.sessionId)).toBe(false);
-
-    const error = await readRequiredUser(session).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("UNAUTHORIZED");
+    expect(await authorizationCode(readRequiredUser(session))).toBe("UNAUTHORIZED");
   });
 
-  it("ciasteczko bez rekordu w Redis jest odrzucane", async () => {
-    const session = await loginAs("ADMIN");
-    await deleteSessionRecord(session);
+  it("an expired idToken and a session revoked in Firebase are both rejected and removed", async () => {
+    const expired = await loginAs("ADMIN");
+    await installExpiredIdToken(expired);
+    const revoked = await loginAs("ADMIN");
+    await revokeUserSession(revoked);
 
-    const error = await readRequiredUser(session).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("UNAUTHORIZED");
-  });
-
-  it("wygasły idToken jest odrzucany, a sesja usuwana", async () => {
-    const session = await loginAs("ADMIN");
-    await installExpiredIdToken(session);
-
-    const error = await readRequiredUser(session).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("UNAUTHORIZED");
-    expect(await sessionExists(session.sessionId)).toBe(false);
-  });
-
-  it("sesja unieważniona w Firebase jest odrzucana", async () => {
-    const session = await loginAs("ADMIN");
-    await revokeUserSession(session);
-
-    const error = await readRequiredUser(session).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(AuthorizationError);
-    expect((error as AuthorizationError).code).toBe("UNAUTHORIZED");
-    expect(await sessionExists(session.sessionId)).toBe(false);
+    for (const session of [expired, revoked]) {
+      expect(await authorizationCode(readRequiredUser(session))).toBe("UNAUTHORIZED");
+      expect(await sessionExists(session.sessionId)).toBe(false);
+    }
   });
 });

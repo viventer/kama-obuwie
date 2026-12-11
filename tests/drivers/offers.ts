@@ -10,14 +10,14 @@ export type StoredOffer = {
   sellingPrices: Offer["sellingPrices"];
 };
 
-/** Zapis AL1 ze ścieżki synchronizacji ofert (`updateOfferInDB`). */
+/** AL1 write from the offer sync path (`updateOfferInDB`). */
 export async function saveAl1OfferSize(
   offerId: string,
   update: { allegroId: string; size: string; SKU?: string; availability?: string },
 ): Promise<void> {
   await asRole("ADMIN", async () => {
     const { data } = await getDocumentFromAdminDB<OfferWithId>("offers", offerId);
-    if (!data) throw new Error(`Oferta ${offerId} nie istnieje przed zapisem AL1`);
+    if (!data) throw new Error(`Offer ${offerId} does not exist before the AL1 write`);
     await updateOfferInDB(data, update);
   });
 }
@@ -33,7 +33,7 @@ export async function readOffer(id: string): Promise<StoredOffer | null> {
   };
 }
 
-/** Oferty, których `productId` wskazuje na dany produkt (odczyt panelu ofert). */
+/** Offers whose `productId` points at the product. */
 export async function offersForProduct(productId: string): Promise<StoredOffer[]> {
   const rows = await getDocumentsFromAdminDB<Offer>("offers", (ref) => ref.where("productId", "==", productId));
   if (!rows) return [];

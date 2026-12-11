@@ -6,8 +6,8 @@ import { nextId, parseFixture } from "./build";
 
 type CartItem = z.input<typeof ShoppingCartItemSchema>["item"];
 
-/** Pozycja koszyka z frontendu. `price` to cena ZE STRONY KLIENTA (kluczowa przy B7). */
-export function buildCartItem(overrides: Partial<CartItem> = {}) {
+/** Cart item as sent by the storefront. `price` is the CLIENT-side price. */
+function buildCartItem(overrides: Partial<CartItem> = {}) {
   return parseFixture("cartItem", ShoppingCartItemSchema, {
     id: nextId("cart"),
     item: {
@@ -26,7 +26,7 @@ export function buildCartItem(overrides: Partial<CartItem> = {}) {
   }).item;
 }
 
-export function buildCheckoutData(overrides: Partial<z.input<typeof CheckoutDataSchema>> = {}) {
+function buildCheckoutData(overrides: Partial<z.input<typeof CheckoutDataSchema>> = {}) {
   return parseFixture("checkoutData", CheckoutDataSchema, {
     firstName: "Jan",
     lastName: "Kowalski",
@@ -41,7 +41,7 @@ export function buildCheckoutData(overrides: Partial<z.input<typeof CheckoutData
   });
 }
 
-/** Treść `POST /api/orders` (checkout z koszyka): dane formularza + pozycje koszyka. */
+/** Body of `POST /api/orders`: checkout form data plus cart items. */
 export function buildFrontendOrder(
   overrides: { checkoutData?: Partial<z.input<typeof CheckoutDataSchema>>; items?: Partial<CartItem>[] } = {},
 ) {

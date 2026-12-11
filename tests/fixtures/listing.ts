@@ -1,6 +1,6 @@
 import type { ProductListingData } from "@/firebase/schemas/productsSchemas";
 
-/** Typ ProductListingData nie ma schematu Zod (czysty typ TS), więc kształt pilnuje kompilator. Minimalna, poprawna pozycja listingu; nadpisuj tylko to, co istotne dla testu. */
+/** Minimal valid listing row (`ProductListingData` has no Zod schema, so the compiler guards the shape). */
 export const listingProduct = (
   overrides: Partial<ProductListingData> = {},
 ): ProductListingData => ({

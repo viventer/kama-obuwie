@@ -1,6 +1,6 @@
 import { requireRequestContext } from "./request-context";
 
-/** Shim `next/headers` (Next 15: `cookies()` i `headers()` są asynchroniczne). */
+/** `next/headers` shim. The app only uses `cookies()`. */
 export async function cookies() {
   const ctx = requireRequestContext("cookies()");
   const entry = (name: string) => ({ name, value: ctx.cookies.get(name) ?? "" });
@@ -17,8 +17,4 @@ export async function cookies() {
       ctx.setCookies.set(name, { value: "", options: { maxAge: 0 } });
     },
   };
-}
-
-export async function headers(): Promise<Headers> {
-  return requireRequestContext("headers()").headers;
 }

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { assertNodeVersion } from "./tests/support/env/guards";
 
-// Fail fast: przed załadowaniem czegokolwiek innego (host domyślnie ma Node 26).
+// Fail fast, before anything else loads (the host default is Node 26).
 assertNodeVersion();
 
 const root = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -17,11 +17,10 @@ const alias = {
 export default defineConfig({
   test: {
     allowOnly: false,
-    reporters: ["default", "./tests/support/reporters/known-bugs.ts"],
     projects: [
       {
         resolve: { alias },
-        // tsconfig ma jsx: "preserve" (dla Next); testy potrzebują transformacji.
+        // tsconfig has jsx: "preserve" (for Next); tests need the transform.
         oxc: { jsx: { runtime: "automatic" } },
         test: {
           name: "unit",
@@ -37,7 +36,7 @@ export default defineConfig({
         test: {
           name: "int",
           environment: "node",
-          // gRPC Firestore w worker_threads bywa niestabilny; maxWorkers <= 8 (token SRH per worker).
+          // Firestore gRPC is unstable in worker_threads; maxWorkers <= 8 (one SRH token per worker).
           pool: "forks",
           maxWorkers: 4,
           testTimeout: 20_000,

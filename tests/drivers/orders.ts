@@ -6,10 +6,7 @@ import { nextId } from "../fixtures/build";
 import { seedOffer } from "../fixtures/seed";
 import { callRoute, type RouteHandler, type RouteResult } from "../support/route";
 
-/**
- * Oferta DTC gotowa do checkoutu. Domyślnie dostaje SKU.
- * Przekazanie `SKU: undefined` zostawia ofertę bez SKU (przypadek B3).
- */
+/** A DTC offer ready for checkout. It gets a SKU unless `SKU` is passed explicitly (`SKU: undefined` leaves it out). */
 export async function seedDtcOffer(overrides: OfferOverrides = {}): Promise<{ id: string; sku?: string }> {
   const assignSku = !Object.prototype.hasOwnProperty.call(overrides, "SKU");
   const sku = assignSku ? nextId("sku") : overrides.SKU;
@@ -49,7 +46,7 @@ export async function offerSizeAvailability(offerId: string, size: string): Prom
   return value == null ? null : String(value);
 }
 
-/** Dzień kubełka salesDaily dla createdAt zamówienia (Europe/Warsaw). */
+/** salesDaily bucket day for an order's createdAt (Europe/Warsaw). */
 export function orderSalesDay(createdAt: string): string | null {
   return salesDayFromCreatedAt(createdAt);
 }

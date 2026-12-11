@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F8 Zwroty, klient: wariant C</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="c.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="c.js"></script>
+</head>
+<body data-variants="klient-a.html,klient-b.html,klient-c.html,klient-d.html">
+  <!-- Wszystkie widoki rysuje skrypt niżej. Ekrany Zwroty i Potwierdzenie to jedna strona /info/returns,
+       a Wybór zamówienia i Produkty to jedna strona „Co zwracasz?”. -->
+  <section data-screen="Zwroty"><div class="c-view"></div></section>
+  <section data-screen="Potwierdzenie zamówienia">
+    <div data-states="formularz,link wysłany,błędny e-mail,numer i e-mail się nie zgadzają,link wygasł lub użyty,za dużo prób"></div>
+    <div class="c-view"></div>
+  </section>
+  <section data-screen="Wybór zamówienia">
+    <div data-states="kilka zamówień,jedno,żadnego do zwrotu,zamówienie niewysłane,w całości zwrócone,po terminie"></div>
+    <div class="c-view"></div>
+  </section>
+  <section data-screen="Produkty">
+    <div data-states="jeden produkt,kilka,kilka sztuk tego samego,część już zwrócona,pobranie z numerem konta,błędny numer konta"></div>
+    <div class="c-view"></div>
+  </section>
+  <section data-screen="Podsumowanie">
+    <div data-states="zwrot całości z dostawą,zwrot części,pobranie,wysyłanie"></div>
+    <div class="c-view"></div>
+  </section>
+  <section data-screen="Kod nadania">
+    <div data-states="kod wydany,czeka na decyzję,InPost nie odpowiada"></div>
+    <div class="c-view"></div>
+  </section>
+  <section data-screen="E-maile">
+    <div data-states="link,potwierdzenie z kodem,czeka na decyzję,odrzucenie,wpłata zwrócona"></div>
+    <div class="c-view"></div>
+  </section>
+
+<script>
+const { icon, shoe, zl, par, esc, alert: box, ORDERS, IBAN, CODE } = C;
+
+const REASONS = ["Za małe", "Za duże", "Nie podoba mi się", "Inne niż w opisie", "Uszkodzone", "Przyszły inne buty", "Nie chcę podawać"];
+const PHONE = `<a class="link" href="tel:+48664097737" style="white-space: nowrap;">+48 664 097 737</a>`;
+const MAIL = `<a class="link" href="mailto:kontakt@kama-obuwie.pl">kontakt@kama-obuwie.pl</a>`;
+const CODE_UNTIL = "25 grudnia 2026";
+
+const fresh = () => ({
+  form: "form", email: "", number: "", numberOpen: false, err: {}, misses: 0,
+  list: [], gone: {}, sel: { nr: null, items: {} }, hint: null,
+  desc: "", descOpen: false, iban: "", owner: "", sending: false,
+});
+let S = fresh();
+const set = (patch) => { S = { ...fresh(), ...patch }; };
+
+/* ---------- Obliczenia (w aplikacji liczy je serwer) ---------- */
+
+const order = () => ORDERS[S.sel.nr];
+const goneOf = (nr) => S.gone[nr] ?? {};
+const openItems = (o) => (o.unsent ? [] : o.items.filter((i) => !goneOf(o.nr)[i.id]));
+const picked = () => (order() ? order().items.filter((i) => S.sel.items[i.id]) : []);
+const qtyOf = (i) => S.sel.items[i.id].qty ?? 0;
+
+function refund() {
+  const o = order();
+  if (!o) return { goods: 0, delivery: 0, total: 0, whole: false };
+  const goods = picked().reduce((sum, i) => sum + i.price * qtyOf(i), 0);
+  const whole = o.items.every((i) => goneOf(o.nr)[i.id] || (S.sel.items[i.id] && qtyOf(i) === i.qty));
+  const delivery = whole ? o.delivery : 0;
+  return { goods, delivery, total: goods + delivery, whole };
+}
+
+function toggleItem(nr, id) {
+  if (S.sel.nr && S.sel.nr !== nr && picked().length) {
+    S.hint = nr;
+    return;
+  }
+  S.hint = null;
+  if (S.sel.nr !== nr) S.sel = { nr, items: {} };
+  const item = ORDERS[nr].items.find((i) => i.id === id);
+  if (S.sel.items[id]) delete S.sel.items[id];
+  else S.sel.items[id] = { qty: item.qty === 1 ? 1 : null, reason: null };
+  if (!S.owner && ORDERS[nr].pay === "COD") S.owner = ORDERS[nr].client;
+  S.err = {};
+}
+
+// Jedyny produkt w jedynym zamówieniu zaznaczamy od razu.
+function preselect() {
+  const able = S.list.flatMap((nr) => openItems(ORDERS[nr]).map((i) => [nr, i.id]));
+  if (S.list.length === 1 && able.length === 1) toggleItem(...able[0]);
+}
+
+function validate() {
+  const err = {};
+  if (!picked().length) err.items = "Zaznacz buty, które zwracasz.";
+  for (const i of picked()) {
+    if (!qtyOf(i)) err[`qty-${i.id}`] = "Wybierz, ile par zwracasz.";
+    if (!S.sel.items[i.id].reason) err[`reason-${i.id}`] = "Wybierz powód albo „Nie chcę podawać”.";
+  }
+  if (order()?.pay === "COD") {
+    const iban = C.checkIban(S.iban);
+    if (iban) err.iban = iban;
+    if (!S.owner.trim()) err.owner = "Wpisz imię i nazwisko właściciela konta.";
+  }
+  S.err = err;
+  return Object.keys(err).length === 0;
+}
+
+const error = (key) => (S.err[key] ? `<p class="c-error" data-err>${icon("circle-alert")}<span>${S.err[key]}</span></p>` : "");
+
+/* ---------- Strona sklepu ---------- */
+
+const shop = (content) => `
+  <div class="s-page">
+    <div class="s-banner s-mobile">${icon("undo-2", "icon-lg")} Darmowy zwrot przez Paczkomat</div>
+    <header class="s-header"><div class="s-header-row">
+      <a class="s-logo" href="#zwroty">KAMA</a>
+      <div class="s-banner s-desktop">${icon("undo-2", "icon-lg")} Darmowy zwrot przez Paczkomat</div>
+      <div class="grow s-desktop"><input class="input" placeholder="Szukaj produktów" aria-label="Szukaj" style="margin-left: auto; max-width: 28rem;"></div>
+      <div class="s-icons">
+        <button class="s-mobile" aria-label="Szukaj">${icon("search")}</button>
+        <button aria-label="Koszyk">${icon("shopping-basket")}</button>
+      </div>
+    </div></header>
+    <nav class="s-nav" aria-label="Kategorie"><div>
+      <b>Obuwie</b><span>Męskie ${icon("chevron-down", "icon-sm")}</span><span>Damskie ${icon("chevron-down", "icon-sm")}</span><span>Dziecięce ${icon("chevron-down", "icon-sm")}</span>
+    </div></nav>
+    <main class="s-main">${content}</main>
+    <footer class="s-footer"><div>
+      <div><h3>Pomoc</h3><ul><li><a class="link" href="#zwroty">Zwroty</a></li><li>Kontakt</li><li>Reklamacje</li><li>Regulamin</li></ul></div>
+      <div><h3>Dane firmy</h3><p>Anna Kamińska - "KAM-A"</p><p>32-700 Bochnia</p><p>${PHONE}</p><p>${MAIL}</p></div>
+    </div></footer>
+  </div>`;
+
+const help = (lead = "Potrzebujesz pomocy?") => `
+  <p class="text-sm s-lead">${lead} Zadzwoń: ${PHONE} (pon.–pt. 8:00–16:30, sob. 8:00–13:30) albo napisz: ${MAIL}.</p>`;
+
+/* ---------- 1. /info/returns ---------- */
+
+function accessCard() {
+  if (S.form === "sent") return `
+    <div class="card"><div class="card-content stack">
+      <div class="row gap-4">${icon("mail", "icon-xl")}<h2 class="s-title">Sprawdź pocztę</h2></div>
+      <p>Jeśli mamy zamówienia na ten adres, wysłaliśmy link:<br><b style="overflow-wrap: anywhere;">${esc(S.email)}</b></p>
+      <p>Otwórz wiadomość i kliknij przycisk. Link działa raz, przez 30 minut.</p>
+      <div class="separator"></div>
+      <div class="stack gap-2 text-sm">
+        <p><b>Nie ma wiadomości?</b> Zajrzyj do folderu Spam. Sprawdź też, czy to adres podany przy zakupie.</p>
+        <div class="row wrap gap-4">
+          <button class="btn btn-outline btn-sm" data-act="form">Zmień adres</button>
+          <button class="btn btn-outline btn-sm" data-act="resend">Wyślij ponownie</button>
+        </div>
+      </div>
+    </div></div>`;
+
+  const byNumber = S.numberOpen;
+  const expired = S.form === "expired";
+  return `
+    <form class="card" data-submit="access" novalidate><div class="card-content stack">
+      <div class="stack gap-1">
+        <h2 class="s-title">${expired ? "Wyślij nowy link" : "Zgłoś zwrot"}</h2>
+        <p class="s-lead">${byNumber ? "Podaj numer zamówienia i e-mail z zakupu." : "Podaj e-mail z zakupu. Wyślemy Ci link do Twoich zamówień."}</p>
+      </div>
+      ${expired ? box("warn", "Ten link już nie działa", "Każdy link działa raz, przez 30 minut. Wpisz e-mail, a wyślemy nowy.") : ""}
+      ${S.form === "limit" ? box("error", "Za dużo prób", `Spróbuj ponownie za 15 minut albo zadzwoń: ${PHONE}.`) : ""}
+      ${S.form === "mismatch" ? box("error", "Nie znaleźliśmy takiego zamówienia",
+        "Sprawdź numer i e-mail. Oba muszą być takie jak w mailu z potwierdzeniem zamówienia.",
+        `<button type="button" class="btn btn-sm" data-act="send-link">Wyślij mi link na ten e-mail</button>`) : ""}
+      ${byNumber ? `
+      <div class="field">
+        <label class="label" for="number">Numer zamówienia</label>
+        <input class="input mono" id="number" name="number" value="${esc(S.number)}" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false"
+          ${S.err.number || S.form === "mismatch" ? 'aria-invalid="true"' : ""} aria-describedby="number-hint">
+        ${error("number")}
+        <span class="field-description" id="number-hint">Na przykład K7MPX24. Jest w mailu z potwierdzeniem zamówienia.</span>
+      </div>` : ""}
+      <div class="field">
+        <label class="label" for="email">E-mail</label>
+        <input class="input" id="email" name="email" type="email" inputmode="email" autocomplete="email" value="${esc(S.email)}"
+          ${S.err.email || S.form === "mismatch" ? 'aria-invalid="true"' : ""}>
+        ${error("email")}
+      </div>
+      <div class="stack gap-2">
+        <button class="btn btn-important btn-main" ${S.form === "limit" ? "disabled" : ""}>${byNumber ? "Pokaż zamówienie" : expired ? "Wyślij nowy link" : "Wyślij link"}</button>
+        ${S.form === "limit" ? "" : `<button type="button" class="btn btn-plain" data-act="number">${byNumber ? "Nie mam numeru, wyślij mi link" : "Mam numer zamówienia"}</button>`}
+      </div>
+    </div></form>`;
+}
+
+const returnsPage = () => shop(`
+  <h1 class="c-heading">Zwroty</h1>
+  <p class="mockup-note" style="margin-bottom: 1rem;">Makieta: wstaw adres
+    <button class="link" data-act="demo" data-mail="katarzyna.nowicka@example.com">Katarzyny</button> (kilka zamówień),
+    <button class="link" data-act="demo" data-mail="tomasz.zielinski@example.com">Tomasza</button> (pobranie),
+    <button class="link" data-act="demo" data-mail="anna.wojcik@example.com">Anny</button> (po terminie).
+    ${S.form === "sent" ? `<br><button class="link" data-act="open-mail">Otwórz wiadomość z linkiem</button>` : ""}</p>
+  <div class="s-split">
+    ${accessCard()}
+    <div class="stack">
+      <p class="text-lg">Masz <b>30 dni</b> od odbioru paczki. Zwrot przez Paczkomat jest <b>darmowy</b>.</p>
+      <ol class="s-steps">
+        <li><p><b>Zaznacz buty, które zwracasz.</b><br>Od razu dostaniesz kod nadania.</p></li>
+        <li><p><b>Napisz kod na paczce.</b><br>Nie potrzebujesz drukarki.</p></li>
+        <li><p><b>Włóż paczkę do dowolnego Paczkomatu.</b><br>Pieniądze oddamy, gdy buty do nas wrócą.</p></li>
+      </ol>
+    </div>
+  </div>
+  <section class="s-split" style="margin-top: 2.5rem;">
+    <div class="s-faq">
+      <h2 class="text-xl font-medium">Częste pytania</h2>
+      <details><summary>Kiedy dostanę pieniądze? ${icon("chevron-down", "icon-lg")}</summary>
+        <p>Zwykle w ciągu 24 godzin od chwili, gdy paczka do nas dotrze. Na koncie mogą pojawić się po kilku dniach roboczych.</p></details>
+      <details><summary>Czy oddacie koszt dostawy? ${icon("chevron-down", "icon-lg")}</summary>
+        <p>Tak, jeśli zwracasz całe zamówienie. Przy zwrocie części oddajemy cenę zwróconych butów.</p></details>
+      <details><summary>Buty się popsuły. Co zrobić? ${icon("chevron-down", "icon-lg")}</summary>
+        <p>Złóż reklamację. Zwrot jest dla butów, których nie chcesz zatrzymać. <a class="link" href="#zwroty">Reklamacje</a></p></details>
+      <details><summary>Czy mogę wysłać paczkę inaczej? ${icon("chevron-down", "icon-lg")}</summary>
+        <p>Tak, na adres podany obok. Wtedy płacisz za wysyłkę. Nie przyjmujemy paczek za pobraniem.</p></details>
+    </div>
+    <div class="card"><div class="card-header"><h2 class="card-title text-lg">Adres do zwrotów</h2>
+      <p class="card-description">Tylko gdy wysyłasz paczkę inaczej niż przez Paczkomat.</p></div>
+      <div class="card-content"><p>Anna Kamińska - "KAM-A"</p><p>pl. Gazaris 10 (Hala Targowa), box 39</p><p>32-700 Bochnia</p><p>tel. +48 664 097 737</p></div></div>
+  </section>`);
+
+/* ---------- 2. Co zwracasz? ---------- */
+
+function itemRow(o, i) {
+  const gone = goneOf(o.nr)[i.id];
+  const sel = S.sel.nr === o.nr ? S.sel.items[i.id] : null;
+  const label = `<span class="grow"><span class="c-buy-name">${i.name}</span><br>
+    <span class="s-lead">r. ${i.size} · ${zl(i.price)}${i.qty > 1 ? ` · kupione: ${par(i.qty)}` : ""}</span>
+    ${gone ? `<br><span class="text-sm font-medium">${gone}</span>` : ""}</span>`;
+  if (gone || o.unsent) return `<div class="c-buy ${gone || o.unsent ? "s-off" : ""}">${shoe(i.art)}${label}</div>`;
+
+  const row = `<button class="c-buy" role="checkbox" aria-checked="${!!sel}" data-act="item" data-nr="${o.nr}" data-id="${i.id}">
+    <span class="checkbox" data-state="${sel ? "checked" : "unchecked"}"></span>${shoe(i.art)}${label}</button>`;
+  if (!sel) return row;
+
+  const choice = (kind, value, text, on) =>
+    `<button class="c-choice" aria-pressed="${on}" data-act="${kind}" data-id="${i.id}" data-value="${value}">${text}</button>`;
+  return `<div class="s-item-on">${row}<div class="s-item-more">
+    ${i.qty > 1 ? `<div class="field" role="group" aria-label="Ile par zwracasz?"><p class="label">Ile par zwracasz?</p>
+      <div class="c-choices">${Array.from({ length: i.qty }, (_, n) => choice("qty", n + 1, par(n + 1), sel.qty === n + 1)).join("")}</div>${error(`qty-${i.id}`)}</div>` : ""}
+    <div class="field" role="group" aria-label="Dlaczego zwracasz?"><p class="label">Dlaczego zwracasz?</p>
+      <div class="c-choices s-reasons">${REASONS.map((r) => choice("reason", r, r, sel.reason === r)).join("")}</div>${error(`reason-${i.id}`)}
+      ${sel.reason === "Uszkodzone" ? `<p class="text-sm s-lead">Zwrot oznacza, że oddajesz buty i dostajesz pieniądze. Jeśli wolisz naprawę lub wymianę, złóż <a class="link" href="#zwroty">reklamację</a>.</p>` : ""}</div>
+  </div></div>`;
+}
+
+function orderCard(nr) {
+  const o = ORDERS[nr];
+  const open = openItems(o);
+  const other = S.sel.nr && S.sel.nr !== nr && picked().length && open.length;
+  const allGone = !o.unsent && !open.length;
+  return `<section class="s-order ${other ? "s-order-other" : ""}" aria-label="Zamówienie ${nr}">
+    <div class="s-order-head">
+      <h2 class="text-lg font-medium">${o.unsent ? "Jeszcze niewysłane" : `Paczka doręczona ${o.delivered}`}</h2>
+      <p class="s-lead">nr <span class="mono">${nr}</span></p>
+      ${!o.unsent && !allGone && !o.late ? `<p class="text-sm s-lead" style="width: 100%;">Zwrot możesz zgłosić do ${o.until}</p>` : ""}
+    </div>
+    ${o.late && !allGone ? box("warn", `Termin zwrotu minął ${o.until}`, "Możesz zgłosić zwrot, ale sklep musi się na niego zgodzić. Odpowiedź wyślemy mailem.") : ""}
+    ${o.items.map((i) => itemRow(o, i)).join("")}
+    ${S.hint === nr ? box("info", "To buty z innej paczki", "Każde zamówienie zwracasz osobno: osobna paczka i osobny kod. Dokończ zaczęty zwrot, a potem zgłoś ten.",
+      `<button class="btn btn-sm" data-act="switch" data-nr="${nr}">Zwróć te buty zamiast tamtych</button>`) : ""}
+    ${o.unsent ? box("info", "Chcesz zrezygnować z tego zamówienia?", `Nie trzeba zwrotu. Zadzwoń, zanim je wyślemy: ${PHONE}.`) : ""}
+    ${allGone ? box("ok", "Całe zamówienie jest już zgłoszone do zwrotu", o.items.some((i) => goneOf(nr)[i.id].includes("dzisiaj"))
+      ? `Kod nadania: <b class="mono">${CODE}</b>. Nadaj paczkę do ${CODE_UNTIL}.` : `Kod nadania: <b class="mono">730 558 2164</b>. Nadaj paczkę do 22 grudnia 2026.`) : ""}
+  </section>`;
+}
+
+// Błąd zajmuje miejsce podpowiedzi. Bez tego strona przesuwa się przy wyjściu z pola i kliknięcie „Dalej” trafia obok.
+const ibanLine = () => error("iban") || `<p class="field-description">Wpisane cyfry: ${S.iban.replace(/\D/g, "").length} z 26</p>`;
+
+const bankCard = () => `
+  <section class="s-order" aria-label="Konto do zwrotu pieniędzy">
+    <div><h2 class="text-lg font-medium">Gdzie oddać pieniądze?</h2>
+    <p class="s-lead">Płatność była przy odbiorze, dlatego zrobimy przelew na konto.</p></div>
+    <div class="field">
+      <label class="label" for="iban">Numer konta</label>
+      <input class="input mono" id="iban" inputmode="numeric" autocomplete="off" placeholder="26 cyfr" value="${esc(S.iban)}" maxlength="36" ${S.err.iban ? 'aria-invalid="true"' : ""}>
+      <div id="iban-error">${ibanLine()}</div>
+    </div>
+    <div class="field">
+      <label class="label" for="owner">Właściciel konta</label>
+      <input class="input" id="owner" autocomplete="name" value="${esc(S.owner)}" ${S.err.owner ? 'aria-invalid="true"' : ""}>
+      ${error("owner")}
+    </div>
+  </section>`;
+
+const descBlock = () => S.descOpen
+  ? `<div class="field"><label class="label" for="desc">Opis (opcjonalnie)</label>
+      <textarea class="textarea" id="desc" maxlength="500" placeholder="Na przykład: but obciera na pięcie">${esc(S.desc)}</textarea></div>`
+  : `<button class="btn btn-plain" style="width: fit-content;" data-act="desc">${icon("plus")} Dodaj opis</button>`;
+
+function amountNote() {
+  const o = order();
+  const r = refund();
+  if (!o || !r.total) return "";
+  if (r.delivery) return `w tym dostawa ${zl(r.delivery)}`;
+  if (o.delivery && !r.whole) return "bez dostawy, bo zwracasz część";
+  return o.late ? "jeśli sklep przyjmie zwrot" : "";
+}
+
+function pickPage() {
+  const able = S.list.filter((nr) => openItems(ORDERS[nr]).length);
+  const on = picked().length > 0;
+  const r = refund();
+  if (!able.length) return shop(`
+    <div class="stack s-narrow">
+      <h1 class="s-title">${S.list.some((nr) => ORDERS[nr].unsent) && S.list.length === 1 ? "Tego zamówienia jeszcze nie można zwrócić" : "Nie masz teraz butów do zwrotu"}</h1>
+      ${S.list.map(orderCard).join("")}${help("Coś się nie zgadza?")}</div>`);
+
+  return shop(`
+    <p class="s-step">Krok 1 z 2</p>
+    <h1 class="s-title" style="margin-bottom: 1rem;">Co zwracasz?</h1>
+    <div class="s-split s-split-main">
+      <div class="stack gap-6">
+        ${error("items")}
+        ${S.list.map((nr) => orderCard(nr) + (on && S.sel.nr === nr ? (order().pay === "COD" ? bankCard() : "") + descBlock() : "")).join("")}
+        <div class="s-bar"><div>${r.total ? `<span class="text-sm">Oddamy Ci</span><strong>${zl(r.total)}</strong>${amountNote() ? `<span class="text-xs">${amountNote()}</span>` : ""}` : `<span class="text-sm">${on ? "Wybierz, ile par" : "Zaznacz buty na liście"}</span>`}</div>
+          <button class="btn btn-important" style="min-width: 7rem;" data-act="next">Dalej</button></div>
+        ${help("Nie widzisz swojego zamówienia?")}
+      </div>
+      <aside class="s-order s-aside">
+        <h2 class="text-lg font-medium">Twój zwrot</h2>
+        ${on ? `<div class="c-sum">${picked().map((i) => `<span>${i.name}, r. ${i.size}${qtyOf(i) > 1 ? ` × ${qtyOf(i)}` : ""}</span><span>${qtyOf(i) ? zl(i.price * qtyOf(i)) : "?"}</span>`).join("")}
+          ${r.delivery ? `<span>Dostawa</span><span>${zl(r.delivery)}</span>` : ""}
+          <span class="c-sum-total">Oddamy Ci</span><span class="c-sum-total">${r.total ? zl(r.total) : "?"}</span></div>
+          ${amountNote() && !r.delivery ? `<p class="text-sm s-lead">${amountNote()}</p>` : ""}` : `<p class="s-lead">Zaznacz buty na liście.</p>`}
+        <button class="btn btn-important btn-main" data-act="next">Dalej</button>
+      </aside>
+    </div>`);
+}
+
+/* ---------- 3. Sprawdź i potwierdź ---------- */
+
+function summaryPage() {
+  const o = order();
+  const r = refund();
+  return shop(`
+    <div class="s-narrow stack">
+      <div><p class="s-step">Krok 2 z 2</p><h1 class="s-title">Sprawdź i potwierdź</h1></div>
+      <div class="card"><div class="card-content">
+        <div class="s-block"><h3>Odsyłasz</h3>
+          ${picked().map((i) => `<div class="row gap-4">${shoe(i.art)}<p class="grow"><span class="c-buy-name">${i.name}</span><br>r. ${i.size} · <b>${par(qtyOf(i))}</b><br><span class="s-lead">${S.sel.items[i.id].reason === "Nie chcę podawać" ? "Powód: nie podano" : `Powód: ${S.sel.items[i.id].reason}`}</span></p></div>`).join("")}
+          ${S.desc ? `<p class="text-sm">Opis: ${esc(S.desc)}</p>` : ""}
+          ${r.whole ? "" : `<p class="text-sm s-lead">Reszta zamówienia zostaje u Ciebie.</p>`}</div>
+        <div class="s-block"><h3>Dostaniesz z powrotem</h3>
+          <div class="c-sum"><span>Buty</span><span>${zl(r.goods)}</span>
+          ${r.delivery ? `<span>Dostawa</span><span>${zl(r.delivery)}</span>` : o.delivery ? `<span>Dostawa</span><span>nie przy zwrocie części</span>` : ""}
+          <span class="c-sum-total">Razem</span><span class="c-sum-total">${zl(r.total)}</span></div></div>
+        <div class="s-block"><h3>Jak oddamy pieniądze</h3>
+          ${o.pay === "COD" ? `<p>Przelewem na konto:<br><b class="mono" style="overflow-wrap: anywhere;">${esc(C.groupIban(S.iban))}</b><br>${esc(S.owner)}</p>` : `<p>Przez Przelewy24, tak jak było zapłacone.</p>`}</div>
+        <div class="s-block"><h3>${o.late ? "Dokąd wyślemy odpowiedź" : "Dokąd wyślemy kod nadania"}</h3><p style="overflow-wrap: anywhere;">${o.email}</p></div>
+      </div></div>
+      ${o.late ? box("warn", "Najpierw odpowie sklep", "Minęło ponad 30 dni od doręczenia. Kod dostaniesz, jeśli sklep przyjmie zwrot.") : ""}
+      <div class="stack gap-2">
+        <button class="btn btn-important btn-main" data-act="confirm" ${S.sending ? "disabled" : ""}>${S.sending ? `${icon("loader-circle", "spin")} ${o.late ? "Wysyłamy zgłoszenie…" : "Tworzymy kod nadania…"}` : o.late ? "Wyślij zgłoszenie" : "Potwierdzam zwrot"}</button>
+        ${S.sending ? `<p class="text-sm s-lead" role="status">To potrwa kilka sekund. Nie zamykaj strony.</p>` : `
+        <p class="text-sm s-lead">Potwierdzenie zwrotu oznacza odstąpienie od umowy na te buty. Wyślemy je też mailem.</p>
+        <button class="btn btn-plain" style="width: fit-content;" data-act="back">${icon("chevron-left")} Wróć i zmień</button>`}
+      </div>
+    </div>`);
+}
+
+/* ---------- 4. Kod nadania ---------- */
+
+function donePage() {
+  const r = refund();
+  const o = order();
+  const others = S.list.some((nr) => nr !== o.nr && openItems(ORDERS[nr]).length);
+  const again = others ? `<button class="btn btn-outline" style="width: fit-content;" data-act="again">Zwróć buty z innego zamówienia</button>` : "";
+  if (S.form === "wait") return shop(`
+    <div class="s-narrow stack gap-6">
+      <div class="row gap-4">${icon("clock", "icon-xl")}<h1 class="s-title">Nie wysyłaj jeszcze butów</h1></div>
+      <p class="text-lg">Zgłoszenie jest w sklepie. Minęło ponad 30 dni od doręczenia, dlatego musimy je sprawdzić.</p>
+      <div class="card"><div class="card-content stack gap-2"><p><b>Jeśli przyjmiemy zwrot,</b> wyślemy kod nadania na <span style="overflow-wrap: anywhere;">${o.email}</span>.</p>
+      <p><b>Jeśli nie,</b> napiszemy dlaczego.</p></div></div>
+      <p>Zgłoszone buty: ${picked().map((i) => `${i.name}, r. ${i.size}`).join(", ")}.</p>${help()}</div>`);
+  if (S.form === "noinpost") return shop(`
+    <div class="s-narrow stack gap-6">
+      <div class="row gap-4">${icon("check", "icon-xl")}<h1 class="s-title">Zwrot jest zgłoszony</h1></div>
+      ${box("warn", "Kod nadania wyślemy mailem", `InPost teraz nie odpowiada. Nie musisz nic robić. Kod przyjdzie na <span style="overflow-wrap: anywhere;">${o.email}</span>.`)}
+      <p>Poczekaj z nadaniem paczki na ten kod. Nie zgłaszaj zwrotu drugi raz.</p>
+      <p>Zgłoszone buty: ${picked().map((i) => `${i.name}, r. ${i.size}`).join(", ")}. Do oddania: <b>${zl(r.total)}</b>.</p>${help()}</div>`);
+
+  return shop(`
+    <div class="row gap-4" style="margin-bottom: 0.5rem;">${icon("check", "icon-xl text-success")}<h1 class="s-title">Zwrot zgłoszony</h1></div>
+    <p class="text-lg" style="margin-bottom: 1.5rem;">Nadaj paczkę do <b>${CODE_UNTIL}</b>.</p>
+    <div class="s-split">
+      <div class="stack">
+        <div class="c-parcel"><div><span class="text-sm">Kod nadania</span><b>${CODE}</b></div></div>
+        <div class="row wrap gap-4"><button class="btn btn-sm btn-outline" data-act="copy">${icon("copy")} Kopiuj kod</button></div>
+        <p class="text-sm s-lead">Kod wysłaliśmy też na <span style="overflow-wrap: anywhere;">${o.email}</span>.</p>
+      </div>
+      <div class="stack gap-6">
+        <ol class="s-steps">
+          <li><p><b>Zapakuj buty.</b><br>${picked().map((i) => `${i.name}, r. ${i.size}, ${par(qtyOf(i))}`).join("<br>")}</p></li>
+          <li><p><b>Napisz kod na paczce.</b><br>Dużymi cyframi, w widocznym miejscu.</p></li>
+          <li><p><b>Nadaj ją w dowolnym Paczkomacie InPost.</b><br>Nic nie płacisz.</p></li>
+        </ol>
+        <div class="card"><div class="card-content"><p>Gdy paczka dotrze, sprawdzimy buty i oddamy <b>${zl(r.total)}</b>. Zwykle w ciągu 24 godzin. Damy znać mailem.</p></div></div>
+        ${again}${help()}
+      </div>
+    </div>
+    <p class="mockup-note" style="margin-top: 1.5rem;">Makieta: <button class="link" data-act="mail-code">zobacz mail z kodem</button></p>`);
+}
+
+/* ---------- E-maile ---------- */
+
+const mailItems = () => picked().map((i) => `<div class="e-row">${shoe(i.art)}<p><b>${i.name}</b><br>r. ${i.size} · ${par(qtyOf(i))}</p></div>`).join("");
+const mailFrame = (subject, body) => `
+  <div class="e-client">
+    <div class="e-meta"><h1>${subject}</h1>
+      <p class="text-sm text-muted">Od: kama-obuwie &lt;kontakt@kama-obuwie.pl&gt;</p>
+      <p class="text-sm text-muted">Do: ${S.sel.nr ? order().email : esc(S.email)}</p></div>
+    <article class="e-mail">${body}
+      <div><h3>Masz pytania?</h3><p>${PHONE}<br>${MAIL}</p><p class="e-muted" style="margin-top: 0.5rem;">Pon.–pt. 8:00–16:30, sobota 8:00–13:30</p></div>
+      <div class="e-links">${["kontakt", "zwroty", "reklamacje", "regulamin"].map((t) => `<a class="link" href="#zwroty">${t}</a>`).join("")}</div>
+    </article></div>`;
+const mailHead = (title, text) => `<div style="text-align: center;"><div class="e-logo" role="img" aria-label="KAMA"></div><h2>${title}</h2><p>${text}</p></div>`;
+
+function mailPage() {
+  const r = refund();
+  const o = order();
+  const mails = {
+    link: () => mailFrame("Link do zwrotu butów", mailHead("Zgłoś zwrot", "Kliknij przycisk i zaznacz buty, które chcesz odesłać.")
+      .replace("</p></div>", `</p><a class="e-btn" href="#wybor-zamowienia" data-act="use-link">Wybierz buty do zwrotu</a>
+      <p class="e-muted">Link działa raz, przez 30 minut.</p></div>`)
+      + `<div><p class="e-muted">Ktoś wpisał Twój adres przez pomyłkę? Nie musisz nic robić.</p></div>`),
+    code: () => mailFrame(`Kod nadania zwrotu, zamówienie ${o.nr}`, mailHead("Napisz ten kod na paczce", `i nadaj ją w dowolnym Paczkomacie InPost do <b>${CODE_UNTIL}</b>. Nic nie płacisz.`)
+      + `<div><div class="e-code"><span class="e-muted">Kod nadania</span><b>${CODE}</b></div></div>
+      <div><h3>Zapakuj te buty</h3>${mailItems()}
+      <p>Gdy paczka do nas dotrze, sprawdzimy buty i oddamy <b>${zl(r.total)}</b>${r.delivery ? `, w tym dostawa ${zl(r.delivery)}` : ""}.</p></div>
+      <div><p class="e-muted">To potwierdzenie, że 11 grudnia 2026 otrzymaliśmy Twoje oświadczenie o odstąpieniu od umowy na powyższe buty.</p></div>`),
+    wait: () => mailFrame(`Zgłoszenie zwrotu, zamówienie ${o.nr}`, mailHead("Nie wysyłaj jeszcze butów", "Mamy Twoje zgłoszenie. Minęło ponad 30 dni od doręczenia, dlatego musimy je sprawdzić.")
+      + `<div><h3>Zgłoszone buty</h3>${mailItems()}</div>
+      <div><p><b>Jeśli przyjmiemy zwrot,</b> wyślemy kod nadania w kolejnym mailu.</p><p><b>Jeśli nie,</b> napiszemy dlaczego.</p>
+      <p class="e-muted" style="margin-top: 0.75rem;">Zgłoszenie otrzymaliśmy 11 grudnia 2026.</p></div>`),
+    reject: () => mailFrame(`Zwrot nieprzyjęty, zamówienie ${o.nr}`, mailHead("Nie możemy przyjąć zwrotu", "Nie wysyłaj butów. Zostają u Ciebie.")
+      + `<div><h3>Dlaczego?</h3><p class="e-quote">Od doręczenia paczki minęło ponad 30 dni. Termin zwrotu minął 2 grudnia 2026.</p></div>
+      <div><h3>Zgłoszone buty</h3>${mailItems()}<p>Buty mają wadę? Możesz złożyć <a class="link" href="#zwroty">reklamację</a>. To osobna sprawa i ma inny termin.</p></div>`),
+    paid: () => mailFrame(`Oddaliśmy ${zl(r.total)}, zamówienie ${o.nr}`, mailHead(`Oddaliśmy ${zl(r.total)}`, "Paczka dotarła, a buty są sprawdzone. Dziękujemy.")
+      + `<div><h3>Zwrócone buty</h3>${mailItems()}
+      <div class="c-sum"><span>Buty</span><span>${zl(r.goods)}</span>${r.delivery ? `<span>Dostawa</span><span>${zl(r.delivery)}</span>` : ""}<span class="c-sum-total">Razem</span><span class="c-sum-total">${zl(r.total)}</span></div></div>
+      <div><p>Pieniądze wrócą przez Przelewy24, tak jak było zapłacone. Na koncie mogą pojawić się po kilku dniach roboczych.</p></div>`),
+  };
+  return mails[S.mail]();
+}
+
+/* ---------- Gotowe sytuacje do przełącznika stanów ---------- */
+
+const KASIA = { email: "katarzyna.nowicka@example.com", list: ["K7MPX24", "B4TRW94", "W6JYL44"] };
+const reason = (r, qty = 1) => ({ qty, reason: r });
+const k7 = (items = { k1: reason("Za małe") }) => ({ ...KASIA, sel: { nr: "K7MPX24", items } });
+const b4 = () => ({ ...KASIA, list: ["B4TRW94"], sel: { nr: "B4TRW94", items: { b1: reason("Za duże") } } });
+const h9 = (patch = {}) => ({ email: ORDERS.H9DQS64.email, list: ["H9DQS64"], iban: IBAN, owner: "Tomasz Zieliński", sel: { nr: "H9DQS64", items: { h1: reason("Za małe", 1) } }, ...patch });
+const r3 = () => ({ email: ORDERS.R3VNC84.email, list: ["R3VNC84"], sel: { nr: "R3VNC84", items: { r1: reason("Za małe") } } });
+const only = (nr, gone = {}) => () => { set({ email: ORDERS[nr].email, list: [nr], gone }); preselect(); };
+const REPORTED = { b1: "Zwrot zgłoszony 8 grudnia" };
+
+const pickScreen = (states) => ({ view: pickPage, states });
+C.start({
+  "Zwroty": { view: returnsPage, states: { start: () => set({}) } },
+  "Potwierdzenie zamówienia": { view: returnsPage, states: {
+    "formularz": () => set({}),
+    "link wysłany": () => set({ form: "sent", email: KASIA.email }),
+    "błędny e-mail": () => set({ email: "katarzyna.nowicka@example", err: { email: "Ten adres jest niepełny. Sprawdź końcówkę, na przykład .pl albo .com." } }),
+    "numer i e-mail się nie zgadzają": () => set({ form: "mismatch", numberOpen: true, number: "K7MPX42", email: KASIA.email }),
+    "link wygasł lub użyty": () => set({ form: "expired" }),
+    "za dużo prób": () => set({ form: "limit", numberOpen: true, number: "K7MPX42", email: KASIA.email }),
+  } },
+  "Wybór zamówienia": pickScreen({
+    "kilka zamówień": () => set(KASIA),
+    "jedno": () => set({ ...KASIA, list: ["K7MPX24"] }),
+    "żadnego do zwrotu": () => set({ ...KASIA, list: ["B4TRW94", "W6JYL44"], gone: { B4TRW94: REPORTED } }),
+    "zamówienie niewysłane": only("W6JYL44"),
+    "w całości zwrócone": only("B4TRW94", { B4TRW94: REPORTED }),
+    "po terminie": only("R3VNC84"),
+  }),
+  "Produkty": pickScreen({
+    "jeden produkt": only("B4TRW94"),
+    "kilka": () => set(k7({ k1: reason("Za małe"), k2: reason(null) })),
+    "kilka sztuk tego samego": only("H9DQS64"),
+    "część już zwrócona": () => set({ ...k7({ k2: reason(null) }), list: ["K7MPX24"], gone: { K7MPX24: { k1: "Zwrócone. Oddaliśmy 129,99 zł" } } }),
+    "pobranie z numerem konta": () => set(h9()),
+    "błędny numer konta": () => set(h9({ iban: IBAN.slice(0, -1), err: { iban: C.checkIban(IBAN.slice(0, -1)) } })),
+  }),
+  "Podsumowanie": { view: summaryPage, states: {
+    "zwrot całości z dostawą": () => set(b4()),
+    "zwrot części": () => set(k7()),
+    "pobranie": () => set(h9()),
+    "wysyłanie": () => set({ ...k7(), sending: true }),
+  } },
+  "Kod nadania": { view: donePage, states: {
+    "kod wydany": () => set(k7()),
+    "czeka na decyzję": () => set({ ...r3(), form: "wait" }),
+    "InPost nie odpowiada": () => set({ ...k7(), form: "noinpost" }),
+  } },
+  "E-maile": { view: mailPage, states: {
+    "link": () => set({ email: S.email || KASIA.email, mail: "link" }),
+    "potwierdzenie z kodem": () => set({ ...k7(), mail: "code" }),
+    "czeka na decyzję": () => set({ ...r3(), mail: "wait" }),
+    "odrzucenie": () => set({ ...r3(), mail: "reject" }),
+    "wpłata zwrócona": () => set({ ...b4(), mail: "paid" }),
+  } },
+}, {
+  /* ---------- Działania ---------- */
+  demo: ({ mail }) => { set({ email: mail }); C.render(); },
+  number: () => { S.numberOpen = !S.numberOpen; S.form = "form"; S.err = {}; C.render(); document.getElementById(S.numberOpen ? "number" : "email").focus(); },
+  form: () => { S.form = "form"; C.render(); document.getElementById("email").focus(); },
+  resend: () => C.toast("Jeśli mamy zamówienia na ten adres, wysłaliśmy nowy link.", "info"),
+  "send-link": () => { S.form = "sent"; S.numberOpen = false; C.go("potwierdzenie-zamowienia", "link wysłany"); },
+  access: () => {
+    if (S.form === "limit") return;
+    S.err = {};
+    S.email = S.email.trim().toLowerCase();
+    if (!S.email) S.err.email = "Wpisz e-mail.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email)) S.err.email = "Ten adres jest niepełny. Sprawdź końcówkę, na przykład .pl albo .com.";
+    if (S.numberOpen && !S.number.trim()) S.err.number = "Wpisz numer zamówienia.";
+    if (Object.keys(S.err).length) {
+      S.form = S.form === "expired" ? "expired" : "form";
+      C.go("potwierdzenie-zamowienia", S.err.email ? "błędny e-mail" : "formularz");
+      return;
+    }
+    if (!S.numberOpen) {
+      S.form = "sent";
+      C.go("potwierdzenie-zamowienia", "link wysłany");
+      return;
+    }
+    const nr = S.number.trim().replace(/^#/, "").toUpperCase();
+    if (ORDERS[nr]?.email === S.email) {
+      set({ email: S.email, list: [nr] });
+      preselect();
+      C.go("wybor-zamowienia", ORDERS[nr].unsent ? "zamówienie niewysłane" : ORDERS[nr].late ? "po terminie" : "jedno");
+      return;
+    }
+    const misses = S.misses + 1;
+    S.misses = misses;
+    S.form = misses > 4 ? "limit" : "mismatch";
+    C.go("potwierdzenie-zamowienia", misses > 4 ? "za dużo prób" : "numer i e-mail się nie zgadzają");
+  },
+  "open-mail": () => {
+    if (!Object.values(ORDERS).some((o) => o.email === S.email)) {
+      C.toast("W makiecie nie ma zamówień na ten adres, więc mail nie przyszedł.", "info");
+      return;
+    }
+    set({ email: S.email, mail: "link" });
+    C.go("e-maile", "link");
+  },
+  "use-link": () => {
+    const list = Object.values(ORDERS).filter((o) => o.email === S.email).map((o) => o.nr);
+    set({ email: S.email, list });
+    preselect();
+    C.go("wybor-zamowienia", list.length > 1 ? "kilka zamówień" : ORDERS[list[0]].late ? "po terminie" : "jedno");
+  },
+  item: ({ nr, id }) => { toggleItem(nr, id); C.render(); },
+  switch: ({ nr }) => { S.sel = { nr, items: {} }; S.hint = null; S.err = {}; const i = openItems(ORDERS[nr]); if (i.length === 1) toggleItem(nr, i[0].id); C.render(); },
+  qty: ({ id, value }) => { S.sel.items[id].qty = +value; delete S.err[`qty-${id}`]; C.render(); },
+  reason: ({ id, value }) => { S.sel.items[id].reason = value; delete S.err[`reason-${id}`]; C.render(); },
+  desc: () => { S.descOpen = true; C.render(); document.getElementById("desc").focus(); },
+  next: () => {
+    if (validate()) {
+      const r = refund();
+      C.go("podsumowanie", order().pay === "COD" ? "pobranie" : r.whole ? "zwrot całości z dostawą" : "zwrot części");
+      return;
+    }
+    C.render();
+    document.querySelector("[data-screen].mockup-active [data-err]").scrollIntoView({ block: "center", behavior: "smooth" });
+  },
+  back: () => C.go("produkty", "kilka"),
+  confirm: () => {
+    S.sending = true;
+    C.render();
+    setTimeout(() => { S.sending = false; S.form = order().late ? "wait" : "done"; C.go("kod-nadania", order().late ? "czeka na decyzję" : "kod wydany"); }, 1200);
+  },
+  copy: async () => { try { await navigator.clipboard.writeText(CODE.replace(/ /g, "")); C.toast("Kod skopiowany."); } catch { C.toast("Nie udało się skopiować kodu.", "info"); } },
+  again: () => {
+    const { email, list, gone } = S;
+    set({ email, list, gone: { ...gone, [S.sel.nr]: { ...goneOf(S.sel.nr), ...Object.fromEntries(picked().map((i) => [i.id, "Zwrot zgłoszony dzisiaj"])) } } });
+    C.go("wybor-zamowienia", "kilka zamówień");
+  },
+  "mail-code": () => { S.mail = "code"; C.go("e-maile", "potwierdzenie z kodem"); },
+});
+
+// Pola tekstowe zapisujemy bez przerysowania, żeby nie gubić kursora.
+document.addEventListener("input", ({ target }) => {
+  if (["email", "number", "iban", "owner", "desc"].includes(target.id)) S[target.id] = target.value;
+  if (target.id === "iban") {
+    if (S.err.iban && !C.checkIban(S.iban)) { delete S.err.iban; target.removeAttribute("aria-invalid"); }
+    document.getElementById("iban-error").innerHTML = ibanLine();
+  }
+});
+// Po wyjściu z pola: układ cyfr i błąd od razu, bez czekania na „Dalej”.
+document.addEventListener("focusout", ({ target }) => {
+  if (target.id !== "iban" || !target.value.trim()) return;
+  S.iban = target.value = C.groupIban(target.value);
+  S.err.iban = C.checkIban(S.iban);
+  if (S.err.iban) target.setAttribute("aria-invalid", "true");
+  else target.removeAttribute("aria-invalid");
+  document.getElementById("iban-error").innerHTML = ibanLine();
+});
+</script>
+</body>
+</html>

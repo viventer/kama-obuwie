@@ -12,6 +12,7 @@ import {
   RegisterTransactionDataSchema,
 } from "@/firebase/schemas/p24Schemas";
 import { getOrderAmountInGrosze } from "@/helpers/orders";
+import { getP24Env } from "@/server/env";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { registerTransaction, verifyTransaction } from "@/server-actions/p24";
 import {
@@ -208,6 +209,6 @@ export async function POST(request: NextRequest) {
   }
 
   return apiResponse("Transakcja zarejestrowana pomyślnie.", 200, {
-    url: `${process.env.NEXT_PUBLIC_P24_BASE_URL}/trnRequest/${p24Response.token}`,
+    url: `${getP24Env().NEXT_PUBLIC_P24_BASE_URL}/trnRequest/${p24Response.token}`,
   });
 }

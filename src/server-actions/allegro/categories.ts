@@ -2,14 +2,13 @@
 
 import axios from "axios";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
+import { getAllegroEnv } from "@/server/env";
 import {
   AllegroHeaders,
   getSingleAllegroHeaders,
 } from "@/server-actions/allegro/global";
 import { requireUser } from "@/server-actions/auth/session";
 import { getAllegroClientAccessToken } from "./auth";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type SerializedAllegroCategory = {
   id: string;
@@ -149,7 +148,7 @@ export async function getAllegroCategoryById(
   categoryId: string,
 ): Promise<string> {
   const accessToken = await getAllegroClientAccessToken();
-  const url = `${ALLEGRO_API_BASE_URL}/sale/categories/${categoryId}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/categories/${categoryId}`;
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
   const resp = await axios.get(url, { headers: allegroHeaders });
   return resp.data.name;
@@ -160,7 +159,7 @@ export async function getAllegroCategories(
 ): Promise<AllegroLeafCategory[]> {
   await requireUser();
   const accessToken = await getAllegroClientAccessToken();
-  const url = `${ALLEGRO_API_BASE_URL}/sale/categories`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/categories`;
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   const resp = await axios.get(url, { headers: allegroHeaders });

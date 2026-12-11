@@ -7,8 +7,9 @@ import {
   ColorVariant,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
+import { publicEnv } from "@/lib/public-env";
+import { getGmcEnv } from "@/server/env";
 import { toBase64UrlNoPadding } from "./encoding";
-import { getRequiredEnv } from "./env";
 import { getOfferPriceForDTC, moneyValueToMicros } from "./prices";
 import { buildProductPagePath } from "./productUrl";
 
@@ -154,7 +155,7 @@ export function getMerchantCenterFootwearProduct(
     productAttributes: {
       title: `${offerData.title} ${size}`,
       link: `https://${
-        process.env.NEXT_PUBLIC_NODE_ENV == "production"
+        publicEnv.nodeEnv == "production"
           ? "kama-obuwie.pl"
           : "kama-obuwie-dev--kama-obuwie-ap.europe-west4.hosted.app"
       }${buildProductPagePath({
@@ -228,11 +229,11 @@ export function getMerchantCenterProductInputResourceName({
 }
 
 export function createGoogleMerchantServiceAccountAuth() {
-  const clientEmail = getRequiredEnv("GOOGLE_MERCHANT_CLIENT_EMAIL");
-  const privateKey = getRequiredEnv("GOOGLE_MERCHANT_PRIVATE_KEY").replace(
-    /\\n/g,
-    "\n",
-  );
+  const {
+    GOOGLE_MERCHANT_CLIENT_EMAIL: clientEmail,
+    GOOGLE_MERCHANT_PRIVATE_KEY,
+  } = getGmcEnv();
+  const privateKey = GOOGLE_MERCHANT_PRIVATE_KEY.replace(/\\n/g, "\n");
 
   return new google.auth.JWT({
     email: clientEmail,
@@ -242,7 +243,7 @@ export function createGoogleMerchantServiceAccountAuth() {
 }
 
 export function getMerchantApiDataSourceName(merchantId: string): string {
-  const dataSource = getRequiredEnv("GOOGLE_MERCHANT_DATASOURCE");
+  const dataSource = getGmcEnv().GOOGLE_MERCHANT_DATASOURCE;
   if (dataSource.includes("/")) return dataSource;
   return `accounts/${merchantId}/dataSources/${dataSource}`;
 }

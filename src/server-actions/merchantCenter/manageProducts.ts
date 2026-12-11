@@ -22,7 +22,6 @@ import {
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
 import { stripEmoji } from "@/helpers/encoding";
-import { getRequiredEnv } from "@/helpers/env";
 import {
   createGoogleMerchantServiceAccountAuth,
   GetFootwearProductPayload,
@@ -34,6 +33,7 @@ import {
 import { mapWithConcurrency } from "@/helpers/other";
 import { parseProductDescription } from "@/helpers/productInfo";
 import { parseSignature } from "@/helpers/signature";
+import { getGmcEnv } from "@/server/env";
 import { requireUser } from "@/server-actions/auth/session";
 import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
@@ -69,7 +69,7 @@ function formatZodIssues(issues: { path: PropertyKey[]; message: string }[]) {
 export async function insertGoogleMerchantProduct(
   product: MerchantCenterFootwearProduct,
 ) {
-  const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
+  const merchantId = getGmcEnv().GOOGLE_MERCHANT_ID;
   const auth = createGoogleMerchantServiceAccountAuth();
   const merchantapi = google.merchantapi("products_v1");
   const parent = `accounts/${merchantId}`;
@@ -454,7 +454,7 @@ export async function syncMerchantCenterProductAvailability(
 ) {
   await verifyUser();
 
-  const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
+  const merchantId = getGmcEnv().GOOGLE_MERCHANT_ID;
   const auth = createGoogleMerchantServiceAccountAuth();
   const merchantapi = google.merchantapi("products_v1");
   const dataSource = getMerchantApiDataSourceName(merchantId);

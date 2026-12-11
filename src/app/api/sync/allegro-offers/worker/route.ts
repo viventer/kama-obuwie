@@ -1,7 +1,7 @@
-import { Client } from "@upstash/qstash";
 import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncAllegroOffers } from "@/server-actions/allegro/sync/syncOffers";
+import { getQstashClient } from "@/upstash/qstash";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
@@ -9,10 +9,6 @@ import {
   isAllegroBatchAlreadyProcessed,
   patchSyncJobState,
 } from "@/upstash/syncJobState";
-
-const qstashClient = new Client({
-  token: process.env.QSTASH_TOKEN!,
-});
 
 async function handler(req: NextRequest) {
   const body = await req.json();
@@ -82,7 +78,7 @@ async function handler(req: NextRequest) {
       console.log(`🔗 Queueing next batch: ${result.nextBatch} for ${channel}`);
 
       const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
-      await qstashClient.publishJSON({
+      await getQstashClient().publishJSON({
         url: workerUrl,
         body: {
           batch: result.nextBatch,

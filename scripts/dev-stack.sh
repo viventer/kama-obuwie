@@ -175,6 +175,10 @@ write_env() {
   if [ "$shared_db_flag" = 0 ]; then kept_id="$(env_get .env.local FIRESTORE_DATABASE_ID)"; fi
   cp "$dev_env_file" "$next"
   env_set "$next" NEXT_PUBLIC_BASE_URL "https://$host"
+  # B22: an older .env.dev still has the service account email under its old name.
+  if [ -z "$(env_get "$next" FIREBASE_CLIENT_EMAIL)" ] && [ -n "$(env_get "$next" NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL)" ]; then
+    env_set "$next" FIREBASE_CLIENT_EMAIL "$(env_get "$next" NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL)"
+  fi
   if [[ "$kept_id" =~ ^e2e-[a-z0-9-]+$ ]]; then env_set "$next" FIRESTORE_DATABASE_ID "$kept_id"; fi
   mv "$next" .env.local
 }

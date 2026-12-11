@@ -1,25 +1,35 @@
 import { verifySignatureAppRouter } from "@upstash/qstash/nextjs";
 import { NextRequest, NextResponse } from "next/server";
 import { runAsSystem } from "@/server/auth/actor";
+import { hasQstashSigningKeys } from "@/server/env";
 import { withRedisCommandLog } from "./redis";
 
 type AppRouteHandler = (req: NextRequest) => Promise<Response>;
+type PostHandler = (req: NextRequest | Request) => Promise<Response>;
 
 export function qstashPostHandler(
   label: string,
   handler: AppRouteHandler,
-): (req: NextRequest | Request) => Promise<Response> {
-  // Every return below that uses this handler checks the signature first (except local dev without keys), so the system
-  // actor may start here.
+): PostHandler {
+  // `resolveHandler` checks the signature first (except local dev without keys), so the system actor may start here.
   const loggedHandler = (req: NextRequest | Request) =>
     runAsSystem("qstash", () =>
       withRedisCommandLog(label, () => handler(req as NextRequest)),
     );
 
-  if (
-    process.env.QSTASH_CURRENT_SIGNING_KEY &&
-    process.env.QSTASH_NEXT_SIGNING_KEY
-  ) {
+  // Decided on the first request, so a build does not need the signing keys.
+  let resolved: PostHandler | undefined;
+  return (req) => {
+    resolved ??= resolveHandler(label, loggedHandler);
+    return resolved(req);
+  };
+}
+
+function resolveHandler(
+  label: string,
+  loggedHandler: PostHandler,
+): PostHandler {
+  if (hasQstashSigningKeys()) {
     return verifySignatureAppRouter(loggedHandler);
   }
 

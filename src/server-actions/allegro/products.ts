@@ -1,8 +1,7 @@
 import axios from "axios";
+import { getAllegroEnv } from "@/server/env";
 import { getAllegroClientAccessToken } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 type DictionaryValue = {
   id: string;
@@ -35,7 +34,7 @@ export async function getProductParameters(
 ): Promise<AllegroProductParametersResponse> {
   const accessToken = await getAllegroClientAccessToken();
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/sale/categories/${allegroCategoryId}/product-parameters`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/categories/${allegroCategoryId}/product-parameters`;
   const response = await axios.get(url, {
     headers: allegroHeaders,
   });

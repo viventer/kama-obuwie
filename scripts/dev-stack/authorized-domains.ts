@@ -14,7 +14,7 @@ const DEV_HOST_PATTERN = /^[a-z0-9-]+-dev\.kama-obuwie\.pl$/;
 
 const envSchema = z.object({
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL: z.string().min(1),
+  FIREBASE_CLIENT_EMAIL: z.string().min(1),
   FIREBASE_PRIVATE_KEY: z.string().min(1),
 });
 
@@ -24,7 +24,13 @@ const configSchema = z.object({
 
 async function main() {
   const [command, host] = process.argv.slice(2);
-  const env = envSchema.parse(process.env);
+  const env = envSchema.parse({
+    ...process.env,
+    // B22: the old name still works until the env files are renamed.
+    FIREBASE_CLIENT_EMAIL:
+      process.env.FIREBASE_CLIENT_EMAIL ||
+      process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+  });
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
   if (!DEV_FIREBASE_PROJECT_IDS.includes(projectId)) {
@@ -36,7 +42,7 @@ async function main() {
 
   const credential = cert({
     projectId,
-    clientEmail: env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+    clientEmail: env.FIREBASE_CLIENT_EMAIL,
     privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   });
   const { access_token } = await credential.getAccessToken();

@@ -1,5 +1,7 @@
+import { getInpostEnv } from "@/server/env";
+
 export function getInpostHeaders() {
   return {
-    Authorization: `Bearer ${process.env.INPOST_API_SHIPX}`,
+    Authorization: `Bearer ${getInpostEnv().INPOST_API_SHIPX}`,
   };
 }

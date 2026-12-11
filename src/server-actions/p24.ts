@@ -11,8 +11,9 @@ import {
   VerifyTransactionData,
 } from "@/firebase/schemas/p24Schemas";
 import { computeP24Sign } from "@/helpers/p24Sign";
+import { getP24Env } from "@/server/env";
 import { handleP24ApiError } from "./errorHandlers";
-import { getP24Env, getP24Headers, P24_TIMEOUT_MS } from "./p24Internal";
+import { getP24Headers, P24_TIMEOUT_MS } from "./p24Internal";
 
 function getSign(
   type: "registration" | "verification",
@@ -20,7 +21,7 @@ function getSign(
   amount: number,
   orderId?: number,
 ): string {
-  const { merchantId, crc } = getP24Env();
+  const { P24_MERCHANT_ID: merchantId, P24_CRC: crc } = getP24Env();
   let params: SignParamsForRegistration | SignParamsForVerification;
   if (type === "verification" && orderId) {
     params = {
@@ -58,7 +59,11 @@ export async function registerTransaction(
   token: string;
   sessionId: string;
 }> {
-  const { merchantId, appBaseUrl, baseUrl } = getP24Env();
+  const {
+    P24_MERCHANT_ID: merchantId,
+    NEXT_PUBLIC_BASE_URL: appBaseUrl,
+    NEXT_PUBLIC_P24_API_BASE_URL: baseUrl,
+  } = getP24Env();
   const sessionId = crypto.randomBytes(16).toString("hex");
   const sign = getSign("registration", sessionId, transactionData.amount);
 
@@ -116,7 +121,8 @@ export async function verifyTransaction(
     transactionData.orderId,
   );
 
-  const { merchantId, baseUrl } = getP24Env();
+  const { P24_MERCHANT_ID: merchantId, NEXT_PUBLIC_P24_API_BASE_URL: baseUrl } =
+    getP24Env();
   const requestBody: VerifyTransactionData = {
     merchantId: Number(merchantId),
     posId: Number(merchantId),

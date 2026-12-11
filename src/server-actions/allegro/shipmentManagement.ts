@@ -11,12 +11,11 @@ import {
   ShipmentCreationCommandStatus,
   ShipmentDetails,
 } from "@/firebase/schemas/shipmentsSchemas";
+import { getAllegroEnv } from "@/server/env";
 import { requireUser } from "@/server-actions/auth/session";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type DeliveryServicesReturnType = {
   AL1: DeliveryService[];
@@ -27,7 +26,7 @@ export async function getAllegroDeliveryServices(): Promise<
 > {
   const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/delivery-services`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/delivery-services`;
 
   try {
     const AL1Response = await axios.get(url, { headers });
@@ -46,7 +45,7 @@ export async function createAllegroShipment(
 ): Promise<string | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands`;
 
   try {
     const response = await axios.post(url, { input: data }, { headers });
@@ -62,7 +61,7 @@ export async function getShipmentStatus(
 ): Promise<ShipmentCreationCommandStatus | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands/${commandId}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/shipments/create-commands/${commandId}`;
 
   try {
     const response = await axios.get(url, { headers });
@@ -81,7 +80,7 @@ export async function getShipmentLabel(
 ): Promise<Buffer | undefined> {
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/label`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/label`;
 
   const data = {
     shipmentIds: [shipmentId],
@@ -113,7 +112,7 @@ export async function getShipmentDetails(
 ): Promise<ShipmentDetails | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/shipments/${shipmentId}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/shipments/${shipmentId}`;
 
   try {
     const response = await axios.get(url, { headers });
@@ -129,7 +128,7 @@ export async function getPickupProposals(
 ): Promise<PickupProposal[] | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickup-proposals`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/pickup-proposals`;
 
   try {
     const response = await axios.post(
@@ -151,7 +150,7 @@ export async function requestPickup(
   await requireUser();
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
 
   try {
     const response = await axios.post(
@@ -177,7 +176,7 @@ export async function getCreatePickupStatus(
   await requireUser();
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;
 
   try {
     const response = await axios.get(url, { headers });

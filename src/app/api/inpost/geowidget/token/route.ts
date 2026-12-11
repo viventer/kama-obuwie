@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { getInpostGeowidgetToken } from "@/server/env";
 
 export async function GET() {
   try {
-    const token = process.env.INPOST_GEOWIDGET;
+    const token = getInpostGeowidgetToken();
 
     if (!token) {
       return NextResponse.json(

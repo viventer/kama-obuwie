@@ -3,12 +3,12 @@ import "server-only";
 import type { merchantapi_products_v1 } from "googleapis";
 import { google } from "googleapis";
 import { MerchantCenterFootwearProduct } from "@/firebase/schemas/merchantCenterSchemas";
-import { getRequiredEnv } from "@/helpers/env";
 import {
   createGoogleMerchantServiceAccountAuth,
   getMerchantApiDataSourceName,
   getMerchantCenterProductInputResourceName,
 } from "@/helpers/merchantCenter";
+import { getGmcEnv } from "@/server/env";
 
 /** No access check: it follows every stock change, also the one made by a guest order. */
 export async function changeIndividualSizeMerchantCenterAvailability(
@@ -20,7 +20,7 @@ export async function changeIndividualSizeMerchantCenterAvailability(
     throw new Error(`Brak rozmiaru do zmiany dostępności (SKU: ${SKU}).`);
   }
 
-  const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
+  const merchantId = getGmcEnv().GOOGLE_MERCHANT_ID;
   const auth = createGoogleMerchantServiceAccountAuth();
   const merchantapi = google.merchantapi("products_v1");
   const dataSource = getMerchantApiDataSourceName(merchantId);

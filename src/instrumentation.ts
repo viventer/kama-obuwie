@@ -1,7 +1,6 @@
-import { assertDevStackIsIsolated } from "@/lib/devStackGuard";
-
-export function register() {
+export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    assertDevStackIsIsolated();
+    const { runStartupChecks } = await import("@/server/startup");
+    runStartupChecks();
   }
 }

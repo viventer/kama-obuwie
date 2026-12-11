@@ -2,11 +2,10 @@
 
 import axios from "axios";
 import { AllegroReturn } from "@/firebase/schemas/returnsSchemas";
+import { getAllegroEnv } from "@/server/env";
 import { handleAllegroApiError } from "../errorHandlers";
 import { getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type allegroReturnsResponse = {
   AL1: AllegroReturn[];
@@ -22,7 +21,7 @@ export async function getAllegroReturns(
   const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // 30 dni w milisekundach
   const monthAgoISO = monthAgo.toISOString();
 
-  let url = `${ALLEGRO_API_BASE_URL}/order/customer-returns?createdAt.gte=${monthAgoISO}&limit=500`;
+  let url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/order/customer-returns?createdAt.gte=${monthAgoISO}&limit=500`;
 
   // Dodaj filtrowanie po allegroOrderId jeśli został podany
   if (allegroOrderId) {

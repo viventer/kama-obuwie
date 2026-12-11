@@ -1,7 +1,7 @@
-import { Client } from "@upstash/qstash";
 import { NextRequest, NextResponse } from "next/server";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncGMCAvailability } from "@/server-actions/allegro/sync/syncGMCAvailability";
+import { getQstashClient } from "@/upstash/qstash";
 import { qstashPostHandler } from "@/upstash/qstashRoute";
 import {
   GMC_SYNC_KEY,
@@ -9,10 +9,6 @@ import {
   isGmcBatchAlreadyProcessed,
   patchSyncJobState,
 } from "@/upstash/syncJobState";
-
-const qstashClient = new Client({
-  token: process.env.QSTASH_TOKEN!,
-});
 
 async function handler(req: NextRequest) {
   const body = await req.json();
@@ -53,7 +49,7 @@ async function handler(req: NextRequest) {
       console.log(`🔗 Queueing next batch: ${result.nextBatch}`);
 
       const workerUrl = `${getInternalBaseUrl()}/api/sync/gmc/availability/worker`;
-      await qstashClient.publishJSON({
+      await getQstashClient().publishJSON({
         url: workerUrl,
         body: { batch: result.nextBatch },
         retries: 2,

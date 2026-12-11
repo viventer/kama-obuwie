@@ -1,10 +1,10 @@
 "use server";
 
-import { Client } from "@upstash/qstash";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import { syncMerchantCenterProductAvailability } from "@/server-actions/merchantCenter/manageProducts";
+import { getQstashClient } from "@/upstash/qstash";
 import {
   GMC_SYNC_KEY,
   getSyncJobState,
@@ -12,10 +12,6 @@ import {
   resetSyncJobState,
 } from "@/upstash/syncJobState";
 import { verifyUser } from "../../auth/auth";
-
-const qstashClient = new Client({
-  token: process.env.QSTASH_TOKEN!,
-});
 
 export const triggerGMCSync = async () => {
   await verifyUser();
@@ -40,7 +36,7 @@ export const triggerGMCSync = async () => {
 
     console.log(`🚀 Triggering background sync to: ${url}`);
 
-    const result = await qstashClient.publishJSON({
+    const result = await getQstashClient().publishJSON({
       url,
       body: {
         triggeredAt: new Date().toISOString(),

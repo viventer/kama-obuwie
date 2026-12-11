@@ -9,6 +9,7 @@ import Loader from "@/components/adminPanel/global/Loader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CheckoutData } from "@/firebase/schemas/checkoutSchemas";
+import { publicEnv } from "@/lib/public-env";
 
 interface InPostSelectorProps {
   form: UseFormReturn<CheckoutData>;
@@ -186,7 +187,7 @@ export default function InPostSelector({
                 <InpostGeowidgetReact
                   token={token}
                   pointSelect={handlePointSelect}
-                  sandbox={process.env.NEXT_PUBLIC_NODE_ENV === "development"}
+                  sandbox={publicEnv.nodeEnv === "development"}
                 />
               </div>
             </div>

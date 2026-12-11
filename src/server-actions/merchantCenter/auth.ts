@@ -1,11 +1,11 @@
 "use server";
 
 import { google } from "googleapis";
-import { getRequiredEnv } from "@/helpers/env";
 import { createGoogleMerchantServiceAccountAuth } from "@/helpers/merchantCenter";
+import { getGmcEnv } from "@/server/env";
 
 export async function registerGcpWithMerchant() {
-  const merchantId = getRequiredEnv("GOOGLE_MERCHANT_ID");
+  const merchantId = getGmcEnv().GOOGLE_MERCHANT_ID;
   const auth = createGoogleMerchantServiceAccountAuth();
   const merchantApi = google.merchantapi("accounts_v1");
 

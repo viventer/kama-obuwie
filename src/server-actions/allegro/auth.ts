@@ -2,6 +2,7 @@
 
 import axios, { isAxiosError } from "axios";
 import { adminDB } from "@/firebase/firebaseAdmin";
+import { getAl1Credentials, getAllegroEnv } from "@/server/env";
 import { requireUser } from "@/server-actions/auth/session";
 import { redis } from "@/upstash/redis";
 import { getSingleAllegroHeaders } from "./global";
@@ -12,7 +13,6 @@ import {
   invalidateAllegroTokenCacheInternal,
 } from "./tokenCache";
 
-const ALLEGRO_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL!;
 const ALLEGRO_AUTH_KEY = "allegroAuthData";
 const REFRESH_BUFFER = 60;
 
@@ -46,9 +46,7 @@ async function persistAllegroAuthKeyOnce(): Promise<void> {
 }
 
 function getAccountCredentials(account: AllegroAccount) {
-  const clientId = process.env.AL1_CLIENT_ID;
-  const clientSecret = process.env.AL1_CLIENT_SECRET;
-  return clientId && clientSecret ? { clientId, clientSecret } : null;
+  return getAl1Credentials();
 }
 
 function isAccountConfigured(account: AllegroAccount): boolean {
@@ -103,12 +101,12 @@ async function requestRefresh(
   ).toString("base64");
 
   const resp = await axios.post(
-    `${ALLEGRO_BASE_URL}/auth/oauth/token?${params.toString()}`,
+    `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token?${params.toString()}`,
     null,
     {
       headers: {
         Authorization: `Basic ${basic}`,
-        "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+        "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
       },
     },
   );
@@ -218,9 +216,9 @@ async function getAccountAccessToken(
 }
 
 export async function getAllegroClientAccessToken() {
-  const clientId = process.env.ALLEGRO_CLIENT_ID!;
-  const clientSecret = process.env.ALLEGRO_CLIENT_SECRET!;
-  const tokenUrl = `${ALLEGRO_BASE_URL}/auth/oauth/token`;
+  const { ALLEGRO_CLIENT_ID: clientId, ALLEGRO_CLIENT_SECRET: clientSecret } =
+    getAllegroEnv();
+  const tokenUrl = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token`;
 
   const resp = await axios.post(
     tokenUrl,
@@ -228,7 +226,7 @@ export async function getAllegroClientAccessToken() {
     {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+        "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
       },
       auth: { username: clientId, password: clientSecret },
     },
@@ -274,22 +272,22 @@ export async function getAllegroUserAccessToken(
 }
 
 export async function exchangeCodeForTokens(code: string, redirectUri: string) {
-  const tokenEndpoint = `${ALLEGRO_BASE_URL}/auth/oauth/token`;
+  const tokenEndpoint = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL}/auth/oauth/token`;
 
   const url = new URL(tokenEndpoint);
   url.searchParams.set("grant_type", "authorization_code");
   url.searchParams.set("code", code);
   url.searchParams.set("redirect_uri", redirectUri);
 
-  const clientId = process.env.AL1_CLIENT_ID!;
-  const clientSecret = process.env.AL1_CLIENT_SECRET!;
+  const { AL1_CLIENT_ID: clientId, AL1_CLIENT_SECRET: clientSecret } =
+    getAllegroEnv();
 
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
 
   const response = await axios.post(url.toString(), null, {
     headers: {
       Authorization: `Basic ${basic}`,
-      "User-Agent": process.env.ALLEGRO_USER_AGENT!,
+      "User-Agent": getAllegroEnv().ALLEGRO_USER_AGENT,
     },
   });
 
@@ -305,13 +303,13 @@ export async function checkAccountInfo(accessToken: string): Promise<boolean> {
 
   try {
     const response = await axios.get(
-      `${process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/me`,
+      `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/me`,
       {
         headers,
       },
     );
     const login = response.data.login;
-    return login === process.env.AL1_LOGIN;
+    return login === getAllegroEnv().AL1_LOGIN;
   } catch (err) {
     console.log("Błąd podczas sprawdzania informacji o koncie Allegro:", err);
     return false;

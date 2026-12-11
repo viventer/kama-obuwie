@@ -1,10 +1,9 @@
 import axios from "axios";
 import { redirect } from "next/navigation";
+import { getAllegroEnv } from "@/server/env";
 import { verifyUser } from "../auth/auth";
 import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
-
-const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type ResponsibleProducer = {
   id: string;
@@ -37,7 +36,7 @@ export async function getAllegroResponsibleProducersForChannel(
   const accessToken = await getAllegroUserAccessToken(channel);
 
   const headers = getSingleAllegroHeaders(accessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
 
   try {
     const resp = await axios.get(url, { headers });
@@ -81,7 +80,7 @@ export async function getAllegroResponsibleProducers(): Promise<
   }
 
   const headers = getSingleAllegroHeaders(AL1AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
+  const url = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
 
   try {
     const AL1Response = await axios.get(url, { headers });
@@ -109,7 +108,7 @@ export async function getAllegroResponsibleProducer(
   const headers = getSingleAllegroHeaders(accessToken);
 
   // Allegro endpoint dla pojedynczego zasobu
-  const byIdUrl = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers/${responsibleProducerId}`;
+  const byIdUrl = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/responsible-producers/${responsibleProducerId}`;
 
   try {
     const resp = await axios.get(byIdUrl, { headers });
@@ -122,7 +121,7 @@ export async function getAllegroResponsibleProducer(
     // Fallback: niektóre konta/wersje API potrafią nie udostępniać GET by-id.
     // Wtedy pobierz listę i znajdź po ID.
     try {
-      const listUrl = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
+      const listUrl = `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
       const listResp = await axios.get(listUrl, { headers });
       const list = (listResp.data?.responsibleProducers ||
         []) as ResponsibleProducer[];

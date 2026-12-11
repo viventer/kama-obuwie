@@ -7,6 +7,8 @@ const EMULATOR_VARIABLES = [
   "FIRESTORE_EMULATOR_HOST",
   "FIREBASE_AUTH_EMULATOR_HOST",
   "FIREBASE_STORAGE_EMULATOR_HOST",
+  // firebase-admin copies the variable above into this one.
+  "STORAGE_EMULATOR_HOST",
   "FIRESTORE_DATABASE_ID",
 ];
 

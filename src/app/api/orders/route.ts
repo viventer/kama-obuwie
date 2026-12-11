@@ -8,10 +8,8 @@ import {
 import { transformOrderToEmailOrderData } from "@/helpers/orders";
 import { sendOrderEmail } from "@/server-actions/emails/orderEmails";
 import { apiResponse } from "@/server-actions/helpers";
-import {
-  createOrder,
-  transformFrontendOrderToOrder,
-} from "@/server-actions/orders/orders";
+import { createOrder } from "@/server-actions/orders/createOrder";
+import { transformFrontendOrderToOrder } from "@/server-actions/orders/orders";
 
 const EMAIL_TIMEOUT_MS = 5000;
 

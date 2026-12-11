@@ -7,7 +7,7 @@ import {
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {

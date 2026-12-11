@@ -3,7 +3,7 @@ import {
   CreateInpostShipmentData,
   InpostShipment,
 } from "@/firebase/schemas/inpost/shipmentsSchemas";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import {
   createInpostShipment,

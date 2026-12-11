@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,

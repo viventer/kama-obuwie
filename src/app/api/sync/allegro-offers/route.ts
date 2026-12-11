@@ -21,7 +21,6 @@ async function handler(req: NextRequest) {
       console.log("🚀 Queueing Allegro sync job to QStash...");
 
       const body = await req.json();
-      const userId = body?.userId || null;
       const batch = body.batch ?? 0;
       const channel = body.channel ?? "AL1";
 
@@ -56,7 +55,7 @@ async function handler(req: NextRequest) {
 
       const result = await qstashClient.publishJSON({
         url: workerUrl,
-        body: { userId, batch, channel },
+        body: { batch, channel },
         retries: 2,
         timeout: "14m",
       });

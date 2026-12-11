@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { SizingTable } from "@/firebase/schemas/productsSchemas";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiResponse } from "@/server-actions/helpers";
 import { createSizingTable } from "@/server-actions/products/sizingTables";
 

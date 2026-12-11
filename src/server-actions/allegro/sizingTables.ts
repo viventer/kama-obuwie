@@ -7,10 +7,7 @@ import {
 } from "@/firebase/schemas/productsSchemas";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
-import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-} from "./auth";
+import { getAllegroUserAccessToken } from "./auth";
 import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
@@ -37,20 +34,12 @@ export async function getAllegroSizingTables(account: "AL1" = "AL1") {
 export async function getAllegroSizingTable(
   id: string,
   account: "AL1" = "AL1",
-  opts?: { userId?: string },
 ): Promise<AllegroSizingTable | undefined> {
   if (!id || id.trim() === "") {
     throw new Error("Brak id tabeli rozmiarów.");
   }
 
-  let accessToken: string;
-  if (opts?.userId) {
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[account];
-  } else {
-    accessToken = await getAllegroUserAccessToken(account);
-  }
-
+  const accessToken = await getAllegroUserAccessToken(account);
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   try {
@@ -69,7 +58,7 @@ export async function getAllegroSizingTable(
 export async function createAllegroSizingTable(
   allegroSizingTable: Omit<AllegroSizingTable, "template">,
 ) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   const accessToken = await getAllegroUserAccessToken();
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
@@ -115,7 +104,7 @@ export async function updateAllegroSizingTable(
   id: string,
   updateData: Omit<AllegroSizingTable, "template">,
 ) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   AllegroSizingTableSchema.partial().parse(updateData);
 

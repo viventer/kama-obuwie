@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { getSessionUser } from "@/server-actions/auth/session";
+import { getActor } from "@/server/auth/actor";
 import { mintEmulatorTokens } from "../../support/firebase";
 import { testRedis } from "../../support/redis";
 import { createSession } from "../../support/session";
@@ -12,7 +12,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-it("getSessionUser refreshes an expired idToken, rewrites the Redis session and returns the user", async () => {
+it("getActor refreshes an expired idToken, rewrites the Redis session and returns the user", async () => {
   const session = await createSession("ADMIN");
   const key = `session:${session.sessionId}`;
   const expired = mintEmulatorTokens(
@@ -44,14 +44,13 @@ it("getSessionUser refreshes an expired idToken, rewrites the Redis session and 
   }) as typeof fetch;
 
   const user = await withRequest({ cookies: session.cookies }, () =>
-    getSessionUser(),
+    getActor(),
   );
 
-  expect(user).toEqual({ userId: session.uid, role: "ADMIN" });
+  expect(user).toEqual({ kind: "user", userId: session.uid, role: "ADMIN" });
   expect(refreshCalls).toBe(1);
   expect(await testRedis().hgetall(key)).toMatchObject({
     firebaseIdToken: fresh.idToken,
     refreshToken: "refreshed-refresh-token",
-    role: "ADMIN",
   });
 });

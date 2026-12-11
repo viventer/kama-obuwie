@@ -9,7 +9,7 @@ import {
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {

@@ -11,19 +11,14 @@ import {
   patchSyncJobState,
   resetSyncJobState,
 } from "@/upstash/syncJobState";
-import { getCurrentUserId, verifyUser } from "../../auth/auth";
+import { verifyUser } from "../../auth/auth";
 
 const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,
 });
 
 export const triggerGMCSync = async () => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
-
-  const userId = await getCurrentUserId();
-  if (!userId) {
-    throw new Error("Nie można zidentyfikować użytkownika");
-  }
+  await verifyUser();
 
   const current = await getSyncJobState(GMC_SYNC_KEY);
   if (current.status === "running") {
@@ -49,7 +44,6 @@ export const triggerGMCSync = async () => {
       url,
       body: {
         triggeredAt: new Date().toISOString(),
-        userId,
       },
       retries: 2,
     });
@@ -82,6 +76,9 @@ export const triggerGMCSync = async () => {
 };
 
 export const syncGMCAvailability = async (batch: number) => {
+  // Before the loop: errors of single offers are only logged, so a refusal there would look like a success.
+  await verifyUser();
+
   const BATCH_SIZE = 50;
 
   console.log(`🚀 Starting GMC availability synchronization batch ${batch}...`);

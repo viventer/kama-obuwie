@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
   params: Promise<{ id: string }>;

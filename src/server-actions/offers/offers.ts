@@ -22,12 +22,11 @@ import {
 } from "@/helpers/prices";
 import { SalesChannel } from "@/lib/constants";
 import { invalidateSearchIndexCache } from "@/lib/search/indexCache";
-import { verifyUser } from "../auth/auth";
-import { requireUser } from "../auth/session";
+import { requireUser } from "@/server/auth/guards";
 import { syncOffersAvailabilityInternal } from "./availability";
 
 export const createOffer = async (newOffer: Partial<Offer>) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   OfferSchema.partial().parse(newOffer);
 
@@ -60,7 +59,7 @@ export const createOffer = async (newOffer: Partial<Offer>) => {
 };
 
 export const updateOffer = async (id: string, updateData: Partial<Offer>) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   OfferSchema.partial().parse(updateData);
   const offerRef = adminDB.collection("offers").doc(id);
@@ -98,12 +97,7 @@ export const updateOffer = async (id: string, updateData: Partial<Offer>) => {
   }
 };
 
-export const getPostOfferBody = async ({
-  formDataWithoutTitlesAndEAN,
-  productData,
-  oldOfferData,
-  sizingTable,
-}: {
+export const getPostOfferBody = async (input: {
   formDataWithoutTitlesAndEAN: Omit<
     PostOfferFormValues,
     "title" | "EAN" | "addToMerchantCenter" | "merchantCenterTitle"
@@ -112,7 +106,14 @@ export const getPostOfferBody = async ({
   oldOfferData: OfferWithId;
   sizingTable: SizingTableWithId;
 }): Promise<Omit<PostOfferBody, "colorVariant" | "images" | "SKU">> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
+
+  const {
+    formDataWithoutTitlesAndEAN,
+    productData,
+    oldOfferData,
+    sizingTable,
+  } = input;
 
   const { data: category } = await getDocumentFromAdminDB<CategoryWithId>(
     "categories",
@@ -137,6 +138,6 @@ export const syncOffersAvailability = async (
   salesChannel: SalesChannel,
   eventType: "order" | "return",
 ) => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   await syncOffersAvailabilityInternal(orderItems, salesChannel, eventType);
 };

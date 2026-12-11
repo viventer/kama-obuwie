@@ -33,7 +33,7 @@ let didPersistAuthKey = false;
 const tokensDocRef = () => adminDB.collection("allegroAuthData").doc("tokens");
 
 export async function invalidateAllegroTokenCache(): Promise<void> {
-  await requireUser(["ADMIN"]);
+  await requireUser();
   invalidateAllegroTokenCacheInternal();
 }
 
@@ -272,9 +272,6 @@ export async function getAllegroUserAccessToken(
   const tokens = await getAllegroUserAccessTokens();
   return tokens[account];
 }
-
-export const getAllegroAccessTokensForBackgroundJob =
-  getAllegroUserAccessTokens;
 
 export async function exchangeCodeForTokens(code: string, redirectUri: string) {
   const tokenEndpoint = `${ALLEGRO_BASE_URL}/auth/oauth/token`;

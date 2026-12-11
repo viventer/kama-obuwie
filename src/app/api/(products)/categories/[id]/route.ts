@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import { apiResponse } from "@/server-actions/helpers";
 import { updateCategory } from "@/server-actions/products/categories";
 

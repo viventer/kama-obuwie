@@ -7,8 +7,7 @@ import {
   ProductWithId,
   RawPhoto,
 } from "@/firebase/schemas/productsSchemas";
-import { verifyUser } from "../auth/auth";
-import { requireUser } from "../auth/session";
+import { requireUser } from "@/server/auth/guards";
 import {
   getImagesUrls as getImagesUrlsInternal,
   getImageUrl as getImageUrlInternal,
@@ -31,7 +30,7 @@ export const uploadImageToStorage = async (
   filePath: string,
   contentType: string,
 ): Promise<string> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -56,7 +55,7 @@ export type ImageFile = {
 export const uploadImagesToStorage = async (
   images: ImageFile[],
 ): Promise<string[]> => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
 
@@ -80,7 +79,7 @@ export const uploadImagesToStorage = async (
 export const deleteImageFromStorage = async (
   filePath: string,
 ): Promise<void> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -91,7 +90,7 @@ export const deleteRawPhoto = async (
   filePath: string,
   productId: string,
 ): Promise<void> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);
@@ -113,7 +112,7 @@ export const deleteUnusedPhotosFromStorage = async (
   productId: string,
   storageEndpoint: "raw-photos" | "edited-photos",
 ): Promise<void> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
 
@@ -144,7 +143,7 @@ export const deleteUnusedPhotosFromStorage = async (
 export const getSignedUrl = async (
   filePath: string,
 ): Promise<string | null> => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   try {
     const bucket = adminStorage.bucket();
@@ -170,7 +169,7 @@ export const getSignedUrl = async (
 };
 
 export const makeFilePublic = async (filePath: string) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const bucket = adminStorage.bucket();
   const fileRef = bucket.file(filePath);

@@ -158,7 +158,7 @@ export async function getAllegroCategoryById(
 export async function getAllegroCategories(
   rootCategory: RootCategory,
 ): Promise<AllegroLeafCategory[]> {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   const accessToken = await getAllegroClientAccessToken();
   const url = `${ALLEGRO_API_BASE_URL}/sale/categories`;
   const allegroHeaders = getSingleAllegroHeaders(accessToken);

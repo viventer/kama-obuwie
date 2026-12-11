@@ -4,7 +4,7 @@ import SendRefundForm from "@/components/adminPanel/orders/forms/SendRefundForm"
 import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
   params: Promise<{ id: string }>;

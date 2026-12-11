@@ -4,8 +4,8 @@ import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/Creat
 import RequestPickupForm from "@/components/adminPanel/orders/forms/RequestPickupForm";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import { requirePageUser } from "@/server/auth/guards";
 import { getPickupProposals } from "@/server-actions/allegro/shipmentManagement";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ orderId: string }>;

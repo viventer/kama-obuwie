@@ -16,7 +16,7 @@ export async function createAllegroRefund(
   allegroRefund: AllegroRefund,
   account: "AL1",
 ) {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await verifyUser();
 
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);

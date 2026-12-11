@@ -16,7 +16,6 @@ const qstashClient = new Client({
 
 async function handler(req: NextRequest) {
   const body = await req.json();
-  const userId = body?.userId || null;
   const batch = body.batch ?? 0;
   const channel = body.channel ?? "AL1";
 
@@ -67,7 +66,7 @@ async function handler(req: NextRequest) {
   }
 
   try {
-    const result = await syncAllegroOffers(userId, channel, batch);
+    const result = await syncAllegroOffers(channel, batch);
 
     await patchSyncJobState(ALLEGRO_SYNC_KEY, {
       lastChannel: channel,
@@ -86,7 +85,6 @@ async function handler(req: NextRequest) {
       await qstashClient.publishJSON({
         url: workerUrl,
         body: {
-          userId,
           batch: result.nextBatch,
           channel,
         },

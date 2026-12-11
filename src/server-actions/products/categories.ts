@@ -7,11 +7,10 @@ import {
   CategorySchema,
   CategoryUpdateDataSchema,
 } from "@/firebase/schemas/productsSchemas";
-import { requireUser } from "@/server-actions/auth/session";
-import { verifyUser } from "../auth/auth";
+import { requireUser } from "@/server/auth/guards";
 
 export const createCategory = async (newCategory: Category) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   CategorySchema.parse(newCategory);
   const categoryRef = adminDB.collection("categories").doc();
@@ -26,7 +25,7 @@ export const updateCategory = async (
   id: string,
   updateData: Partial<Category>,
 ) => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   CategoryUpdateDataSchema.parse(updateData);
   const categoryRef = adminDB.collection("categories").doc(id);

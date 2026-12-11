@@ -5,7 +5,7 @@ import {
   CategoryWithId,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 

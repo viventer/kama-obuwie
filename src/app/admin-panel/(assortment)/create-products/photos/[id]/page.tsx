@@ -4,7 +4,7 @@ import CreateProductsPhotosForm from "@/components/adminPanel/assortment/create-
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {

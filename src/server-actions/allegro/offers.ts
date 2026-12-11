@@ -31,11 +31,9 @@ import { requireUser } from "@/server-actions/auth/session";
 import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
-import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-} from "./auth";
+import { getAllegroUserAccessToken } from "./auth";
 import { AllegroHeaders, getSingleAllegroHeaders } from "./global";
+import { editAllegroOfferInternal } from "./offersInternal";
 import {
   AllegroProductParametersResponse,
   getProductParametersNames,
@@ -77,51 +75,18 @@ export const editAllegroOffer = async (
   id: string,
   channel: "AL1",
   data: Partial<AllegroOffer>,
-  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<void> => {
-  // Pomiń weryfikację jeśli mamy userId (zadanie w tle) lub skipAuth
-  if (!options?.userId && !options?.skipAuth) {
-    await verifyUser(["ADMIN", "VERIFIED"]);
-  }
-
-  let accessToken: string;
-  if (options?.userId) {
-    // Zadanie w tle - użyj funkcji bez sesji
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[channel];
-  } else {
-    // Normalny request - użyj sesji
-    accessToken = await getAllegroUserAccessToken(channel);
-  }
-
-  const headers = getSingleAllegroHeaders(accessToken);
-
-  const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
-
-  try {
-    await axios.patch(url, data, { headers });
-  } catch (error) {
-    handleAllegroApiError(error, "Błąd podczas edytowania oferty Allegro");
-  }
+  await verifyUser();
+  await editAllegroOfferInternal(id, channel, data);
 };
 
 export const getAllegroOffer = async (
   id: string,
   channel: "AL1",
-  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<AllegroOffer> => {
-  // Pomiń weryfikację jeśli mamy userId (zadanie w tle) lub skipAuth
-  if (!options?.userId && !options?.skipAuth) {
-    await verifyUser(["ADMIN", "VERIFIED"]);
-  }
+  await verifyUser();
 
-  let accessToken: string;
-  if (options?.userId) {
-    const tokens = await getAllegroAccessTokensForBackgroundJob();
-    accessToken = tokens[channel];
-  } else {
-    accessToken = await getAllegroUserAccessToken(channel);
-  }
+  const accessToken = await getAllegroUserAccessToken(channel);
   const headers = getSingleAllegroHeaders(accessToken);
 
   const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers/${id}`;
@@ -142,7 +107,7 @@ export const getAllegroOffer = async (
 export const postAllegroOffer = async (
   data: PostOfferBody,
 ): Promise<{ AL1: Record<string, string> }> => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   const {
     offer,
     product,
@@ -644,7 +609,7 @@ export async function formatAllegroProductParameters(
   },
   parametersNames: string[],
 ): Promise<AllegroOfferParameters> {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   return formatAllegroProductParametersInternal(productData, parametersNames);
 }
 

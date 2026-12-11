@@ -2,7 +2,7 @@ import CreateProductsNewDataTable from "@/components/adminPanel/assortment/creat
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
+import { requirePageUser } from "@/server/auth/guards";
 
 export const revalidate = 0;
 

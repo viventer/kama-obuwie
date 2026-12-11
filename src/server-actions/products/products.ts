@@ -23,7 +23,7 @@ import {
   transformProductToProductListingData,
 } from "@/lib/products/listingJoins";
 import { invalidateSearchIndexCache } from "@/lib/search/indexCache";
-import { verifyUser } from "../auth/auth";
+import { requireUser } from "@/server/auth/guards";
 
 /** Firestore `in` supports at most 30 values. */
 const FIRESTORE_IN_LIMIT = 30;
@@ -83,7 +83,7 @@ const getProductsByCategoryIds = async (
 };
 
 export const createProduct = async (newProduct: Product) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   ProductPartialSchema.parse(newProduct);
 
@@ -100,7 +100,7 @@ export const updateProduct = async (
   updateData: Partial<Product>,
   legacy: boolean = false,
 ) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   let productRef;
   let productDoc;

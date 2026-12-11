@@ -14,50 +14,12 @@ import {
   OrderSchema,
 } from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
-import { reconcileOrderSale } from "@/server-actions/stats/salesStats";
-import { verifyUser } from "../auth/auth";
-import { requireUser } from "../auth/session";
+import { requireUser } from "@/server/auth/guards";
 import { generateOrderNumber } from "../helpers";
-import { syncOffersAvailabilityInternal } from "../offers/availability";
-
-async function syncOrderSaleStats(orderId: string) {
-  try {
-    await reconcileOrderSale(orderId);
-  } catch (error) {
-    console.error(
-      `[sales-stats] Nie udało się zaktualizować statystyk zamówienia ${orderId}`,
-      error,
-    );
-  }
-}
-
-export const createOrder = async (newOrder: Order) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
-
-  const orderToSave: Order = {
-    ...newOrder,
-    statusChangedAt: new Date().toISOString(),
-  };
-
-  OrderSchema.parse(orderToSave);
-
-  const orderRef = adminDB.collection("orders").doc();
-
-  await orderRef.set(orderToSave);
-
-  await syncOffersAvailabilityInternal(
-    orderToSave.lineItems,
-    orderToSave.salesChannel,
-    "order",
-  );
-
-  await syncOrderSaleStats(orderRef.id);
-
-  return orderRef.id;
-};
+import { syncOrderSaleStats } from "./createOrder";
 
 export const updateOrder = async (id: string, updateData: Partial<Order>) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const orderRef = adminDB.collection("orders").doc(id);
   const orderDoc = await orderRef.get();
@@ -88,7 +50,7 @@ export const updateOrder = async (id: string, updateData: Partial<Order>) => {
 };
 
 export const getOrders = async (lastOrderId?: string) => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   if (lastOrderId) {
     // Pobierz dokument o podanym ID, aby uzyskać jego createdAt
@@ -117,7 +79,7 @@ export const getOrders = async (lastOrderId?: string) => {
 };
 
 export const getOrderByAllegroId = async (allegroId: string) => {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
 
   const orders = await getDocumentsFromAdminDB<Order>("orders", (ref) =>
     ref.where("allegroId", "==", allegroId).limit(1),

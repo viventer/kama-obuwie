@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { AllegroRefund } from "@/firebase/schemas/ordersSchemas";
+import { guardRoute } from "@/server/auth/guards";
 import { createAllegroRefund } from "@/server-actions/allegro/refunds";
-import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export type AllegroRefundCreateData = {

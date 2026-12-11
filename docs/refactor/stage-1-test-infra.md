@@ -58,7 +58,7 @@ Testy dostają tylko kopię tokenu dostępu AL1 (dzierżawa). Refresh token nigd
 
 ## 7. Macierz autoryzacji
 
-`tests/int/auth-matrix` sam wykrywa wszystkie route'y i server actions i porównuje je z `policy.ts`. Nowy endpoint bez wpisu zatrzymuje testy. Sprawdzany jest brak sesji, role UNVERIFIED i VERIFIED oraz podpis QStash. Lista akcji bez ochrony (B11, B15, B29) musi zgadzać się dokładnie, więc naprawioną lukę trzeba z niej usunąć.
+`tests/int/auth-matrix` sam wykrywa wszystkie route'y i server actions i porównuje je z `policy.ts`. Nowy endpoint bez wpisu zatrzymuje testy. Sprawdzany jest brak sesji, rola UNVERIFIED oraz podpis QStash. Lista akcji bez ochrony (B15) musi zgadzać się dokładnie, więc naprawioną lukę trzeba z niej usunąć.
 
 ## 8. Znane błędy
 

@@ -148,7 +148,7 @@ export async function requestPickup(
   pickupDateProposalId: string,
   salesChannel: "AL1",
 ): Promise<string | undefined> {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
@@ -174,7 +174,7 @@ export async function getCreatePickupStatus(
   commandId: string,
   salesChannel: "AL1",
 ): Promise<PickupCreationCommandStatus | undefined> {
-  await requireUser(["ADMIN", "VERIFIED"]);
+  await requireUser();
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;

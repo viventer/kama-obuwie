@@ -4,8 +4,8 @@ import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/Creat
 import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import { requirePageUser } from "@/server/auth/guards";
 import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
-import { requirePageUser } from "@/server-actions/auth/pageUser";
 
 type Props = {
   params: Promise<{ orderId: string }>;

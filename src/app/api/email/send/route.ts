@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { transformOrderToEmailOrderData } from "@/helpers/orders";
-import { guardRoute } from "@/server-actions/auth/session";
+import { guardRoute } from "@/server/auth/guards";
 import {
   OrderTemplateName,
   sendOrderEmail,

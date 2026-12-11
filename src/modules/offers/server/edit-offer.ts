@@ -18,7 +18,7 @@ import { type FailedSize, updateSizeOffers } from "./allegro/sizeOffers";
 import { getStockPatch } from "./availability";
 import { reportFailure } from "./failure";
 import { syncGmcAvailability } from "./gmc/sync";
-import { readOffer } from "./queries";
+import { requireOffer } from "./queries";
 import { patchOffer, saveConnections } from "./store";
 
 // Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings.
@@ -133,12 +133,6 @@ function listOthers(group: Set<string>): Map<string, string[]> {
   return new Map(
     [...group].map((id) => [id, [...group].filter((other) => other !== id)]),
   );
-}
-
-async function requireOffer(id: string): Promise<OfferWithId> {
-  const offer = await readOffer(id);
-  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
-  return offer;
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

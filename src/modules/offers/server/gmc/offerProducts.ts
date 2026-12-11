@@ -3,7 +3,7 @@ import "server-only";
 import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { stripEmoji } from "@/lib/encoding";
 import { getImageUrl } from "@/lib/image-url";
-import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import { getVariant, getVariantImages } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import { parseProductDescription } from "@/modules/catalog/productInfo";
 import type {
@@ -106,18 +106,14 @@ function fromProduct(
   if (!colorVariantName) {
     refuse(`Oferta (ID: ${offer.id}) nie ma ustawionego colorVariantName.`);
   }
-  const colorVariant = product.colorVariants?.find(
-    (variant) => getColorVariantName(variant) === colorVariantName,
-  );
+  const colorVariant = getVariant(product, colorVariantName);
   if (!colorVariant) {
     refuse(
       `Oferta (ID: ${offer.id}) ma colorVariantName='${colorVariantName}', ale produkt nie zawiera takiego wariantu.`,
     );
   }
-  const photos = (product.editedPhotos ?? []).filter(
-    (photo) => photo.colorVariantName === colorVariantName,
-  );
-  if (photos.length === 0) {
+  const images = getVariantImages(product.editedPhotos, colorVariantName);
+  if (images.length === 0) {
     refuse(
       `Oferta (ID: ${offer.id}) nie ma zdjęć edytowanych dla colorVariantName='${colorVariantName}'.`,
     );
@@ -141,7 +137,7 @@ function fromProduct(
       parameters: product.parameters,
       colorVariant,
       // The first photo is the thumbnail, sent as imageLink.
-      imagesUrls: photos.slice(1).map((photo) => getImageUrl(photo.filePath)),
+      imagesUrls: images.slice(1),
       description: salesDescription ? stripEmoji(salesDescription) : "",
     },
   };
@@ -187,9 +183,8 @@ function fromLegacyProduct(
         legacy.parameters ||
         ({ required: {}, optional: {} } as ProductParameters),
       colorVariant:
-        legacy.colorVariants?.find(
-          (variant) => getColorVariantName(variant) === colorVariantName,
-        ) ?? ({ color: colorVariantName } as ColorVariant),
+        getVariant(legacy, colorVariantName) ??
+        ({ color: colorVariantName } as ColorVariant),
       imagesUrls,
       description: salesDescription ? stripEmoji(salesDescription) : "",
     },

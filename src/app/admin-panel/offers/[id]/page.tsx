@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
-import { ProductWithId } from "@/modules/catalog/schemas";
+import { getProduct } from "@/modules/catalog/server/queries";
 import EditOfferForm from "@/modules/offers/components/forms/EditOfferForm";
 import OfferProductInfo from "@/modules/offers/components/OfferProductInfo";
 import {
@@ -9,7 +9,6 @@ import {
   getOffer,
 } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -34,16 +33,9 @@ export default async function OfferEditPage(props: Props) {
     notFound();
   }
 
-  let productData: ProductWithId | null = null;
-  if (oldData.productId) {
-    const { data } = await getDocumentFromAdminDB<ProductWithId>(
-      "products",
-      oldData.productId as string,
-    );
-    if (data) {
-      productData = data;
-    }
-  }
+  const productData = oldData.productId
+    ? await getProduct(actor, oldData.productId)
+    : null;
 
   const options = await getAllegroOfferOptions(actor).catch(() =>
     redirect("/admin-auth/allegro-connect"),

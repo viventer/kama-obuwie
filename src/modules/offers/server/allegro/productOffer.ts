@@ -12,6 +12,7 @@ import type {
 import { safetyInformation } from "@/modules/offers/constants";
 import { buildExternalId } from "@/modules/offers/externalId";
 import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
+import { buildSignature } from "@/modules/offers/signature";
 import { getAllegroEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
 import {
@@ -110,7 +111,7 @@ export async function buildProductOffer(
     },
     external: {
       id: buildExternalId({
-        signature: `${product.brand || ""} ${product.manufacturerCode} ${colorVariantName}`,
+        signature: buildSignature(product, colorVariantName),
         SKU,
         size,
       }),

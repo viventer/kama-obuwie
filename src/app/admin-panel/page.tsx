@@ -16,7 +16,7 @@ import SalesValueChartSection from "@/modules/stats/components/dashboard/SalesVa
 import { requirePageUser } from "@/server/auth/guards";
 
 export default async function AdminDashboardPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   return (
     <>
@@ -25,22 +25,22 @@ export default async function AdminDashboardPage() {
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:items-stretch">
           <div className="flex flex-col gap-4">
             <Suspense fallback={<OrdersStatusSkeleton />}>
-              <OrdersStatusSection />
+              <OrdersStatusSection actor={actor} />
             </Suspense>
             <Suspense fallback={<SalesStatsSkeleton />}>
-              <SalesStatsSection />
+              <SalesStatsSection actor={actor} />
             </Suspense>
           </div>
           <Suspense fallback={<SalesValueChartSkeleton />}>
-            <SalesValueChartSection />
+            <SalesValueChartSection actor={actor} />
           </Suspense>
         </div>
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-4 xl:items-stretch">
           <Suspense fallback={<ReturnsSkeleton />}>
-            <ReturnsSection />
+            <ReturnsSection actor={actor} />
           </Suspense>
           <Suspense fallback={<ProductStagesSkeleton />}>
-            <ProductStagesSection />
+            <ProductStagesSection actor={actor} />
           </Suspense>
           <QuickLinksWidget className="h-full" />
         </div>

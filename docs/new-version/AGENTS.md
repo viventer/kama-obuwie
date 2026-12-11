@@ -1,6 +1,6 @@
 # Zasady dla agentów: nowa wersja
 
-Czytaj przed każdą pracą nad nową wersją. Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: `docs/refactor/PLAN.md` §2 i główny `AGENTS.md`.
+Czytaj przed każdą pracą nad nową wersją. Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: [docs/architecture.md](../architecture.md). Testy: [docs/testing.md](../testing.md).
 
 ## 1. Decyzje należą do użytkownika
 
@@ -44,7 +44,7 @@ Plany mogą się mocno zmieniać, zwłaszcza w trakcie projektowania UX. Agent p
 
 - Start dopiero po zakończeniu refaktoru i przy spec spełniającej DoR.
 - Worktree i branch `feature/<ID>-<nazwa>` per funkcja. Merge lokalny do `main` po akceptacji użytkownika. Bez push bez zgody.
-- Architektura z refaktoru: `src/modules/<domena>` (`schemas`, `repo`, `service`, `actions`), integracje w `src/integrations`. Server Actions, Zod, zero `any`, komponenty serwerowe domyślnie, shadcn tam, gdzie się da.
+- Architektura: `docs/architecture.md`. Server Actions, Zod, zero `any`, komponenty serwerowe domyślnie, shadcn tam, gdzie się da.
 - Implementujesz to, co jest w spec i wybranym wariancie makiety. Rozbieżność to pytanie (§1), nie decyzja.
 
 ### Role

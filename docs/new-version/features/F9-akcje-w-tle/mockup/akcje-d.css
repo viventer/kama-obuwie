@@ -1,0 +1,199 @@
+/* Wariant D: lista i karta z A, wskaźnik i komunikat z B. Pas akcji i wiersze elementów mają stałe kolumny na całej stronie. */
+
+:root {
+  /* Czerwień i zieleń z tokenów, przesunięte do koloru tekstu: same tokeny mają za mały kontrast na tle karty. */
+  --zle: color-mix(in oklab, var(--destructive) 65%, var(--foreground));
+  --dobrze: color-mix(in oklab, var(--success) 75%, var(--foreground));
+  --kol-ikona: 1.25rem;
+}
+.zle { color: var(--zle); }
+.dobrze { color: var(--dobrze); }
+.obrot { animation: spin 2.5s linear infinite; }
+.odwrocona { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) {
+  .obrot { animation: none; }
+}
+.tylko-czytnik {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* base.css nie ma widocznego fokusu dla zwykłych odnośników, zakładek i listy wyboru. */
+a:focus-visible,
+button:not(.btn):focus-visible,
+.select:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.btn:focus-visible,
+.checkbox:focus-visible,
+.input:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; box-shadow: none; }
+:root { --fokus: #7fb2d9; }
+:root.light { --fokus: #2e5e90; }
+
+/* ---------- Nagłówek i filtry ---------- */
+
+.naglowek {
+  width: fit-content;
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 2px solid var(--brand);
+}
+.gora { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.zmiana { align-self: center; }
+.narzedzia {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.narzedzia .tabs-list { flex-shrink: 0; gap: 0.25rem; font-variant-numeric: tabular-nums; }
+.narzedzia .label { flex-shrink: 0; cursor: pointer; }
+.narzedzia .select { width: 12rem; flex-shrink: 0; padding-block: 0; font-size: 0.875rem; }
+.narzedzia .select option { background: var(--popover); color: var(--popover-foreground); }
+.narzedzia .input { flex: 1 1 8rem; max-width: none; font-size: 0.875rem; }
+
+/* ---------- Sekcje i akcje ---------- */
+
+.sekcja { margin-bottom: 2rem; }
+.sekcja > h2 { margin-bottom: 0.5rem; }
+.lista, .wiersze, .podglad ul, .szczegoly ul, .liczby, .etapy { margin: 0; padding: 0; list-style: none; }
+.akcja {
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  scroll-margin: 1rem;
+}
+.akcja + .akcja { border-top-width: 0; }
+.sekcja[data-k="nieudane"] .akcja + .akcja { margin-top: 0.75rem; border-top-width: 1px; }
+.akcja.wskazana { outline: 2px solid var(--fokus); outline-offset: 1px; position: relative; }
+
+.pas {
+  display: grid;
+  grid-template-columns: var(--kol-ikona) minmax(0, 1fr) 13.5rem 26rem;
+  align-items: center;
+  gap: 0 0.875rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 0.875rem;
+  background: var(--card);
+}
+.tytul h3, .tytul h2 { width: fit-content; }
+.wynik { font-variant-numeric: tabular-nums; }
+.postep { height: 0.375rem; margin-block: 0.125rem; overflow: hidden; border-radius: 1rem; background: color-mix(in oklab, var(--foreground) 18%, transparent); }
+.postep > span { display: block; height: 100%; background: var(--fokus); transition: width 0.6s; }
+.rozwin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  margin-left: -0.25rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-xs);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: left;
+}
+.rozwin > span { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 50%, transparent); text-underline-offset: 3px; }
+.rozwin:hover { background: color-mix(in oklab, var(--foreground) 12%, transparent); color: var(--foreground); }
+.rozwin[aria-expanded="true"] > svg { rotate: 180deg; }
+.guziki { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+.guziki > .row { flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
+
+/* ---------- Wiersz elementu: co, co się stało, co zrobić ---------- */
+
+.wiersz {
+  display: grid;
+  grid-template-columns: var(--kol-ikona) 16rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.875rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  border-top: 1px solid var(--border);
+}
+.wiersz > .icon { justify-self: center; }
+.co { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.co > div { min-width: 0; }
+.foto { flex-shrink: 0; display: block; width: 2.25rem; border: 1px solid var(--border); border-radius: var(--radius-xs); overflow: hidden; }
+.foto svg { display: block; width: 100%; }
+.nazwa { font-weight: 500; text-underline-offset: 3px; }
+.nazwa:not(:hover), .linia a:not(:hover) { text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); }
+.ryzyko[data-ukryte] { visibility: hidden; }
+.kroki { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; min-height: 2rem; min-width: 6rem; }
+.stan-kroku { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.dopisek { padding: 0.375rem 0.875rem 0.375rem 2.5rem; border-top: 1px solid var(--border); color: var(--muted-foreground); }
+
+/* ---------- Udane, w toku i czekające ---------- */
+
+.szczegoly { border-top: 1px solid var(--border); padding: 0.25rem 0.875rem 0.5rem 3rem; }
+.grupa { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 0 0.875rem; padding-block: 0.5rem; }
+.grupa + .grupa { border-top: 1px solid var(--border); }
+.grupa > .co { align-self: start; }
+.grupa .co p:first-child::first-letter { text-transform: uppercase; }
+.linia { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 0.5rem; padding-block: 0.25rem; }
+.linia-stan { display: flex; align-items: center; gap: 0.375rem; align-self: start; white-space: nowrap; }
+.linia ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.linia ul.szerokie { display: grid; grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr)); }
+.linia a { text-underline-offset: 3px; }
+
+/* ---------- Pusto, ładowanie ---------- */
+
+.pusto { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 4rem 1rem; border: 1px solid var(--border); text-align: center; }
+.pusto .btn { margin-top: 0.5rem; }
+.ladowanie .skeleton { height: 1.25rem; width: 70%; background: color-mix(in oklab, var(--foreground) 15%, transparent); }
+.ladowanie .skeleton:last-child { width: 11rem; }
+.ladowanie .kratka { width: 1.25rem; }
+
+/* ---------- Róg: menu i wskaźnik na każdej stronie panelu ---------- */
+
+.niebieska { color: var(--fokus); }
+.rog { position: fixed; top: 1rem; left: 0.5rem; z-index: 60; display: flex; width: 3rem; flex-direction: column; align-items: center; gap: 0.5rem; }
+.wskaznik { display: flex; width: 3rem; min-height: 2.75rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.wskaznik:hover, .wskaznik[aria-expanded="true"] { background: var(--card); }
+.wskaznik > span { display: flex; align-items: center; gap: 0.25rem; }
+.podglad { position: absolute; top: 2.75rem; left: 3.5rem; width: 25rem; padding: 0.5rem; }
+.podglad li > button { display: flex; width: 100%; align-items: flex-start; gap: 0.625rem; padding: 0.5rem; border-radius: var(--radius-xs); font-size: 0.875rem; line-height: 1.25rem; text-align: left; }
+.podglad li > button:hover { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.podglad li .icon { margin-top: 0.125rem; }
+.podglad b, .komunikat b { font-weight: 500; }
+.podglad-meta { display: block; color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.125rem; }
+.podglad .postep { display: block; margin-top: 0.375rem; }
+.podglad > .btn { margin-top: 0.25rem; padding-inline: 0.5rem; }
+.podglad-brak { padding: 0.5rem; }
+
+.menu { width: 17rem; padding: 1.25rem 1.5rem; overflow-y: auto; }
+.menu a { display: flex; align-items: center; justify-content: space-between; padding-block: 0.25rem; font-size: 0.9375rem; text-decoration: none; }
+.menu a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.liczba { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 500; }
+
+/* ---------- Okna i komunikat ---------- */
+
+.dialog { max-width: 33rem; }
+.dialog-title { line-height: 1.35; }
+.dialog-description { color: var(--foreground); }
+.ostrzezenie { display: flex; gap: 0.75rem; }
+.liczby { margin-block: 0.75rem; }
+.liczby li { display: flex; align-items: center; gap: 0.5rem; padding-block: 0.125rem; }
+/* Miejsce i wygląd jak obecne komunikaty (sonner), wyżej tylko o pasek makiety. */
+.komunikaty { position: fixed; right: 1.5rem; bottom: 4.5rem; z-index: 90; display: flex; flex-direction: column; gap: 0.5rem; }
+.komunikat { display: flex; width: 29rem; align-items: center; gap: 0.75rem; padding: 0.75rem 0.5rem 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--background); font-size: 0.875rem; line-height: 1.25rem; box-shadow: var(--shadow-lg); }
+.numer { display: flex; flex-direction: column; gap: 1rem; }
+.numer .input { font-variant-numeric: tabular-nums; }
+.field-error.zle { color: var(--zle); }
+.notka { position: fixed; left: 1.5rem; bottom: 4.5rem; z-index: 120; max-width: 26rem; background: var(--popover); }
+
+/* ---------- Zarysy innych stron ---------- */
+
+.powrot { margin-bottom: 0.25rem; }
+.etapy { display: flex; gap: 0.25rem; margin-bottom: 1rem; font-size: 0.875rem; }
+.etapy li { display: flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; border-radius: var(--radius-xs); background: var(--card); color: var(--muted-foreground); }
+.etapy [aria-current] { background: var(--primary); color: var(--primary-foreground); }
+.zarys { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 0.875rem; border: 1px solid var(--border); color: var(--muted-foreground); font-size: 0.875rem; }
+.zarys i { height: 0.75rem; flex: 1; border-radius: var(--radius-xs); background: var(--card); }
+.tlo-strony { color: var(--muted-foreground); }

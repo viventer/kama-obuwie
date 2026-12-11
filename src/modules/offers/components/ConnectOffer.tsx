@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useSaveAction } from "@/hooks/useSaveAction";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { connectOffersAction } from "../actions";
 import { OfferWithId } from "../schemas";
@@ -16,7 +16,7 @@ export default function ConnectOffer({
 }) {
   const [offerToConnectId, setOfferToConnectId] = useState("");
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useRunAction({ loading: true });
 
   const connectOffer = async () => {
     const saved = await runAction(

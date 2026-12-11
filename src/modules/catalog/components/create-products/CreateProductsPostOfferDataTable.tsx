@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
-import { useSaveAction } from "@/hooks/useSaveAction";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { moveProductStageAction } from "@/modules/catalog/actions";
 import { ProductWithId } from "@/modules/catalog/schemas";
@@ -56,7 +56,7 @@ export default function CreateProductsPostOfferDataTable({
 
   const router = useRouter();
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useRunAction({ loading: true });
 
   const handleCreateOffer = async (productId: string) => {
     const draft = await runAction(createOfferDraftAction({ productId }));

@@ -29,7 +29,6 @@ import {
   type RequestPickupResult,
   type ShipmentCreationCommandStatus,
   type ShipmentResult,
-  type ShipmentWarning,
 } from "../schemas";
 import { saveLabel, signedLabelUrl } from "./labels";
 
@@ -183,8 +182,12 @@ export async function requestPickup(
     );
   }
 
-  const warnings: RequestPickupResult["warnings"] = [];
-  if (status.status === "IN_PROGRESS") warnings.push("pending");
+  const warnings: string[] = [];
+  if (status.status === "IN_PROGRESS") {
+    warnings.push(
+      "Allegro nie potwierdziło jeszcze podjazdu. Sprawdź w Allegro Wysyłam, czy został zamówiony.",
+    );
+  }
   try {
     await saveShipment(actor, orderId, {
       ...shipment,
@@ -193,7 +196,9 @@ export async function requestPickup(
     });
   } catch (error) {
     logError("shipping.requestPickup.order", error, orderId);
-    warnings.push("order");
+    warnings.push(
+      "Podjazd został zamówiony, ale nie udało się zapisać tego w zamówieniu.",
+    );
   }
   return { warnings };
 }
@@ -383,7 +388,7 @@ async function finishShipment(
   { shipment: previous }: StoredOrder,
   paid: PaidShipment,
 ): Promise<ShipmentResult> {
-  const warnings: ShipmentWarning[] = [];
+  const warnings: string[] = [];
 
   let labelPath: string | undefined;
   let labelUrl: string | null = null;
@@ -394,10 +399,13 @@ async function finishShipment(
     if (!labelUrl) throw new Error("The stored label is missing.");
   } catch (error) {
     logError(`shipping.${operation}.label`, error, orderId);
-    warnings.push("label");
+    warnings.push(
+      "Przesyłka została utworzona i zapisana w zamówieniu, ale nie udało się pobrać etykiety. Pobierz ją z listy zamówień („Pobierz etykietę przesyłki”). Nie twórz drugiej przesyłki.",
+    );
   }
 
   const now = getCurrentDateTimeInPoland();
+  let isSaved = true;
   try {
     await saveShipment(actor, orderId, {
       isCreated: true,
@@ -415,7 +423,10 @@ async function finishShipment(
     });
   } catch (error) {
     logError(`shipping.${operation}.order`, error, orderId);
-    warnings.push("order");
+    isSaved = false;
+    warnings.push(
+      `Przesyłka została utworzona (numer ${paid.parcelNumber}), ale nie udało się zapisać jej w zamówieniu. Nie twórz drugiej przesyłki.`,
+    );
   }
 
   return {
@@ -424,6 +435,7 @@ async function finishShipment(
     labelUrl,
     labelPath: labelPath ?? null,
     isPickupAvailable: paid.isPickupAvailable,
+    isSaved,
     warnings,
   };
 }

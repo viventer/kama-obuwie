@@ -398,8 +398,8 @@ export type StoredOrder = Omit<OrderWithId, "number" | "paymentType"> &
   Partial<Pick<Order, "number" | "paymentType">>;
 
 export type ChangeOrderStatusResult = {
-  /** Steps that failed after the status was saved. */
-  warnings: ("email" | "allegro")[];
+  /** In Polish: what failed after the status was saved. */
+  warnings: string[];
   /** What the panel needs to choose the next screen. */
   order: Pick<
     StoredOrder,

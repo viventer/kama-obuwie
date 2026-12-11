@@ -34,6 +34,16 @@ const pln = (grosze: number) => ({
 });
 const toGrosze = (amount: string) => Math.round(Number(amount) * 100);
 
+/** What the user reads when a step after the saved refund fails. */
+const WARNINGS = {
+  allegroStatus:
+    "Zwrot został zapisany, ale Allegro nie dostało statusu „anulowane”. Zmień go w panelu Allegro.",
+  stock:
+    "Zwrot został zapisany, ale stan magazynowy nie zmienił się wszędzie (sklep, Allegro lub Google). Sprawdź go w ofercie.",
+  document:
+    "Zwrot został zapisany, ale potwierdzenie nie powstało. Pobierz je z menu zamówienia („Potwierdzenie zwrotu wpłaty”).",
+};
+
 /**
  * Sends the money back through Allegro and records it: reserve the refund, send the money, save the refund (and cancel
  * the order when everything is returned), then the Allegro status, the stock and the confirmation. From the save on,
@@ -84,7 +94,7 @@ export async function refundAllegroPayment(
     await updateAllegroOrderStatus(actor, allegroOrderId, "CANCELLED").catch(
       (error) => {
         logError("returns.refund.allegroStatus", error, order.id);
-        warnings.push("allegroStatus");
+        warnings.push(WARNINGS.allegroStatus);
       },
     );
   }
@@ -306,12 +316,6 @@ async function finishRefund(
   refund: Refund,
   warnings: RefundResult["warnings"],
 ): Promise<RefundResult> {
-  const warn = (step: (typeof warnings)[number]) => (error: unknown) => {
-    logError(`returns.refund.${step}`, error, order.id);
-    warnings.push(step);
-    return null;
-  };
-
   const returned = order.lineItems.flatMap((item) => {
     const quantity = refund.lineItems?.find(
       ({ id }) => id === item.id,
@@ -324,10 +328,14 @@ async function finishRefund(
     salesChannel: order.salesChannel,
     eventType: "return",
   });
-  if (stock.warnings.length > 0) warnings.push("stock");
+  if (stock.warnings.length > 0) warnings.push(WARNINGS.stock);
 
   const documentUrl = await createRefundDocument(actor, order, refund).catch(
-    warn("document"),
+    (error) => {
+      logError("returns.refund.document", error, order.id);
+      warnings.push(WARNINGS.document);
+      return null;
+    },
   );
   return { warnings, documentUrl };
 }

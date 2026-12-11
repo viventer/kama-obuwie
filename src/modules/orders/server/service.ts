@@ -24,6 +24,13 @@ export { syncAllegroOrders } from "./allegroOrders";
 export { createOrder } from "./createOrder";
 export { sendOrderEmail } from "./orderEmails";
 
+/** What the user reads when a step after the saved status fails. */
+const STATUS_WARNINGS = {
+  email: "Status został zapisany, ale e-mail do klienta nie został wysłany.",
+  allegro:
+    "Status został zapisany, ale Allegro nie dostało nowego statusu. Zmień go w panelu Allegro.",
+};
+
 /**
  * Saves the status, then tells the customer and Allegro. The saved status stays when one of those two fails
  * (owner decision A4): the failure is logged and returned as a warning.
@@ -45,10 +52,10 @@ export async function changeOrderStatus(
 
   // The e-mail shows the new status.
   const order: StoredOrder = { ...before, ...patch };
-  const warnings: ChangeOrderStatusResult["warnings"] = [];
-  const warn = (step: (typeof warnings)[number]) => (error: unknown) => {
+  const warnings: string[] = [];
+  const warn = (step: keyof typeof STATUS_WARNINGS) => (error: unknown) => {
     logError(`orders.changeStatus.${step}`, error, orderId);
-    warnings.push(step);
+    warnings.push(STATUS_WARNINGS[step]);
   };
 
   if (status === "SENT" || status === "CANCELLED") {

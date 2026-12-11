@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
-import { OrderWithId } from "@/modules/orders/schemas";
 import { getOrder } from "@/modules/orders/server/queries";
-import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
+import CreateAllegroLabelForm from "@/modules/shipping/components/CreateAllegroLabelForm";
 import { getAllegroDeliveryService } from "@/modules/shipping/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
@@ -24,7 +23,7 @@ export default async function CreateLabelPage(props: Props) {
   const { orderId } = await props.params;
   const data = await getOrder(actor, orderId);
 
-  if (!data || !data?.delivery || !data.allegroId) {
+  if (!data?.delivery || !data.allegroId) {
     return notFound();
   }
 
@@ -43,7 +42,17 @@ export default async function CreateLabelPage(props: Props) {
     return notFound();
   }
 
-  const deliveryMethodId = data.delivery?.allegroMethod?.id;
+  if (!data.delivery.address) {
+    return (
+      <FormWrapper headingText="Utwórz etykietę">
+        <p className="text-sm text-destructive">
+          Nie znaleziono danych adresowych zamówienia.
+        </p>
+      </FormWrapper>
+    );
+  }
+
+  const deliveryMethodId = data.delivery.allegroMethod?.id;
   const selectedService =
     deliveryMethodId &&
     (await getAllegroDeliveryService(actor, deliveryMethodId));
@@ -55,8 +64,10 @@ export default async function CreateLabelPage(props: Props) {
     <FormWrapper headingText="Utwórz etykietę">
       <OrderDataWidget data={data} />
       <CreateAllegroLabelForm
-        orderData={data as OrderWithId}
-        deliveryService={selectedService}
+        orderId={orderId}
+        orderNumber={data.number ?? ""}
+        address={data.delivery.address}
+        isInpost={selectedService.carrierId === "INPOST"}
       />
     </FormWrapper>
   );

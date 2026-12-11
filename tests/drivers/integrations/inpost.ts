@@ -1,7 +1,5 @@
-import type { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
-
 /** Sandbox parcel locker names are not stable, so the test takes the first one the sandbox lists. */
-async function firstSandboxLocker(): Promise<string> {
+export async function firstSandboxLocker(): Promise<string> {
   const response = await fetch(
     `${process.env.NEXT_PUBLIC_INPOST_API_BASE_URL}/v1/points?type=parcel_locker&per_page=1`,
     { headers: { Authorization: `Bearer ${process.env.INPOST_API_SHIPX}` } },
@@ -10,24 +8,4 @@ async function firstSandboxLocker(): Promise<string> {
   const name = data.items?.[0]?.name;
   if (!name) throw new Error("The InPost sandbox listed no parcel locker");
   return name;
-}
-
-export async function sandboxLockerShipment(
-  reference: string,
-): Promise<CreateInpostShipmentData> {
-  return {
-    receiver: {
-      email: "odbiorca.sandbox@example.com",
-      phone: "500600701",
-      first_name: "Anna",
-      last_name: "Testowa",
-    },
-    parcels: [{ template: "small" }],
-    custom_attributes: {
-      target_point: await firstSandboxLocker(),
-      sending_method: "dispatch_order",
-    },
-    service: "inpost_locker_standard",
-    reference,
-  };
 }

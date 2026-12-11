@@ -20,7 +20,7 @@ Nowych zmian zachowania spowodowanych refaktorem nie znaleziono. Kod serwerowy (
 - **Testy:** macierz uprawnień z samymi wyjątkami (T3), usunięcie `knownBug` i powtórzonych testów (T5, T7), nazwa zamiennika usług (T6), `/api/allegro/status` (T8) i dwa brakujące testy: zakup P24 z dostawą 9,99 zł oraz sprzedaż zmniejszająca stan na Allegro (T1).
 
 ## Krok 3: na końcu
-1. Żądanie o etykietę i kwoty pobrania liczy serwer, nie przeglądarka (Z1, Z9). Wymaga prób na sandboxie InPost i Allegro. Przed F8.
+1. **Zrobione.** Żądanie o etykietę i kwoty pobrania liczy serwer, nie przeglądarka (Z1, Z9). Wymaga prób na sandboxie InPost i Allegro. Przed F8.
 2. Ostrzeżenia Biome do zera, potem błąd przy nowym ostrzeżeniu (S12).
 3. Usunięcie dokumentów refaktoru, które są już tylko historią (T, tabela na końcu).
 

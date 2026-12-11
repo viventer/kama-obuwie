@@ -1,150 +1,24 @@
 import { z } from "zod";
-import { CreateInpostShipmentDataSchema } from "@/integrations/inpost/schemas";
-
-export const availableInpostSendingMethods = [
-  "parcel_locker",
-  "dispatch_order",
-  "pop",
-  "any_point",
+export const INPOST_SENDING_METHODS = [
+  { value: "parcel_locker", name: "Paczkomat" },
+  { value: "dispatch_order", name: "Podjazd kuriera" },
+  { value: "pop", name: "Paczkopunkt" },
+  { value: "any_point", name: "Dowolny punkt" },
 ];
 
-export const inpostSendingMethodsTranslation: Record<string, string> = {
-  parcel_locker: "Paczkomat",
-  dispatch_order: "Podjazd kuriera",
-  pop: "Paczkopunkt",
-  any_point: "Dowolny punkt",
+export const LOCKER_SIZES = [
+  { value: "small", label: "A: 64x38x8cm" },
+  { value: "medium", label: "B: 64x38x19cm" },
+  { value: "large", label: "C: 64x38x41cm" },
+];
+
+/** The fields of an Allegro Wysyłam delivery service that the app reads. */
+export type DeliveryService = {
+  id?: { deliveryMethodId?: string; credentialsId?: string | null };
+  /** E.g. `INPOST`. */
+  carrierId?: string;
+  cashOnDelivery?: { forceRequireIban?: boolean };
 };
-
-const AdditionalServiceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().optional(),
-});
-
-const AdditionalPropertySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
-  required: z.boolean(),
-  readOnly: z.boolean(),
-});
-
-const CashOnDeliveryLimitSchema = z.object({
-  limit: z.number().optional(),
-  currency: z.enum(["PLN", "CZK"]).optional(),
-  paymentType: z.enum(["MONEY_TRANSFER", "WALLET_TRANSFER"]).optional(),
-  forceRequireIban: z.boolean().optional(),
-});
-
-const LimitWithCurrencySchema = z.object({
-  limit: z.number().optional(),
-  currency: z.string().optional(),
-});
-
-export const DeliveryServiceSchema = z.object({
-  id: z
-    .object({
-      deliveryMethodId: z.string().optional(),
-      credentialsId: z.string().optional(),
-    })
-    .optional(),
-  name: z.string().optional(),
-  carrierId: z.string().optional(),
-  additionalServices: z.array(AdditionalServiceSchema).optional(),
-  additionalProperties: z.array(AdditionalPropertySchema).optional(),
-  owner: z.enum(["ALLEGRO", "CLIENT"]).optional(),
-  marketplaces: z.array(z.string()).optional(),
-  packageTypes: z
-    .array(z.enum(["DOX", "PACKAGE", "PALLET", "OTHER"]))
-    .optional(),
-  cashOnDelivery: CashOnDeliveryLimitSchema.optional(),
-  insurance: LimitWithCurrencySchema.optional(),
-  features: z.record(z.string(), z.string()).optional(),
-});
-
-// The form inputs hand back text once the user edits them.
-const DimensionValueSchema = z.object({
-  value: z.coerce.number(),
-  unit: z.literal("CENTIMETER").nullable(),
-});
-
-const WeightValueSchema = z.object({
-  value: z.coerce.number(),
-  unit: z.literal("KILOGRAMS").nullable(),
-});
-
-const InsuranceSchema = z.object({
-  amount: z.string().regex(/\d+[.,]\d{1,2}/),
-  currency: z
-    .string()
-    .length(3)
-    .regex(/[A-Z]{3}/),
-});
-
-const CashOnDeliverySchema = z.object({
-  amount: z.string().regex(/\d+[.,]\d{1,2}/),
-  currency: z
-    .string()
-    .length(3)
-    .regex(/[A-Z]{3}/),
-  ownerName: z.string().optional(),
-  iban: z.string().optional(),
-});
-
-const PackageRequestSchema = z.object({
-  type: z.enum(["DOX", "PACKAGE", "PALLET", "OTHER"]),
-  length: DimensionValueSchema,
-  width: DimensionValueSchema,
-  height: DimensionValueSchema,
-  weight: WeightValueSchema,
-  textOnLabel: z.string().optional(),
-});
-
-const SenderAddressSchema = z.object({
-  name: z.string().optional(),
-  company: z.string().optional(),
-  street: z.string(),
-  postalCode: z.string(),
-  city: z.string(),
-  state: z.string().optional(),
-  countryCode: z
-    .string()
-    .regex(/[A-Z]{2}/)
-    .default("PL"),
-  email: z.email(),
-  phone: z.string(),
-  point: z.string().optional(),
-});
-
-const ReceiverAddressSchema = z.object({
-  name: z.string().optional(),
-  company: z.string().optional(),
-  street: z.string(),
-  postalCode: z.string(),
-  city: z.string(),
-  state: z.string().optional(),
-  countryCode: z
-    .string()
-    .regex(/[A-Z]{2}/)
-    .default("PL"),
-  email: z.email(),
-  phone: z.string(),
-  point: z.string().optional(),
-});
-
-export const CreateShipmentDataSchema = z.object({
-  deliveryMethodId: z.string(),
-  credentialsId: z.string().optional(),
-  sender: SenderAddressSchema,
-  receiver: ReceiverAddressSchema,
-  referenceNumber: z.string().optional(),
-  packages: z.array(PackageRequestSchema),
-  insurance: InsuranceSchema.optional(),
-  cashOnDelivery: CashOnDeliverySchema.optional(),
-  labelFormat: z.enum(["PDF", "ZPL"]).optional(),
-  additionalServices: z.array(z.string()).optional(),
-  additionalProperties: z.record(z.string(), z.string()).optional(),
-});
 
 export type ShipmentCreationCommandStatus = {
   commandId: string;
@@ -188,26 +62,70 @@ export const PickupProposalSchema = z.object({
   description: z.string().optional(),
 });
 
-export type CreateShipmentData = z.infer<typeof CreateShipmentDataSchema>;
-export type DeliveryService = z.infer<typeof DeliveryServiceSchema>;
-export type PackageData = z.infer<typeof PackageRequestSchema>;
 export type PickupProposal = z.infer<typeof PickupProposalSchema>;
 
+// The form inputs hand back text once the user edits them.
+const FormNumberSchema = z.coerce.number<number | string>();
+
+const ParcelSizeSchema = z.object({
+  lengthCm: FormNumberSchema,
+  widthCm: FormNumberSchema,
+  heightCm: FormNumberSchema,
+  weightKg: FormNumberSchema,
+});
+
+/** The carton for one pair of shoes. */
+export const DEFAULT_PARCEL_SIZE = {
+  lengthCm: 64,
+  widthCm: 38,
+  heightCm: 19,
+  weightKg: 1,
+};
+
+/** What the user decides about a shipment. The server takes the rest from the order: amounts, sender, contact data. */
 export const CreateInpostShipmentInputSchema = z.object({
   orderId: z.string().min(1),
-  data: CreateInpostShipmentDataSchema,
+  reference: z.string().min(3).max(100).or(z.literal("")),
+  receiver: z.object({
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    company: z.string().optional(),
+    street: z.string(),
+    buildingNumber: z.string(),
+    city: z.string(),
+    postalCode: z.string(),
+  }),
+  /** Used for a parcel locker. */
+  lockerSize: z.enum(["small", "medium", "large"]),
+  /** Used for a courier. */
+  size: ParcelSizeSchema,
 });
-export type CreateInpostShipmentInput = z.infer<
+export type CreateInpostShipmentForm = z.input<
+  typeof CreateInpostShipmentInputSchema
+>;
+export type CreateInpostShipmentInput = z.output<
   typeof CreateInpostShipmentInputSchema
 >;
 
 export const CreateAllegroShipmentInputSchema = z.object({
   orderId: z.string().min(1),
-  /** Allegro `carrierId` of the delivery service, e.g. `INPOST`. */
-  carrierId: z.string().optional(),
-  data: CreateShipmentDataSchema,
+  reference: z.string(),
+  textOnLabel: z.string(),
+  receiver: z.object({
+    name: z.string().optional(),
+    company: z.string().optional(),
+    street: z.string(),
+    city: z.string(),
+    postalCode: z.string(),
+  }),
+  size: ParcelSizeSchema,
+  /** Used when the carrier is InPost. */
+  inpostSendingMethod: z.string().optional(),
 });
-export type CreateAllegroShipmentInput = z.infer<
+export type CreateAllegroShipmentForm = z.input<
+  typeof CreateAllegroShipmentInputSchema
+>;
+export type CreateAllegroShipmentInput = z.output<
   typeof CreateAllegroShipmentInputSchema
 >;
 

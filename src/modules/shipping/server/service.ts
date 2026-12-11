@@ -11,7 +11,7 @@ import {
   inpostRequest,
   inpostRequestFile,
 } from "@/integrations/inpost/client";
-import type { InpostShipment } from "@/integrations/inpost/schemas";
+import type { InpostShipment } from "@/integrations/inpost/types";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import type { StoredOrder } from "@/modules/orders/schemas";
 import { requireOrder } from "@/modules/orders/server/queries";
@@ -31,6 +31,8 @@ import {
   type ShipmentResult,
 } from "../schemas";
 import { saveLabel, signedLabelUrl } from "./labels";
+import { buildAllegroShipment, buildInpostShipment } from "./payloads";
+import { getAllegroDeliveryService } from "./queries";
 
 /** The `carrier` saved for a shipment made directly in InPost. Allegro shipments save the Allegro `carrierId`. */
 const INPOST_CARRIER = "Inpost";
@@ -54,21 +56,12 @@ type PaidShipment = {
  */
 export async function createInpostShipment(
   actor: Actor,
-  { orderId, data }: CreateInpostShipmentInput,
+  input: CreateInpostShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
+  const { orderId } = input;
   const order = await requireOrder(actor, orderId);
-
-  // A locker template fixes the weight at 25 kg. For a courier InPost ignores the form weight when a template is sent.
-  const body =
-    data.service === "inpost_courier_standard"
-      ? {
-          ...data,
-          parcels: data.parcels.map(
-            ({ template: _template, ...parcel }) => parcel,
-          ),
-        }
-      : data;
+  const body = buildInpostShipment(order, input);
 
   let created: InpostShipment;
   try {
@@ -98,11 +91,23 @@ export async function createInpostShipment(
 /** Same sequence as `createInpostShipment`, for a shipment made through Allegro Wysyłam (AL1 orders only). */
 export async function createAllegroShipment(
   actor: Actor,
-  { orderId, carrierId, data }: CreateAllegroShipmentInput,
+  input: CreateAllegroShipmentInput,
 ): Promise<ShipmentResult> {
   authorize(actor, "panel.access");
+  const { orderId } = input;
   const order = await requireOrder(actor, orderId);
   assertAllegroOrder(order);
+  const methodId = order.delivery?.allegroMethod?.id;
+  const service =
+    methodId && (await getAllegroDeliveryService(actor, methodId));
+  if (!service) {
+    throw new AppError(
+      "INVALID",
+      "Allegro Wysyłam nie obsługuje metody dostawy tego zamówienia.",
+    );
+  }
+  const data = buildAllegroShipment(order, service, input);
+  const { carrierId } = service;
 
   let commandId: string;
   try {
@@ -125,7 +130,7 @@ export async function createAllegroShipment(
   const shipmentId = await waitForAllegroShipment(commandId);
   const created = await readCreatedAllegroShipment(shipmentId);
 
-  const reference = data.referenceNumber ?? shipmentId;
+  const reference = input.reference || shipmentId;
   return finishShipment(actor, "createAllegroShipment", orderId, order, {
     shipmentId,
     parcelNumber: created.packages[0].waybill,

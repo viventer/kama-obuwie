@@ -2,7 +2,7 @@
 
 Przegląd z 2026-12-11, czterech recenzentów, tylko czytanie. Szczegóły z miejscami w kodzie: `stage-5-quality-details.md` (części Z: zamówienia, O: oferty i katalog, S: sklep i wspólny kod, T: testy i dokumentacja; liczba to numer punktu w raporcie). Numery linii sprawdź przed edycją.
 
-**Stan: propozycja, czeka na zgodę właściciela.** Błędy z `docs/NOTES.md` i `stage-4-review.md` są odłożone i nie wchodzą do tego planu.
+**Stan: zatwierdzony przez właściciela 2026-12-11, w toku na `refactor/stage-5`.** Zachowanie i teksty widoczne dla użytkownika się nie zmieniają. Błędy z `docs/NOTES.md` i `stage-4-review.md` są odłożone i nie wchodzą do tego planu.
 
 ## Ocena
 Nowych zmian zachowania spowodowanych refaktorem nie znaleziono. Kod serwerowy (akcje, serwisy, zapytania, integracje) jest prosty i spójny: 4/5. Ekrany panelu i kasy to głównie stary kod w nowych folderach: 2–3/5. Synchronizacja ofert: 2/5. Testy: 4/5. Instrukcje dla agentów: 2/5.
@@ -32,7 +32,5 @@ Rozbieżność między recenzentami: ostrzeżenia po zapisie są w ofertach zdan
 - Jedno źródło powiązania produktu z ofertą (O5): zmiana danych, osobna decyzja przed F6.
 - Dzielenie długich plików, tłumaczenie komentarzy, wspólny klient HTTP: tylko przy okazji albo wcale.
 
-## Widoczne dla użytkownika, potrzebna osobna zgoda
-- Okno „Wybierz rozmiar” ignoruje pierwsze kliknięcie (S1, stary błąd).
-- Panel nie ma strony błędu z „Spróbuj ponownie” (S2).
-- „Odrzuć” w edycji oferty nic nie robi (O6).
+## Widoczne dla użytkownika: nie naprawiać
+Właściciel odłożył okno „Wybierz rozmiar” (S1), stronę błędu panelu (S2), „Odrzuć” w edycji oferty (O6) i ujednolicenie tekstów odmowy zwrotu (Z3). Opisy są w `docs/NOTES.md`, sekcja „Błędy do naprawy”.

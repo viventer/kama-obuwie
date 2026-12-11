@@ -269,7 +269,7 @@ Każdy krok to osobny commit z L1. Pliki współdzielone (np. typy zamówień u�
 
 ### Etap 5: Domknięcie
 
-Plan prac po przeglądzie jakości (2026-12-11): `stage-5-quality.md`, czeka na zgodę właściciela.
+Plan prac po przeglądzie jakości (2026-12-11): `stage-5-quality.md`, zatwierdzony.
 
 Równolegle:
 - `knip` → usunięcie martwego kodu,

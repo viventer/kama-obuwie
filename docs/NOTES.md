@@ -81,6 +81,11 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 ### Mniejsze
 
+- **Okno „Wybierz rozmiar” ignoruje pierwsze kliknięcie** (z czytania kodu). `isInitialMount` w `src/modules/storefront/components/product/SelectSizeDialogContent.tsx` odrzuca pierwsze `onSizeChange`, a lista rozmiarów nie woła go przy montowaniu, więc przepada pierwszy wybór klienta przed dodaniem do koszyka. Propozycja: usunąć ten ref, najpierw potwierdzić klikiem.
+- **Panel nie ma strony błędu.** Jedyny plik to `src/app/(store)/error.tsx`, więc błąd odczytu w panelu pokazuje goły ekran Next. Propozycja: `src/app/admin-panel/error.tsx` z „Spróbuj ponownie” i `src/app/global-error.tsx`.
+- **„Odrzuć” w edycji oferty nic nie robi.** Przycisk w `src/modules/offers/components/forms/EditOfferForm.tsx` nie ma obsługi kliknięcia. Propozycja: okno potwierdzenia i powrót, jak w `PostOfferForm`, albo usunąć przycisk.
+- **Odmowa zwrotu wpłaty ma różne teksty** w tabeli zamówień i po wysłaniu formularza, mimo jednej reguły. Ujednolicenie zmieni komunikaty w panelu, więc wymaga zgody właściciela.
+
 - **Sprzedaż nie odświeża indeksu wyszukiwarki.** `saveStock` nie woła `invalidateSearchIndex`, więc wyniki mogą traktować wyprzedany but jako dostępny do następnej zmiany oferty lub produktu, najdłużej 24 godziny. Propozycja: unieważniać tylko, gdy stan schodzi do 0 albo wraca, żeby nie budować indeksu po każdym zamówieniu.
 - **Cztery zwykłe funkcje w `src/modules/catalog/actions.ts`** (`getImageUrl`, `getImagesUrls`, `uploadImageToStorage`, `deleteImageFromStorage`) sprawdzają sesję, ale nie wejście, i rzucają błąd zamiast zwracać wynik. Propozycja: przenieść do `createAction` razem z formularzami, które je wołają. To porządki, nie błąd widoczny dla użytkownika.
 

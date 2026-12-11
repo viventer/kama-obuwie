@@ -8,8 +8,8 @@ import LinkText from "@/components/admin/LinkText";
 import { Card, CardContent } from "@/components/ui/card";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
+import type { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import { OfferWithId } from "@/modules/offers/schemas";
-import type { ShoppingCartItemType } from "../../cart-schemas";
 import EditCartItemDialog from "./EditCartItemDialog";
 
 interface ShoppingCartItemProps {

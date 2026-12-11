@@ -269,7 +269,7 @@ Każdy krok to osobny commit z L1. Pliki współdzielone (np. typy zamówień u�
 
 ### Etap 5: Domknięcie
 
-Na początek przegląd jakości kodu i samej refaktoryzacji (życzenie właściciela, 2026-12-11): zgodność modułów z `stage-3-architecture.md`, powtórzenia, czytelność, nazwy, zbędne warstwy, jakość testów. `stage-4-review.md` dotyczy głównie błędów i tego nie zastępuje.
+Plan prac po przeglądzie jakości (2026-12-11): `stage-5-quality.md`, czeka na zgodę właściciela.
 
 Równolegle:
 - `knip` → usunięcie martwego kodu,
@@ -278,6 +278,8 @@ Równolegle:
 - README.
 
 ### Etap 6: React Compiler (osobny PR)
+
+**Odłożony na czas po wdrożeniu** (decyzja właściciela, 2026-12-11).
 
 - 6.1 Włączenie `reactCompiler` (Sonnet, S) i pełne L1 + L2.
 - 6.2 Przegląd komponentów, które łamią reguły Reacta (mutacje propsów, efekty z niestabilnymi zależnościami). Brak lintera dla Compilera w Biome, więc opieramy się na E2E i ręcznym przeglądzie (Opus review).
@@ -349,7 +351,7 @@ Nie naprawiamy po cichu. Każdy punkt to osobna decyzja; testy z Etapu 1 mają j
 | B20 | **Naprawione w etapie 1.** P24: wyjątek przy weryfikacji transakcji (np. timeout) albo podrobione powiadomienie ze znanym `sessionId` oznacza transakcję FAILED na stałe; ponowione powiadomienie P24 dostaje 200 bez zmian → zapłacone zamówienie zostaje „nieopłacone” | `app/api/p24/status/route.ts` | hotfix po 1.3a (D11) |
 | B21 | **Naprawione w etapie 1.** `POST /api/p24/register` nie sprawdza typu płatności ani statusu zamówienia | `app/api/p24/register/route.ts` | hotfix razem z B20 |
 | B22 | E-mail konta serwisowego Firebase w zmiennej `NEXT_PUBLIC_*`: dziś używany tylko po stronie serwera, ale każde użycie w kodzie klienta wkleiłoby go do bundla (klucz prywatny ma poprawną nazwę) | `firebase/firebaseAdmin.ts`, `apphosting.yaml` | Etap 3 (`env.ts`) |
-| B23 | **Odłożone, aktualny opis w `docs/NOTES.md` („Błędy do naprawy”).** `removeDynamicSizeAndInsoleParameters` usuwa tylko parametr „rozmiar”; dziecięcy „Rozmiar (new)” zostaje (test unit przypina obecne zachowanie) | `helpers/allegroOffers.ts:25` | do decyzji, 4A |
+| B23 | **Odłożone, aktualny opis w `docs/NOTES.md` („Błędy do naprawy”).** `removeDynamicSizeAndInsoleParameters` usuwa tylko parametr „rozmiar”; dziecięcy „Rozmiar (new)” zostaje | `helpers/allegroOffers.ts:25` | do decyzji, 4A |
 | B24 | **Odłożone, aktualny opis w `docs/NOTES.md` („Błędy do naprawy”).** `calculateShippingDays` nie traktuje niedzieli jako dnia wolnego przy liczeniu świąt: zamówienie 24.12 przed 13:00 dostaje datę wysyłki w niedzielę 27.12 | `helpers/store.ts` ~96–155 | do decyzji |
 | B25 | **Naprawione w etapie 1.** `getSign` P24 nieeksportowalny (plik `"use server"`, klucze czytane przy imporcie) — wymaga czystej funkcji `computeP24Sign` przed testem i przed hotfixem B4/B20 | `server-actions/p24.ts` | hotfix P24 |
 | B26 | Samo ustawienie `FIREBASE_AUTH_EMULATOR_HOST` przełącza Admin SDK w tryb emulatora (akceptuje tokeny `alg:none`); brak blokady startu w produkcji i w `devStackGuard` | `instrumentation.ts`, `lib/devStackGuard.ts` | **bezpieczeństwo (utwardzenie)**, Etap 3 (`env.ts`) |

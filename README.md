@@ -115,6 +115,18 @@ Mutations go through Server Actions. Route Handlers cover what Server Actions ca
 - **Email**: React Email, Resend
 - **Hosting**: Firebase App Hosting
 
+## Tests
+
+Node 22 and Docker are required.
+
+- `npm run check`: types, lint, test-file checks, unit and integration tests, build.
+- `npm run test:unit`: unit tests.
+- `npm run test:int`: integration tests.
+- `npm run test:sandbox`: tests against the Allegro, Przelewy24 and InPost sandboxes.
+- `npm run test:e2e`: end-to-end tests against this worktree's running dev stack (`scripts/dev-stack.sh up --own-db`), using its own `e2e-*` Firestore database.
+
+See `docs/dev-stack.md` for the dev stacks.
+
 ## Impact
 
 - Product listing, multi-channel publishing, order fulfilment, shipping labels, returns and refunds are automated or handled from one panel, instead of across separate marketplace accounts.

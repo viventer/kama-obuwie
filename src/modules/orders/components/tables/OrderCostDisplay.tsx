@@ -1,6 +1,6 @@
-import { Order } from "../../schemas";
+import { StoredOrder } from "../../schemas";
 
-export default function OrderCostDisplay({ order }: { order: Order }) {
+export default function OrderCostDisplay({ order }: { order: StoredOrder }) {
   const refundedAmount = Number(order.refund?.amount?.amount) || 0;
   const productsCost = order.lineItems.reduce(
     (total, item) => total + Number(item.price.amount) * item.quantity,

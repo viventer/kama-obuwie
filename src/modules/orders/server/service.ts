@@ -30,12 +30,7 @@ export async function changeOrderStatus(
 ): Promise<ChangeOrderStatusResult> {
   authorize(actor, "panel.access");
 
-  const before = await readDocument<StoredOrder>(
-    "orders",
-    orderId,
-    OrderSchema,
-  );
-  if (!before) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
+  const before = await requireOrder(orderId);
 
   const patch: Partial<Order> = { fulfillment: { status } };
   if (before.fulfillment?.status !== status) {
@@ -68,6 +63,34 @@ export async function changeOrderStatus(
     warnings,
     order: { id, salesChannel, allegroId, allegroPayment, refund, shipment },
   };
+}
+
+export async function markMessageRead(
+  actor: Actor,
+  orderId: string,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  const { messageToSeller } = await requireOrder(orderId);
+  if (!messageToSeller) {
+    throw new AppError("INVALID", "Zamówienie nie ma wiadomości.");
+  }
+  await updateOrder(orderId, {
+    messageToSeller: { ...messageToSeller, isRead: true },
+  });
+}
+
+export async function markInvoiceAdded(
+  actor: Actor,
+  orderId: string,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  const { invoice } = await requireOrder(orderId);
+  if (!invoice) {
+    throw new AppError("INVALID", "Zamówienie nie wymaga faktury.");
+  }
+  await updateOrder(orderId, {
+    invoice: { ...invoice, sendingMethod: "inBox", isAdded: true },
+  });
 }
 
 /** Replaces the whole `shipment` field. */
@@ -110,6 +133,12 @@ export async function updateAllegroOrderStatus(
     body: { status },
     errorMessage: "Błąd podczas zmiany statusu zamówienia w Allegro",
   });
+}
+
+async function requireOrder(orderId: string): Promise<StoredOrder> {
+  const order = await readDocument<StoredOrder>("orders", orderId, OrderSchema);
+  if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
+  return order;
 }
 
 async function sendStatusEmail(

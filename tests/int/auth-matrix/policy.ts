@@ -32,6 +32,10 @@ const fill = (
 export const policy: Record<string, PolicyEntry> = {
   ...fill(panel(), [
     "modules/orders/actions.ts#changeOrderStatusAction",
+    "modules/orders/actions.ts#getOrderAction",
+    "modules/orders/actions.ts#getRefundDocumentUrlAction",
+    "modules/orders/actions.ts#markInvoiceAddedAction",
+    "modules/orders/actions.ts#markMessageReadAction",
     "modules/offers/server/allegro/offers.ts#editAllegroOffer",
     "modules/offers/server/allegro/offers.ts#getAllegroOffer",
     "modules/orders/server/allegroOrders.ts#syncAllegroOrders",

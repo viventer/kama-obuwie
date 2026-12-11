@@ -26,12 +26,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useOrderActions } from "../../hooks/useOrderActions";
-import { Order, OrderPhase } from "../../schemas";
+import { OrderPhase, StoredOrder } from "../../schemas";
 import { getOrdersColumns } from "./ordersColumns";
 import SalesChannelFilterSelector from "./SalesChannelFilterSelector";
 
 interface OrdersDataTableProps {
-  orders: Order[];
+  orders: StoredOrder[];
   phase: OrderPhase;
 }
 
@@ -62,7 +62,7 @@ export default function OrdersDataTable({
   const table = useReactTable({
     data: orders,
     columns,
-    getRowId: (row) => row.id || row.number,
+    getRowId: (row) => row.id,
     state: {
       globalFilter,
       sorting,

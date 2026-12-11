@@ -1,50 +1,24 @@
 import { CellContext, flexRender, Row } from "@tanstack/react-table";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-
-import { useEffect, useState } from "react";
 import { TableCell, TableRow } from "@/components/ui/table";
-import { isValidUrl } from "@/lib/utils";
-import { getImageUrl } from "@/modules/catalog/actions";
+import { getImageUrl } from "@/lib/image-url";
 
 export default function DataTableRowWithImage<T>({
   row,
   imageAttribute,
-  imageFolderPath,
   isReadyAttribute,
   onRowClick,
   additionalContent,
 }: {
   row: Row<T>;
   imageAttribute: keyof T;
-  imageFolderPath?: string;
   isReadyAttribute?: keyof T;
   onRowClick?: (row: Row<T>) => void;
   additionalContent?: (row: T) => React.ReactNode;
 }) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [isReady, setIsReady] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (isValidUrl(row.original[imageAttribute])) {
-      setImageUrl(row.original[imageAttribute] as string);
-      return;
-    }
-
-    const imageFilePath = row.original[imageAttribute] as string;
-    if (!imageFilePath) return;
-    if (isReadyAttribute) {
-      const isReadyValue = row.original[isReadyAttribute] as boolean;
-      setIsReady(isReadyValue);
-    }
-
-    (async () => {
-      const url = await getImageUrl(imageFilePath);
-      if (url) {
-        setImageUrl(url);
-      }
-    })();
-  }, [row.original, imageAttribute, imageFolderPath]);
+  const image = row.original[imageAttribute] as string | undefined;
+  const isReady = isReadyAttribute && row.original[isReadyAttribute];
 
   const checkboxCell = row
     .getVisibleCells()
@@ -91,9 +65,9 @@ export default function DataTableRowWithImage<T>({
           {flexRender(checkboxCellColumnDef, checkboxCellContext)}
         </TableCell>
         <TableCell className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden whitespace-normal cursor-pointer">
-          {imageUrl ? (
+          {image ? (
             <Image
-              src={imageUrl}
+              src={getImageUrl(image)}
               alt="Product Image"
               width={128}
               height={128}

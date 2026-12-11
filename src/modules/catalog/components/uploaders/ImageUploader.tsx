@@ -2,14 +2,14 @@
 
 import { ImageIcon, ReplaceIcon, TrashIcon } from "lucide-react";
 import Image from "next/image";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import IconButton from "@/components/admin/IconButton";
 import { useToast } from "@/hooks/useToast";
+import { getImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
-  getImageUrl,
   uploadImageToStorage,
 } from "@/modules/catalog/actions";
 import { getNewFileName } from "@/modules/catalog/files";
@@ -29,17 +29,10 @@ export default function ImageUploader({
   className,
   disabled = false,
 }: ImageUploaderProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      if (!filePath) return;
-      const imageUrl = await getImageUrl(filePath);
-      if (imageUrl) {
-        setImageUrl(imageUrl);
-      }
-    })();
-  }, [filePath]);
+  // Changes only after an upload: `filePath` is set before the file exists.
+  const [imageUrl, setImageUrl] = useState(
+    filePath ? getImageUrl(filePath) : "",
+  );
 
   const { showToast } = useToast();
 

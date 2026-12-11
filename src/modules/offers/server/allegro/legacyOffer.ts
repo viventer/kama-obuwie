@@ -61,7 +61,7 @@ export async function buildLegacyOffer({
       `Rozmiar ${size} nie istnieje w tabeli rozmiarów legacyProduct (nie można uzupełnić opisu).`,
     );
   }
-  const images = await withChoosingSizeImage(getLegacyImages(offer, legacy));
+  const images = withChoosingSizeImage(getLegacyImages(offer, legacy));
 
   return {
     description: replaceVariablesInAllegroOfferDescription({

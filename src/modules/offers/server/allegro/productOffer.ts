@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   AllegroOfferParameters,
@@ -13,7 +14,6 @@ import { buildExternalId } from "@/modules/offers/externalId";
 import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
 import { getAllegroEnv } from "@/server/env";
 import { AppError } from "@/server/errors";
-import { getImageUrl } from "@/server/storage-urls";
 import {
   addMissingAllegroParameters,
   formatAllegroProductParameters,
@@ -59,10 +59,11 @@ export async function buildProductOffer(
   }
 
   const { delivery, ...terms } = buildSaleTerms(offer);
-  const images = await withChoosingSizeImage(source.images);
+  const images = withChoosingSizeImage(source.images);
   const colorVariantName = getColorVariantName(colorVariant);
-  const aiImages = (
-    await getAiImages(product.editedPhotos ?? [], colorVariantName)
+  const aiImages = getAiImages(
+    product.editedPhotos ?? [],
+    colorVariantName,
   ).filter(({ url }) => images.includes(url));
 
   return {
@@ -142,17 +143,14 @@ export function buildProductSetItem({
 }
 
 /** Pictures of the variant that Allegro has to mark as made with AI. */
-export async function getAiImages(
+export function getAiImages(
   photos: EditedPhoto[],
   colorVariantName: string,
-): Promise<{ url: string }[]> {
-  const urls = await Promise.all(
-    photos
-      .filter(
-        (photo) =>
-          photo.isAiCoCreated && photo.colorVariantName === colorVariantName,
-      )
-      .map((photo) => getImageUrl(photo.filePath)),
-  );
-  return urls.filter((url) => url !== null).map((url) => ({ url }));
+): { url: string }[] {
+  return photos
+    .filter(
+      (photo) =>
+        photo.isAiCoCreated && photo.colorVariantName === colorVariantName,
+    )
+    .map((photo) => ({ url: getImageUrl(photo.filePath) }));
 }

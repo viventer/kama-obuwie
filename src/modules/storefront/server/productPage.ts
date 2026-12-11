@@ -1,6 +1,7 @@
 import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
@@ -13,22 +14,11 @@ import type {
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
 import type {
   connectedOfferData,
   StoreProductDataForStore,
   StoreProductPageData,
 } from "../schemas";
-
-async function getChoosingSizeImageUrl(): Promise<string | undefined> {
-  try {
-    const url = await getImageUrl(choosingSizeImageFilePath);
-    return url || undefined;
-  } catch (error) {
-    console.error("Błąd podczas pobierania obrazka z instrukcją:", error);
-    return undefined;
-  }
-}
 
 export async function getStoreProductPageData(params: {
   id: string;
@@ -69,16 +59,12 @@ export async function getStoreProductPageData(params: {
       const variantImages = editedPhotos.filter(
         (image) => image.colorVariantName === variantName,
       );
-      const filePaths = variantImages.map((image) => image.filePath);
-      if (filePaths.length === 0) continue;
-
-      const urls = await getImagesUrls(filePaths);
-      if (urls) {
-        imagesUrls[variantName] = urls;
-        aiCoCreatedImageUrls[variantName] = variantImages
-          .map((image, index) => (image.isAiCoCreated ? urls[index] : null))
-          .filter((url): url is string => Boolean(url));
-      }
+      imagesUrls[variantName] = variantImages.map((image) =>
+        getImageUrl(image.filePath),
+      );
+      aiCoCreatedImageUrls[variantName] = variantImages
+        .filter((image) => image.isAiCoCreated)
+        .map((image) => getImageUrl(image.filePath));
     }
 
     const categoryResult = await getDocumentFromAdminDB<CategoryWithId>(
@@ -248,7 +234,7 @@ export async function getStoreProductPageData(params: {
     return null;
   }
 
-  const choosingSizeImageUrl = await getChoosingSizeImageUrl();
+  const choosingSizeImageUrl = getImageUrl(choosingSizeImageFilePath);
 
   const result = {
     imagesUrls,

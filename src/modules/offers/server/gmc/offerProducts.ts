@@ -2,7 +2,7 @@ import "server-only";
 
 import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { stripEmoji } from "@/lib/encoding";
-import { isValidUrl } from "@/lib/utils";
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import { parseProductDescription } from "@/modules/catalog/productInfo";
@@ -16,7 +16,6 @@ import type { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
 import {
   type GetFootwearProductPayload,
   getMerchantCenterFootwearProduct,
@@ -55,14 +54,7 @@ export async function buildGmcProducts(
       `Oferta (ID: ${offer.id}) ma nieprawidłowy categoryId='${categoryId}', brak kategorii w DB.`,
     );
   }
-  const thumbnailUrl = isValidUrl(offer.thumbnail)
-    ? offer.thumbnail
-    : await getImageUrl(offer.thumbnail);
-  if (!thumbnailUrl) {
-    refuse(
-      `Oferta (ID: ${offer.id}) ma niepoprawny thumbnail ('${offer.thumbnail}') i nie udało się go pobrać.`,
-    );
-  }
+  const thumbnailUrl = getImageUrl(offer.thumbnail);
 
   const offerData = {
     SKU: offer.SKU,
@@ -106,10 +98,10 @@ async function readProductSource(offer: OfferWithId): Promise<ProductSource> {
   );
 }
 
-async function fromProduct(
+function fromProduct(
   offer: OfferWithId,
   product: ProductWithId,
-): Promise<ProductSource> {
+): ProductSource {
   const { colorVariantName } = offer;
   if (!colorVariantName) {
     refuse(`Oferta (ID: ${offer.id}) nie ma ustawionego colorVariantName.`);
@@ -130,17 +122,6 @@ async function fromProduct(
       `Oferta (ID: ${offer.id}) nie ma zdjęć edytowanych dla colorVariantName='${colorVariantName}'.`,
     );
   }
-  // The first photo is the thumbnail, sent as imageLink.
-  const additionalPhotos = photos.slice(1);
-  const imagesUrls =
-    additionalPhotos.length === 0
-      ? []
-      : await getImagesUrls(additionalPhotos.map((photo) => photo.filePath));
-  if (imagesUrls === null) {
-    refuse(
-      `Oferta (ID: ${offer.id}) ma zdjęcia, ale nie udało się pobrać adresów URL obrazów.`,
-    );
-  }
   if (!product.categoryId) {
     refuse(
       `Oferta (ID: ${offer.id}) nie ma przypisanej kategorii (categoryId).`,
@@ -159,7 +140,8 @@ async function fromProduct(
         product.manufacturerCode || signature.manufacturerCode || "",
       parameters: product.parameters,
       colorVariant,
-      imagesUrls,
+      // The first photo is the thumbnail, sent as imageLink.
+      imagesUrls: photos.slice(1).map((photo) => getImageUrl(photo.filePath)),
       description: salesDescription ? stripEmoji(salesDescription) : "",
     },
   };

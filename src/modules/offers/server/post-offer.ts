@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
@@ -17,7 +18,6 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
 import type { PostOffer, SavedWithWarnings } from "../action-schemas";
 import type { AllegroOffer, Offer, OfferWithId } from "../schemas";
 import { createAllegroOffer } from "./allegro/offers";
@@ -84,7 +84,6 @@ export async function postOffer(
   const notInGmc: string[] = [];
   let isPublished = false;
   for (const { name, colorVariant, photos, offer } of saved) {
-    const images = await getImagesUrls(photos.map((photo) => photo.filePath));
     const { ids, failed } = await createSizes(
       {
         offer,
@@ -92,7 +91,7 @@ export async function postOffer(
         product,
         colorVariant,
         sizingTable,
-        images: images ?? [],
+        images: photos.map((photo) => getImageUrl(photo.filePath)),
         ...category,
       },
       { stopOnFirstFailure: !isPublished },

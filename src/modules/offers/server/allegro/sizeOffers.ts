@@ -2,6 +2,7 @@ import "server-only";
 
 import { FieldPath } from "firebase-admin/firestore";
 import { AllegroError } from "@/integrations/allegro/client";
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
@@ -18,7 +19,6 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
 import { reportFailure } from "../failure";
 import { patchOffer } from "../store";
 import { buildLegacyOffer } from "./legacyOffer";
@@ -116,12 +116,10 @@ async function fromProduct(
       `Nie znaleziono wariantu kolorystycznego '${offer.colorVariantName ?? ""}' w produkcie.`,
     );
   }
-  const images = await getImagesUrls(
-    (product.editedPhotos ?? [])
-      .filter((photo) => photo.colorVariantName === offer.colorVariantName)
-      .map((photo) => photo.filePath),
-  );
-  if (!images?.length) refuse("Brak zdjęć produktu dla danego wariantu.");
+  const images = (product.editedPhotos ?? [])
+    .filter((photo) => photo.colorVariantName === offer.colorVariantName)
+    .map((photo) => getImageUrl(photo.filePath));
+  if (images.length === 0) refuse("Brak zdjęć produktu dla danego wariantu.");
 
   return buildProductOffer(
     {

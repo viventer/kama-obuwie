@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
@@ -18,7 +19,6 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
 import type {
   SavedWithWarnings,
   SaveProductDescription,
@@ -97,7 +97,7 @@ export async function saveProductDescription(
   const warnings =
     product.creationStage === "done"
       ? await updatePublished(product, async (variant) => {
-          const images = await getVariantImages(photos, variant.name);
+          const images = getVariantImages(photos, variant.name);
           const describe = await describeSizes(
             product,
             description,
@@ -185,10 +185,10 @@ async function updateVariantPhotos(
   photos: EditedPhoto[],
   variant: PublishedVariant,
 ): Promise<string[]> {
-  const images = await getVariantImages(photos, variant.name);
+  const images = getVariantImages(photos, variant.name);
   await patchOffer(variant.offer.id, { thumbnail: images[0] });
 
-  const aiImages = await getAiImages(photos, variant.name);
+  const aiImages = getAiImages(photos, variant.name);
   const describe = await describeSizes(
     product,
     product.description ?? [],
@@ -283,16 +283,11 @@ async function describeSizes(
   };
 }
 
-async function getVariantImages(
-  photos: EditedPhoto[],
-  name: string,
-): Promise<string[]> {
-  const urls = await getImagesUrls(
-    photos
-      .filter((photo) => photo.colorVariantName === name)
-      .map((photo) => photo.filePath),
-  );
-  if (!urls?.length) {
+function getVariantImages(photos: EditedPhoto[], name: string): string[] {
+  const urls = photos
+    .filter((photo) => photo.colorVariantName === name)
+    .map((photo) => getImageUrl(photo.filePath));
+  if (urls.length === 0) {
     throw new AppError(
       "CONFLICT",
       `Brak zdjęć dla wariantu kolorystycznego: ${name}`,

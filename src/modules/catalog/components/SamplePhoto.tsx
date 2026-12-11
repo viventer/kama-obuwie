@@ -1,19 +1,18 @@
 import Image from "next/image";
-import { getImageUrl } from "@/server/storage-urls";
+import { getImageUrl } from "@/lib/image-url";
 import type { ProductWithId } from "../schemas";
 
-export default async function SamplePhoto({
+export default function SamplePhoto({
   product: { samplePhoto, manufacturerCode },
 }: {
   product: ProductWithId;
 }) {
-  const url = samplePhoto ? await getImageUrl(samplePhoto) : null;
-  if (!url) return null;
+  if (!samplePhoto) return null;
 
   return (
     <section className="mb-8">
       <Image
-        src={url}
+        src={getImageUrl(samplePhoto)}
         alt="Zdjęcie poglądowe"
         width={500}
         height={500}

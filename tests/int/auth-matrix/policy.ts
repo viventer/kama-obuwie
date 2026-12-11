@@ -47,8 +47,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/catalog/actions.ts#listProductsForDescriptionImportAction",
     "modules/catalog/actions.ts#createPhotosArchiveAction",
     "modules/catalog/actions.ts#deleteRawPhotoAction",
-    "modules/catalog/actions.ts#getImageUrl",
-    "modules/catalog/actions.ts#getImagesUrls",
     "modules/catalog/actions.ts#uploadImageToStorage",
     "modules/catalog/actions.ts#deleteImageFromStorage",
   ]),

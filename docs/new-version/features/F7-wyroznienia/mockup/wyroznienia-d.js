@@ -8,7 +8,7 @@
   // Akcje z innych części panelu, tylko do pokazania wspólnego widoku.
   const INNE_AKCJE = [
     { id: "i1", akcja: "Zmiana cen na Allegro", element: "Big Star VT-11, biały, rozmiar 40", co: "Allegro odrzuciło cenę: poniżej minimalnej w kategorii", proby: 1, kiedy: "dzisiaj, 08:14", kto: "Marta", popraw: "Popraw cenę" },
-    { id: "i2", akcja: "Publikacja ofert", element: "Kornecki WK-02, czarny, rozmiar 43", co: "Allegro nie odpowiedziało", proby: 2, kiedy: "wczoraj, 15:52", kto: "Marek" },
+    { id: "i2", akcja: "Publikacja ofert", element: "Kornecki WK-02, czarny, rozmiar 43", co: "Allegro nie odpowiedziało", proby: 3, kiedy: "wczoraj, 15:52", kto: "Marek" },
   ];
   const PROPONOWANE = [...F.propozycje.nowe, ...F.propozycje.sprawdzone];
   const DOMYSLNY_SORT = { pole: "data", rosnaco: false };
@@ -359,7 +359,7 @@
         ${szczegoly}<button type="button" class="btn btn-destructive btn-sm" data-ponow-akcje="${nr}" data-f="pa-${nr}">Ponów wyłączenie odnowienia</button></div>`;
     }
     if (bledy) {
-      return `<div class="komunikat komunikat-grozny" role="alert">${ikona("circle-alert", "icon-lg")}<div class="grow"><b>Nie włączono po 2 próbach: ${ofert(bledy)}.</b> ${wynik} Za nieudane nie ma opłaty.</div>
+      return `<div class="komunikat komunikat-grozny" role="alert">${ikona("circle-alert", "icon-lg")}<div class="grow"><b>Nie włączono po 3 próbach: ${ofert(bledy)}.</b> ${wynik} Za nieudane nie ma opłaty.</div>
         ${szczegoly}<button type="button" class="btn btn-sm" data-ponow-akcje="${nr}" data-f="pa-${nr}">${ikona("refresh-cw")}Ponów nieudane</button></div>`;
     }
     return `<div class="komunikat" role="status">${ikona("check", "icon-lg text-success")}<div class="grow"><b>${wynik}</b> Koniec: ${KONIEC}, bez odnowienia.</div>${szczegoly}${ukryj}</div>`;
@@ -391,7 +391,7 @@
       for (const o of a.lista) {
         const w = a.wyniki.get(o.id);
         if (w !== "blad" && w !== "ryzyko") continue;
-        wiersze.push({ akcja: "Wyróżnienia na Allegro", element: nazwa(o), proby: 2, kiedy: "dzisiaj, 09:42", kto: "Ty",
+        wiersze.push({ akcja: "Wyróżnienia na Allegro", element: nazwa(o), proby: 3, kiedy: "dzisiaj, 09:42", kto: "Ty",
           co: w === "blad" ? "Allegro nie odpowiedziało" : `<b>Włączone, ale odnowi się płatnie ${KONIEC}</b>`,
           przycisk: `<button type="button" class="btn btn-sm" data-ponow="${o.id}" data-nr="${nr}">${w === "blad" ? "Ponów" : "Ponów wyłączenie odnowienia"}</button>` });
       }
@@ -425,7 +425,7 @@
       ponawianie: () => linia(ikona("loader-circle", "spin"), "druga próba, Allegro nie odpowiedziało"),
       sprawdzanie: () => linia(ikona("loader-circle", "spin"), "wyłączanie odnowienia"),
       ok: () => linia(ikona("check", "text-success"), `włączone do ${KONIEC}`),
-      blad: () => linia(ikona("circle-alert", "text-destructive"), "Nie włączono po 2 próbach. Allegro nie odpowiedziało.", "text-destructive") + ponowB("Ponów"),
+      blad: () => linia(ikona("circle-alert", "text-destructive"), "Nie włączono po 3 próbach. Allegro nie odpowiedziało.", "text-destructive") + ponowB("Ponów"),
       ryzyko: () => linia(ikona("triangle-alert", "text-destructive"), "<b>Włączone, ale wygaśnięcie niepotwierdzone</b>", "text-destructive") + ponowB("Ponów wyłączenie odnowienia"),
     }[a.wyniki.get(o.id)]();
   }

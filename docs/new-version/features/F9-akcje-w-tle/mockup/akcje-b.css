@@ -1,0 +1,148 @@
+/* Wariant B: lista akcji po lewej, otwarta akcja po prawej. Komponenty panelu są w shared/base.css. */
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ul, ol { padding: 0; list-style: none; }
+:is(.b-akcja-glowa, .b-linia, .b-wskaznik, .b-podglad li > button, .tabs-trigger, .b-element, .b-krotka li, .b-otwarta, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.b-otwarta:focus-visible { outline-offset: -2px; }
+.b-element:focus-visible { outline-offset: 6px; border-radius: var(--radius-xs); }
+
+/* ---------- Filtry ---------- */
+
+.b-filtry { display: flex; align-items: center; gap: 1rem; margin-block: 1rem 1.5rem; }
+.b-filtry .tabs-list { gap: 0.25rem; flex-shrink: 0; }
+.b-moje { flex-shrink: 0; cursor: pointer; }
+.b-rodzaj { position: relative; flex: 0 0 12.5rem; }
+.b-rodzaj .select { appearance: none; padding-right: 2rem; padding-block: 0; font-size: 0.875rem; background: var(--background); }
+.b-rodzaj .icon { position: absolute; top: 0.625rem; right: 0.625rem; opacity: 0.5; pointer-events: none; }
+.b-rodzaj .select:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+.b-szukaj { position: relative; flex: 1; min-width: 0; }
+.b-szukaj .icon { position: absolute; top: 0.625rem; left: 0.75rem; color: var(--muted-foreground); }
+.b-szukaj .input { max-width: none; padding-left: 2.25rem; font-size: 0.875rem; }
+
+/* ---------- Układ ---------- */
+
+.b-uklad { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 1.5rem; align-items: start; }
+.b-uklad.sama-lista { grid-template-columns: minmax(0, 1fr); }
+.b-cale { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding-block: 6rem; text-align: center; }
+.b-pusto { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; }
+.sama-lista .b-pusto { align-items: center; padding-block: 5rem; }
+
+/* ---------- Lista ---------- */
+
+.b-lista { display: flex; flex-direction: column; gap: 1.5rem; }
+.b-lista h2 { padding: 0 0.75rem 0.375rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.b-akcja { border-top-width: 1px; }
+.b-akcja.otwarta { border-radius: var(--radius-xs); background: var(--card); }
+.b-akcja-glowa, .b-linia { display: flex; width: 100%; align-items: flex-start; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--radius-xs); font-size: 0.875rem; line-height: 1.25rem; text-align: left; }
+.b-akcja-glowa > .icon { margin-top: 0.125rem; }
+:is(.b-akcja-glowa, .b-linia, .b-podglad li > button):hover { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.b-tytul { display: block; font-weight: 500; }
+.b-meta { display: block; color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.125rem; }
+.b-licznik { flex-shrink: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-strzalka { visibility: hidden; }
+.otwarta .b-strzalka { visibility: visible; }
+.b-linie { padding: 0 0 0.5rem 1.625rem; }
+.b-linia { gap: 0.5rem; padding-block: 0.25rem; }
+.b-linia > .icon { margin-top: 0.1875rem; }
+.b-linia b { font-weight: 500; }
+.b-powod { display: block; color: var(--muted-foreground); }
+.b-reszta { padding: 0.25rem 0.75rem 0.25rem 2.125rem; color: var(--muted-foreground); font-size: 0.875rem; }
+
+.b-pasek { display: block; height: 0.375rem; margin-top: 0.375rem; overflow: hidden; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 18%, transparent); }
+.b-pasek > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width 0.3s; }
+
+/* ---------- Otwarta akcja ---------- */
+
+.b-otwarta { gap: 0; padding-block: 0; font-size: 0.875rem; line-height: 1.25rem; outline: none; }
+/* Dolny margines zostawia miejsce na pasek makiety. W aplikacji: 100vh - 2rem. */
+.b-uklad .b-otwarta { position: sticky; top: 1rem; max-height: calc(100vh - 5rem); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; }
+.b-otwarta > header { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem 1.5rem 1rem; border-bottom-width: 1px; background: var(--card); }
+.b-uklad .b-otwarta > header { position: sticky; top: 0; z-index: 1; }
+.b-otwarta-glowa { align-items: flex-start; gap: 1.5rem; }
+.b-otwarta h2 { font-size: 1.125rem; line-height: 1.5rem; font-weight: 500; }
+.b-stan { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.b-stan p:first-child { display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; }
+.b-otwarta > header .b-pasek { margin-top: 0; }
+.b-tresc > section { padding: 1.25rem 1.5rem; }
+.b-tresc > section + section { border-top-width: 1px; }
+.b-otwarta h3 { margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 500; }
+.b-otwarta h3 .text-muted { font-weight: 400; }
+.b-otwarta .btn-ghost[data-rozwin] { margin-left: -0.625rem; }
+.b-otwarta .text-destructive, .b-lista .text-destructive, .b-rog .text-destructive { color: color-mix(in oklab, var(--destructive) 80%, var(--foreground)); }
+.b-otwarta .btn-outline { border-color: color-mix(in oklab, var(--foreground) 45%, transparent); }
+
+.b-elementy > li + li { margin-top: 1rem; padding-top: 1rem; border-top-width: 1px; }
+.b-elementy + .btn, .b-grupa + .btn { margin-top: 0.75rem; }
+.b-element { display: flex; align-items: flex-start; gap: 0.75rem; scroll-margin-block: 12rem 1rem; }
+.b-element.pionowy { flex-wrap: wrap; }
+.b-element.pionowy > .grow { flex-basis: 60%; }
+.b-element.pionowy .b-przyciski { width: 100%; justify-content: flex-start; }
+.b-element.wskazany, .b-krotka li.wskazany { border-radius: var(--radius-xs); background: color-mix(in oklab, var(--foreground) 7%, transparent); box-shadow: 0 0 0 0.5rem color-mix(in oklab, var(--foreground) 7%, transparent); }
+.b-elementy > li.wskazany { border-color: transparent; }
+.b-element a { font-weight: 500; }
+.b-otwarta a { text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); }
+.b-otwarta a:hover { text-decoration-color: currentColor; }
+.b-sprawa { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; font-weight: 500; }
+.b-przyciski { display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+
+.b-grupa + .b-grupa { margin-top: 1.25rem; }
+.b-grupa h4 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.625rem; }
+.b-grupa .b-elementy, .b-grupa .b-krotka { padding-left: 2.5rem; }
+.b-postep-grup { margin-bottom: 1rem; }
+.b-elementy + .b-zwijana { margin-top: 1rem; }
+.b-postep-grup .b-grupa { margin: 0; }
+.b-postep-grup h4 { display: grid; grid-template-columns: 2rem 5rem 8rem 1fr; }
+.b-postep-grup .b-pasek { margin: 0; }
+.b-foto { flex-shrink: 0; width: 2.75rem; overflow: hidden; border-radius: var(--radius-xs); line-height: 0; }
+.b-foto svg { display: block; width: 100%; height: auto; }
+.b-foto.maly { width: 2rem; }
+.b-foto.duzy { width: 4rem; }
+
+.b-krotka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
+.b-krotka li { display: flex; align-items: flex-start; gap: 0.5rem; scroll-margin-block: 12rem 1rem; }
+.b-krotka .icon { margin-top: 0.1875rem; }
+.b-zwijana > h3:last-child { margin: -0.25rem 0; }
+
+/* ---------- Wskaźnik, podgląd, menu ---------- */
+
+.b-rog { position: fixed; top: 1rem; left: 0.5rem; z-index: 60; display: flex; width: 3rem; flex-direction: column; align-items: center; gap: 0.5rem; }
+.b-wskaznik { display: flex; width: 3rem; min-height: 2.75rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem 0.25rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.b-wskaznik:hover, .b-wskaznik[aria-expanded="true"] { background: var(--card); }
+.b-wskaznik > span { display: flex; align-items: center; gap: 0.25rem; }
+.b-podglad { position: absolute; top: 2.75rem; left: 3.5rem; width: 25rem; padding: 0.5rem; }
+.b-podglad li > button { display: flex; width: 100%; align-items: flex-start; gap: 0.625rem; padding: 0.5rem; border-radius: var(--radius-xs); font-size: 0.875rem; line-height: 1.25rem; text-align: left; }
+.b-podglad li .icon { margin-top: 0.125rem; }
+.b-podglad > .btn { margin-top: 0.25rem; padding-inline: 0.5rem; }
+.b-podglad-brak { padding: 0.5rem; }
+.b-menu { gap: 0.25rem; padding: 1rem; }
+.b-menu > p { padding: 0.5rem 0.75rem 1rem; }
+.b-menu .btn-ghost { justify-content: space-between; }
+.b-menu [aria-current="page"] { background: var(--card); }
+
+/* ---------- Komunikat i okno ---------- */
+
+/* Miejsce i wygląd jak obecne komunikaty (sonner), wyżej tylko o pasek makiety. */
+.b-komunikaty { position: fixed; right: 1.5rem; bottom: 4.5rem; z-index: 90; display: flex; flex-direction: column; gap: 0.5rem; }
+.b-komunikat { display: flex; width: 29rem; align-items: center; gap: 0.75rem; padding: 0.75rem 0.5rem 0.75rem 1rem; border-width: 1px; border-radius: var(--radius-xs); background: var(--background); font-size: 0.875rem; line-height: 1.25rem; box-shadow: var(--shadow-lg); }
+.dialog-footer { align-items: center; }
+.b-ryzyko { display: flex; gap: 0.5rem; }
+.b-ryzyko .icon { margin-top: 0.125rem; }
+
+/* ---------- Karta modelu i zarysy innych stron ---------- */
+
+.b-etapy { display: flex; gap: 0.25rem; margin-block: 1.5rem; border-bottom-width: 1px; font-size: 0.875rem; }
+.b-etapy li { display: flex; align-items: center; gap: 0.375rem; padding: 0.625rem 0.75rem; }
+.b-etapy li[aria-current] { margin-bottom: -1px; border-bottom: 2px solid var(--foreground); }
+.b-zarys { margin-top: 1.5rem; }
+.b-zarys td { height: 3rem; }
+.b-zarys .b-foto { display: block; }
+
+.b-notatka { position: fixed; bottom: 4.5rem; left: 1.5rem; z-index: 200; max-width: 26rem; background: color-mix(in oklab, var(--brand) 25%, var(--background)); color: var(--foreground); }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .skeleton { animation: none; }
+  .b-pasek > span { transition: none; }
+}

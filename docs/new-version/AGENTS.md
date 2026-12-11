@@ -77,14 +77,15 @@ Dotyczy każdej akcji użytkownika na wielu elementach, która wywołuje usług�
 **Dla użytkownika:**
 - Akcja działa na serwerze. Można wyjść ze strony, zamknąć kartę i robić coś innego. Nie ma komunikatu „Nie zamykaj tej strony” ani okna blokującego pracę.
 - Strona, z której akcja wyszła, pokazuje postęp, a po powrocie postęp albo wynik. Elementy w trakcie są oznaczone i nie da się ich wysłać drugi raz.
+- Generowanie tekstów i zdjęć przez AI to nie akcja w tle: jego stan zostaje przy polu.
 - Wynik jest dla każdego elementu osobno. Błąd jednego nie zatrzymuje pozostałych.
-- Nieudane ze wszystkich funkcji trafiają do wspólnego widoku „Akcje w tle”: co, czego dotyczy, dlaczego, ile prób, kto i kiedy, oraz „Ponów” albo link do poprawy. Menu panelu pokazuje ich liczbę.
+- Akcje ze wszystkich funkcji są we wspólnej zakładce „Akcje w tle”: nieudane, trwające i zakończone z ostatnich 7 dni, z powodem, autorem i „Ponów” albo linkiem do poprawy. Na każdej stronie panelu widać stały wskaźnik z liczbą nieudanych i trwających. Strona funkcji i zakładka pokazują tę samą akcję.
 
 **Powtarzanie:**
-- Nieudany element system powtarza sam co najmniej raz, z odstępem. Dopiero potem pokazuje go jako nieudany.
+- Błąd przejściowy system powtarza sam dwa razy: po 1 min i po 5 min. Dopiero potem pokazuje element jako nieudany.
 - **Brak odpowiedzi to nie porażka.** Przed powtórzeniem system sprawdza w usłudze, czy operacja się jednak nie wykonała. Gdy nie da się tego sprawdzić, a powtórka grozi drugą opłatą, zwrotem pieniędzy albo duplikatem, nie powtarza i oznacza „Wymaga sprawdzenia”.
 - Błędu danych (np. odrzucona cena) system nie powtarza, bo wynik będzie ten sam. Od razu pokazuje powód i miejsce poprawy.
 
-**W kodzie:** jeden wspólny moduł na QStash (kolejka, powtarzanie, stan elementów, widok „Akcje w tle”). Funkcja dostarcza tylko operację na jednym elemencie, sprawdzenie, czy już się wykonała, i teksty. Własna kolejka, pętla w przeglądarce albo osobny widok błędów w funkcji są zabronione. Gdy modułu jeszcze nie ma, powstaje jako osobne zadanie przed pierwszą funkcją, która go potrzebuje.
+**W kodzie:** jeden wspólny mechanizm na QStash i Redis, [F9](features/F9-akcje-w-tle/spec.md): silnik w `src/server/background-actions` (kolejka, powtarzanie, stan elementów), zakładka „Akcje w tle” i rejestr operacji w `src/modules/background-actions`. Powstaje przed F1 i F7. Funkcja dostarcza tylko operację na jednym elemencie, sprawdzenie, czy już się wykonała, i teksty. Własna kolejka, pętla w przeglądarce albo osobny widok błędów w funkcji są zabronione.
 
-Odstępstwo wymaga zgody użytkownika i wpisu w spec. Wzór zachowania: ekrany „Włączanie” i „Wynik” w makiecie F7, wariant D. Wygląd widoku „Akcje w tle” nie jest jeszcze ustalony: ekran w tej makiecie to szkic, a projekt wymaga osobnej akceptacji użytkownika.
+Odstępstwo wymaga zgody użytkownika i wpisu w spec. Wzór zachowania: ekrany „Włączanie” i „Wynik” w makiecie F7, wariant D. Zakładkę „Akcje w tle” opisuje F9, ekran w makiecie F7 to nieaktualny szkic.

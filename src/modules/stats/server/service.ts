@@ -1,3 +1,5 @@
+import "server-only";
+
 import { FieldValue } from "firebase-admin/firestore";
 import { Product } from "@/modules/catalog/schemas";
 import { Offer } from "@/modules/offers/schemas";

@@ -1,10 +1,19 @@
-"use server";
+import "server-only";
 
-import { FieldPath } from "firebase-admin/firestore";
+import {
+  FieldPath,
+  type QueryDocumentSnapshot,
+} from "firebase-admin/firestore";
 import { z } from "zod";
-import { addCalendarDays, getPolandDateString } from "@/lib/datetime";
+import {
+  addCalendarDays,
+  getCurrentDateTimeInPoland,
+  getPolandDateString,
+} from "@/lib/datetime";
+import type { Order } from "@/modules/orders/schemas";
 import { getAllegroReturns } from "@/modules/returns/server/returns";
 import { requireUser } from "@/server/auth/guards";
+import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
   countReturnBuckets,
@@ -182,7 +191,7 @@ export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
 
     return { counts, error: null };
   } catch (error) {
-    console.error("[dashboard] getOrderStatusCounts", error);
+    logError("stats.getOrderStatusCounts", error);
     return {
       counts: ORDER_STATUS_WIDGETS.map((widget) => ({
         status: widget.status,
@@ -232,10 +241,120 @@ export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResul
       error: null,
     };
   } catch (error) {
-    console.error("[dashboard] getReturnsStatusCounts", error);
+    logError("stats.getReturnsStatusCounts", error);
     return {
       buckets: emptyReturnBuckets(),
       error: firestoreErrorMessage(error),
     };
   }
+}
+
+const MAX_CUSTOMERS = 5000;
+const BATCH_SIZE = 1000;
+const CSV_HEADER = "First Name,Last Name,Country,Zip,Email,Phone";
+
+type OrderCustomerFields = Pick<Order, "buyer" | "delivery">;
+
+type AllegroCustomerRow = {
+  firstName: string;
+  lastName: string;
+  zip: string;
+  email: string;
+  phone: string;
+};
+
+function escapeCsvField(value: string): string {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+function toCsv(rows: AllegroCustomerRow[]): string {
+  const lines = [
+    CSV_HEADER,
+    ...rows.map((row) =>
+      [row.firstName, row.lastName, "PL", row.zip, row.email, row.phone]
+        .map(escapeCsvField)
+        .join(","),
+    ),
+  ];
+
+  return `\uFEFF${lines.join("\r\n")}`;
+}
+
+function mapOrderToRow(data: OrderCustomerFields): AllegroCustomerRow | null {
+  const buyer = data.buyer;
+  const email = buyer?.email?.trim();
+  if (!buyer || !email) {
+    return null;
+  }
+
+  const address = data.delivery?.address;
+  const pickupAddress = data.delivery?.pickupPoint?.address;
+
+  return {
+    firstName: buyer.firstName ?? address?.firstName ?? "",
+    lastName: buyer.lastName ?? address?.lastName ?? "",
+    zip: address?.zipCode ?? pickupAddress?.zipCode ?? "",
+    email,
+    phone: buyer.phoneNumber ?? address?.phoneNumber ?? "",
+  };
+}
+
+export async function getAllegroCustomersCsv() {
+  await requireUser();
+
+  const seenEmails = new Set<string>();
+  const customers: AllegroCustomerRow[] = [];
+  let lastDoc: QueryDocumentSnapshot | undefined;
+
+  while (customers.length < MAX_CUSTOMERS) {
+    let query = adminDB
+      .collection("orders")
+      .where("salesChannel", "==", "AL1")
+      .select("buyer", "delivery")
+      .limit(BATCH_SIZE);
+
+    if (lastDoc) {
+      query = query.startAfter(lastDoc);
+    }
+
+    const snapshot = await query.get();
+    if (snapshot.empty) {
+      break;
+    }
+
+    for (const doc of snapshot.docs) {
+      const row = mapOrderToRow(doc.data() as OrderCustomerFields);
+      if (!row) {
+        continue;
+      }
+
+      const emailKey = row.email.toLowerCase();
+      if (seenEmails.has(emailKey)) {
+        continue;
+      }
+
+      seenEmails.add(emailKey);
+      customers.push(row);
+
+      if (customers.length >= MAX_CUSTOMERS) {
+        break;
+      }
+    }
+
+    lastDoc = snapshot.docs[snapshot.docs.length - 1];
+    if (snapshot.size < BATCH_SIZE) {
+      break;
+    }
+  }
+
+  const date = getCurrentDateTimeInPoland().slice(0, 10);
+
+  return {
+    csv: toCsv(customers),
+    filename: `allegro-klienci-${date}.csv`,
+    count: customers.length,
+  };
 }

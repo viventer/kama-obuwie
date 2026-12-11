@@ -7,7 +7,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { OrderStatusCount } from "../../sales";
+import { OrderStatusCount } from "@/modules/stats/sales";
 import DashboardCard from "./DashboardCard";
 
 const chartConfig = {

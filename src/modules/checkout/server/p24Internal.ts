@@ -7,7 +7,7 @@ import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import { transformOrderToEmailOrderData } from "@/modules/orders/emailData";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { sendOrderEmail } from "@/modules/orders/server/orderEmails";
-import { reconcileOrderSale } from "@/modules/stats/server/salesStats";
+import { reconcileOrderSale } from "@/modules/stats/server/service";
 import { getP24Env } from "@/server/env";
 import { adminDB } from "@/server/firebase";
 

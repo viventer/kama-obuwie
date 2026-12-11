@@ -25,7 +25,7 @@ import {
   formatPln,
   formatPlnAxis,
   SalesDailyPoint,
-} from "../../sales";
+} from "@/modules/stats/sales";
 import DashboardCard from "./DashboardCard";
 
 const splitConfig = {

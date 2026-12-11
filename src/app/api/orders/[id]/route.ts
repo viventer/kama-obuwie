@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { Order } from "@/modules/orders/schemas";
 import { updateOrder } from "@/modules/orders/server/orders";
-import { deleteOrderReversingSale } from "@/modules/stats/server/salesStats";
+import { deleteOrderReversingSale } from "@/modules/stats/server/service";
 import { guardRoute } from "@/server/auth/guards";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { apiResponse } from "@/server/helpers";

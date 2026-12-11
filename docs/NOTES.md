@@ -1,0 +1,34 @@
+# Wspólny notatnik
+
+Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszystkich agentów i każdej pracy nad aplikacją: funkcji, poprawek, refaktoru i wdrożeń.
+
+**Zasady**
+
+- Przed zadaniem przeczytaj sekcje, które go dotyczą.
+- Notatka ma najwyżej 4 linie: co, kiedy będzie ważne, gdzie są szczegóły. Z datą.
+- Zapisuj tylko to, co ustalił właściciel albo co zostało sprawdzone. Przypuszczenie oznacz jako przypuszczenie.
+- **Usuwaj notatkę, gdy przestaje być potrzebna**, w tym samym commicie, który załatwia sprawę. Nie przekreślaj i nie przenoś do archiwum, historia jest w gicie.
+- Gdy notatka, z której korzystasz, jest nieaktualna, popraw ją albo usuń. Gdy nie masz pewności, zapytaj właściciela.
+- Bez sekretów, dziennika prac, planów funkcji (`docs/new-version/`) i rzeczy widocznych w kodzie.
+- Gdy plik przekroczy ok. 200 linii, najpierw usuń nieaktualne wpisy, dopiero potem myśl o podziale.
+
+## Przed najbliższym wdrożeniem na produkcję
+
+- **Hotfix uprawnień czeka na wdrożenie** (2026-12-09): produkcja nadal ma akcje i route'y admina bez autoryzacji, poprawka jest tylko na `main`. Szczegóły: `docs/refactor/PLAN.md` §8.
+- **Nadpłaty P24** (2026-12-11): musi działać automatyczny zwrot albo mail do właściciela o wpłacie do zwrotu. Adres maila poda właściciel. Szczegóły: „Płatności i zwroty” niżej.
+- **Sekrety** (2026-12-11): bez `P24_CRC` webhook P24 odpowiada 503, a bez `QSTASH_CURRENT_SIGNING_KEY` i `QSTASH_NEXT_SIGNING_KEY` synchronizacje są odrzucane. Sprawdź, czy są ustawione na produkcji.
+- **Logowanie przez Google do panelu** (2026-12-11): testy go nie obejmują, sprawdź ręcznie.
+- **Próbne wdrożenie na backend dev** (2026-12-09): dev-stack nie sprawdza Cloud Run, sekretów ani wielu instancji.
+
+## Płatności i zwroty
+
+- **Klient może opłacić zamówienie dwa razy** (2026-12-11, sprawdzone w sandboxie): wystarczy, że otworzy dwie strony P24 przed pierwszą wpłatą. Druga wpłata ma `isRedundant: true`, strona zamówienia obiecuje zwrot, ale nikt go nie zleca. Ważne przy funkcji zwrotów. Miejsce w kodzie: `reportUnappliedPayment` w `server-actions/p24Internal.ts`.
+- **Wpłata może przyjść po anulowaniu zamówienia** (2026-12-11): zwrot uruchamiany samym anulowaniem jej nie obejmie. Przechodzi przez to samo miejsce w kodzie.
+- **Formularz zwrotu nie zwraca pieniędzy za zamówienia ze sklepu** (2026-12-11): pokazuje „Wpłata została zwrócona.”, ale zleca zwrot tylko w Allegro. Do czasu nowej funkcji zwroty P24 robi się ręcznie w panelu P24. Plik: `components/adminPanel/orders/forms/SendRefundForm.tsx`.
+- **Zwroty P24 przez API to osobna funkcja w panelu** (decyzja właściciela, 2026-12-11): anulowanie opłaconego zamówienia ma automatycznie zwracać wpłatę.
+- **P24 przestaje ponawiać powiadomienia po udanej weryfikacji** (2026-12-11, z dokumentacji P24): jeśli nasz zapis padnie, a klient nie wróci na stronę, zamówienie zostanie nieopłacone. Przydałoby się cykliczne sprawdzanie zamówień UNPAID w P24. Ważne przy zadaniach w tle.
+
+## Środowisko i testy
+
+- **Maile z dev-stacka idą na adres Gmail wpisany w kodzie** (2026-12-11), jeśli nie ustawiono `EMAIL_NONPROD_RECIPIENT`. Plik: `server-actions/emails/orderEmails.ts`.
+- **Sandbox InPost odrzuca nowe przesyłki** (2026-12-11, `debt_collection`): najpewniej skończyły się środki na koncie testowym. Doładowuje je właściciel w panelu sandboxa. Do tego czasu test InPost nie przechodzi.

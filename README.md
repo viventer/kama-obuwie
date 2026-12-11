@@ -6,7 +6,7 @@ Designed and built solo, end to end: product, architecture, backend, frontend, i
 
 [kama-obuwie.pl](https://kama-obuwie.pl)
 
-`Next.js 15` `React 19` `TypeScript` `Firebase` `Firestore` `Redis` `QStash` `Tailwind CSS` `shadcn/ui` `Zod`
+`Next.js 16` `React 19` `TypeScript` `Firebase` `Firestore` `Redis` `QStash` `Tailwind CSS` `shadcn/ui` `Zod`
 
 ## At a glance
 
@@ -105,7 +105,7 @@ Mutations go through Server Actions. Route Handlers cover what Server Actions ca
 
 ## Tech stack
 
-- **Framework**: Next.js 15 (App Router), React 19, TypeScript
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
 - **Data**: Firestore, Firebase Storage, Upstash Redis
 - **Background jobs**: Upstash QStash
 - **Auth**: Firebase Auth with server-side sessions

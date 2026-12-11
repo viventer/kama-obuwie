@@ -1,33 +1,28 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import ReturnsDataTable from "@/modules/returns/components/tables/ReturnsDataTable";
-import { getAllegroReturns } from "@/modules/returns/server/returns";
+import {
+  addOrdersToReturns,
+  getAllegroReturns,
+} from "@/modules/returns/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
+import { logError } from "@/server/errors";
 
 export const revalidate = 0;
 
 export default async function ReturnsPage() {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
-  let returnsResponse;
-
-  try {
-    returnsResponse = await getAllegroReturns();
-  } catch (err) {
-    console.error("Błąd podczas pobierania zwrotów z Allegro:", err);
+  const allegroReturns = await getAllegroReturns(actor).catch((error) => {
+    logError("returns.list", error);
     redirect("/admin-auth/allegro-connect");
-  }
-
-  if (!returnsResponse) {
-    notFound();
-  }
-
-  const allReturns = returnsResponse.AL1;
+  });
+  const returns = await addOrdersToReturns(actor, allegroReturns);
 
   return (
     <>
       <SubpageHeading text="Zwroty" />
-      <ReturnsDataTable returns={allReturns} />
+      <ReturnsDataTable returns={returns} />
     </>
   );
 }

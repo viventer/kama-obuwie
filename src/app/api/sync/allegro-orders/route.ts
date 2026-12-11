@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncAllegroOrders } from "@/modules/orders/server/allegroOrders";
+import { requireUser } from "@/server/auth/guards";
 import { qstashPostHandler } from "@/server/jobs/qstashRoute";
 
 async function handler(_req: NextRequest) {
@@ -8,7 +9,7 @@ async function handler(_req: NextRequest) {
       "[CRON] Rozpoczynam automatyczną synchronizację zamówień z Allegro...",
     );
 
-    await syncAllegroOrders();
+    await syncAllegroOrders(await requireUser());
 
     console.log(
       "[CRON] Zakończono automatyczną synchronizację zamówień z Allegro",

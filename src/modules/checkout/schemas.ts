@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { PickupPointSchema } from "@/lib/common-schemas";
+import { PickupPointSchema, type PriceSchema } from "@/lib/common-schemas";
+import { ShoppingCartItemSchema } from "./cart-schemas";
 
 export const paymentMethods = ["BLIK", "quickTransfer", "card", "COD"] as const;
 
@@ -64,6 +65,32 @@ export const CheckoutDataSchema = z.object({
 
 export const CheckoutDataForPickupPointSchema = CheckoutDataSchema.omit({
   address: true,
+});
+
+/** Body of POST /api/orders. */
+export const PlaceOrderSchema = z
+  .object({
+    checkoutData: CheckoutDataSchema,
+    shoppingCartItems: z.array(ShoppingCartItemSchema.shape.item).min(1),
+  })
+  .refine(
+    ({ checkoutData }) =>
+      checkoutData.deliveryMethod === "courier"
+        ? checkoutData.address
+        : checkoutData.pickupPoint,
+    { error: "The delivery method has no address or pickup point." },
+  );
+export type PlaceOrder = z.infer<typeof PlaceOrderSchema>;
+
+export interface PlacedOrder {
+  id: string;
+  number: string;
+  totalToPay: z.infer<typeof PriceSchema>;
+}
+
+/** Body of POST /api/p24/register. A slash would point Firestore at another document. */
+export const RegisterPaymentSchema = z.object({
+  orderId: z.string().regex(/^[^/]+$/),
 });
 
 export type CheckoutData = z.infer<typeof CheckoutDataSchema>;

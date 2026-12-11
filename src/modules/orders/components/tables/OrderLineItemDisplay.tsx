@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Order } from "../../schemas";
+import { Order } from "@/modules/orders/schemas";
 import OrderItemFromList from "../OrderItemFromList";
 
 interface OrderLineItemDisplayProps {

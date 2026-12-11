@@ -173,38 +173,3 @@ export async function reconcileOrderSale(orderId: string) {
     }
   });
 }
-
-/**
- * Usuwa zamówienie i, jeśli było policzone w sprzedaży, odejmuje tę samą deltę.
- * Zwraca false, gdy dokument nie istnieje.
- */
-export async function deleteOrderReversingSale(
-  orderId: string,
-): Promise<boolean> {
-  const orderRef = adminDB.collection("orders").doc(orderId);
-
-  return adminDB.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(orderRef);
-    if (!snapshot.exists) return false;
-
-    const current = snapshot.data() as Order;
-    if (
-      current.stats?.counted === true &&
-      current.stats.date &&
-      isStatsSalesChannel(current.salesChannel)
-    ) {
-      applyDailyDelta(
-        transaction,
-        current.stats.date,
-        current.salesChannel,
-        -(current.stats.revenue ?? 0),
-        -(current.stats.cogs ?? 0),
-        -1,
-        current.stats.cogsEstimated ? -1 : 0,
-      );
-    }
-
-    transaction.delete(orderRef);
-    return true;
-  });
-}

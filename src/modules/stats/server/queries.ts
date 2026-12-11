@@ -11,7 +11,7 @@ import {
   getPolandDateString,
 } from "@/lib/datetime";
 import type { Order } from "@/modules/orders/schemas";
-import { getAllegroReturns } from "@/modules/returns/server/returns";
+import { getAllegroReturns } from "@/modules/returns/server/queries";
 import { requireUser } from "@/server/auth/guards";
 import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -225,19 +225,12 @@ export async function getProductStageCounts(): Promise<ProductStageCount[]> {
 }
 
 export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResult> {
-  await requireUser();
+  const actor = await requireUser();
 
   try {
-    const response = await getAllegroReturns();
-    if (!response) {
-      return {
-        buckets: emptyReturnBuckets(),
-        error: "Nie udało się pobrać zwrotów z Allegro.",
-      };
-    }
-
+    const returns = await getAllegroReturns(actor);
     return {
-      buckets: countReturnBuckets(response.AL1.map((item) => item.status)),
+      buckets: countReturnBuckets(returns.map((item) => item.status)),
       error: null,
     };
   } catch (error) {

@@ -5,11 +5,7 @@ import {
   PriceSchema,
 } from "@/lib/common-schemas";
 import { SalesChannelSchema } from "@/lib/other-schemas";
-import { ShoppingCartItemSchema } from "@/modules/checkout/cart-schemas";
-import {
-  CheckoutDataSchema,
-  DeliveryMethodSchema,
-} from "@/modules/checkout/schemas";
+import { DeliveryMethodSchema } from "@/modules/checkout/schemas";
 
 export const AllegroAddressSchema = z.object({
   firstName: z.string(),
@@ -227,21 +223,6 @@ export const RefundSchema = z.object({
   refundDocument: RefundDocumentSchema.optional(),
 });
 
-export const AllegroRefundSchema = z.object({
-  payment: z.object({
-    id: z.string(),
-  }),
-  order: z
-    .object({
-      id: z.string(),
-    })
-    .optional(),
-  reason: RefundReasonSchema,
-  lineItems: z.array(RefundItemSchema).optional(),
-  delivery: PriceSchema.optional(),
-  sellerComment: z.string().max(250).optional(),
-});
-
 export const OrderShipmentSchema = z.object({
   DTCShipmentId: z.string().optional(),
   isCreated: z.boolean(),
@@ -357,11 +338,6 @@ export const AllegroOrderSchema = z.object({
   updatedAt: z.string().nullable(),
 });
 
-export const FrontendOrderSchema = z.object({
-  checkoutData: CheckoutDataSchema,
-  shoppingCartItems: z.array(ShoppingCartItemSchema.shape.item),
-});
-
 export const EmailOrderDataSchema = z.object({
   orderDetails: z.object({
     status: FulfillmentStatusSchema,
@@ -386,6 +362,8 @@ export const EmailOrderDataSchema = z.object({
   deliveryPrice: PriceSchema,
 });
 
+export const OrderIdSchema = z.object({ orderId: z.string().min(1) });
+
 /** The statuses set by hand in the panel. */
 export const ChangeOrderStatusSchema = z.object({
   orderId: z.string().min(1),
@@ -407,8 +385,6 @@ export type AllegroOrder = z.infer<typeof AllegroOrderSchema>;
 export type OrderPhase = z.infer<typeof OrderPhaseSchema>;
 export type Refund = z.infer<typeof RefundSchema>;
 export type RefundReason = z.infer<typeof RefundReasonSchema>;
-export type AllegroRefund = z.infer<typeof AllegroRefundSchema>;
-export type FrontendOrder = z.infer<typeof FrontendOrderSchema>;
 export type OrderItemType = z.infer<typeof OrderItemSchema>;
 export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;

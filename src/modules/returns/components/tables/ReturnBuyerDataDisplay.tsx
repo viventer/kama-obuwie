@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { AllegroReturn } from "../../schemas";
+import { AllegroReturn } from "@/modules/returns/schemas";
 
 interface ReturnBuyerDataDisplayProps {
   return: AllegroReturn;

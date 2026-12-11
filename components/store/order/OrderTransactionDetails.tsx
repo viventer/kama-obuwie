@@ -1,7 +1,7 @@
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import RetryPaymentButton from "./RetryPaymentButton";
 import { CircleDollarSignIcon, TriangleAlertIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import RetryPaymentButton from "./RetryPaymentButton";
 
 export default function OrderTransactionDetails({
   orderData,
@@ -10,7 +10,7 @@ export default function OrderTransactionDetails({
 }) {
   const transactions = orderData.P24Transactions || [];
   const completedTransactions = transactions.filter(
-    (t) => t.status === "COMPLETED"
+    (t) => t.status === "COMPLETED",
   );
   const isTransactionCompleted = !!completedTransactions.length;
   const hasRedundantTransactions = completedTransactions.length > 1;
@@ -19,7 +19,7 @@ export default function OrderTransactionDetails({
     transactions.length > 0 &&
     failedTransactions.length === transactions.length;
   const hasInitiatedTransactions = transactions.some(
-    (t) => t.status === "INITIATED"
+    (t) => t.status === "INITIATED",
   );
 
   return (
@@ -89,15 +89,7 @@ export default function OrderTransactionDetails({
         )}
 
         {!isTransactionCompleted ? (
-          <RetryPaymentButton
-            transactionData={{
-              amount: Math.round(
-                parseFloat(orderData.summary.totalToPay.amount) * 100
-              ),
-              email: orderData.buyer.email,
-            }}
-            orderId={orderData.id as string}
-          />
+          <RetryPaymentButton orderId={orderData.id as string} />
         ) : null}
       </CardContent>
     </Card>

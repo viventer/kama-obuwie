@@ -1,22 +1,19 @@
-import { adminDB } from "@/firebase/firebaseAdmin";
 import { FieldPath } from "firebase-admin/firestore";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
+import { adminDB } from "@/firebase/firebaseAdmin";
+import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
-  ProductWithId,
   ProductListingData,
+  ProductWithId,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getDocumentsFromAdminDB } from "@/firebase/getters";
-import { getImageUrl } from "@/server-actions/files/files";
-import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { parseSignature } from "@/helpers/signature";
-import {
-  getDiscountInfo,
-  getLowestPrice30dReference,
-} from "@/helpers/prices";
 import { extractListingFilterAttributes } from "@/helpers/listingFilters/extractAttributes";
+import { getDiscountInfo, getLowestPrice30dReference } from "@/helpers/prices";
+import { parseSignature } from "@/helpers/signature";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 export const toUniqueNonEmptyStrings = (values: string[]): string[] =>
   Array.from(

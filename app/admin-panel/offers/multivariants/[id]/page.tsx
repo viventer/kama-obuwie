@@ -1,15 +1,15 @@
+import Image from "next/image";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
+import ConnectOffer from "@/components/adminPanel/offers/ConnectOffer";
+import DisconnectOffer from "@/components/adminPanel/offers/DisconnectOffer";
+import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
 import OfferProductInfo from "@/components/adminPanel/offers/OfferProductInfo";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { getImageUrl } from "@/server-actions/files/files";
-import { isValidUrl } from "@/components/adminPanel/offers/helpers/validation";
-import Image from "next/image";
-import ConnectOffer from "@/components/adminPanel/offers/ConnectOffer";
-import DisconnectOffer from "@/components/adminPanel/offers/DisconnectOffer";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
 
 type Props = {
   params: Promise<{ id: string }>;

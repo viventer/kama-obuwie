@@ -1,5 +1,5 @@
-import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import React from "react";
+import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { OrderInfoDisplay } from "./tables/OrderInfoDisplay";
 import { OrderLineItemDisplay } from "./tables/OrderLineItemDisplay";
 

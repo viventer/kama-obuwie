@@ -1,12 +1,16 @@
+import { NextRequest } from "next/server";
 import { adminStorage } from "@/firebase/firebaseAdmin";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import { getInpostShipmentLabel } from "@/server-actions/inpost/shipment";
-import { NextRequest } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ shipmentId: string }> }
+  { params }: { params: Promise<{ shipmentId: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { shipmentId } = await params;
 
   let label: Buffer | null = null;
@@ -51,7 +55,7 @@ export async function GET(
     return apiResponse(
       "Etykieta została utworzona i zapisana pomyślnie.",
       200,
-      returnData
+      returnData,
     );
   } catch (err: any) {
     console.error("Błąd podczas zapisywania etykiety:", err);

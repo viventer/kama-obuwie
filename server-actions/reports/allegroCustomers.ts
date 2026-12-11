@@ -1,9 +1,10 @@
 "use server";
 
+import { QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { Order } from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
-import { QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { requireUser } from "@/server-actions/auth/session";
 import { verifyUser } from "../auth/auth";
 
 const MAX_CUSTOMERS = 5000;
@@ -60,7 +61,7 @@ function mapOrderToRow(data: OrderCustomerFields): AllegroCustomerRow | null {
 }
 
 export async function generateAllegroCustomersCsv() {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const seenEmails = new Set<string>();
   const customers: AllegroCustomerRow[] = [];

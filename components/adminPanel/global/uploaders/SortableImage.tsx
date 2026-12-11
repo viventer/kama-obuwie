@@ -3,8 +3,8 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { TrashIcon } from "lucide-react";
 import Image from "next/image";
-import AiButton from "./AiButton";
 import { Button } from "@/components/ui/button";
+import AiButton from "./AiButton";
 
 export default function SortableImage({
   id,

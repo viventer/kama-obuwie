@@ -1,17 +1,15 @@
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
 import {
   FulfillmentStatus,
   Order,
   OrderPhase,
   OrderWithId,
 } from "@/firebase/schemas/ordersSchemas";
-import { TableAction } from "@/lib/dataTableColumns";
 import { useToast } from "@/hooks/useToast";
-import { useRouter } from "next/navigation";
-import axios from "axios";
+import { TableAction } from "@/lib/dataTableColumns";
 import { getImageUrl } from "@/server-actions/files/files";
-import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
-import { SendOrderEmailPayload } from "@/server-actions/emails/orderEmails";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];
@@ -24,23 +22,15 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
 
   const sendUpdateEmail = async (newPhase: OrderPhase, order: OrderWithId) => {
     if (newPhase === "sent") {
-      const emailPayload: SendOrderEmailPayload = {
+      await axios.post("/api/email/send", {
+        orderId: order.id,
         templateName: "orderSent",
-        to: order.buyer.email,
-        subject: `Twoje zamówienie #${order.number} zostało wysłane`,
-        emailOrderData: transformOrderToEmailOrderData(order),
-      };
-
-      await axios.post("/api/email/send", emailPayload);
+      });
     } else if (newPhase === "cancelled") {
-      const emailPayload: SendOrderEmailPayload = {
+      await axios.post("/api/email/send", {
+        orderId: order.id,
         templateName: "orderCancelled",
-        to: order.buyer.email,
-        subject: `Twoje zamówienie #${order.number} zostało anulowane`,
-        emailOrderData: transformOrderToEmailOrderData(order),
-      };
-
-      await axios.post("/api/email/send", emailPayload);
+      });
     }
   };
 
@@ -53,6 +43,13 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   };
 
   const sendRefundRedirect = (order: OrderWithId) => {
+    if (order.salesChannel === "AL2") {
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+        "error",
+      );
+      return;
+    }
     if (
       !order.allegroPayment?.paidAmount ||
       !order.allegroPayment?.id ||
@@ -68,7 +65,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
 
   const changeOrderPhase = async (
     id: string | undefined,
-    newPhase: OrderPhase
+    newPhase: OrderPhase,
   ) => {
     try {
       const updateData: Partial<Order> = {
@@ -86,14 +83,21 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       const salesChannel = order.data.salesChannel;
       const allegroOrderId = order.data.allegroId;
 
-      const isFromAllegro =
-        ["AL1", "AL2"].includes(salesChannel) && allegroOrderId;
+      const isFromAllegro = salesChannel === "AL1" && allegroOrderId;
 
-      if (isFromAllegro) {
+      if (salesChannel === "AL1" && allegroOrderId) {
         await axios.put(`/api/allegro/orders/status/${allegroOrderId}`, {
           status: newPhase.toUpperCase(),
           account: salesChannel,
         });
+      } else if (salesChannel === "AL2" && allegroOrderId) {
+        // D-AL2-1: zamówienia AL2 nie są wysyłane do API Allegro.
+        showToast(
+          "Konto Allegro AL2 jest zamknięte. Status zmieniono tylko w aplikacji.",
+          "error",
+        );
+        // Bez przekierowania do etykiety/zwrotu i bez komunikatu o sukcesie.
+        return;
       }
       if (newPhase === "processing" && !order.data.shipment?.isCreated) {
         createLabelRedirect(isFromAllegro, id!);
@@ -111,6 +115,13 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     name: "Zwróć wpłatę",
     onClick: async (id) => {
       const { data } = await axios.get(`/api/orders/${id}`);
+      if (data.salesChannel === "AL2") {
+        showToast(
+          "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+          "error",
+        );
+        return;
+      }
       if (
         !data.allegroPayment?.paidAmount ||
         !data.allegroPayment?.id ||
@@ -166,7 +177,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       startLoading();
       try {
         const response = await axios.get(
-          `/api/orders/shipment-management/label/${id}`
+          `/api/orders/shipment-management/label/${id}`,
         );
 
         if (response.data.url) {
@@ -207,21 +218,21 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
         if (!data.invoice?.isAdded && data.invoice?.required) {
           showToast(
             "Aby przenieść zamówienie do kolejnego etapu, dodaj fakturę.",
-            "error"
+            "error",
           );
           return;
         }
         if (!data.shipment?.isCreated) {
           showToast(
             "Aby przenieść zamówienie do kolejnego etapu, utwórz przesyłkę.",
-            "error"
+            "error",
           );
           return;
         }
         await changeOrderPhase(id, "ready_for_shipment");
         showToast(
           "Zamówienie zostało przeniesione do kolejnego etapu.",
-          "success"
+          "success",
         );
         router.refresh();
       },
@@ -239,7 +250,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
         await changeOrderPhase(id, "sent");
         showToast(
           "Zamówienie zostało przeniesione do kolejnego etapu.",
-          "success"
+          "success",
         );
         router.refresh();
       },
@@ -250,7 +261,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
         await changeOrderPhase(id, "processing");
         showToast(
           "Zamówienie zostało cofnięte do poprzedniego etapu.",
-          "success"
+          "success",
         );
         router.refresh();
       },

@@ -1,5 +1,5 @@
-import { useToast } from "./useToast";
 import { handleApiError } from "@/server-actions/errorHandlers";
+import { useToast } from "./useToast";
 
 /**
  * Hook do obsługi błędów API w komponentach React
@@ -19,7 +19,7 @@ export function useErrorHandler() {
     error: any,
     defaultMessage: string,
     onError?: () => void,
-    duration?: number
+    duration?: number,
   ) => {
     console.error("Błąd API:", error);
     const errorMessage = handleApiError(error, defaultMessage);

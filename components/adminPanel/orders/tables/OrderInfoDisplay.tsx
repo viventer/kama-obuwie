@@ -1,5 +1,5 @@
-import { Order } from "@/firebase/schemas/ordersSchemas";
 import { PhoneIcon, UserIcon } from "lucide-react";
+import { Order } from "@/firebase/schemas/ordersSchemas";
 
 interface OrderInfoDisplayProps {
   order: Order;

@@ -1,12 +1,12 @@
 "use client";
 
+import axios from "axios";
+import { useForm } from "react-hook-form";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/useToast";
-import axios from "axios";
-import SizingTableSelector from "../sizing-tables/SizingTableSelector";
-import { useForm } from "react-hook-form";
 import { Form, FormField } from "@/components/ui/form";
+import { useToast } from "@/hooks/useToast";
+import SizingTableSelector from "../sizing-tables/SizingTableSelector";
 
 export default function AddSizingTableButton({
   productId,

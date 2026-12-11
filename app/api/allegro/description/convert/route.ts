@@ -1,10 +1,11 @@
-import { convertToAllegroDescription } from "@/helpers/allegroOffers";
-import { apiResponse } from "@/server-actions/helpers";
 import { NextRequest } from "next/server";
 import {
   Description,
   DescriptionVariable,
 } from "@/firebase/schemas/productsSchemas";
+import { convertToAllegroDescription } from "@/helpers/allegroOffers";
+import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
 
 export type ConvertDescriptionBody = {
   description: Description;
@@ -13,6 +14,9 @@ export type ConvertDescriptionBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { description, imagesUrls, variableValues }: ConvertDescriptionBody =
       await request.json();
@@ -20,13 +24,13 @@ export async function POST(request: NextRequest) {
     const allegroDescription = await convertToAllegroDescription(
       description,
       imagesUrls,
-      variableValues
+      variableValues,
     );
 
     return apiResponse(
       "Opis został skonwertowany do formatu Allegro.",
       200,
-      allegroDescription
+      allegroDescription,
     );
   } catch (error) {
     return apiResponse(`Błąd podczas konwersji opisu: ${error}`, 500);

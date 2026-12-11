@@ -1,5 +1,11 @@
 "use client";
 
+import axios from "axios";
+import { useParams, useRouter } from "next/navigation";
+import { FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -7,22 +13,15 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
 import { Order, Refund } from "@/firebase/schemas/ordersSchemas";
-import { useForm } from "react-hook-form";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useToast } from "@/hooks/useToast";
+import { syncOffersAvailability } from "@/server-actions/offers/offers";
+import { getOrderByAllegroId } from "@/server-actions/orders/orders";
+import { useFullPageLoading } from "../../global/FullPageLoader";
 import SingleSelect from "../../global/form/SingleSelect";
 import ItemsToRefundList from "../ItemsToRefundList";
-import { Textarea } from "@/components/ui/textarea";
-import { FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { useToast } from "@/hooks/useToast";
-import { useParams, useRouter } from "next/navigation";
-import axios from "axios";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import { getOrderByAllegroId } from "@/server-actions/orders/orders";
-import { syncOffersAvailability } from "@/server-actions/offers/offers";
-import { AllegroSalesChannel } from "@/lib/constants";
 
 export const refundReasons = [
   { name: "zwrot produktu", value: "REFUND" },
@@ -83,7 +82,7 @@ export default function SendRefundForm({
 
   const syncOffersAvailabilityAfterRefund = async (
     orderLineItems: Order["lineItems"],
-    refundLineItems: Refund["lineItems"]
+    refundLineItems: Refund["lineItems"],
   ) => {
     startLoading();
     const returnedItemsFromOrder = orderLineItems
@@ -101,15 +100,15 @@ export default function SendRefundForm({
 
     await syncOffersAvailability(
       returnedItemsFromOrder,
-      salesChannel as AllegroSalesChannel,
-      "return"
+      salesChannel,
+      "return",
     );
     stopLoading();
   };
 
   const generateRefundDocument = async (
     orderLineItems: Order["lineItems"],
-    refundLineItems: Refund["lineItems"]
+    refundLineItems: Refund["lineItems"],
   ) => {
     startLoading();
     const items = refundLineItems!.map((refundItem, index) => {
@@ -124,7 +123,7 @@ export default function SendRefundForm({
     });
 
     const filteredItems = items.filter(
-      (item) => item !== null && item !== undefined
+      (item) => item !== null && item !== undefined,
     );
 
     try {
@@ -162,6 +161,15 @@ export default function SendRefundForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    // D-AL2-1: konto AL2 jest zamknięte, nie zwracamy wpłaty ani nie zmieniamy statusu w Allegro.
+    if (salesChannel === "AL2") {
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
+        "error",
+      );
+      return;
+    }
+
     const isValid = await form.trigger();
     if (!isValid) {
       showToast("Formularz zawiera błędy.", "error");
@@ -194,7 +202,7 @@ export default function SendRefundForm({
       if (refundQuantity > orderQuantity) {
         showToast(
           "Ilość zwracanego produktu nie może być większa niż zamówiona.",
-          "error"
+          "error",
         );
         return;
       }
@@ -252,7 +260,7 @@ export default function SendRefundForm({
 
         await axios.patch(`/api/orders/${id}`, updateOrderData);
 
-        if (["AL1", "AL2"].includes(salesChannel) && allegroOrderId) {
+        if (salesChannel === "AL1" && allegroOrderId) {
           try {
             await axios.post(`/api/allegro/orders/refunds`, {
               refund: {

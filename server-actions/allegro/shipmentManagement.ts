@@ -1,44 +1,39 @@
 "use server";
 
 import axios, { AxiosError } from "axios";
-import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
-import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
 import {
+  AllegroAuthError,
+  AllegroError,
   CreateShipmentData,
   DeliveryService,
+  PickupCreationCommandStatus,
+  PickupProposal,
   ShipmentCreationCommandStatus,
   ShipmentDetails,
-  AllegroError,
-  AllegroAuthError,
-  PickupProposal,
-  PickupCreationCommandStatus,
 } from "@/firebase/schemas/shipmentsSchemas";
+import { requireUser } from "@/server-actions/auth/session";
 import { handleAllegroApiError } from "../errorHandlers";
+import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
+import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type DeliveryServicesReturnType = {
   AL1: DeliveryService[];
-  AL2: DeliveryService[];
 };
 
 export async function getAllegroDeliveryServices(): Promise<
   DeliveryServicesReturnType | undefined
 > {
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
-  const headers = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
+  const headers = getSingleAllegroHeaders(AL1AccessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/delivery-services`;
 
   try {
-    const [AL1Response, AL2Response] = await Promise.all([
-      axios.get(url, { headers: headers.AL1 }),
-      axios.get(url, { headers: headers.AL2 }),
-    ]);
+    const AL1Response = await axios.get(url, { headers });
 
     return {
       AL1: AL1Response.data.services,
-      AL2: AL2Response.data.services,
     };
   } catch (error) {
     handleAllegroApiError(error, "Błąd podczas pobierania usług przewoźników");
@@ -47,7 +42,7 @@ export async function getAllegroDeliveryServices(): Promise<
 
 export async function createAllegroShipment(
   data: CreateShipmentData,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<string | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -63,7 +58,7 @@ export async function createAllegroShipment(
 
 export async function getShipmentStatus(
   commandId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<ShipmentCreationCommandStatus | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -75,14 +70,14 @@ export async function getShipmentStatus(
   } catch (err) {
     handleAllegroApiError(
       err,
-      "Błąd podczas pobierania statusu przesyłki Allegro"
+      "Błąd podczas pobierania statusu przesyłki Allegro",
     );
   }
 }
 
 export async function getShipmentLabel(
   shipmentId: string,
-  account: "AL1" | "AL2"
+  account: "AL1",
 ): Promise<Buffer | undefined> {
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -107,14 +102,14 @@ export async function getShipmentLabel(
   } catch (err) {
     handleAllegroApiError(
       err,
-      "Błąd podczas pobierania etykiety przesyłki Allegro"
+      "Błąd podczas pobierania etykiety przesyłki Allegro",
     );
   }
 }
 
 export async function getShipmentDetails(
   shipmentId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<ShipmentDetails | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -130,7 +125,7 @@ export async function getShipmentDetails(
 
 export async function getPickupProposals(
   shipmentId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<PickupProposal[] | undefined> {
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -140,7 +135,7 @@ export async function getPickupProposals(
     const response = await axios.post(
       url,
       { shipmentIds: [shipmentId] },
-      { headers }
+      { headers },
     );
     return response.data[0].proposals[0].proposalItems;
   } catch (err) {
@@ -151,8 +146,9 @@ export async function getPickupProposals(
 export async function requestPickup(
   shipmentId: string,
   pickupDateProposalId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<string | undefined> {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands`;
@@ -166,7 +162,7 @@ export async function requestPickup(
           pickupDateProposalId: pickupDateProposalId,
         },
       },
-      { headers }
+      { headers },
     );
     return response.data.commandId;
   } catch (err) {
@@ -176,8 +172,9 @@ export async function requestPickup(
 
 export async function getCreatePickupStatus(
   commandId: string,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<PickupCreationCommandStatus | undefined> {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const accessToken = await getAllegroUserAccessToken(salesChannel);
   const headers = getSingleAllegroHeaders(accessToken);
   const url = `${ALLEGRO_API_BASE_URL}/shipment-management/pickups/create-commands/${commandId}`;

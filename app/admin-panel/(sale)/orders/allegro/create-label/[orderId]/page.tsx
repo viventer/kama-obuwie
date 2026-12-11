@@ -1,11 +1,10 @@
+import { notFound } from "next/navigation";
 import FormWrapper from "@/components/adminPanel/global/form/FormWrapper";
 import CreateAllegroLabelForm from "@/components/adminPanel/orders/allegro/CreateAllegroLabelForm";
 import OrderDataWidget from "@/components/adminPanel/orders/OrderDataWidget";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
-import { AllegroSalesChannel } from "@/lib/constants";
 import { getAllegroDeliveryServices } from "@/server-actions/allegro/shipmentManagement";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -26,16 +25,29 @@ export default async function CreateLabelPage(props: Props) {
     return notFound();
   }
 
-  const deliveryServices = await getAllegroDeliveryServices();
-  if (!deliveryServices || !deliveryServices.AL1 || !deliveryServices.AL2) {
+  // D-AL2-1: etykiety dla zamówień z zamkniętego konta AL2 nie są tworzone.
+  if (data.salesChannel === "AL2") {
+    return (
+      <FormWrapper headingText="Utwórz etykietę">
+        <p className="text-sm text-destructive">
+          Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety dla tego
+          zamówienia.
+        </p>
+      </FormWrapper>
+    );
+  }
+  if (data.salesChannel !== "AL1") {
     return notFound();
   }
 
-  const selectedService = deliveryServices[
-    data.salesChannel as AllegroSalesChannel
-  ].find(
-    (service: any) =>
-      service.id.deliveryMethodId === data!.delivery!.allegroMethod!.id
+  const deliveryServices = await getAllegroDeliveryServices();
+  if (!deliveryServices || !deliveryServices.AL1) {
+    return notFound();
+  }
+
+  const selectedService = deliveryServices.AL1.find(
+    (service) =>
+      service.id?.deliveryMethodId === data.delivery?.allegroMethod?.id,
   );
 
   if (!selectedService) {

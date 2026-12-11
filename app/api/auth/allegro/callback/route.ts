@@ -1,11 +1,11 @@
+import { NextResponse } from "next/server";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   checkAccountInfo,
   exchangeCodeForTokens,
-  invalidateAllegroTokenCache,
 } from "@/server-actions/allegro/auth";
+import { invalidateAllegroTokenCacheInternal } from "@/server-actions/allegro/tokenCache";
 import { redis } from "@/upstash/redis";
-import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -17,7 +17,14 @@ export async function GET(request: Request) {
   if (!code || !state || !account) {
     return NextResponse.json(
       { error: "Brak code, state lub account" },
-      { status: 400 }
+      { status: 400 },
+    );
+  }
+
+  if (account !== "AL1") {
+    return NextResponse.json(
+      { error: "Można podłączyć tylko konto Allegro AL1" },
+      { status: 400 },
     );
   }
 
@@ -28,7 +35,7 @@ export async function GET(request: Request) {
   if (!sessionHash || !sessionHash.userId || !sessionHash.firebaseIdToken) {
     return NextResponse.json(
       { error: "Nieznana lub niekompletna sesja" },
-      { status: 401 }
+      { status: 401 },
     );
   }
   const userId = sessionHash.userId as string;
@@ -39,14 +46,13 @@ export async function GET(request: Request) {
       await exchangeCodeForTokens(
         code,
         `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/allegro/callback?account=${account}`,
-        account
       );
 
-    const isCorrectAccount = await checkAccountInfo(access_token, account);
+    const isCorrectAccount = await checkAccountInfo(access_token);
 
     if (!isCorrectAccount) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_BASE_URL}/admin-auth/allegro-connect?error=incorrect_account`
+        `${process.env.NEXT_PUBLIC_BASE_URL}/admin-auth/allegro-connect?error=incorrect_account`,
       );
     }
 
@@ -58,7 +64,7 @@ export async function GET(request: Request) {
       [`${account}TokenExpiry`]: expiryTs.toString(),
     });
     await redis.persist("allegroAuthData");
-    await invalidateAllegroTokenCache();
+    invalidateAllegroTokenCacheInternal();
 
     // 4) Zapis refreshToken w Firestore
     await adminDB
@@ -68,9 +74,11 @@ export async function GET(request: Request) {
         {
           [account]: {
             refreshToken: refresh_token,
+            accessToken: access_token,
+            expiresAt: expiryTs,
           },
         },
-        { merge: true }
+        { merge: true },
       );
 
     // 5) Przekierowanie z powrotem do panelu
@@ -80,7 +88,7 @@ export async function GET(request: Request) {
     console.error("Allegro exchange error:", error);
     return NextResponse.json(
       { error: "Błąd podczas wymiany tokenów Allegro" },
-      { status: 502 }
+      { status: 502 },
     );
   }
 }

@@ -1,7 +1,7 @@
-import { Order, Refund } from "@/firebase/schemas/ordersSchemas";
 import { useFormContext } from "react-hook-form";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Order, Refund } from "@/firebase/schemas/ordersSchemas";
 import MiniLoader from "../global/MiniLoader";
 import OrderItemFromList from "./OrderItemFromList";
 
@@ -41,12 +41,12 @@ export default function ItemsToRefundList({
                           if (quantity > lineItems[index].quantity) {
                             setValue(
                               `lineItems.${index}.quantity`,
-                              lineItems[index].quantity
+                              lineItems[index].quantity,
                             );
                             return;
                           }
                           const unitPrice = Number(
-                            lineItems[index].price.amount
+                            lineItems[index].price.amount,
                           );
                           const refundAmount = (
                             quantity * unitPrice
@@ -54,7 +54,7 @@ export default function ItemsToRefundList({
 
                           setValue(
                             `lineItems.${index}.value.amount`,
-                            refundAmount || ""
+                            refundAmount || "",
                           );
                         }}
                         max={item.quantity}

@@ -1,10 +1,10 @@
+import { z } from "zod";
 import {
   ListingFilterAttributes,
-  ProductParameters,
   ParamValueSchema,
+  ProductParameters,
 } from "@/firebase/schemas/productsSchemas";
 import { normalizeColorForFilter } from "@/helpers/listingFilters/normalizeColor";
-import { z } from "zod";
 
 type ParamValue = z.infer<typeof ParamValueSchema>;
 

@@ -1,25 +1,36 @@
+import { NextRequest } from "next/server";
 import { AllegroOffer } from "@/firebase/schemas/offersSchemas";
 import {
   editAllegroOffer,
   getAllegroOffer,
 } from "@/server-actions/allegro/offers";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
 
 export type PatchAllegroOfferBody = {
   offerPartial: Partial<AllegroOffer>;
-  salesChannel: "AL1" | "AL2";
+  salesChannel: "AL1";
 };
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { offerPartial, salesChannel }: PatchAllegroOfferBody =
       await request.json();
 
     const { id } = await params;
+
+    if (salesChannel !== "AL1") {
+      return apiResponse(
+        "Parametr salesChannel jest wymagany i musi być AL1. Konto Allegro AL2 jest zamknięte.",
+        400,
+      );
+    }
 
     await editAllegroOffer(id, salesChannel, offerPartial);
 
@@ -53,14 +64,17 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
-    const salesChannel = searchParams.get("salesChannel") as "AL1" | "AL2";
+    const salesChannel = searchParams.get("salesChannel");
     const { id } = await params;
 
-    if (!salesChannel || !["AL1", "AL2"].includes(salesChannel)) {
+    if (salesChannel !== "AL1") {
       return apiResponse(
-        "Parametr salesChannel jest wymagany i musi być AL1 lub AL2.",
+        "Parametr salesChannel jest wymagany i musi być AL1. Konto Allegro AL2 jest zamknięte.",
         400,
       );
     }

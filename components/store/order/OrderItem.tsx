@@ -1,6 +1,6 @@
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrderItemType } from "@/firebase/schemas/ordersSchemas";
-import Image from "next/image";
 
 export default function OrderItem({ itemData }: { itemData: OrderItemType }) {
   return (

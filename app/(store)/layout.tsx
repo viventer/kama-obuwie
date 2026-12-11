@@ -1,9 +1,9 @@
+import { ShoppingCartProvider } from "@/app/providers/ShoppingCartProvider";
 import Footer from "@/components/store/global/Footer";
 import Header from "@/components/store/global/Header";
 import MainNav from "@/components/store/global/MainNav";
-import { ShoppingCartProvider } from "@/app/providers/ShoppingCartProvider";
-import { StoreSearchProvider } from "@/components/store/search/StoreSearchContext";
 import MainNavBar from "@/components/store/search/MainNavBar";
+import { StoreSearchProvider } from "@/components/store/search/StoreSearchContext";
 import StoreSearchOverlay from "@/components/store/search/StoreSearchOverlay";
 import StoreShell from "@/components/store/search/StoreShell";
 

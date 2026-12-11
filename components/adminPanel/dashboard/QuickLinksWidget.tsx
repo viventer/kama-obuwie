@@ -25,7 +25,11 @@ const LINKS: { label: string; href: string }[] = [
   },
 ];
 
-export default function QuickLinksWidget({ className }: { className?: string }) {
+export default function QuickLinksWidget({
+  className,
+}: {
+  className?: string;
+}) {
   return (
     <DashboardCard title="Odnośniki" className={className}>
       <ul className="flex flex-col gap-2">

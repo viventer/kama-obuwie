@@ -1,14 +1,13 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { allegroSalesChannels } from "@/lib/constants";
-import { redirect } from "next/navigation";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export type Warranty = {
   id: string;
@@ -17,8 +16,10 @@ export type Warranty = {
 
 export type WarrantiesResponse = {
   AL1: Warranty[];
-  AL2: Warranty[];
 };
+
+// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
+const allegroChannels = ["AL1"] as const;
 
 export default function WarrantySelector() {
   const [availableWarranties, setAvailableWarranties] =
@@ -30,7 +31,7 @@ export default function WarrantySelector() {
     (async () => {
       try {
         const { data }: { data: WarrantiesResponse } = await axios.get(
-          "/api/allegro/warranties"
+          "/api/allegro/warranties",
         );
         setAvailableWarranties(data);
       } catch (err) {
@@ -39,12 +40,10 @@ export default function WarrantySelector() {
     })();
   }, []);
 
-  return availableWarranties &&
-    availableWarranties.AL1.length > 0 &&
-    availableWarranties.AL2.length > 0 ? (
+  return availableWarranties && availableWarranties.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Warunki gwarancji</h3>
-      {allegroSalesChannels.map((channel) => (
+      {allegroChannels.map((channel) => (
         <div key={channel} className="mt-2">
           <FormLabel className="text-sm opacity-85 font-normal">
             {channel}
@@ -60,7 +59,7 @@ export default function WarrantySelector() {
                   (warranty) => ({
                     name: warranty.name,
                     value: warranty.id,
-                  })
+                  }),
                 )}
               />
             )}

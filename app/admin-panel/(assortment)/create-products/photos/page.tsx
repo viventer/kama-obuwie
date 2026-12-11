@@ -1,14 +1,14 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import CreateProductsPhotosDataTable from "@/components/adminPanel/assortment/create-products/CreateProductsPhotosDataTable";
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 
 export const revalidate = 0;
 
 export default async function CreateProductsPhotosPage() {
   const products = await getDocumentsFromAdminDB<ProductWithId>(
     "products",
-    (ref) => ref.where("creationStage", "==", "photos")
+    (ref) => ref.where("creationStage", "==", "photos"),
   );
 
   return (

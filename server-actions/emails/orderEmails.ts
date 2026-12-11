@@ -1,11 +1,11 @@
 "use server";
 
+import { CreateEmailResponseSuccess, Resend } from "resend";
 import OrderCancelled from "@/components/store/emails/order/OrderCancelled";
 import OrderCreated from "@/components/store/emails/order/OrderCreated";
 import OrderPaymentConfirmation from "@/components/store/emails/order/OrderPaymentConfirmation";
 import OrderSent from "@/components/store/emails/order/OrderSent";
 import { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
-import { CreateEmailResponseSuccess, Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -38,7 +38,12 @@ export async function sendOrderEmail({
       from: isProduction
         ? "kama-obuwie.pl <email@powiadomienia.kama-obuwie.pl>"
         : "dev-kama <onboarding@resend.dev>",
-      to: isProduction ? [to] : ["studio.codebucket@gmail.com"],
+      to: isProduction
+        ? [to]
+        : [
+            process.env.EMAIL_NONPROD_RECIPIENT ||
+              "studio.codebucket@gmail.com",
+          ],
       subject: subject,
       react: emailTemplates[templateName]({ emailOrderData }),
     });

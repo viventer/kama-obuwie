@@ -1,27 +1,27 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+import axios from "axios";
 import { FilePlus2Icon, Mail, MoreHorizontal, PackageIcon } from "lucide-react";
-import { Order } from "@/firebase/schemas/ordersSchemas";
-import { OrderLineItemDisplay } from "./OrderLineItemDisplay";
-import { OrderInfoDisplay } from "./OrderInfoDisplay";
-import IconButton from "../../global/IconButton";
+import { redirect, useRouter } from "next/navigation";
+import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import OrderCostDisplay from "./OrderCostDisplay";
-import { redirect, useRouter } from "next/navigation";
-import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import ShipmentsDialogContent from "../ShipmentsDialogContent";
-import axios from "axios";
-import InvoiceInfo from "../InvoiceInfo";
+import { Order } from "@/firebase/schemas/ordersSchemas";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
+import IconButton from "../../global/IconButton";
+import InvoiceInfo from "../InvoiceInfo";
+import ShipmentsDialogContent from "../ShipmentsDialogContent";
+import OrderCostDisplay from "./OrderCostDisplay";
+import { OrderInfoDisplay } from "./OrderInfoDisplay";
+import { OrderLineItemDisplay } from "./OrderLineItemDisplay";
 
 const hiddenSearchColumn = {
   cell: () => null,
@@ -47,9 +47,7 @@ function OrderRowActions({
       {order.messageToSeller?.content && (
         <IconButton
           className={`${
-            order.messageToSeller?.isRead
-              ? "text-primary"
-              : "text-destructive"
+            order.messageToSeller?.isRead ? "text-primary" : "text-destructive"
           } hover:text-primary`}
           onClick={() =>
             openDialog({
@@ -125,7 +123,16 @@ function OrderRowActions({
                 return;
               }
 
-              if (order.salesChannel.includes("AL")) {
+              // D-AL2-1: zamówienia z zamkniętego konta AL2 nie trafiają do Allegro.
+              if (order.salesChannel === "AL2") {
+                showToast(
+                  "Konto Allegro AL2 jest zamknięte. Nie można utworzyć etykiety.",
+                  "error",
+                );
+                return;
+              }
+
+              if (order.salesChannel === "AL1") {
                 let returnsForOrder;
                 try {
                   const { data } = await axios.get(
@@ -136,10 +143,7 @@ function OrderRowActions({
                   redirect("/admin-auth/allegro-connect");
                 }
 
-                if (
-                  returnsForOrder.AL1.length > 0 ||
-                  returnsForOrder.AL2.length > 0
-                ) {
+                if (returnsForOrder.AL1.length > 0) {
                   openDialog({
                     title: "Zamówienie ma zwroty",
                     content: (

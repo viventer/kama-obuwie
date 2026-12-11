@@ -1,5 +1,10 @@
 "use client";
 
+import Autoplay from "embla-carousel-autoplay";
+import type { UseEmblaCarouselType } from "embla-carousel-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Carousel,
@@ -8,11 +13,6 @@ import {
 } from "@/components/ui/carousel";
 import { HomeSliderBanner } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import Autoplay from "embla-carousel-autoplay";
-import type { UseEmblaCarouselType } from "embla-carousel-react";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
 export default function HomeSlider({
   banners,

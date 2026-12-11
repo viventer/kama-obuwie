@@ -1,14 +1,13 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { FormField, FormLabel } from "@/components/ui/form";
 import SingleSelect from "../../global/form/SingleSelect";
 import MiniLoader from "../../global/MiniLoader";
-import { allegroSalesChannels } from "@/lib/constants";
-import { redirect } from "next/navigation";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export type ReturnPolicy = {
   id: string;
@@ -17,8 +16,10 @@ export type ReturnPolicy = {
 
 export type ReturnPoliciesResponse = {
   AL1: ReturnPolicy[];
-  AL2: ReturnPolicy[];
 };
+
+// Konto AL2 jest zamknięte, selektor obsługuje wyłącznie AL1.
+const allegroChannels = ["AL1"] as const;
 
 export default function ReturnPolicySelector() {
   const [availableReturnPolicies, setAvailableReturnPolicies] =
@@ -30,7 +31,7 @@ export default function ReturnPolicySelector() {
     (async () => {
       try {
         const { data }: { data: ReturnPoliciesResponse } = await axios.get(
-          "/api/allegro/return-policies"
+          "/api/allegro/return-policies",
         );
         setAvailableReturnPolicies(data);
       } catch (err) {
@@ -39,12 +40,10 @@ export default function ReturnPolicySelector() {
     })();
   }, []);
 
-  return availableReturnPolicies &&
-    availableReturnPolicies.AL1.length &&
-    availableReturnPolicies.AL2.length > 0 ? (
+  return availableReturnPolicies && availableReturnPolicies.AL1.length > 0 ? (
     <div>
       <h3 className="font-medium">Polityki zwrotów</h3>
-      {allegroSalesChannels.map((channel) => (
+      {allegroChannels.map((channel) => (
         <div key={channel} className="mt-2">
           <FormLabel className="text-sm opacity-85 font-normal">
             {channel}
@@ -63,7 +62,7 @@ export default function ReturnPolicySelector() {
                   (policy) => ({
                     name: policy.name,
                     value: policy.id,
-                  })
+                  }),
                 )}
               />
             )}

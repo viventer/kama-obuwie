@@ -1,15 +1,17 @@
 "use server";
 
 import { Client } from "@upstash/qstash";
-import { verifyUser, getCurrentUserId } from "../../auth/auth";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
 import {
   ALLEGRO_SYNC_KEY,
+  type AllegroSyncResults,
   getSyncJobState,
   parseSyncJobResults,
   patchSyncJobState,
   resetSyncJobState,
-  type AllegroSyncResults,
 } from "@/upstash/syncJobState";
+import { getCurrentUserId } from "../../auth/auth";
+import { requireUser } from "../../auth/session";
 
 const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,
@@ -20,7 +22,7 @@ const qstashClient = new Client({
  * Zadanie będzie kontynuowane nawet jeśli serwer się zrestartuje.
  */
 export const triggerAllegroSync = async () => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const userId = await getCurrentUserId();
   if (!userId) {
@@ -40,7 +42,7 @@ export const triggerAllegroSync = async () => {
       queued: new Date().toISOString(),
     });
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+    const baseUrl = getInternalBaseUrl();
     const url = `${
       baseUrl.startsWith("http") ? baseUrl : `https://${baseUrl}`
     }/api/sync/allegro-offers`;
@@ -84,7 +86,7 @@ export const triggerAllegroSync = async () => {
 };
 
 export const getAllegroSyncStatus = async () => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+  await requireUser(["ADMIN", "VERIFIED"]);
 
   const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
 

@@ -4,20 +4,20 @@ import { FieldPath } from "firebase-admin/firestore";
 import { z } from "zod";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { addCalendarDays, getPolandDateString } from "@/helpers/datetime";
-import { verifyUser } from "@/server-actions/auth/auth";
-import { getAllegroReturns } from "@/server-actions/allegro/returns";
 import {
+  countReturnBuckets,
   emptyChannel,
   emptyReturnBuckets,
-  countReturnBuckets,
   ORDER_STATUS_WIDGETS,
-  PRODUCT_STAGE_WIDGETS,
   type OrderStatusCount,
+  PRODUCT_STAGE_WIDGETS,
   type ProductStageCount,
   type ReturnBucketCount,
   type SalesChannelTotals,
   type SalesDailyPoint,
 } from "@/lib/stats/sales";
+import { getAllegroReturns } from "@/server-actions/allegro/returns";
+import { verifyUser } from "@/server-actions/auth/auth";
 
 const salesWindowSchema = z.union([z.literal(7), z.literal(30)]);
 
@@ -51,7 +51,9 @@ function firestoreErrorMessage(error: unknown): string {
   return "Nie udało się pobrać danych.";
 }
 
-export async function getSalesDaily(days: 7 | 30 = 30): Promise<SalesDailyResult> {
+export async function getSalesDaily(
+  days: 7 | 30 = 30,
+): Promise<SalesDailyResult> {
   await verifyUser(["ADMIN", "VERIFIED"]);
 
   const windowDays = salesWindowSchema.parse(days);
@@ -140,11 +142,13 @@ export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
         .get(),
     ]);
 
-    const recent: Record<"SENT" | "CANCELLED", { dtc: number; allegro: number }> =
-      {
-        SENT: { dtc: 0, allegro: 0 },
-        CANCELLED: { dtc: 0, allegro: 0 },
-      };
+    const recent: Record<
+      "SENT" | "CANCELLED",
+      { dtc: number; allegro: number }
+    > = {
+      SENT: { dtc: 0, allegro: 0 },
+      CANCELLED: { dtc: 0, allegro: 0 },
+    };
 
     for (const doc of recentSnapshot.docs) {
       const data = doc.data();
@@ -153,7 +157,8 @@ export async function getOrderStatusCounts(): Promise<OrderStatusCountsResult> {
       if (status !== "SENT" && status !== "CANCELLED") continue;
 
       if (channel === "DTC") recent[status].dtc += 1;
-      else if (channel === "AL1" || channel === "AL2") recent[status].allegro += 1;
+      else if (channel === "AL1" || channel === "AL2")
+        recent[status].allegro += 1;
     }
 
     const counts = ORDER_STATUS_WIDGETS.map((widget) => {
@@ -223,10 +228,7 @@ export async function getReturnsStatusCounts(): Promise<ReturnsStatusCountsResul
     }
 
     return {
-      buckets: countReturnBuckets([
-        ...response.AL1.map((item) => item.status),
-        ...response.AL2.map((item) => item.status),
-      ]),
+      buckets: countReturnBuckets(response.AL1.map((item) => item.status)),
       error: null,
     };
   } catch (error) {

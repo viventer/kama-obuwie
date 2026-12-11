@@ -1,13 +1,13 @@
 "use client";
 
 import { RadialBar, RadialBarChart } from "recharts";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import { OrderStatusCount } from "@/lib/stats/sales";
 
 const chartConfig = {

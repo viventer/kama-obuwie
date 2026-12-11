@@ -1,5 +1,4 @@
 import MiniSearch from "minisearch";
-import { redis } from "@/upstash/redis";
 import {
   ensureSearchStemmer,
   isSearchStemmerReady,
@@ -7,6 +6,7 @@ import {
 } from "@/helpers/text";
 import { buildFacetLexicon, buildSearchDocs } from "@/lib/search/buildDocs";
 import { FacetLexicon, SearchDoc } from "@/lib/search/types";
+import { redis } from "@/upstash/redis";
 import { SEARCH_FIELDS, SEARCH_STORE_FIELDS } from "./constants";
 
 const REDIS_INDEX_KEY = "search:minisearch:v5";

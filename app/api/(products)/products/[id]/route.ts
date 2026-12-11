@@ -1,13 +1,17 @@
 import { NextRequest } from "next/server";
-import { Product } from "@/firebase/schemas/productsSchemas";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { updateProduct } from "@/server-actions/products/products";
+import { Product } from "@/firebase/schemas/productsSchemas";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
+import { updateProduct } from "@/server-actions/products/products";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data } = await getDocumentFromAdminDB("products", id);
   if (!data) {
@@ -20,6 +24,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const body: Partial<Product> = await request.json();
   const isLegacy = request.nextUrl.searchParams.get("isLegacy") === "true";
@@ -33,6 +40,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data, ref } = await getDocumentFromAdminDB("products", id);
   if (!data) {

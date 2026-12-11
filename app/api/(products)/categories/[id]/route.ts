@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { updateCategory } from "@/server-actions/products/categories";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
+import { updateCategory } from "@/server-actions/products/categories";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const data = await getDocumentFromAdminDB("categories", id);
   if (!data) {
@@ -17,8 +21,11 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const body = await request.json();
 
@@ -30,8 +37,11 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data, ref } = await getDocumentFromAdminDB("categories", id);
   if (!data) {

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { RankedSearchHit } from "@/lib/search/ranking";
 import { formatPLN } from "@/helpers/prices";
+import type { RankedSearchHit } from "@/lib/search/ranking";
 
 export default function SearchResultRow({
   product,

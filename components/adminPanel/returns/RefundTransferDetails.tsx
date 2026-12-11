@@ -1,5 +1,5 @@
-import { CustomerBankAccountData } from "@/firebase/schemas/returnsSchemas";
 import React from "react";
+import { CustomerBankAccountData } from "@/firebase/schemas/returnsSchemas";
 
 export default function RefundTransferDetails({
   accountData,

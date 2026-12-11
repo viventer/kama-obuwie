@@ -1,5 +1,13 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import type { PickupRequestBody } from "@/app/api/allegro/shipment-management/pickup/route";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -8,22 +16,14 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Button } from "@/components/ui/button";
 import { OrderWithId } from "@/firebase/schemas/ordersSchemas";
 import { PickupProposal } from "@/firebase/schemas/shipmentsSchemas";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Label } from "@/components/ui/label";
-import { FormEvent } from "react";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import { useToast } from "@/hooks/useToast";
-import { useRouter } from "next/navigation";
-import axios from "axios";
-import { PickupRequestBody } from "@/app/api/allegro/shipment-management/pickup/route";
-import { AllegroSalesChannel } from "@/lib/constants";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useToast } from "@/hooks/useToast";
+import { AllegroSalesChannel } from "@/lib/constants";
+import { useFullPageLoading } from "../../global/FullPageLoader";
 
 const requestPickupSchema = z.object({
   pickupDateProposalId: z.string().min(1, "Musisz wybrać datę podjazdu"),
@@ -71,7 +71,7 @@ export default function RequestPickupForm({
     try {
       await axios.post("/api/allegro/shipment-management/pickup", requestData);
       const pickupDate = pickupProposals.find(
-        (proposal) => proposal.id === data.pickupDateProposalId
+        (proposal) => proposal.id === data.pickupDateProposalId,
       )?.name;
 
       await axios.patch(`/api/orders/${orderId}`, {
@@ -86,7 +86,7 @@ export default function RequestPickupForm({
     } catch (err: any) {
       handleError(
         err,
-        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety"
+        "Wystąpił nieoczekiwany błąd podczas tworzenia etykiety",
       );
     } finally {
       stopLoading();

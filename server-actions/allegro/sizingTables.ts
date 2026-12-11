@@ -2,22 +2,22 @@
 
 import axios from "axios";
 import {
-  getAllegroAccessTokensForBackgroundJob,
-  getAllegroUserAccessToken,
-} from "./auth";
-import { getSingleAllegroHeaders } from "./global";
-import {
   AllegroSizingTable,
   AllegroSizingTableSchema,
 } from "@/firebase/schemas/productsSchemas";
 import { verifyUser } from "../auth/auth";
 import { handleAllegroApiError } from "../errorHandlers";
+import {
+  getAllegroAccessTokensForBackgroundJob,
+  getAllegroUserAccessToken,
+} from "./auth";
+import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 const url = `${ALLEGRO_API_BASE_URL}/sale/size-tables`;
 
-export async function getAllegroSizingTables(account: "AL1" | "AL2" = "AL1") {
+export async function getAllegroSizingTables(account: "AL1" = "AL1") {
   const accessToken = await getAllegroUserAccessToken(account);
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
@@ -36,7 +36,7 @@ export async function getAllegroSizingTables(account: "AL1" | "AL2" = "AL1") {
 
 export async function getAllegroSizingTable(
   id: string,
-  account: "AL1" | "AL2" = "AL1",
+  account: "AL1" = "AL1",
   opts?: { userId?: string },
 ): Promise<AllegroSizingTable | undefined> {
   if (!id || id.trim() === "") {

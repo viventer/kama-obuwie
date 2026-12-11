@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { Offer } from "@/firebase/schemas/offersSchemas";
 import {
   ColorVariant,
@@ -5,8 +6,8 @@ import {
   SizingTable,
 } from "@/firebase/schemas/productsSchemas";
 import { postAllegroOffer } from "@/server-actions/allegro/offers";
-import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export type PostOfferBody = {
   offer: Offer;
@@ -19,6 +20,9 @@ export type PostOfferBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const body: PostOfferBody = await request.json();
     const allegroIds = await postAllegroOffer(body);
@@ -35,7 +39,7 @@ export async function POST(request: NextRequest) {
         {
           step: "offer_creation",
           originalMessage: err.message,
-        }
+        },
       );
     }
 

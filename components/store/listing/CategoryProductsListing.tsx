@@ -5,18 +5,18 @@ import {
   ProductListingData,
   RootCategory,
 } from "@/firebase/schemas/productsSchemas";
-import ListingPagination from "./ListingPagination";
+import { PRODUCTS_PER_PAGE } from "@/helpers/listingFilters/types";
+import { groupVariantsByProductId } from "@/helpers/listingVariants";
+import DesktopFiltersBar from "./filters/DesktopFiltersBar";
 import {
   ListingFiltersProvider,
   useListingFilters,
 } from "./filters/ListingFiltersContext";
-import MobileFiltersBar from "./filters/mobile/MobileFiltersBar";
 import MobileCategoryPathBar from "./filters/mobile/MobileCategoryPathBar";
-import DesktopFiltersBar from "./filters/DesktopFiltersBar";
+import MobileFiltersBar from "./filters/mobile/MobileFiltersBar";
 import SelectedFiltersSticky from "./filters/SelectedFiltersSticky";
+import ListingPagination from "./ListingPagination";
 import ProductGrid from "./ProductGrid";
-import { PRODUCTS_PER_PAGE } from "@/helpers/listingFilters/types";
-import { groupVariantsByProductId } from "@/helpers/listingVariants";
 
 function CategoryProductsListingInner() {
   const { filteredProducts, pageProducts, page, variantsByProductId } =

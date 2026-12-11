@@ -14,9 +14,9 @@ import {
   emptyChannel,
   isCountedFulfillmentStatus,
   isStatsSalesChannel,
-  salesDayFromCreatedAt,
   type SalesChannelTotals,
   type StatsSalesChannel,
+  salesDayFromCreatedAt,
 } from "@/lib/stats/sales";
 import { resolveOrderEconomics } from "@/server-actions/stats/salesStats";
 
@@ -33,7 +33,12 @@ function emptyDay(): DayTotals {
   };
 }
 
-function addInto(target: SalesChannelTotals, revenue: number, cogs: number, estimated: boolean) {
+function addInto(
+  target: SalesChannelTotals,
+  revenue: number,
+  cogs: number,
+  estimated: boolean,
+) {
   target.revenue += revenue;
   target.cogs += cogs;
   target.orders += 1;
@@ -142,7 +147,9 @@ async function main() {
 
       if (order.stats?.counted === true) {
         flagsCleared += 1;
-        orderOps.push((batch) => batch.update(doc.ref, { "stats.counted": false }));
+        orderOps.push((batch) =>
+          batch.update(doc.ref, { "stats.counted": false }),
+        );
       }
     }
 

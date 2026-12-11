@@ -1,7 +1,7 @@
-import IconButton from "@/components/adminPanel/global/IconButton";
-import { Input } from "@/components/ui/input";
 import { SearchIcon } from "lucide-react";
 import React from "react";
+import IconButton from "@/components/adminPanel/global/IconButton";
+import { Input } from "@/components/ui/input";
 
 export default function SearchBar({ placeholder }: { placeholder?: string }) {
   return (

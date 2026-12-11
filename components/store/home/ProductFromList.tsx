@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { cubicBezier, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { cubicBezier, motion } from "framer-motion";
-import { Card } from "@/components/ui/card";
-import { ProductListingData } from "@/firebase/schemas/productsSchemas";
-import ProductPrice from "@/components/store/product/ProductPrice";
+import { useState } from "react";
 import AiImageBadge from "@/components/store/global/AiImageBadge";
 import ProductFromListHoverDetails from "@/components/store/home/ProductFromListHoverDetails";
+import ProductPrice from "@/components/store/product/ProductPrice";
+import { Card } from "@/components/ui/card";
+import { ProductListingData } from "@/firebase/schemas/productsSchemas";
 import { buildProductPagePath } from "@/helpers/productUrl";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 

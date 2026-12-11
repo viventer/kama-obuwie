@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { NextRequest, NextResponse } from "next/server";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { qstashPostHandler } from "@/upstash/qstashRoute";
 import { withRedisCommandLog } from "@/upstash/redis";
 import {
   GMC_SYNC_KEY,
@@ -12,7 +14,8 @@ const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,
 });
 
-export async function POST(req: NextRequest) {
+// Wywoływane przez QStash (publishJSON z server actions) - wymaga podpisu QStash.
+async function handler(req: NextRequest) {
   return withRedisCommandLog("gmc-availability-queue", async () => {
     try {
       console.log("🚀 Queueing GMC sync job to QStash...");
@@ -33,7 +36,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/gmc/availability/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/gmc/availability/worker`;
 
       console.log(`📤 Publishing job to QStash: ${workerUrl}`);
 
@@ -82,3 +85,5 @@ export async function POST(req: NextRequest) {
     }
   });
 }
+
+export const POST = qstashPostHandler("gmc-availability-queue", handler);

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { searchProducts } from "@/server-actions/store/searchProducts";
 import { RootCategory } from "@/firebase/schemas/productsSchemas";
 import { ROOT_CATEGORY_FROM_URL } from "@/helpers/listingFilters/types";
 import {
   SEARCH_LISTING_LIMIT,
   SEARCH_MIN_QUERY_LENGTH,
 } from "@/lib/search/constants";
+import { searchProducts } from "@/server-actions/store/searchProducts";
 
 export const dynamic = "force-dynamic";
 

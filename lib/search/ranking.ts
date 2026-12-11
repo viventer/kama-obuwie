@@ -73,10 +73,7 @@ const arrayIncludesNormalized = (
 export const intentBonus = (doc: SearchDoc, intent: SearchIntent): number => {
   let bonus = 0;
 
-  if (
-    intent.category &&
-    normalizeEquals(doc.categoryName, intent.category)
-  ) {
+  if (intent.category && normalizeEquals(doc.categoryName, intent.category)) {
     bonus += 2;
   }
 

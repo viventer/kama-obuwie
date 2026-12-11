@@ -1,14 +1,20 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Next.js version
 
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-
-<!-- END:nextjs-agent-rules -->
+The app runs on Next.js 16.5 (App Router, Turbopack for `next dev` and `next build`) with React 19.2. Check APIs against the docs shipped with the installed version in `node_modules/next/dist/docs` rather than assuming another version. `next lint` is gone and ESLint was replaced by Biome: `npm run lint` runs `biome check` (lint, format and import order, no writes), `npm run format` formats. Fix findings with `npx biome check --write`. The format commit is listed in `.git-blame-ignore-revs`.
 
 # kama-obuwie.pl
 
 Online shoe store with its own CRM and integration with Allegro.
+
+New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` before working on it.
+
+## Shared notes
+
+`docs/NOTES.md` is the notebook shared by all agents, for every kind of work on this app.
+
+- Before planning or starting a task, read the sections that concern it.
+- Add a note when you learn something a later task will need and the code does not show it.
+- Delete a note in the same commit that makes it obsolete. Fix or delete notes you find outdated.
 
 ## Technical decisions
 
@@ -27,6 +33,15 @@ Online shoe store with its own CRM and integration with Allegro.
 - No any types
 - avoid unnecessary client components
 - use shadcn components when possible
+
+# Dev environments
+
+- Every T3 thread works in its own git worktree with its own Docker stack (`docs/dev-stack.md`).
+- The stack is not running by default. Ask before `scripts/dev-stack.sh up`; `scripts/dev-stack.sh info` prints the URL.
+- Never use production keys or the production Firebase project. Sandbox keys come from `.env.dev` in the main checkout (ignored by git).
+- All stacks share one Firestore database in the dev project. Do not run bulk operations on it without asking (`rebuild-sales-daily`, full syncs, mass updates). If a task changes the data schema, orders, sales stats or syncs, ask for an isolated database first.
+- The Allegro and Przelewy24 sandboxes are shared by every stack. No bulk operations on sandbox offers without asking.
+- Test integrations against the sandboxes, not stubs. Mocks only in automated tests, and only where the real call is impossible or non-deterministic.
 
 # Communication Rules
 

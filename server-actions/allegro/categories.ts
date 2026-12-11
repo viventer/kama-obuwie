@@ -1,12 +1,13 @@
 "use server";
 
+import axios from "axios";
+import { RootCategory } from "@/firebase/schemas/productsSchemas";
 import {
   AllegroHeaders,
   getSingleAllegroHeaders,
 } from "@/server-actions/allegro/global";
-import axios from "axios";
+import { requireUser } from "@/server-actions/auth/session";
 import { getAllegroClientAccessToken } from "./auth";
-import { RootCategory } from "@/firebase/schemas/productsSchemas";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -31,7 +32,7 @@ export type AllegroCategory = {
 };
 
 const serializeCategories = (
-  categories: AllegroCategory[]
+  categories: AllegroCategory[],
 ): SerializedAllegroCategory[] =>
   categories.map((c) => ({
     id: c.id,
@@ -43,7 +44,7 @@ const serializeCategories = (
 async function getAllegroChildrenCategories(
   parentCategoryId: string,
   allegroHeaders: AllegroHeaders,
-  url: string
+  url: string,
 ): Promise<SerializedAllegroCategory[]> {
   const resp = await axios.get(url, {
     headers: allegroHeaders,
@@ -54,7 +55,7 @@ async function getAllegroChildrenCategories(
 
 function extractLeafCategories(
   categories: SerializedAllegroCategory[],
-  parentName: string = ""
+  parentName: string = "",
 ): AllegroLeafCategory[] {
   const leaves: AllegroLeafCategory[] = [];
   categories.forEach((cat) => {
@@ -72,7 +73,7 @@ async function enrichWithChildren(
   categories: SerializedAllegroCategory[],
   allegroHeaders: AllegroHeaders,
   url: string,
-  depth = 1
+  depth = 1,
 ): Promise<SerializedAllegroCategory[]> {
   if (depth < 1) return categories;
 
@@ -82,7 +83,7 @@ async function enrichWithChildren(
       const children = await getAllegroChildrenCategories(
         cat.id,
         allegroHeaders,
-        url
+        url,
       );
       cat.children = children;
       if (depth > 1) {
@@ -90,18 +91,18 @@ async function enrichWithChildren(
           children,
           allegroHeaders,
           url,
-          depth - 1
+          depth - 1,
         );
       }
       return cat;
-    })
+    }),
   );
 }
 
 async function getAdultCategories(
   rootCategories: SerializedAllegroCategory[],
   allegroHeaders: AllegroHeaders,
-  url: string
+  url: string,
 ): Promise<SerializedAllegroCategory[]> {
   const moda = rootCategories.find((c) => c.name === "Moda");
   if (!moda) return [];
@@ -109,7 +110,7 @@ async function getAdultCategories(
   const modaChildren = await getAllegroChildrenCategories(
     moda.id,
     allegroHeaders,
-    url
+    url,
   );
   const ood = modaChildren.find((c) => c.name === "Odzież, Obuwie, Dodatki");
   if (!ood) return [];
@@ -117,7 +118,7 @@ async function getAdultCategories(
   const oodChildren = await getAllegroChildrenCategories(
     ood.id,
     allegroHeaders,
-    url
+    url,
   );
   const footwear = oodChildren.find((c) => c.name === "Obuwie");
   if (!footwear) return [];
@@ -128,7 +129,7 @@ async function getAdultCategories(
 async function getKidsCategories(
   rootCategories: SerializedAllegroCategory[],
   allegroHeaders: AllegroHeaders,
-  url: string
+  url: string,
 ): Promise<SerializedAllegroCategory[]> {
   const kids = rootCategories.find((c) => c.name === "Dziecko");
   if (!kids) return [];
@@ -136,7 +137,7 @@ async function getKidsCategories(
   const kidsChildren = await getAllegroChildrenCategories(
     kids.id,
     allegroHeaders,
-    url
+    url,
   );
   const footwear = kidsChildren.find((c) => c.name === "Obuwie");
   if (!footwear) return [];
@@ -145,7 +146,7 @@ async function getKidsCategories(
 }
 
 export async function getAllegroCategoryById(
-  categoryId: string
+  categoryId: string,
 ): Promise<string> {
   const accessToken = await getAllegroClientAccessToken();
   const url = `${ALLEGRO_API_BASE_URL}/sale/categories/${categoryId}`;
@@ -155,15 +156,16 @@ export async function getAllegroCategoryById(
 }
 
 export async function getAllegroCategories(
-  rootCategory: RootCategory
+  rootCategory: RootCategory,
 ): Promise<AllegroLeafCategory[]> {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const accessToken = await getAllegroClientAccessToken();
   const url = `${ALLEGRO_API_BASE_URL}/sale/categories`;
   const allegroHeaders = getSingleAllegroHeaders(accessToken);
 
   const resp = await axios.get(url, { headers: allegroHeaders });
   const allCats = serializeCategories(
-    resp.data.categories as AllegroCategory[]
+    resp.data.categories as AllegroCategory[],
   );
 
   let base: SerializedAllegroCategory[] = [];
@@ -202,7 +204,7 @@ export async function getAllegroCategories(
           ? await getAllegroChildrenCategories(
               accessories.id,
               allegroHeaders,
-              url
+              url,
             )
           : [];
         break;

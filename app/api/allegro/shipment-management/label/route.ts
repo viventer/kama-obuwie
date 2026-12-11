@@ -1,3 +1,5 @@
+import { NextRequest } from "next/server";
+import { adminStorage } from "@/firebase/firebaseAdmin";
 import {
   CreateShipmentData,
   ShipmentCreationCommandStatus,
@@ -9,17 +11,28 @@ import {
   getShipmentLabel,
   getShipmentStatus,
 } from "@/server-actions/allegro/shipmentManagement";
-import { apiResponse, apiErrorResponse } from "@/server-actions/helpers";
-import { adminStorage } from "@/firebase/firebaseAdmin";
-import { NextRequest } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 
 export async function POST(request: NextRequest) {
-  const body: { data: CreateShipmentData; account: "AL1" | "AL2" } =
+  const denied = await guardRoute();
+  if (denied) return denied;
+
+  const body: { data: CreateShipmentData; account: "AL1" } =
     await request.json();
+
+  // Guard D-AL2-1: nigdy nie wysyłamy zamówienia AL2 do API Allegro.
+  const requestedAccount: string = body.account;
+  if (requestedAccount === "AL2") {
+    return apiErrorResponse("Konto Allegro AL2 jest zamknięte", 400);
+  }
+  if (requestedAccount !== "AL1") {
+    return apiErrorResponse("Nieprawidłowe konto Allegro.", 400);
+  }
 
   let commandId: string | undefined;
   try {
-    commandId = await createAllegroShipment(body.data, body.account);
+    commandId = await createAllegroShipment(body.data, "AL1");
     if (!commandId) {
       throw new Error("Nie otrzymano identyfikatora komendy z API Allegro");
     }
@@ -34,7 +47,7 @@ export async function POST(request: NextRequest) {
         {
           step: "shipment_creation",
           originalMessage: err.message,
-        }
+        },
       );
     }
 
@@ -49,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      shipmentStatusData = await getShipmentStatus(commandId, body.account);
+      shipmentStatusData = await getShipmentStatus(commandId, "AL1");
 
       if (!shipmentStatusData) {
         throw new Error();
@@ -74,7 +87,7 @@ export async function POST(request: NextRequest) {
             attempt: attempt,
             commandId: commandId,
             originalMessage: err.message,
-          }
+          },
         );
       }
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -89,7 +102,7 @@ export async function POST(request: NextRequest) {
       {
         step: "shipment_status_check",
         commandId: commandId,
-      }
+      },
     );
   }
 
@@ -102,7 +115,7 @@ export async function POST(request: NextRequest) {
         step: "shipment_creation_failed",
         commandId: commandId,
         shipmentStatus: shipmentStatusData.status,
-      }
+      },
     );
   }
 
@@ -110,7 +123,7 @@ export async function POST(request: NextRequest) {
   try {
     shipmentDetails = await getShipmentDetails(
       shipmentStatusData.shipmentId,
-      body.account
+      "AL1",
     );
     if (!shipmentDetails) {
       throw new Error("Nie udało się pobrać szczegółów przesyłki.");
@@ -125,13 +138,13 @@ export async function POST(request: NextRequest) {
         step: "shipment_details",
         shipmentId: shipmentStatusData.shipmentId,
         originalMessage: err.message,
-      }
+      },
     );
   }
 
   let label: Buffer | undefined;
   try {
-    label = await getShipmentLabel(shipmentStatusData.shipmentId, body.account);
+    label = await getShipmentLabel(shipmentStatusData.shipmentId, "AL1");
     if (!label || label.length === 0) {
       throw new Error("Pusta etykieta");
     }
@@ -145,7 +158,7 @@ export async function POST(request: NextRequest) {
         step: "label_download",
         shipmentId: shipmentStatusData.shipmentId,
         originalMessage: err.message,
-      }
+      },
     );
   }
 
@@ -185,7 +198,7 @@ export async function POST(request: NextRequest) {
     return apiResponse(
       "Etykieta została utworzona i zapisana pomyślnie.",
       200,
-      returnData
+      returnData,
     );
   } catch (err: any) {
     console.error("Błąd podczas zapisywania etykiety:", err);

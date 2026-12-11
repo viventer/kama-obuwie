@@ -1,5 +1,8 @@
 "use client";
 
+import axios from "axios";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   Card,
   CardContent,
@@ -9,11 +12,8 @@ import {
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
 import { useUser } from "@/hooks/useUser";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, Suspense, useState } from "react";
-import Loader from "../global/Loader";
 import { allegroSalesChannels } from "@/lib/constants";
-import axios from "axios";
+import Loader from "../global/Loader";
 
 function AllegroConnectContent() {
   const router = useRouter();
@@ -22,7 +22,7 @@ function AllegroConnectContent() {
   const searchParams = useSearchParams();
   const [connectedAccounts, setConnectedAccounts] = useState<{
     AL1: boolean;
-    AL2: boolean;
+    configured?: { AL1: boolean };
   } | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
 
@@ -52,9 +52,9 @@ function AllegroConnectContent() {
           const data = response.data;
           setConnectedAccounts(data);
 
-          if (data.AL1 && data.AL2) {
+          if (data.AL1) {
             router.replace("/admin-panel");
-            showToast("Konta Allegro zostały już podłączone.");
+            showToast("Konto Allegro zostało już podłączone.");
           }
         }
       } catch (error) {
@@ -78,31 +78,34 @@ function AllegroConnectContent() {
       <CardHeader>
         <CardTitle className="text-text">Podłącz konto Allegro</CardTitle>
         <CardDescription>
-          Podłączenie kont Allegro jest wymagane, aby uzyskać dostęp do funkcji
+          Podłączenie konta Allegro jest wymagane, aby uzyskać dostęp do funkcji
           związanych z Allegro w panelu administracyjnym.
         </CardDescription>
       </CardHeader>
       <CardContent className="my-2 flex gap-4">
-        {allegroSalesChannels.map((key) => {
-          const isConnected =
-            connectedAccounts[key as keyof typeof connectedAccounts];
-          return (
-            <button
-              key={key}
-              onClick={() => {
-                router.push(`/api/auth/allegro?account=${key}`);
-              }}
-              className={`text-l border-[0.1rem] border-solid border-${
-                isConnected ? "success" : "primary"
-              } flex items-center gap-2 px-3 py-2 rounded-md ${
-                isConnected ? "" : "hover:border-accent hover:cursor-pointer"
-              } ${isConnected ? "text-muted-foreground" : "text-text"}`}
-              disabled={isConnected}
-            >
-              {isConnected ? `Konto ${key} podłączone` : `Podłącz konto ${key}`}
-            </button>
-          );
-        })}
+        {allegroSalesChannels
+          .filter((key) => connectedAccounts.configured?.[key] !== false)
+          .map((key) => {
+            const isConnected = connectedAccounts[key];
+            return (
+              <button
+                key={key}
+                onClick={() => {
+                  router.push(`/api/auth/allegro?account=${key}`);
+                }}
+                className={`text-l border-[0.1rem] border-solid border-${
+                  isConnected ? "success" : "primary"
+                } flex items-center gap-2 px-3 py-2 rounded-md ${
+                  isConnected ? "" : "hover:border-accent hover:cursor-pointer"
+                } ${isConnected ? "text-muted-foreground" : "text-text"}`}
+                disabled={isConnected}
+              >
+                {isConnected
+                  ? `Konto ${key} podłączone`
+                  : `Podłącz konto ${key}`}
+              </button>
+            );
+          })}
       </CardContent>
     </Card>
   );

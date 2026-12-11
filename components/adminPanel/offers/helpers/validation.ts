@@ -1,5 +1,5 @@
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { UseFormReturn } from "react-hook-form";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 
 export const validateOfferForm = async (
   form: UseFormReturn,
@@ -41,7 +41,17 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in sellingPrices)) {
+    return {
+      message: "Brak ceny sprzedaży dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, price] of Object.entries(sellingPrices)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!price || price === "") {
       return {
         message: `Brak ceny sprzedaży dla kanału ${channel}`,
@@ -62,7 +72,17 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in shippingRates)) {
+    return {
+      message: "Brak stawek wysyłki dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, rates] of Object.entries(shippingRates)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!rates?.allegroId) {
       return {
         message: `Brak stawek wysyłki dla kanału ${channel}`,
@@ -83,7 +103,17 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in returnPolicy)) {
+    return {
+      message: "Brak polityki zwrotów dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, policy] of Object.entries(returnPolicy)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!policy || policy === "") {
       return {
         message: `Brak polityki zwrotów dla kanału ${channel}`,
@@ -104,7 +134,17 @@ export const validateOfferForm = async (
     };
   }
 
+  // AL1 jest jedynym aktywnym kontem: jego wartość musi istnieć (AL2 pomijamy).
+  if (!("AL1" in impliedWarranty)) {
+    return {
+      message: "Brak warunków reklamacji dla kanału AL1",
+      isValid: false,
+    };
+  }
+
   for (const [channel, warranty] of Object.entries(impliedWarranty)) {
+    // AL2 jest zamknięte; historyczna (np. pusta) wartość nie blokuje zapisu
+    if (channel === "AL2") continue;
     if (!warranty || warranty === "") {
       return {
         message: `Brak warunków reklamacji dla kanału ${channel}`,

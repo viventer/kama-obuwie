@@ -1,13 +1,13 @@
+import axios from "axios";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { ShoppingCartItemType } from "@/firebase/schemas/shoppingCartSchemas";
-import axios from "axios";
 
 /**
  * Fetches offer data for all unique offer IDs in the cart
  */
 export async function fetchOffersData(
   cart: ShoppingCartItemType[],
-  existingOffersData: Record<string, OfferWithId> = {}
+  existingOffersData: Record<string, OfferWithId> = {},
 ): Promise<Record<string, OfferWithId>> {
   if (cart.length === 0) {
     return {};
@@ -16,7 +16,7 @@ export async function fetchOffersData(
   const uniqueOfferIds = [...new Set(cart.map((item) => item.item.offerId))];
 
   const missingOfferIds = uniqueOfferIds.filter(
-    (offerId) => !existingOffersData[offerId]
+    (offerId) => !existingOffersData[offerId],
   );
 
   if (missingOfferIds.length === 0) {
@@ -31,10 +31,13 @@ export async function fetchOffersData(
 
     const newOffers: OfferWithId[] = await Promise.all(offersPromises);
 
-    const newOffersMap = newOffers.reduce((acc, offer) => {
-      acc[offer.id] = offer;
-      return acc;
-    }, {} as Record<string, OfferWithId>);
+    const newOffersMap = newOffers.reduce(
+      (acc, offer) => {
+        acc[offer.id] = offer;
+        return acc;
+      },
+      {} as Record<string, OfferWithId>,
+    );
 
     return { ...existingOffersData, ...newOffersMap };
   } catch (error) {
@@ -50,7 +53,7 @@ export async function fetchOffersData(
 export function checkCartItemsAvailability(
   cart: ShoppingCartItemType[],
   offersData: Record<string, OfferWithId>,
-  updateItemAvailability: (itemId: string, isAvailable: boolean) => void
+  updateItemAvailability: (itemId: string, isAvailable: boolean) => void,
 ): {
   hasUnavailable: boolean;
   unavailableItems: Array<{
@@ -73,7 +76,7 @@ export function checkCartItemsAvailability(
     const offer = offersData[cartItem.item.offerId];
     if (offer && offer.availability[cartItem.item.size]) {
       const availableQuantity = parseInt(
-        offer.availability[cartItem.item.size].value || "0"
+        offer.availability[cartItem.item.size].value || "0",
       );
       const isAvailable = availableQuantity >= cartItem.item.quantity;
 

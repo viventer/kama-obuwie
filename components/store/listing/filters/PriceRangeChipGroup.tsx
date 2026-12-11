@@ -1,11 +1,11 @@
 "use client";
 
+import type { ListingSizeFacet } from "@/helpers/listingFilters/types";
 import {
   formatPriceRangeLabel,
-  priceRangeToKey,
   type PriceRange,
+  priceRangeToKey,
 } from "@/helpers/prices";
-import type { ListingSizeFacet } from "@/helpers/listingFilters/types";
 import FilterChipGroup, { type FilterChipOption } from "./FilterChipGroup";
 
 export const toChipOptions = (values: string[]): FilterChipOption[] =>

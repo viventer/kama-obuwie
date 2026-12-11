@@ -1,43 +1,33 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import FirstStepForm from "./FirstStepForm";
-import SecondStepForm from "./SecondStepForm";
-import { Form } from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
-import InPostSelector from "./InPostSelector";
-import { useToast } from "@/hooks/useToast";
-import PaymentMethodSelector from "./PaymentMethodSelector";
-import OrderSummary from "../order/OrderSummary";
-import {
-  EmailOrderData,
-  FrontendOrder,
-} from "@/firebase/schemas/ordersSchemas";
-import { useShoppingCart } from "@/hooks/useShoppingCart";
 import axios from "axios";
-import { useRouter } from "next/navigation";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
-import {
-  fetchOffersData,
-  checkCartItemsAvailability,
-} from "@/helpers/checkCartAvailability";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
-import { handleApiError } from "@/server-actions/errorHandlers";
-import { RegisterTransactionData } from "@/firebase/schemas/p24Schemas";
-import { SendOrderEmailPayload } from "@/server-actions/emails/orderEmails";
-import { transformOrderToEmailOrderData } from "@/helpers/orders";
-import { useEffect, useState } from "react";
-import { analytics } from "@/firebase/firebase";
 import { logEvent } from "firebase/analytics";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
+import { Form } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { analytics } from "@/firebase/firebase";
 import { ItemType } from "@/firebase/schemas/analyticsSchemas";
+import { CheckoutDataSchema } from "@/firebase/schemas/checkoutSchemas";
+import { FrontendOrder, OrderWithId } from "@/firebase/schemas/ordersSchemas";
+import { buildPurchaseUserData, setGtagUserData } from "@/helpers/analytics";
 import {
-  buildPurchaseUserData,
-  setGtagUserData,
-} from "@/helpers/analytics";
+  checkCartItemsAvailability,
+  fetchOffersData,
+} from "@/helpers/checkCartAvailability";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useShoppingCart } from "@/hooks/useShoppingCart";
+import { useToast } from "@/hooks/useToast";
 import { readConsentCookie } from "@/lib/consent";
+import OrderSummary from "../order/OrderSummary";
+import FirstStepForm from "./FirstStepForm";
+import InPostSelector from "./InPostSelector";
+import PaymentMethodSelector from "./PaymentMethodSelector";
+import SecondStepForm from "./SecondStepForm";
 
 export default function CheckoutForms() {
   const { showToast } = useToast();
@@ -107,7 +97,7 @@ export default function CheckoutForms() {
         // Wyświetl toast z komunikatem błędu
         showToast(
           "Proszę uzupełnić wszystkie wymagane pola w pierwszym etapie",
-          "error"
+          "error",
         );
       }
     } else {
@@ -124,7 +114,7 @@ export default function CheckoutForms() {
       const availabilityCheck = checkCartItemsAvailability(
         cart,
         offersData,
-        updateItemAvailability
+        updateItemAvailability,
       );
 
       const { itemCount } = getCartStats();
@@ -189,25 +179,7 @@ export default function CheckoutForms() {
       const response = await axios.post("/api/orders", orderData);
       clearCart();
 
-      const { data: createdOrder } = await axios.get(
-        `/api/orders/${response.data.id}`
-      );
-
-      const emailOrderData: EmailOrderData =
-        transformOrderToEmailOrderData(createdOrder);
-
-      const emailPayload: SendOrderEmailPayload = {
-        templateName: "orderCreated",
-        to: checkoutData.email,
-        subject: "Potwierdzenie złożenia zamówienia",
-        emailOrderData,
-      };
-
-      try {
-        await axios.post("/api/email/send", emailPayload);
-      } catch (err) {
-        console.error("Błąd podczas wysyłania emaila:", err);
-      }
+      const createdOrder: OrderWithId = response.data.order;
 
       if (analytics) {
         if (readConsentCookie()?.marketing) {
@@ -226,9 +198,9 @@ export default function CheckoutForms() {
                 size: cartItem.item.size,
                 quantity: cartItem.item.quantity,
                 item_variant: cartItem.item.formattedMainColor,
-              }) as ItemType
+              }) as ItemType,
           ),
-          transaction_id: createdOrder.id,
+          transaction_id: response.data.id,
           value: parseFloat(createdOrder.summary.totalToPay.amount),
           currency: "PLN",
         });
@@ -243,24 +215,16 @@ export default function CheckoutForms() {
         return;
       }
 
-      const transactionData: Pick<
-        RegisterTransactionData,
-        "amount" | "email" | "channel"
-      > = {
-        amount: Math.round(
-          parseFloat(createdOrder.summary.totalToPay.amount) * 100
-        ),
-        email: checkoutData.email,
-      };
-
       try {
         const { data: p24Response } = await axios.post("/api/p24/register", {
-          transactionData,
           orderId: response.data.id,
         });
         window.location.href = p24Response.url;
       } catch (err) {
-        handleApiError(err, "Błąd podczas rejestracji transakcji P24.");
+        handleError(err, "Błąd podczas rejestracji transakcji P24.");
+        if (axios.isAxiosError(err) && err.response?.status === 409) {
+          router.replace(`/order/thank-you/${response.data.id}`);
+        }
         return;
       } finally {
         stopLoading();

@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
 import {
   ChartConfig,
   ChartContainer,
@@ -19,14 +19,14 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import DashboardCard from "@/components/adminPanel/dashboard/DashboardCard";
-import { cn } from "@/lib/utils";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   buildSalesChartSeries,
   formatPln,
   formatPlnAxis,
   SalesDailyPoint,
 } from "@/lib/stats/sales";
+import { cn } from "@/lib/utils";
 
 const splitConfig = {
   allegro: { label: "Allegro", color: "var(--chart-2)" },
@@ -91,7 +91,8 @@ export default function SalesValueChartWidget({
             variant="outline"
             value={String(range)}
             onValueChange={(value) => {
-              if (value === "7" || value === "30") setRange(Number(value) as Range);
+              if (value === "7" || value === "30")
+                setRange(Number(value) as Range);
             }}
           >
             <ToggleGroupItem value="7">7 dni</ToggleGroupItem>
@@ -133,7 +134,11 @@ export default function SalesValueChartWidget({
               />
               {mode === "split" ? (
                 <>
-                  <Bar dataKey="allegro" fill="var(--color-allegro)" radius={4} />
+                  <Bar
+                    dataKey="allegro"
+                    fill="var(--color-allegro)"
+                    radius={4}
+                  />
                   <Bar dataKey="dtc" fill="var(--color-dtc)" radius={4} />
                 </>
               ) : (

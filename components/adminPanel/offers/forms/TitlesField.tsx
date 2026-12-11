@@ -1,9 +1,9 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
-import { PostOfferFormValues } from "./PostOfferForm";
 import { FormField, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PostOfferFormValues } from "./PostOfferForm";
 
 export default function TitlesField({
   colorVariants,

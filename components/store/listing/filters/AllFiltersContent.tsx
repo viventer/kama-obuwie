@@ -8,14 +8,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import CategoryStageFilters from "./CategoryStageFilters";
+import FilterChipGroup, { type FilterChipOption } from "./FilterChipGroup";
+import { useListingFilters } from "./ListingFiltersContext";
 import PriceRangeChipGroup, {
   toChipOptions,
   toSizeChipOptions,
 } from "./PriceRangeChipGroup";
-import FilterChipGroup, { type FilterChipOption } from "./FilterChipGroup";
 import SortSelector from "./SortSelector";
-import { useListingFilters } from "./ListingFiltersContext";
-import CategoryStageFilters from "./CategoryStageFilters";
 
 function chipSection({
   id,

@@ -1,36 +1,35 @@
 "use server";
 
 import axios from "axios";
-import { getAllegroUserAccessToken, getAllegroUserAccessTokens } from "./auth";
-import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
-import { redis } from "@/upstash/redis";
-import {
-  AllegroOrder,
-  OrderDeliveryData,
-  AllegroDeliveryData,
-  Order,
-} from "@/firebase/schemas/ordersSchemas";
-import { createOrder, updateOrder } from "@/server-actions/orders/orders";
 import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { Offer } from "@/firebase/schemas/offersSchemas";
-import { AllegroSalesChannel } from "@/lib/constants";
-import { getAllegroOffer } from "./offers";
-import { handleAllegroApiError } from "../errorHandlers";
-import { parseExternalId } from "@/helpers/externalId";
-import { generateOrderNumber } from "../helpers";
+import {
+  AllegroDeliveryData,
+  AllegroOrder,
+  Order,
+  OrderDeliveryData,
+} from "@/firebase/schemas/ordersSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
+import { parseExternalId } from "@/helpers/externalId";
+import { AllegroSalesChannel } from "@/lib/constants";
+import { createOrder, updateOrder } from "@/server-actions/orders/orders";
+import { redis } from "@/upstash/redis";
+import { handleAllegroApiError } from "../errorHandlers";
+import { generateOrderNumber } from "../helpers";
+import { getAllegroUserAccessToken } from "./auth";
+import { getSingleAllegroHeaders } from "./global";
+import { getAllegroOffer } from "./offers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
 export type lastEventId = {
   AL1?: string;
-  AL2?: string;
 };
 
 export async function updateAllegroOrderStatus(
   orderId: string,
   status: string,
-  account: "AL1" | "AL2"
+  account: "AL1",
 ): Promise<void> {
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -40,47 +39,39 @@ export async function updateAllegroOrderStatus(
   await axios.put(url, { status }, { headers });
 }
 
-export async function getAllegroOrderEvents() {
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
-  const headers = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
-  const url = `${ALLEGRO_API_BASE_URL}/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&limit=500`;
-  let urlAL1 = url;
-  let urlAL2 = url;
+type AllegroOrderEvent = {
+  id?: string;
+  occurredAt: string;
+  order?: { checkoutForm?: { id?: string } };
+  salesChannel: "AL1";
+};
+
+export async function getAllegroOrderEvents(): Promise<{
+  AL1: AllegroOrderEvent[];
+}> {
+  const AL1AccessToken = await getAllegroUserAccessToken("AL1");
+  const headers = getSingleAllegroHeaders(AL1AccessToken);
+  let url = `${ALLEGRO_API_BASE_URL}/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&limit=500`;
   const lastEventId: lastEventId | null = await redis.hgetall(
-    "allegro:lastEventId"
+    "allegro:lastEventId",
   );
   if (lastEventId?.AL1) {
-    urlAL1 += `&from=${lastEventId.AL1}`;
-  }
-  if (lastEventId?.AL2) {
-    urlAL2 += `&from=${lastEventId.AL2}`;
+    url += `&from=${lastEventId.AL1}`;
   }
 
   try {
-    const [AL1Response, AL2Response] = await Promise.all([
-      axios.get(urlAL1, { headers: headers.AL1 }),
-      axios.get(urlAL2, { headers: headers.AL2 }),
-    ]);
+    const response = await axios.get<{
+      events?: Omit<AllegroOrderEvent, "salesChannel">[];
+    }>(url, { headers });
 
-    const AL1Events = (AL1Response.data.events || [])
-      .map((event: any) => ({
+    const AL1Events: AllegroOrderEvent[] = (response.data.events || [])
+      .map((event) => ({
         ...event,
-        salesChannel: "AL1",
+        salesChannel: "AL1" as const,
       }))
       .sort(
-        (a: any, b: any) =>
-          new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()
-      );
-
-    const AL2Events = (AL2Response.data.events || [])
-      .map((event: any) => ({
-        ...event,
-        salesChannel: "AL2",
-      }))
-      .sort(
-        (a: any, b: any) =>
-          new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()
+        (a, b) =>
+          new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
       );
 
     // Aktualizuj lastEventId tylko jeśli mamy eventy i są prawidłowe
@@ -89,21 +80,12 @@ export async function getAllegroOrderEvents() {
         AL1: AL1Events[AL1Events.length - 1].id,
       });
       console.log(
-        `Updated AL1 lastEventId to: ${AL1Events[AL1Events.length - 1].id}`
-      );
-    }
-    if (AL2Events.length > 0 && AL2Events[AL2Events.length - 1].id) {
-      await redis.hset("allegro:lastEventId", {
-        AL2: AL2Events[AL2Events.length - 1].id,
-      });
-      console.log(
-        `Updated AL2 lastEventId to: ${AL2Events[AL2Events.length - 1].id}`
+        `Updated AL1 lastEventId to: ${AL1Events[AL1Events.length - 1].id}`,
       );
     }
 
     return {
       AL1: AL1Events,
-      AL2: AL2Events,
     };
   } catch (error) {
     console.error("Error fetching Allegro order events:", error);
@@ -111,14 +93,13 @@ export async function getAllegroOrderEvents() {
     // Zwróć pustą strukturę w przypadku błędu, aby nie przerywać synchronizacji
     return {
       AL1: [],
-      AL2: [],
     };
   }
 }
 
 export async function getAllegroOrderDetails(
   checkoutFormId: string,
-  account: "AL1" | "AL2"
+  account: "AL1",
 ): Promise<AllegroOrder | undefined> {
   const accessToken = await getAllegroUserAccessToken(account);
   const headers = getSingleAllegroHeaders(accessToken);
@@ -130,7 +111,7 @@ export async function getAllegroOrderDetails(
   } catch (err) {
     handleAllegroApiError(
       err,
-      "Błąd podczas pobierania szczegółów zamówienia z Allegro"
+      "Błąd podczas pobierania szczegółów zamówienia z Allegro",
     );
   }
 }
@@ -141,13 +122,15 @@ export async function syncAllegroOrders() {
     const events = await getAllegroOrderEvents();
     if (!events) return;
 
-    const allEvents = [...(events.AL1 || []), ...(events.AL2 || [])];
+    const allEvents = events.AL1 || [];
 
     // 2. Wyciągnij unikalne checkoutFormId z eventów
     const checkoutFormIds = Array.from(
       new Set(
-        allEvents.map((event) => event.order?.checkoutForm?.id).filter(Boolean)
-      )
+        allEvents
+          .map((event) => event.order?.checkoutForm?.id)
+          .filter((id): id is string => Boolean(id)),
+      ),
     );
 
     if (checkoutFormIds.length === 0) return;
@@ -155,24 +138,24 @@ export async function syncAllegroOrders() {
     // 3. Sprawdź jednym zapytaniem które zamówienia już istnieją w Firestore
     const existingOrders = await getExistingOrdersByAllegroIds(checkoutFormIds);
     const existingAllegroIds = new Set(
-      existingOrders?.map((order) => order.allegroId).filter(Boolean) || []
+      existingOrders?.map((order) => order.allegroId).filter(Boolean) || [],
     );
 
     // 4. Podziel na nowe i istniejące
     const newEvents = allEvents.filter(
       (event) =>
         event.order?.checkoutForm?.id &&
-        !existingAllegroIds.has(event.order.checkoutForm.id)
+        !existingAllegroIds.has(event.order.checkoutForm.id),
     );
     const existingEvents = allEvents.filter(
       (event) =>
         event.order?.checkoutForm?.id &&
-        existingAllegroIds.has(event.order.checkoutForm.id)
+        existingAllegroIds.has(event.order.checkoutForm.id),
     );
 
     if (!existingOrders) {
       console.warn(
-        "No existing orders found, all events will be processed as new."
+        "No existing orders found, all events will be processed as new.",
       );
       await processNewOrders(newEvents);
       return;
@@ -184,7 +167,7 @@ export async function syncAllegroOrders() {
     ]);
 
     console.log(
-      `Processed ${newEvents.length} new orders and ${existingEvents.length} existing orders`
+      `Processed ${newEvents.length} new orders and ${existingEvents.length} existing orders`,
     );
   } catch (error) {
     console.error("Error syncing Allegro orders:", error);
@@ -193,7 +176,7 @@ export async function syncAllegroOrders() {
 }
 
 async function getExistingOrdersByAllegroIds(
-  allegroIds: string[]
+  allegroIds: string[],
 ): Promise<Order[] | null> {
   // Firestore ma limit 10 elementów w zapytaniu "in", więc dzielimy na batche
   const batches = [];
@@ -202,7 +185,7 @@ async function getExistingOrdersByAllegroIds(
     batches.push(
       getDocumentsFromAdminDB<Order>("orders", (colRef) => {
         return colRef.where("allegroId", "in", batch);
-      })
+      }),
     );
   }
 
@@ -217,30 +200,33 @@ async function getExistingOrdersByAllegroIds(
   return flatResults.length > 0 ? flatResults : null;
 }
 
-async function processNewOrders(events: any[]) {
+async function processNewOrders(events: AllegroOrderEvent[]) {
   const promises = events.map((event) =>
-    createNewOrder(event.order.checkoutForm.id, event.salesChannel)
+    createNewOrder(event.order!.checkoutForm!.id!, event.salesChannel),
   );
 
   // Wykonaj równolegle, ale ogranicz liczbę jednoczesnych requestów do API
   await executeInBatches(promises, 5);
 }
 
-async function processExistingOrders(events: any[], existingOrders: Order[]) {
+async function processExistingOrders(
+  events: AllegroOrderEvent[],
+  existingOrders: Order[],
+) {
   const orderMap = new Map(
-    existingOrders.map((order) => [order.allegroId, order])
+    existingOrders.map((order) => [order.allegroId, order]),
   );
 
   const promises = events
     .map((event) => {
-      const checkoutFormId = event.order.checkoutForm.id;
+      const checkoutFormId = event.order!.checkoutForm!.id!;
       const existingOrder = orderMap.get(checkoutFormId);
       if (existingOrder?.id) {
         return updateExistingOrder(
           checkoutFormId,
           existingOrder.id,
           event.salesChannel,
-          existingOrder
+          existingOrder,
         );
       }
       return Promise.resolve();
@@ -250,14 +236,11 @@ async function processExistingOrders(events: any[], existingOrders: Order[]) {
   await executeInBatches(promises, 5);
 }
 
-async function createNewOrder(
-  checkoutFormId: string,
-  salesChannel: "AL1" | "AL2"
-) {
+async function createNewOrder(checkoutFormId: string, salesChannel: "AL1") {
   try {
     const allegroOrderData = await getAllegroOrderDetails(
       checkoutFormId,
-      salesChannel
+      salesChannel,
     );
     if (!allegroOrderData) {
       console.warn(`No Allegro order data found for ${checkoutFormId}`);
@@ -267,7 +250,7 @@ async function createNewOrder(
     // Przekształć dane z Allegro na format Order
     const orderData = await transformAllegroToOrder(
       allegroOrderData,
-      salesChannel
+      salesChannel,
     );
 
     await createOrder(orderData);
@@ -281,25 +264,25 @@ async function createNewOrder(
 async function updateExistingOrder(
   checkoutFormId: string,
   orderId: string,
-  salesChannel: "AL1" | "AL2",
-  existingOrder: Order
+  salesChannel: "AL1",
+  existingOrder: Order,
 ) {
   try {
     const allegroOrderData = await getAllegroOrderDetails(
       checkoutFormId,
-      salesChannel
+      salesChannel,
     );
     if (!allegroOrderData) return;
 
     // Przekształć dane z Allegro na format aktualizacji Order
     const updateData = transformAllegroToOrderUpdate(
       allegroOrderData,
-      existingOrder
+      existingOrder,
     );
 
     await updateOrder(orderId, updateData);
     console.log(
-      `Updated order ${orderId} for checkoutFormId: ${checkoutFormId}`
+      `Updated order ${orderId} for checkoutFormId: ${checkoutFormId}`,
     );
   } catch (error) {
     console.error(`Error updating order ${orderId}:`, error);
@@ -308,7 +291,7 @@ async function updateExistingOrder(
 
 async function executeInBatches<T>(
   promises: Promise<T>[],
-  batchSize: number
+  batchSize: number,
 ): Promise<T[]> {
   const results: T[] = [];
 
@@ -327,7 +310,7 @@ async function executeInBatches<T>(
  * @returns Dane dostawy w formacie Order lub null
  */
 function convertAllegroDeliveryToOrderDelivery(
-  allegroDelivery: AllegroDeliveryData | null
+  allegroDelivery: AllegroDeliveryData | null,
 ): OrderDeliveryData | null {
   if (!allegroDelivery) return null;
 
@@ -341,7 +324,7 @@ function convertAllegroDeliveryToOrderDelivery(
   }
 
   const { street, buildingNumber, apartmentNumber } = parseAllegroStreet(
-    allegroDelivery.address.street
+    allegroDelivery.address.street,
   );
 
   const address: OrderDeliveryData["address"] = {
@@ -378,7 +361,7 @@ function parseAllegroStreet(streetWithNumber: string): {
   // Wzorzec: nazwa ulicy, następnie numer budynku (może zawierać litery), opcjonalnie / numer mieszkania
   // Przykłady: "Kwiatowa 14", "Kwiatowa 14B", "Kwiatowa 14 / 39", "Kwiatowa 14B / 39"
   const match = normalized.match(
-    /^(.+?)\s+(\d+[A-Za-z]?)(?:\s*\/\s*(\d+[A-Za-z]?))?$/
+    /^(.+?)\s+(\d+[A-Za-z]?)(?:\s*\/\s*(\d+[A-Za-z]?))?$/,
   );
 
   if (match) {
@@ -401,7 +384,7 @@ function parseAllegroStreet(streetWithNumber: string): {
 
 async function transformAllegroToOrder(
   allegroOrder: AllegroOrder,
-  salesChannel: "AL1" | "AL2"
+  salesChannel: "AL1",
 ): Promise<Order> {
   // Pobierz wszystkie oferty równolegle
   const lineItemsPromises = allegroOrder.lineItems.map(async (item) => {
@@ -415,10 +398,10 @@ async function transformAllegroToOrder(
     }
     const offerThumbnail = allegroOffer?.images[0];
     const { signature, size, SKU } = parseExternalId(
-      item.offer.external?.id || ""
+      item.offer.external?.id || "",
     );
     const offerResp = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
-      ref.where("SKU", "==", SKU)
+      ref.where("SKU", "==", SKU),
     );
     if (!offerResp) {
       console.log(`Offer not found for SKU: ${SKU}`);
@@ -483,7 +466,7 @@ async function transformAllegroToOrder(
 
 function transformAllegroToOrderUpdate(
   allegroOrder: AllegroOrder,
-  existingOrder: Order
+  existingOrder: Order,
 ): Partial<Order> {
   // Przekształć adres Allegro na format Order
   const delivery = convertAllegroDeliveryToOrderDelivery(allegroOrder.delivery);
@@ -511,7 +494,7 @@ function transformAllegroToOrderUpdate(
       : null,
     lineItems: allegroOrder.lineItems.map((item) => {
       const existingLineItem = existingOrder.lineItems.find(
-        (existingItem) => existingItem.id === item.id
+        (existingItem) => existingItem.id === item.id,
       );
       const { signature } = parseExternalId(item.offer.external?.id || "");
 

@@ -1,9 +1,13 @@
 import { getAllegroImpliedWarranties } from "@/server-actions/allegro/afterSalesServices";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiResponse } from "@/server-actions/helpers";
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const data = await getAllegroImpliedWarranties();
-  if (!data || !data.AL1 || !data.AL2) {
+  if (!data || !data.AL1) {
     return apiResponse("Nie znaleziono warunków reklamacji.", 204);
   }
 

@@ -1,12 +1,12 @@
 import axios from "axios";
+import { redirect } from "next/navigation";
+import { verifyUser } from "../auth/auth";
 import {
   getAllegroAccessTokensForBackgroundJob,
   getAllegroUserAccessToken,
   getAllegroUserAccessTokens,
 } from "./auth";
-import { getAllegroHeaders, getSingleAllegroHeaders } from "./global";
-import { redirect } from "next/navigation";
-import { verifyUser } from "../auth/auth";
+import { getSingleAllegroHeaders } from "./global";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
 
@@ -31,13 +31,12 @@ export type ResponsibleProducer = {
 
 export type ResponsibleProducersResponse = {
   AL1: ResponsibleProducer[];
-  AL2: ResponsibleProducer[];
 };
 
 export const DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME = "Wolka24Hurt.eu";
 
 export async function getAllegroResponsibleProducersForChannel(
-  channel: "AL1" | "AL2",
+  channel: "AL1",
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer[]> {
   let accessToken: string;
@@ -62,7 +61,7 @@ export async function getAllegroResponsibleProducersForChannel(
 
 export async function resolveAllegroResponsibleProducerName(
   producerName: string,
-  channel: "AL1" | "AL2",
+  channel: "AL1",
   options?: {
     availableProducers?: ResponsibleProducer[];
     userId?: string;
@@ -85,26 +84,23 @@ export async function resolveAllegroResponsibleProducerName(
   return DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
 }
 
-export async function getAllegroResponsibleProducers() {
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
+export async function getAllegroResponsibleProducers(): Promise<
+  ResponsibleProducersResponse | undefined
+> {
+  const { AL1: AL1AccessToken } = await getAllegroUserAccessTokens();
 
-  if (!AL1AccessToken || !AL2AccessToken) {
+  if (!AL1AccessToken) {
     redirect("/admin-auth/allegro-connect");
   }
 
-  const headers = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  const headers = getSingleAllegroHeaders(AL1AccessToken);
   const url = `${ALLEGRO_API_BASE_URL}/sale/responsible-producers`;
 
   try {
-    const [AL1Response, AL2Response] = await Promise.all([
-      axios.get(url, { headers: headers.AL1 }),
-      axios.get(url, { headers: headers.AL2 }),
-    ]);
+    const AL1Response = await axios.get(url, { headers });
 
     return {
       AL1: AL1Response.data.responsibleProducers,
-      AL2: AL2Response.data.responsibleProducers,
     };
   } catch (error) {
     console.error(error);
@@ -113,8 +109,8 @@ export async function getAllegroResponsibleProducers() {
 
 export async function getAllegroResponsibleProducer(
   responsibleProducerId: string,
-  channel: "AL1" | "AL2",
-  options?: { userId?: string; skipAuth?: boolean }
+  channel: "AL1",
+  options?: { userId?: string; skipAuth?: boolean },
 ): Promise<ResponsibleProducer> {
   if (!responsibleProducerId) {
     throw new Error("Brak responsibleProducerId.");
@@ -155,7 +151,7 @@ export async function getAllegroResponsibleProducer(
       const found = list.find((p) => p.id === responsibleProducerId);
       if (!found) {
         throw new Error(
-          `Nie znaleziono responsibleProducer o id=${responsibleProducerId} (fallback list).`
+          `Nie znaleziono responsibleProducer o id=${responsibleProducerId} (fallback list).`,
         );
       }
       return found;

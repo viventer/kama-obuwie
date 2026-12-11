@@ -55,9 +55,7 @@ export const getVisibleListingSizeRange = (
     .map(Number)
     .filter(
       (size) =>
-        Number.isFinite(size) &&
-        size >= fullRange.from &&
-        size <= fullRange.to,
+        Number.isFinite(size) && size >= fullRange.from && size <= fullRange.to,
     );
 
   let displayFrom = guaranteed.from;
@@ -85,15 +83,15 @@ export const parseRangeSize = (size: string) => {
 
 export const hasSelectedSizes = (
   selectedSizes: string[],
-  productAvailability: ProductListingData["availability"]
+  productAvailability: ProductListingData["availability"],
 ): boolean => {
   const productSizes = Object.keys(productAvailability);
   const availableProductSizes: string[] = productSizes.filter(
-    (size) => productAvailability[size] > 0
+    (size) => productAvailability[size] > 0,
   );
 
   const formattedSizes = availableProductSizes.filter(
-    (size) => !isRangeSize(size)
+    (size) => !isRangeSize(size),
   );
   const rangeSizes = availableProductSizes.filter((size) => isRangeSize(size));
 
@@ -109,7 +107,7 @@ export const hasSelectedSizes = (
 };
 
 export const getAllListingSizes = (
-  products: ProductListingData[]
+  products: ProductListingData[],
 ): string[] => {
   const sizesSet = new Set<string>();
 

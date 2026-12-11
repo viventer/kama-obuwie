@@ -1,9 +1,9 @@
 "use client";
 
-import { ColorVariant } from "@/firebase/schemas/productsSchemas";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import Image from "next/image";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ColorVariant } from "@/firebase/schemas/productsSchemas";
 import { VariantToChoose } from "./ProductPage";
 
 interface SelectProductVariantProps {

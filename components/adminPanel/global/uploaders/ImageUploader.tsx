@@ -1,17 +1,16 @@
 "use client";
 
-import { useToast } from "@/hooks/useToast";
-import React, { useCallback, useState, useEffect } from "react";
-import { useDropzone } from "react-dropzone";
-
-import Image from "next/image";
 import { ImageIcon, ReplaceIcon, TrashIcon } from "lucide-react";
+import Image from "next/image";
+import React, { useCallback, useEffect, useState } from "react";
+import { useDropzone } from "react-dropzone";
+import { useToast } from "@/hooks/useToast";
+import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
   getImageUrl,
   uploadImageToStorage,
 } from "@/server-actions/files/files";
-import { cn } from "@/lib/utils";
 import { getNewFileName } from "../../../../helpers/files";
 import IconButton from "../IconButton";
 
@@ -33,7 +32,7 @@ export default function ImageUploader({
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    (async function () {
+    (async () => {
       if (!filePath) return;
       const imageUrl = await getImageUrl(filePath);
       if (imageUrl) {
@@ -53,7 +52,7 @@ export default function ImageUploader({
       if (acceptedFiles.length === 0) return;
       const file = acceptedFiles[0];
 
-      (async function () {
+      (async () => {
         try {
           const arrayBuffer = await file.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);

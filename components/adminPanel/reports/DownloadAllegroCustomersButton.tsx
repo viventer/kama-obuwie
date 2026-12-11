@@ -33,7 +33,7 @@ export default function DownloadAllegroCustomersButton() {
         err instanceof Error
           ? err.message
           : "Nie udało się wygenerować pliku CSV z klientami Allegro.",
-        "error"
+        "error",
       );
     }
   };

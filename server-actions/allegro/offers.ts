@@ -1,6 +1,10 @@
 "use server";
 
+import axios from "axios";
 import { PostOfferBody } from "@/app/api/allegro/offers/route";
+import { addMissingAllegroParameters } from "@/components/adminPanel/assortment/helpers/allegroParameters";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import {
   AllegroOffer,
   AllegroOfferParameters,
@@ -19,35 +23,27 @@ import {
   removeDynamicSizeAndInsoleParameters,
   replaceVariablesInAllegroOfferDescription,
 } from "@/helpers/allegroOffers";
-import {
-  getAllegroUserAccessTokens,
-  getAllegroUserAccessToken,
-  getAllegroAccessTokensForBackgroundJob,
-} from "./auth";
-import {
-  AllegroHeaders,
-  getAllegroHeaders,
-  getSingleAllegroHeaders,
-} from "./global";
-import axios from "axios";
-import { getImageUrl, getImagesUrls } from "../files/files";
-import { verifyUser } from "../auth/auth";
-import { choosingSizeImageFilePath, safetyInformation } from "@/lib/constants";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { handleAllegroApiError } from "../errorHandlers";
-import { addMissingAllegroParameters } from "@/components/adminPanel/assortment/helpers/allegroParameters";
-import { getFormattedSizingTable } from "@/lib/utils";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { buildExternalId } from "@/helpers/externalId";
 import { resolveSingleAvailabilityKey } from "@/helpers/availability";
+import { buildExternalId } from "@/helpers/externalId";
+import { choosingSizeImageFilePath, safetyInformation } from "@/lib/constants";
+import { getFormattedSizingTable } from "@/lib/utils";
+import { requireUser } from "@/server-actions/auth/session";
+import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
+import { verifyUser } from "../auth/auth";
+import { handleAllegroApiError } from "../errorHandlers";
+import {
+  getAllegroAccessTokensForBackgroundJob,
+  getAllegroUserAccessToken,
+} from "./auth";
+import { AllegroHeaders, getSingleAllegroHeaders } from "./global";
 import {
   AllegroProductParametersResponse,
   getProductParametersNames,
 } from "./products";
 import {
   getAllegroResponsibleProducers,
-  resolveAllegroResponsibleProducerName,
   type ResponsibleProducer,
+  resolveAllegroResponsibleProducerName,
 } from "./responsibleProducers";
 
 const ALLEGRO_API_BASE_URL = process.env.NEXT_PUBLIC_ALLEGRO_API_BASE_URL!;
@@ -72,14 +68,14 @@ type AllegroIndividualOffer = {
   url: string;
   allegroCategoryId: string;
   images: string[];
-  channel: "AL1" | "AL2";
+  channel: "AL1";
   SKU: string;
   availableResponsibleProducers?: ResponsibleProducer[];
 };
 
 export const editAllegroOffer = async (
   id: string,
-  channel: "AL1" | "AL2",
+  channel: "AL1",
   data: Partial<AllegroOffer>,
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<void> => {
@@ -111,7 +107,7 @@ export const editAllegroOffer = async (
 
 export const getAllegroOffer = async (
   id: string,
-  channel: "AL1" | "AL2",
+  channel: "AL1",
   options?: { userId?: string; skipAuth?: boolean },
 ): Promise<AllegroOffer> => {
   // Pomiń weryfikację jeśli mamy userId (zadanie w tle) lub skipAuth
@@ -145,8 +141,8 @@ export const getAllegroOffer = async (
 
 export const postAllegroOffer = async (
   data: PostOfferBody,
-): Promise<{ AL1: Record<string, string>; AL2: Record<string, string> }> => {
-  await verifyUser(["ADMIN", "VERIFIED"]);
+): Promise<{ AL1: Record<string, string> }> => {
+  await requireUser(["ADMIN", "VERIFIED"]);
   const {
     offer,
     product,
@@ -162,25 +158,20 @@ export const postAllegroOffer = async (
     images.push(choosingSizeImageUrl as string);
   }
 
-  // Pobierz tokeny dla obu kont
-  const { AL1: AL1AccessToken, AL2: AL2AccessToken } =
-    await getAllegroUserAccessTokens();
-  const allegroHeaders = getAllegroHeaders(AL1AccessToken, AL2AccessToken);
+  // Oferty wystawiamy tylko na koncie AL1 (AL2 jest zamknięte)
+  const AL1AccessToken = await getAllegroUserAccessToken("AL1");
+  const allegroHeaders = { AL1: getSingleAllegroHeaders(AL1AccessToken) };
 
   const url = `${ALLEGRO_API_BASE_URL}/sale/product-offers`;
   const insoleLengths = sizingTable?.insoleLengths || [];
   const hasSizes = insoleLengths.length > 0;
 
-  const results = { AL1: {}, AL2: {} } as {
-    AL1: Record<string, string>;
-    AL2: Record<string, string>;
-  };
+  const results: { AL1: Record<string, string> } = { AL1: {} };
 
   const parametersNames = await getProductParametersNames(allegroCategoryId);
   const responsibleProducers = await getAllegroResponsibleProducers();
 
-  // Przetwórz oba konta równolegle
-  const channelPromises = (["AL1", "AL2"] as const).map(async (channel) => {
+  const channelPromises = (["AL1"] as const).map(async (channel) => {
     const allegroOfferData: Omit<
       AllegroOffer,
       "stock" | "description" | "productSet"
@@ -327,13 +318,14 @@ export async function postIndividualAllegroOffer(
     images.push(urlStr);
   }
 
-  const formattedProductParameters = await formatAllegroProductParameters(
-    {
-      productParameters: product.parameters,
-      allegroCategoryId,
-    },
-    parametersNames,
-  );
+  const formattedProductParameters =
+    await formatAllegroProductParametersInternal(
+      {
+        productParameters: product.parameters,
+        allegroCategoryId,
+      },
+      parametersNames,
+    );
 
   const allegroProductParameters = addMissingAllegroParameters(
     formattedProductParameters,
@@ -459,7 +451,7 @@ export async function postIndividualAllegroOfferFromLegacy(params: {
   size: string;
   insoleLengthText: string;
   insoleLengthValue: number;
-  channel: "AL1" | "AL2";
+  channel: "AL1";
   allegroHeaders: Record<string, string>;
   url: string;
   allegroCategoryId: string;
@@ -646,6 +638,17 @@ export async function postIndividualAllegroOfferFromLegacy(params: {
 }
 
 export async function formatAllegroProductParameters(
+  productData: {
+    productParameters: ProductParameters;
+    allegroCategoryId: string;
+  },
+  parametersNames: string[],
+): Promise<AllegroOfferParameters> {
+  await requireUser(["ADMIN", "VERIFIED"]);
+  return formatAllegroProductParametersInternal(productData, parametersNames);
+}
+
+async function formatAllegroProductParametersInternal(
   productData: {
     productParameters: ProductParameters;
     allegroCategoryId: string;

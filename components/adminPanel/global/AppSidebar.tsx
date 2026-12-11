@@ -1,5 +1,10 @@
 "use client";
 
+import axios from "axios";
+import { LinkIcon } from "lucide-react";
+import { redirect, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -11,15 +16,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import LinkText from "./LinkText";
-import { Button } from "@/components/ui/button";
-import axios from "axios";
-import { redirect, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 import { useUser } from "@/hooks/useUser";
+import LinkText from "./LinkText";
 import MiniLoader from "./MiniLoader";
-import { LinkIcon } from "lucide-react";
-import { useEffect, useState } from "react";
 
 export default function AppSidebar() {
   const router = useRouter();
@@ -28,7 +28,6 @@ export default function AppSidebar() {
   const { setOpen } = useSidebar();
   const [connectedAccounts, setConnectedAccounts] = useState<{
     AL1: boolean;
-    AL2: boolean;
   } | null>(null);
 
   const handleLinkClick = () => {
@@ -41,10 +40,7 @@ export default function AppSidebar() {
         const response = await axios.get("/api/allegro/status");
         setConnectedAccounts(response.data);
 
-        if (
-          (!response.data.AL1 || !response.data.AL2) &&
-          user?.role === "ADMIN"
-        ) {
+        if (!response.data.AL1 && user?.role === "ADMIN") {
           redirect("/admin-auth/allegro-connect");
         }
       } catch (error) {
@@ -211,10 +207,10 @@ export default function AppSidebar() {
             <p className="opacity-75">
               Rola: {user.role?.toLowerCase() || "nieznana"}
             </p>
-            {connectedAccounts?.AL1 && connectedAccounts?.AL2 ? (
+            {connectedAccounts?.AL1 ? (
               <div className="flex items-center gap-2 mt-4">
                 <LinkIcon className="size-4 text-success" />
-                <p className="font-medium">Podłączono konta Allegro</p>
+                <p className="font-medium">Podłączono konto Allegro</p>
               </div>
             ) : user.role === "ADMIN" ? (
               <div className="flex items-center gap-2 mt-4">
@@ -224,7 +220,7 @@ export default function AppSidebar() {
                   className="font-medium"
                   onClick={handleLinkClick}
                 >
-                  Połącz konta Allegro
+                  Połącz konto Allegro
                 </LinkText>
               </div>
             ) : (
@@ -232,7 +228,7 @@ export default function AppSidebar() {
                 <LinkIcon className="text-destructive min-w-4" />
                 <p>
                   <span className="font-medium">
-                    Konta Allegro nie są połączone.
+                    Konto Allegro nie jest połączone.
                   </span>{" "}
                   Skontaktuj się z administratorem.
                 </p>

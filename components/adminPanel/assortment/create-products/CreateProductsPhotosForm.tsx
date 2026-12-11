@@ -1,5 +1,10 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent, Fragment, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   DescriptionVariable,
   EditedPhoto,
@@ -10,25 +15,20 @@ import {
   RawPhoto,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getColorVariantName } from "../helpers/productsHelpers";
-import ProductImagesUploader from "../ProductImagesUploader";
-import { FormEvent, Fragment, useEffect, useState } from "react";
-import axios from "axios";
+import { convertToAllegroDescription } from "@/helpers/allegroOffers";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useToast } from "@/hooks/useToast";
-import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
+import { choosingSizeImageFilePath } from "@/lib/constants";
 import {
   deleteUnusedPhotosFromStorage,
-  getImageUrl,
   getImagesUrls,
+  getImageUrl,
 } from "@/server-actions/files/files";
-import { useProductTypeContext } from "../ProductsTypeContext";
-import MiniLoader from "../../global/MiniLoader";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { choosingSizeImageFilePath } from "@/lib/constants";
 import { useFullPageLoading } from "../../global/FullPageLoader";
-import { convertToAllegroDescription } from "@/helpers/allegroOffers";
+import MiniLoader from "../../global/MiniLoader";
+import { getColorVariantName } from "../helpers/productsHelpers";
+import ProductImagesUploader from "../ProductImagesUploader";
+import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPhotosForm({
   productData,
@@ -221,12 +221,9 @@ export default function CreateProductsPhotosForm({
 
         // Pobierz wszystkie rozmiary dla tego wariantu kolorystycznego
         const AL1Offers = offer.allegroOffersIds.AL1 || {};
-        const AL2Offers = offer.allegroOffersIds.AL2 || {};
 
-        const allSizes = new Set([
-          ...Object.keys(AL1Offers),
-          ...Object.keys(AL2Offers),
-        ]);
+        // Konto AL2 jest zamknięte - rozmiary tylko z ofert AL1
+        const allSizes = new Set(Object.keys(AL1Offers));
 
         // Edytuj wszystkie rozmiary równolegle
         const editPromises: Promise<any>[] = [];
@@ -274,15 +271,6 @@ export default function CreateProductsPhotosForm({
               axios.patch(`/api/allegro/offers/${AL1Offers[size]}`, {
                 offerPartial: { ...updateData, description: newDescription },
                 salesChannel: "AL1",
-              }),
-            );
-          }
-
-          if (AL2Offers[size]) {
-            editPromises.push(
-              axios.patch(`/api/allegro/offers/${AL2Offers[size]}`, {
-                offerPartial: { ...updateData, description: newDescription },
-                salesChannel: "AL2",
               }),
             );
           }

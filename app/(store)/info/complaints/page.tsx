@@ -72,6 +72,7 @@ export default function ComplaintsPage() {
         <a
           href="https://drive.google.com/file/d/1FvlLTh2uHiBdff6wxFvy4kyATACqdT0A/view?usp=sharing"
           target="_blank"
+          rel="noopener"
         >
           Pobierz formularz reklamacyjny
         </a>

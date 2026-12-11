@@ -1,11 +1,11 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import CustomerOrderDetails from "@/components/store/checkout/CustomerOrderDetails";
 import TrustmateReviewInvitation from "@/components/store/global/TrustmateReviewInvitation";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
 import { Order } from "@/firebase/schemas/ordersSchemas";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -21,7 +21,7 @@ export default async function ThankYouPage(props: Props) {
   const { orderId } = await props.params;
   const { data: orderData } = await getDocumentFromAdminDB<Order>(
     "orders",
-    orderId
+    orderId,
   );
 
   if (!orderData) {

@@ -1,24 +1,34 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { useForm } from "react-hook-form";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
+import { useToast } from "@/hooks/useToast";
+import { useFullPageLoading } from "../../global/FullPageLoader";
+import { convertOfferPartialToAllegroOfferPartial } from "../helpers/offers";
+import { validateOfferForm } from "../helpers/validation";
+import ImpliedWarrantySelector from "./ImpliedWarrantySelector";
+import ReturnPolicySelector from "./ReturnPolicySelector";
 import SellingPricesField from "./SellingPricesField";
 import ShippingRatesSelector from "./ShippingRatesSelector";
-import ReturnPolicySelector from "./ReturnPolicySelector";
-import ImpliedWarrantySelector from "./ImpliedWarrantySelector";
 import WarrantySelector from "./WarrantySelector";
-import { FormEvent } from "react";
-import axios from "axios";
-import { Button } from "@/components/ui/button";
-import { useFullPageLoading } from "../../global/FullPageLoader";
-import { validateOfferForm } from "../helpers/validation";
-import { useToast } from "@/hooks/useToast";
-import { allegroSalesChannels } from "@/lib/constants";
-import { useErrorHandler } from "@/hooks/useErrorHandler";
-import { useRouter } from "next/navigation";
-import { convertOfferPartialToAllegroOfferPartial } from "../helpers/offers";
+
+// Konto AL2 jest zamknięte, ale historyczne wartości AL2 zostają w bazie.
+// Formularz ich nie edytuje, więc przy zapisie zawsze przywracamy je ze starych danych.
+function keepHistoricalAL2<T extends object>(
+  next: T | undefined,
+  previous: T | undefined,
+): T | undefined {
+  const al2 = (previous as Record<string, unknown> | undefined)?.AL2;
+  if (al2 === undefined) return next;
+  return { ...next, AL2: al2 } as T;
+}
 
 export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
   const { startLoading, stopLoading } = useFullPageLoading();
@@ -50,7 +60,26 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
     }
 
     try {
-      await axios.patch(`/api/offers/${oldData.id}`, formData);
+      await axios.patch(`/api/offers/${oldData.id}`, {
+        ...formData,
+        sellingPrices: keepHistoricalAL2(
+          formData.sellingPrices,
+          oldData.sellingPrices,
+        ),
+        shippingRates: keepHistoricalAL2(
+          formData.shippingRates,
+          oldData.shippingRates,
+        ),
+        returnPolicy: keepHistoricalAL2(
+          formData.returnPolicy,
+          oldData.returnPolicy,
+        ),
+        warranty: keepHistoricalAL2(formData.warranty, oldData.warranty),
+        impliedWarranty: keepHistoricalAL2(
+          formData.impliedWarranty,
+          oldData.impliedWarranty,
+        ),
+      });
     } catch (err) {
       showToast(
         "Wystąpił błąd podczas aktualizacji oferty w bazie danych.",
@@ -75,17 +104,14 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
       );
     }
 
-    const offersPartials = { AL1: {}, AL2: {} };
+    let offerPartialAL1: ReturnType<
+      typeof convertOfferPartialToAllegroOfferPartial
+    >;
 
     try {
-      offersPartials.AL1 = convertOfferPartialToAllegroOfferPartial(
+      offerPartialAL1 = convertOfferPartialToAllegroOfferPartial(
         formData,
         "AL1",
-      );
-
-      offersPartials.AL2 = convertOfferPartialToAllegroOfferPartial(
-        formData,
-        "AL2",
       );
     } catch (err) {
       showToast(
@@ -99,7 +125,7 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
     try {
       const sizesToProcess = Object.keys(oldData.availability);
 
-      const updatePromises = allegroSalesChannels.flatMap((salesChannel) => {
+      const updatePromises = (["AL1"] as const).flatMap((salesChannel) => {
         const offersIds =
           (oldData.allegroOffersIds?.[salesChannel] as Record<
             string,
@@ -108,16 +134,11 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
 
         return sizesToProcess.map(async (size) => {
           const offerPartial = {
-            ...offersPartials[salesChannel],
+            ...offerPartialAL1,
             name: `${form.getValues("title")} ${size != "null" && size ? size : ""}`.trim(),
           };
 
           const existingOfferId = offersIds[size];
-
-          // Dla AL2 nie tworzymy ofert – tylko edytujemy, jeśli istnieją.
-          if (salesChannel === "AL2" && !existingOfferId) {
-            return;
-          }
 
           const createOffer = async (): Promise<string> => {
             const { data } = await axios.post(
@@ -141,9 +162,6 @@ export default function EditOfferForm({ oldData }: { oldData: OfferWithId }) {
           } catch (err: any) {
             const status = err?.response?.status;
             if (status === 404) {
-              if (salesChannel === "AL2") {
-                return;
-              }
               offerIdToUpdate = await createOffer();
               await axios.patch(`/api/allegro/offers/${offerIdToUpdate}`, {
                 offerPartial,

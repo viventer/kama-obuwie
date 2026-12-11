@@ -1,4 +1,4 @@
-import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
+import Image from "next/image";
 import {
   Accordion,
   AccordionContent,
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Image from "next/image";
+import { SizingTableWithId } from "@/firebase/schemas/productsSchemas";
 
 interface SizingTableDialogProps {
   sizingTable: SizingTableWithId;

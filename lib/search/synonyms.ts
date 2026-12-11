@@ -29,10 +29,7 @@ const synonymLookup = buildSynonymLookup();
 
 /** Expand a query string with synonym variants (space-joined unique terms). */
 export const expandQueryWithSynonyms = (query: string): string => {
-  const tokens = query
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const tokens = query.trim().split(/\s+/).filter(Boolean);
 
   if (tokens.length === 0) return query;
 

@@ -1,6 +1,9 @@
 "use server";
 
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
+import type { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import type {
   CategoryWithId,
   ColorVariant,
@@ -8,12 +11,9 @@ import type {
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import type { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { getImagesUrls, getImageUrl } from "@/server-actions/files/files";
-import { choosingSizeImageFilePath } from "@/lib/constants";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
 import { parseSignature } from "@/helpers/signature";
+import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getImagesUrls, getImageUrl } from "@/server-actions/files/storageUrls";
 
 export type StoreProductDataForStore = {
   id: string;
@@ -77,7 +77,7 @@ export async function getStoreProductPageData(params: {
   let category: CategoryWithId | undefined;
   let sizingTable: SizingTableWithId | undefined;
   let productData: StoreProductDataForStore | undefined;
-  let connectedOffersData: connectedOfferData[] = [];
+  const connectedOffersData: connectedOfferData[] = [];
 
   if (isProduct && product) {
     const editedPhotos = product.editedPhotos || [];

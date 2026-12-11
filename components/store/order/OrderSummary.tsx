@@ -1,16 +1,16 @@
 "use client";
 
-import { useShoppingCart } from "@/hooks/useShoppingCart";
-import ShippingInfo from "../global/ShippingInfo";
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { UseFormReturn } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   CheckoutData,
   CheckoutDataForPickupPointSchema,
   CheckoutDataSchema,
 } from "@/firebase/schemas/checkoutSchemas";
-import { useEffect } from "react";
+import { useShoppingCart } from "@/hooks/useShoppingCart";
 import ShoppingCartItemsAccordion from "../checkout/ShoppingCartItemsAccordion";
+import ShippingInfo from "../global/ShippingInfo";
 
 export default function OrderSummary({
   orderButtonHandler,
@@ -30,7 +30,7 @@ export default function OrderSummary({
   useEffect(() => {
     form.setValue(
       "totalToPay",
-      (totalPrice + (freeDelivery ? 0 : 9.99)).toFixed(2)
+      (totalPrice + (freeDelivery ? 0 : 9.99)).toFixed(2),
     );
   }, []);
 

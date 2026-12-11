@@ -1,11 +1,9 @@
 "use client";
 
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import {
-  ProductWithId,
-  SizingTable,
-  SizingTableWithId,
-} from "@/firebase/schemas/productsSchemas";
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -14,11 +12,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import axios from "axios";
+import {
+  ProductWithId,
+  SizingTable,
+  SizingTableWithId,
+} from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
-import { useConfirmDialog } from "@/app/providers/ConfirmDialogProvider";
+import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import { DataTable } from "../../global/data-table/DataTable";
 
 export default function SizingTablesDataTable({
@@ -63,7 +63,7 @@ export default function SizingTablesDataTable({
     if (connectedProducts && connectedProducts.length > 0) {
       showToast(
         "Nie można usunąć tabeli rozmiarów, ponieważ jest podłączona do produktów.",
-        "error"
+        "error",
       );
       return;
     }

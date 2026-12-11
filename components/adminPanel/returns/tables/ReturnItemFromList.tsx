@@ -1,12 +1,12 @@
 "use client";
 
+import { ImageIcon } from "lucide-react";
+import Image from "next/image";
 import { AllegroReturn } from "@/firebase/schemas/returnsSchemas";
 import { extractSizeFromTitle } from "@/helpers/titles";
-import { ImageIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import Image from "next/image";
-import { ReturnOffer } from "./ReturnItemsDisplay";
 import { reasonTranslations } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { ReturnOffer } from "./ReturnItemsDisplay";
 
 interface ReturnItemFromListProps {
   item: AllegroReturn["items"][number];

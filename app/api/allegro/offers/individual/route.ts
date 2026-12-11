@@ -1,35 +1,36 @@
-import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+import { FieldPath } from "firebase-admin/firestore";
 import { NextRequest } from "next/server";
-import { verifyUser } from "@/server-actions/auth/auth";
+import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
+import { adminDB } from "@/firebase/firebaseAdmin";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/firebase/getters";
+import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
 import type { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import type {
   CategoryWithId,
   ProductWithId,
   SizingTableWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { getColorVariantName } from "@/components/adminPanel/assortment/helpers/productsHelpers";
-import { getImagesUrls } from "@/server-actions/files/files";
+import { resolveSingleAvailabilityKey } from "@/helpers/availability";
+import { parseSignature } from "@/helpers/signature";
 import {
   formatAllegroProductParameters,
   postIndividualAllegroOffer,
   postIndividualAllegroOfferFromLegacy,
 } from "@/server-actions/allegro/offers";
-import { updateOffer } from "@/server-actions/offers/offers";
-import { adminDB } from "@/firebase/firebaseAdmin";
-import { FieldPath } from "firebase-admin/firestore";
-import { parseSignature } from "@/helpers/signature";
-import type { LegacyProductWithId } from "@/firebase/schemas/legacyProductsSchemas";
-import { resolveSingleAvailabilityKey } from "@/helpers/availability";
 import { getProductParametersNames } from "@/server-actions/allegro/products";
+import { verifyUser } from "@/server-actions/auth/auth";
+import { guardRoute } from "@/server-actions/auth/session";
+import { getImagesUrls } from "@/server-actions/files/storageUrls";
+import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
+import { updateOffer } from "@/server-actions/offers/offers";
 
 export type PostIndividualAllegroOfferBody = {
   offerId: string;
   size?: string | null;
-  salesChannel: "AL1" | "AL2";
+  salesChannel: "AL1";
 };
 
 async function tryFindProductIdForOffer(
@@ -61,6 +62,9 @@ async function tryFindProductIdForOffer(
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     await verifyUser(["ADMIN", "VERIFIED"]);
 
@@ -73,6 +77,15 @@ export async function POST(request: NextRequest) {
       return apiErrorResponse("Brak wymaganych danych.", 400, null, {
         step: "offer_creation",
       });
+    }
+
+    if (salesChannel !== "AL1") {
+      return apiErrorResponse(
+        "Oferty można tworzyć tylko na koncie AL1. Konto Allegro AL2 jest zamknięte.",
+        400,
+        null,
+        { step: "offer_creation" },
+      );
     }
 
     const { data: offer } = await getDocumentFromAdminDB<OfferWithId>(

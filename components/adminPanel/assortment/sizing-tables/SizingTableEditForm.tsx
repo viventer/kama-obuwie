@@ -1,13 +1,10 @@
 "use client";
 
-import {
-  AllegroSizingTable,
-  sizingAccuracyType,
-  sizingAccuracyValues,
-  SizingTable,
-  SizingTableWithId,
-} from "@/firebase/schemas/productsSchemas";
-import { useForm, useFieldArray } from "react-hook-form";
+import axios from "axios";
+import { useParams, useRouter } from "next/navigation";
+import { FormEvent } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -24,14 +21,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { FormEvent } from "react";
-import { updateSizingTable } from "@/server-actions/products/sizingTables";
-import { useParams, useRouter } from "next/navigation";
+import {
+  AllegroSizingTable,
+  SizingTable,
+  SizingTableWithId,
+  sizingAccuracyType,
+  sizingAccuracyValues,
+} from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
+import { updateSizingTable } from "@/server-actions/products/sizingTables";
 import FormWrapper from "../../global/form/FormWrapper";
 import SingleSelect from "../../global/form/SingleSelect";
-import axios from "axios";
 
 type FormValues = {
   name: string;
@@ -92,7 +92,7 @@ export default function SizingTableEditForm({
 
     const sizeFormatRegex = /^(\d{2}|\d{2}-\d{2})$/;
     const invalidSizes = data.insoleLengths.filter(
-      (row) => !sizeFormatRegex.test(row.size)
+      (row) => !sizeFormatRegex.test(row.size),
     );
 
     if (invalidSizes.length > 0) {
@@ -100,7 +100,7 @@ export default function SizingTableEditForm({
         `Nieprawidłowy format rozmiarów: ${invalidSizes
           .map((row) => row.size)
           .join(", ")}. Użyj formatu "42" lub "31-32".`,
-        "error"
+        "error",
       );
       return;
     }
@@ -108,7 +108,7 @@ export default function SizingTableEditForm({
     if (data.name.length < 3) {
       showToast(
         "Nazwa tabeli rozmiarów musi zawierać co najmniej 3 znaki.",
-        "error"
+        "error",
       );
       return;
     }
@@ -138,7 +138,7 @@ export default function SizingTableEditForm({
     if (!oldData.allegroId) {
       const resp = await axios.post(
         "/api/allegro/sizing-tables",
-        allegroSizingTable
+        allegroSizingTable,
       );
       await updateSizingTable(id, {
         allegroId: resp.data.id,
@@ -152,7 +152,7 @@ export default function SizingTableEditForm({
   };
 
   const getFormattedAllegroSizingTable = (
-    payload: SizingTable
+    payload: SizingTable,
   ): Omit<AllegroSizingTable, "template"> => {
     return {
       name: payload.name,

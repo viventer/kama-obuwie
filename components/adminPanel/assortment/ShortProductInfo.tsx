@@ -1,8 +1,8 @@
-import { ProductWithId } from "@/firebase/schemas/productsSchemas";
-import { getImageUrl } from "@/server-actions/files/files";
 import Image from "next/image";
-import { getColorVariantName } from "./helpers/productsHelpers";
+import { ProductWithId } from "@/firebase/schemas/productsSchemas";
 import { roundToPsychologicalPrice } from "@/helpers/prices";
+import { getImageUrl } from "@/server-actions/files/storageUrls";
+import { getColorVariantName } from "./helpers/productsHelpers";
 
 export default async function ShortProductInfo({
   product,

@@ -1,11 +1,10 @@
-import { TableCell, TableRow } from "@/components/ui/table";
 import { CellContext, flexRender, Row } from "@tanstack/react-table";
 import { ImageIcon } from "lucide-react";
+import Image from "next/image";
 
 import { useEffect, useState } from "react";
-
+import { TableCell, TableRow } from "@/components/ui/table";
 import { getImageUrl } from "@/server-actions/files/files";
-import Image from "next/image";
 import { isValidUrl } from "../../offers/helpers/validation";
 
 export default function DataTableRowWithImage<T>({

@@ -7,7 +7,7 @@ export async function GET() {
     if (!token) {
       return NextResponse.json(
         { error: "InPost token not configured" },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
@@ -16,7 +16,7 @@ export async function GET() {
     console.error("Error getting InPost token:", error);
     return NextResponse.json(
       { error: "Failed to get InPost token" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -1,16 +1,20 @@
+import { NextRequest } from "next/server";
+import puppeteer, { Browser } from "puppeteer";
 import { adminStorage } from "@/firebase/firebaseAdmin";
 import { ReturnFormData } from "@/firebase/schemas/returnsSchemas";
 import { getCurrentDateTimeInPoland } from "@/helpers/datetime";
 import { reasonTranslations } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
-import { NextRequest } from "next/server";
-import puppeteer, { Browser } from "puppeteer";
 
 // Wymuszamy Node.js runtime
 export const runtime = "nodejs";
 
 export const POST = async (req: NextRequest) => {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   let browser: Browser | null = null;
 
   try {
@@ -21,7 +25,7 @@ export const POST = async (req: NextRequest) => {
     if (!buyerName) {
       return apiErrorResponse(
         "Brak imienia i nazwiska lub nazwy firmy kupującego",
-        400
+        400,
       );
     }
 
@@ -138,7 +142,7 @@ export const POST = async (req: NextRequest) => {
           <div>
             <div class="logo">allegro</div>
             <div class="date">Data: ${formatDate(
-              getCurrentDateTimeInPoland()
+              getCurrentDateTimeInPoland(),
             )}</div>
           </div>
         </div>
@@ -168,7 +172,7 @@ export const POST = async (req: NextRequest) => {
         <div class="summary">
           <strong>Razem</strong>
           <span style="float: right;">${parseFloat(parsed.totalValue).toFixed(
-            2
+            2,
           )} PLN</span>
         </div>
 
@@ -254,7 +258,7 @@ export const POST = async (req: NextRequest) => {
       "Nie udało się wygenerować formularza zwrotu",
       500,
       null,
-      { step: "form_generation", originalMessage: error.message }
+      { step: "form_generation", originalMessage: error.message },
     );
   }
 };

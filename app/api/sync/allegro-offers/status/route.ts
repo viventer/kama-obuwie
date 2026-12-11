@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guardRoute } from "@/server-actions/auth/session";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
@@ -6,6 +7,9 @@ import {
 } from "@/upstash/syncJobState";
 
 export async function GET() {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   try {
     const state = await getSyncJobState(ALLEGRO_SYNC_KEY);
 

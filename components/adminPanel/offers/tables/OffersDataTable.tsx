@@ -1,20 +1,20 @@
 "use client";
 
-import { TableAction } from "@/lib/dataTableColumns";
-import { DataTable } from "../../global/data-table/DataTable";
-import { useRouter } from "next/navigation";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import { MoveRightIcon } from "lucide-react";
-import { salesChannels } from "@/lib/constants";
+import { useRouter } from "next/navigation";
 import { useDialogWindow } from "@/app/providers/DialogWindowProvider";
-import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
-import { useToast } from "@/hooks/useToast";
-import ChangePricesDialogContent from "../ChangePricesDialogContent";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
 import {
   formatPLN,
   getLowestPrice30dReference,
   type PriceHistoryChannel,
 } from "@/helpers/prices";
+import { useToast } from "@/hooks/useToast";
+import { salesChannels } from "@/lib/constants";
+import { TableAction } from "@/lib/dataTableColumns";
+import { DataTable } from "../../global/data-table/DataTable";
+import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
+import ChangePricesDialogContent from "../ChangePricesDialogContent";
 
 const isPriceHistoryChannel = (
   channel: string,
@@ -139,7 +139,7 @@ export default function OffersDataTable({
         return (
           <>
             {salesChannels
-              .filter((channel) => channel !== "POS")
+              .filter((channel) => channel !== "POS" && channel !== "AL2")
               .map((salesChannel) => {
                 const currentPriceStr = row.sellingPrices?.[salesChannel];
                 if (!currentPriceStr) return null;
@@ -155,7 +155,7 @@ export default function OffersDataTable({
                   ? getLowestPrice30dReference(row, salesChannel)
                   : null;
 
-                // DTC/AL1: najniższa z 30 dni; AL2 (bez historii): fallback na cenę początkową
+                // DTC/AL1: najniższa z 30 dni; fallback na cenę początkową
                 const referencePrice =
                   lowestPrice30d ??
                   (Number.isFinite(initialPrice) ? initialPrice : null);

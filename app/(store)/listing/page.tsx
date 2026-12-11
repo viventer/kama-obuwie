@@ -5,8 +5,8 @@ import { getDocumentsFromAdminDB } from "@/firebase/getters";
 import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
 import { orderByProductAvailability } from "@/helpers/availability";
 import { getCategoryDisplayName } from "@/helpers/categories";
-import { getProductsListingData } from "@/server-actions/products/products";
 import { isShoeRootCategory } from "@/lib/search/types";
+import { getProductsListingData } from "@/server-actions/products/products";
 
 export const revalidate = 86400; // 24h (ISR) — catalog shell; `?q=` loads client-side
 

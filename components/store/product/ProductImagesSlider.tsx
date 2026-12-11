@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import ProductImagesSliderDialog from "./ProductImagesSliderDialog";
 import ImagesSliderContent from "./ImagesSliderContent";
+import ProductImagesSliderDialog from "./ProductImagesSliderDialog";
 
 export default function ProductImagesSlider({
   imagesUrls,

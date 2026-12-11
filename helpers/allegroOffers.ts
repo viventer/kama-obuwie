@@ -2,11 +2,11 @@ import type {
   AllegroOfferDescription,
   AllegroOfferParameters,
 } from "@/firebase/schemas/offersSchemas";
+import type { DescriptionVariable } from "@/firebase/schemas/productsSchemas";
 import {
   type Description,
   DescriptionVariables,
 } from "@/firebase/schemas/productsSchemas";
-import type { DescriptionVariable } from "@/firebase/schemas/productsSchemas";
 
 export const normalizeAllegroParamName = (value: string): string => {
   return value
@@ -26,7 +26,7 @@ export const normalizeAllegroParamName = (value: string): string => {
 };
 
 export const removeDynamicSizeAndInsoleParameters = (
-  parameters: AllegroOfferParameters
+  parameters: AllegroOfferParameters,
 ): AllegroOfferParameters => {
   return parameters.filter((p) => {
     const name = typeof p?.name === "string" ? p.name : "";
@@ -50,7 +50,7 @@ export const replaceVariablesInAllegroOfferDescription = (params: {
     result = result.replace(/\{rozmiar\}/g, variableValues["rozmiar"] ?? "");
     result = result.replace(
       /\{długość wkładki\}/g,
-      variableValues["długość wkładki"] ?? ""
+      variableValues["długość wkładki"] ?? "",
     );
 
     return result;
@@ -77,7 +77,7 @@ function stripWrapperParagraphs(text: string): string {
 
 function replaceDescriptionVariables(
   text: string,
-  values: Record<DescriptionVariable, string>
+  values: Record<DescriptionVariable, string>,
 ): string {
   let result = stripWrapperParagraphs(text);
 
@@ -92,7 +92,7 @@ function replaceDescriptionVariables(
 export async function convertToAllegroDescription(
   description: Description,
   imagesUrls: string[],
-  variableValues: Record<string, string>
+  variableValues: Record<string, string>,
 ): Promise<{
   sections: Array<{
     items: Array<{ type: "TEXT" | "IMAGE"; content?: string; url?: string }>;
@@ -117,7 +117,7 @@ export async function convertToAllegroDescription(
         const raw = element.content ?? "";
         let content = replaceDescriptionVariables(
           raw,
-          variableValues as Record<DescriptionVariable, string>
+          variableValues as Record<DescriptionVariable, string>,
         );
         content = content
           .replace(/<strong>/g, "<b>")

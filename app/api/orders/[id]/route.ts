@@ -1,14 +1,18 @@
 import { NextRequest } from "next/server";
 import { getDocumentFromAdminDB } from "@/firebase/getters";
-import { apiResponse } from "@/server-actions/helpers";
 import { Order } from "@/firebase/schemas/ordersSchemas";
+import { guardRoute } from "@/server-actions/auth/session";
+import { apiResponse } from "@/server-actions/helpers";
 import { updateOrder } from "@/server-actions/orders/orders";
 import { deleteOrderReversingSale } from "@/server-actions/stats/salesStats";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const { data } = await getDocumentFromAdminDB("orders", id);
   if (!data) {
@@ -19,8 +23,11 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const body: Partial<Order> = await request.json();
 
@@ -31,8 +38,11 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const { id } = await params;
   const removed = await deleteOrderReversingSale(id);
   if (!removed) {

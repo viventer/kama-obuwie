@@ -1,11 +1,11 @@
 "use client";
 
-import SelectOfferDialog from "./SelectOfferDialog";
-import { OfferWithId } from "@/firebase/schemas/offersSchemas";
-import { useToast } from "@/hooks/useToast";
 import axios from "axios";
 import { useState } from "react";
+import { OfferWithId } from "@/firebase/schemas/offersSchemas";
+import { useToast } from "@/hooks/useToast";
 import { useFullPageLoading } from "../global/FullPageLoader";
+import SelectOfferDialog from "./SelectOfferDialog";
 
 export default function ConnectOffer({
   offerId,

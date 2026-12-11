@@ -1,15 +1,19 @@
+import { NextRequest } from "next/server";
 import {
   CreateInpostShipmentData,
   InpostShipment,
 } from "@/firebase/schemas/inpost/shipmentsSchemas";
+import { guardRoute } from "@/server-actions/auth/session";
 import { apiErrorResponse, apiResponse } from "@/server-actions/helpers";
 import {
   createInpostShipment,
   getInpostShipmentData,
 } from "@/server-actions/inpost/shipment";
-import { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
+  const denied = await guardRoute();
+  if (denied) return denied;
+
   const createShipmentData: CreateInpostShipmentData = await request.json();
 
   let createShipmentResponse: InpostShipment | null = null;
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest) {
           {
             step: "shipment_status_check",
             shipmentId,
-          }
+          },
         );
       }
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -65,7 +69,7 @@ export async function POST(request: NextRequest) {
       {
         step: "shipment_status_check",
         shipmentId,
-      }
+      },
     );
   }
 

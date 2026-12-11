@@ -1,18 +1,18 @@
+import { notFound } from "next/navigation";
 import LongProductInfo from "@/components/adminPanel/assortment/LongProductInfo";
+import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
+import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
 import ShortProductInfo from "@/components/adminPanel/assortment/ShortProductInfo";
+import {
+  getDocumentFromAdminDB,
+  getDocumentsFromAdminDB,
+} from "@/firebase/getters";
 import {
   CategoryWithId,
   EditedPhotoWithUrl,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import {
-  getDocumentFromAdminDB,
-  getDocumentsFromAdminDB,
-} from "@/firebase/getters";
-import { notFound } from "next/navigation";
-import PhotosDownloadButton from "@/components/adminPanel/assortment/products/PhotosDownloadButton";
-import PhotosReorder from "@/components/adminPanel/assortment/PhotosReorder";
-import { getImagesUrls } from "@/server-actions/files/files";
+import { getImagesUrls } from "@/server-actions/files/storageUrls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -36,7 +36,7 @@ export default async function ProductDataPage(props: Props) {
   const category = data.categoryId
     ? await getDocumentFromAdminDB<CategoryWithId>(
         "categories",
-        data.categoryId || ""
+        data.categoryId || "",
       )
     : null;
   const allCategories =
@@ -66,7 +66,7 @@ export default async function ProductDataPage(props: Props) {
     (photo, idx) => ({
       ...photo,
       url: urls[idx],
-    })
+    }),
   );
 
   return (

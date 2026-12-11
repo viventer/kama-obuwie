@@ -1,5 +1,8 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Product,
   ProductCreationStage,
@@ -8,11 +11,8 @@ import {
 } from "@/firebase/schemas/productsSchemas";
 import { useToast } from "@/hooks/useToast";
 import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import axios from "axios";
-import { useRouter } from "next/navigation";
 import { DataTable } from "../../global/data-table/DataTable";
 import { useProductTypeContext } from "../ProductsTypeContext";
-import { useEffect, useState } from "react";
 
 export default function CreateProductsPhotosDataTable({
   data,
@@ -23,7 +23,7 @@ export default function CreateProductsPhotosDataTable({
 }) {
   const { productType } = useProductTypeContext();
   const [filteredData, setFilteredData] = useState<ProductWithStatus[] | null>(
-    null
+    null,
   );
 
   const elementaryColumnNames = [
@@ -45,7 +45,7 @@ export default function CreateProductsPhotosDataTable({
     }
 
     const newData = data.filter(
-      (product) => product.productType === productType
+      (product) => product.productType === productType,
     );
     const newDataWithStatus: ProductWithStatus[] = newData.map((product) => {
       const { rawPhotos, editedPhotos } = product;
@@ -94,7 +94,7 @@ export default function CreateProductsPhotosDataTable({
         ) {
           showToast(
             "Nie można przenieść produktu, ponieważ nie ma dodanych zdjęć.",
-            "error"
+            "error",
           );
           return;
         }
@@ -107,7 +107,7 @@ export default function CreateProductsPhotosDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
         } catch (err) {
@@ -125,7 +125,7 @@ export default function CreateProductsPhotosDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
           setFilteredData(filteredData);

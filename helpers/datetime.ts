@@ -40,7 +40,7 @@ export function getCurrentDateTimeInPoland(): string {
 
   // Wyciągnij składowe daty
   const parts = Object.fromEntries(
-    polandTime.map((part) => [part.type, part.value])
+    polandTime.map((part) => [part.type, part.value]),
   );
 
   // Zbuduj ISO string z offsetem czasowym
@@ -86,7 +86,7 @@ function getTimezoneOffset(date: Date): string {
   // Stwórz dwie daty - jedną w UTC, drugą w polskiej strefie
   const utcDate = new Date(date.toLocaleString("en-US", { timeZone: "UTC" }));
   const polandDate = new Date(
-    date.toLocaleString("en-US", { timeZone: "Europe/Warsaw" })
+    date.toLocaleString("en-US", { timeZone: "Europe/Warsaw" }),
   );
 
   // Oblicz różnicę w minutach

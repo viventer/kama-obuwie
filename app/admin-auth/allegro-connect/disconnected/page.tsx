@@ -1,3 +1,4 @@
+import { TriangleAlertIcon } from "lucide-react";
 import LinkText from "@/components/adminPanel/global/LinkText";
 import { Button } from "@/components/ui/button";
 import {
@@ -7,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { TriangleAlertIcon } from "lucide-react";
 
 export default function Page() {
   return (

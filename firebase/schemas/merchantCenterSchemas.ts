@@ -81,7 +81,7 @@ const identifierRefiner = (
   const hasBrandMpn = Boolean(data.brand && data.mpn);
   if (!hasGtin && !hasBrandMpn) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       message:
         "Wymagane identyfikatory: podaj gtins albo (brand + mpn), lub ustaw identifierExists=false",
       path: ["gtins"],

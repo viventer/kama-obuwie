@@ -1,7 +1,7 @@
-import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
-import { getAllegroReturns } from "@/server-actions/allegro/returns";
 import { notFound, redirect } from "next/navigation";
+import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import ReturnsDataTable from "@/components/adminPanel/returns/tables/ReturnsDataTable";
+import { getAllegroReturns } from "@/server-actions/allegro/returns";
 
 export const revalidate = 0;
 
@@ -19,7 +19,7 @@ export default async function ReturnsPage() {
     notFound();
   }
 
-  const allReturns = [...returnsResponse.AL1, ...returnsResponse.AL2];
+  const allReturns = returnsResponse.AL1;
 
   return (
     <>

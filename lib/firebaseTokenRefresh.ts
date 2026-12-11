@@ -8,6 +8,16 @@ export type FirebaseRefreshTokenResponse = {
   project_id?: string;
 };
 
+// Tests (Auth emulator) only: the variable is never set in production, and it is
+// ignored when NEXT_PUBLIC_NODE_ENV is "production".
+function secureTokenBaseUrl(): string {
+  const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  if (emulatorHost && process.env.NEXT_PUBLIC_NODE_ENV !== "production") {
+    return `http://${emulatorHost}/securetoken.googleapis.com`;
+  }
+  return "https://securetoken.googleapis.com";
+}
+
 export async function refreshFirebaseIdToken(refreshToken: string) {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) {
@@ -23,7 +33,7 @@ export async function refreshFirebaseIdToken(refreshToken: string) {
   });
 
   const res = await fetch(
-    `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(apiKey)}`,
+    `${secureTokenBaseUrl()}/v1/token?key=${encodeURIComponent(apiKey)}`,
     {
       method: "POST",
       headers: {
@@ -31,7 +41,7 @@ export async function refreshFirebaseIdToken(refreshToken: string) {
       },
       body,
       cache: "no-store",
-    }
+    },
   );
 
   if (!res.ok) {

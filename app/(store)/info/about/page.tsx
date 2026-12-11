@@ -1,3 +1,5 @@
+import { ClockIcon, CopyrightIcon, InfoIcon, MapPinIcon } from "lucide-react";
+import Link from "next/link";
 import SubpageHeading from "@/components/adminPanel/global/SubpageHeading";
 import {
   Card,
@@ -6,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MapPinIcon, ClockIcon, InfoIcon, CopyrightIcon } from "lucide-react";
 import { companyData } from "@/lib/constants";
 
 export default function AboutPage() {
@@ -43,9 +44,9 @@ export default function AboutPage() {
           <CardDescription>
             Informacje prawne o firmie. Podany adres <b>nie</b> służy do
             zwrotów. Adres do zwrotów znajdziesz{" "}
-            <a href="/info/returns" className="underline hover:text-brand">
+            <Link href="/info/returns" className="underline hover:text-brand">
               tutaj
-            </a>
+            </Link>
             .
           </CardDescription>
           <CardContent className="px-0">

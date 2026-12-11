@@ -1,17 +1,17 @@
 "use client";
 
+import axios from "axios";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   DescriptionSchema,
   Product,
   ProductWithId,
 } from "@/firebase/schemas/productsSchemas";
-import { useProductTypeContext } from "../ProductsTypeContext";
-import { useEffect, useState } from "react";
-import { ColumnName, TableAction } from "@/lib/dataTableColumns";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
-import axios from "axios";
+import { ColumnName, TableAction } from "@/lib/dataTableColumns";
 import { DataTable } from "../../global/data-table/DataTable";
+import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsDescriptionDataTable({
   data,
@@ -20,7 +20,7 @@ export default function CreateProductsDescriptionDataTable({
 }) {
   const { productType } = useProductTypeContext();
   const [filteredData, setFilteredData] = useState<ProductWithId[] | null>(
-    null
+    null,
   );
 
   const elementaryColumnNames = [
@@ -33,7 +33,7 @@ export default function CreateProductsDescriptionDataTable({
     { attributeName: "colorVariants", displayName: "Warianty" },
   ];
   const [columnNames, setColumnNames] = useState<ColumnName<ProductWithId>[]>(
-    elementaryColumnNames
+    elementaryColumnNames,
   );
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function CreateProductsDescriptionDataTable({
     }
 
     const newData = data.filter(
-      (product) => product.productType === productType
+      (product) => product.productType === productType,
     );
     setFilteredData(newData);
 
@@ -69,7 +69,7 @@ export default function CreateProductsDescriptionDataTable({
           if (!description || description.length === 0) {
             showToast(
               "Nie można przenieść produktu, ponieważ nie ma opisu.",
-              "error"
+              "error",
             );
             return;
           }
@@ -81,7 +81,7 @@ export default function CreateProductsDescriptionDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do kolejnego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
         } catch (err) {
@@ -105,7 +105,7 @@ export default function CreateProductsDescriptionDataTable({
           await axios.patch(`/api/products/${id}`, updateData);
           showToast(
             "Produkt został przeniesiony do poprzedniego etapu.",
-            "success"
+            "success",
           );
           router.refresh();
           setFilteredData(filteredData);
@@ -120,7 +120,7 @@ export default function CreateProductsDescriptionDataTable({
         window.open(
           `/admin-panel/create-products/product-data/${id}`,
           "_blank",
-          "noopener,noreferrer"
+          "noopener,noreferrer",
         );
       },
     },

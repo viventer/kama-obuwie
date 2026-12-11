@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@upstash/qstash";
+import { NextRequest, NextResponse } from "next/server";
+import { getInternalBaseUrl } from "@/lib/internalBaseUrl";
+import { qstashPostHandler } from "@/upstash/qstashRoute";
 import { withRedisCommandLog } from "@/upstash/redis";
 import {
   ALLEGRO_SYNC_KEY,
@@ -12,7 +14,8 @@ const qstashClient = new Client({
   token: process.env.QSTASH_TOKEN!,
 });
 
-export async function POST(req: NextRequest) {
+// Wywoływane przez QStash (publishJSON z server actions) - wymaga podpisu QStash.
+async function handler(req: NextRequest) {
   return withRedisCommandLog("allegro-offers-queue", async () => {
     try {
       console.log("🚀 Queueing Allegro sync job to QStash...");
@@ -21,6 +24,19 @@ export async function POST(req: NextRequest) {
       const userId = body?.userId || null;
       const batch = body.batch ?? 0;
       const channel = body.channel ?? "AL1";
+
+      if (channel !== "AL1") {
+        console.warn(
+          `[SYNC] ignoring queue request for removed channel ${channel}`,
+        );
+        return NextResponse.json({
+          success: true,
+          ignored: true,
+          message: `Channel ${channel} is no longer supported`,
+          channel,
+          batch,
+        });
+      }
 
       console.log(`👤 Queueing sync for channel: ${channel}, batch: ${batch}`);
 
@@ -34,7 +50,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const workerUrl = `${process.env.NEXT_PUBLIC_BASE_URL}/api/sync/allegro-offers/worker`;
+      const workerUrl = `${getInternalBaseUrl()}/api/sync/allegro-offers/worker`;
 
       console.log(`📤 Publishing job to QStash: ${workerUrl}`);
 
@@ -84,3 +100,5 @@ export async function POST(req: NextRequest) {
     }
   });
 }
+
+export const POST = qstashPostHandler("allegro-offers-queue", handler);

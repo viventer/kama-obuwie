@@ -1,15 +1,15 @@
 "use client";
 
+import { logEvent } from "firebase/analytics";
+import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { analytics } from "@/firebase/firebase";
 import { CategoryWithId } from "@/firebase/schemas/productsSchemas";
 import { getCategoryDisplayName } from "@/helpers/categories";
 import { cn } from "@/lib/utils";
-import { logEvent } from "firebase/analytics";
-import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
 const enteredProductPageDirectly = (): boolean => {
   const [nav] = performance.getEntriesByType("navigation");
@@ -31,9 +31,7 @@ export default function ReturnToListingButton({
     setEnteredDirectly(enteredProductPageDirectly());
   }, []);
 
-  const label = enteredDirectly
-    ? getCategoryDisplayName(category)
-    : "Wróć";
+  const label = enteredDirectly ? getCategoryDisplayName(category) : "Wróć";
 
   const clickHandler = () => {
     if (!enteredProductPageDirectly()) {

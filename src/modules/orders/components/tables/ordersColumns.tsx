@@ -15,9 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
-import { markInvoiceAddedAction, markMessageReadAction } from "../../actions";
-import { useRunAction } from "../../hooks/useRunAction";
-import { StoredOrder } from "../../schemas";
+import {
+  markInvoiceAddedAction,
+  markMessageReadAction,
+} from "@/modules/orders/actions";
+import { useRunAction } from "@/modules/orders/hooks/useRunAction";
+import { StoredOrder } from "@/modules/orders/schemas";
 import InvoiceInfo from "../InvoiceInfo";
 import ShipmentsDialogContent from "../ShipmentsDialogContent";
 import OrderCostDisplay from "./OrderCostDisplay";

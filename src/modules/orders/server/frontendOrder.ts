@@ -80,7 +80,7 @@ export const transformFrontendOrderToOrder = async (
   if (!isCourier) {
     try {
       PickupPointSchema.parse(checkoutData.pickupPoint);
-    } catch (error) {
+    } catch {
       throw new Error("Nieprawidłowe dane punktu odbioru.");
     }
   }

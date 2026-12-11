@@ -1,4 +1,3 @@
-import React from "react";
 import { Order } from "../schemas";
 
 export default function InvoiceInfo({ data }: { data: Order["invoice"] }) {
@@ -6,7 +5,7 @@ export default function InvoiceInfo({ data }: { data: Order["invoice"] }) {
     return <div>Brak danych faktury</div>;
   }
 
-  const { address, isAdded } = data;
+  const { address } = data;
 
   const idTypeTranslation = {
     PL_NIP: "NIP",

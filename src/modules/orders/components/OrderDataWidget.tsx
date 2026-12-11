@@ -1,4 +1,3 @@
-import React from "react";
 import { StoredOrder } from "../schemas";
 import { OrderInfoDisplay } from "./tables/OrderInfoDisplay";
 import { OrderLineItemDisplay } from "./tables/OrderLineItemDisplay";

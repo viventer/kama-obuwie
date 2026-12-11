@@ -1,4 +1,4 @@
-import { StoredOrder } from "../../schemas";
+import { StoredOrder } from "@/modules/orders/schemas";
 
 export default function OrderCostDisplay({ order }: { order: StoredOrder }) {
   const refundedAmount = Number(order.refund?.amount?.amount) || 0;

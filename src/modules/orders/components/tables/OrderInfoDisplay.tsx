@@ -1,5 +1,5 @@
 import { PhoneIcon, UserIcon } from "lucide-react";
-import { StoredOrder } from "../../schemas";
+import { StoredOrder } from "@/modules/orders/schemas";
 
 interface OrderInfoDisplayProps {
   order: StoredOrder;

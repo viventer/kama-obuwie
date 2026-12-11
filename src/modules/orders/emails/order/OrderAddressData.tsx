@@ -1,5 +1,5 @@
 import { Heading, Section, Text } from "@react-email/components";
-import { EmailOrderData } from "../../schemas";
+import { EmailOrderData } from "@/modules/orders/schemas";
 
 export default function OrderAddressData({
   emailOrderData,

@@ -25,8 +25,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useOrderActions } from "../../hooks/useOrderActions";
-import { OrderPhase, StoredOrder } from "../../schemas";
+import { useOrderActions } from "@/modules/orders/hooks/useOrderActions";
+import { OrderPhase, StoredOrder } from "@/modules/orders/schemas";
 import { getOrdersColumns } from "./ordersColumns";
 import SalesChannelFilterSelector from "./SalesChannelFilterSelector";
 

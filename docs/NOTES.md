@@ -41,6 +41,9 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 
 - **Synchronizacja ofert i GMC może stanąć po awarii** (2026-12-11, z czytania kodu): worker zapisuje paczkę jako wykonaną przed publikacją następnej, a stan `running` blokuje nową synchronizację do 7 dni. Właściciel chce to naprawić w osobnym wątku po refaktorze. Projekt: `docs/refactor/stage-3-architecture.md` punkt 8.
 
+- **Import zamówień Allegro może zgubić zamówienie** (2026-12-11, z czytania kodu): kursor zdarzeń (`allegro:lastEventId` w Redis) przesuwa się przed zapisem zamówień. Gdy pobranie lub zapis jednego się nie uda, zostaje tylko wpis `orders.importAllegroOrder` w logu i zamówienie nie wraca przy następnym uruchomieniu. Plik: `src/modules/orders/server/allegroOrders.ts`.
+- **Dwa zamówienia tego samego rozmiaru naraz mogą odjąć jedną parę zamiast dwóch** (2026-12-11, z czytania kodu): `syncOffersAvailabilityInternal` czyta stan i zapisuje go bez transakcji, a import przetwarza 5 zamówień równolegle. Plik: `src/modules/offers/server/availability.ts`.
+
 ## Środowisko i testy
 
 - **Reguła importów `src/lib/**` w Biome jest łagodniejsza niż punkt 2.3** (2026-12-11): blokuje `@/server/**` i `@/modules/**`, bo `lib` importuje dziś stary kod serwerowy (`@/upstash`, `@/firebase/{firebaseAdmin,getters}`, `@/server-actions`, `firebase-admin`) w `lib/search/{indexCache,buildDocs}` i `lib/products/listingJoins`. Gdy te pliki przejdą do modułów, dopisz stare ścieżki do `biome.json`.

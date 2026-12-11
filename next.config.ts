@@ -24,8 +24,8 @@ const nextConfig: NextConfig = {
     ],
   },
   // Keep WASM Snowball stemmer out of the Turbopack bundles (default for build and dev) — its
-  // import.meta.url + readFileSync(wasm) path breaks when rewritten. `sharp` and `puppeteer` are
-  // already on Next's built-in list of external packages, so they need no entry.
+  // import.meta.url + readFileSync(wasm) path breaks when rewritten. `puppeteer` is
+  // already on Next's built-in list of external packages, so it needs no entry.
   serverExternalPackages: ["multilingual-stemmer"],
   experimental: {
     agentUpgrade: false,

@@ -13,7 +13,7 @@ Stan na 2026-12-11, po review etapu 1 (`stage-1-review.md`). Opisuje to, co dzia
 
 - `npm run check` to bramka przed scaleniem: typy, lint, `test:check`, unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
 - Wymagane: Node 22 i Docker. Inna wersja Node zatrzymuje testy z komunikatem.
-- Każdy przebieg `sandbox` zostawia w InPost jedną przesyłkę, bo opłaconej nie da się anulować.
+- Każdy przebieg `sandbox` zostawia w InPost jedną przesyłkę, bo opłaconej nie da się anulować. Test zatrzymuje się na stanie `offer_selected`, gdy na koncie testowym InPost skończą się środki (`debt_collection`).
 
 ## 2. Pliki
 

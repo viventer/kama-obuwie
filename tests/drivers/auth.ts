@@ -5,11 +5,7 @@ import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { adminDB } from "@/firebase/firebaseAdmin";
 import { getActor } from "@/server/auth/actor";
 import { requireUser } from "@/server/auth/guards";
-import {
-  type Actor,
-  AuthorizationError,
-  type Role,
-} from "@/server/auth/permissions";
+import type { Actor, Role } from "@/server/auth/permissions";
 import { mintEmulatorTokens } from "../support/firebase";
 import { testRedis } from "../support/redis";
 import { callRoute, type RouteResult } from "../support/route";
@@ -22,7 +18,6 @@ import {
 import { withRequest } from "../support/shims/next/request-context";
 
 export type { TestRole, TestSession };
-export { AuthorizationError };
 
 const sessionKey = (sessionId: string) => `session:${sessionId}`;
 

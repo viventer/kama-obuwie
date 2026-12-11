@@ -1,3 +1,5 @@
+import { AppError } from "@/server/errors";
+
 export type Role = "UNVERIFIED" | "VERIFIED" | "ADMIN";
 
 /**
@@ -14,29 +16,17 @@ export type Actor =
   | { kind: "user"; userId: string; role: Role }
   | { kind: "system"; name: "qstash" };
 
-export type AuthorizationErrorCode = "UNAUTHORIZED" | "FORBIDDEN";
-
-export class AuthorizationError extends Error {
-  code: AuthorizationErrorCode;
-
-  constructor(code: AuthorizationErrorCode, message: string) {
-    super(message);
-    this.name = "AuthorizationError";
-    this.code = code;
-  }
-}
-
 /** Throws unless the actor holds the permission. System actors hold every permission. */
 export function authorize(
   actor: Actor | null,
   permission: Permission,
 ): asserts actor is Actor {
   if (!actor) {
-    throw new AuthorizationError("UNAUTHORIZED", "Brak ważnej sesji");
+    throw new AppError("UNAUTHORIZED", "Brak ważnej sesji");
   }
   if (actor.kind === "system") return;
   const allowed: readonly Role[] = PERMISSIONS[permission];
   if (!allowed.includes(actor.role)) {
-    throw new AuthorizationError("FORBIDDEN", "Brak uprawnień");
+    throw new AppError("FORBIDDEN", "Brak uprawnień");
   }
 }

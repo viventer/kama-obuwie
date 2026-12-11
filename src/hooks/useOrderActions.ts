@@ -1,38 +1,29 @@
 import axios from "axios";
 import { useRouter } from "next/navigation";
 import { useFullPageLoading } from "@/components/adminPanel/global/FullPageLoader";
-import {
-  FulfillmentStatus,
-  Order,
-  OrderPhase,
-  OrderWithId,
-} from "@/firebase/schemas/ordersSchemas";
+import { OrderPhase } from "@/firebase/schemas/ordersSchemas";
 import { useToast } from "@/hooks/useToast";
 import { TableAction } from "@/lib/dataTableColumns";
+import { changeOrderStatusAction } from "@/modules/orders/actions";
+import type {
+  ChangeOrderStatus,
+  ChangeOrderStatusResult,
+} from "@/modules/orders/schemas";
 import { getImageUrl } from "@/server-actions/files/files";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];
 };
 
+const WARNINGS: Record<ChangeOrderStatusResult["warnings"][number], string> = {
+  email: "e-mail do klienta nie został wysłany.",
+  allegro: "Allegro nie dostało nowego statusu. Zmień go w panelu Allegro.",
+};
+
 export const useOrderActions = (orderPhase: OrderPhase) => {
   const { showToast } = useToast();
   const { startLoading, stopLoading } = useFullPageLoading();
   const router = useRouter();
-
-  const sendUpdateEmail = async (newPhase: OrderPhase, order: OrderWithId) => {
-    if (newPhase === "sent") {
-      await axios.post("/api/email/send", {
-        orderId: order.id,
-        templateName: "orderSent",
-      });
-    } else if (newPhase === "cancelled") {
-      await axios.post("/api/email/send", {
-        orderId: order.id,
-        templateName: "orderCancelled",
-      });
-    }
-  };
 
   const createLabelRedirect = (isFromAllegro: boolean, orderId: string) => {
     const createLabelUrl = isFromAllegro
@@ -42,7 +33,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     router.push(createLabelUrl);
   };
 
-  const sendRefundRedirect = (order: OrderWithId) => {
+  const sendRefundRedirect = (order: ChangeOrderStatusResult["order"]) => {
     if (order.salesChannel === "AL2") {
       showToast(
         "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
@@ -57,58 +48,62 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       order.allegroPayment.type === "CASH_ON_DELIVERY"
     ) {
       showToast("Brak wpłaty do zwrotu", "default");
-      router.refresh();
       return;
     }
     router.push(`/admin-panel/orders/send-refund/${order.id}`);
   };
 
-  const changeOrderPhase = async (
+  /** True when the status was saved, also when the e-mail or Allegro failed. The action refreshes the table. */
+  const changeStatus = async (
     id: string | undefined,
-    newPhase: OrderPhase,
-  ) => {
-    try {
-      const updateData: Partial<Order> = {
-        fulfillment: {
-          status: newPhase.toUpperCase() as FulfillmentStatus,
-        },
-      };
-      await axios.patch(`/api/orders/${id}`, updateData);
-
-      const order = await axios.get(`/api/orders/${id}`);
-      if (newPhase == "cancelled" || newPhase == "sent") {
-        await sendUpdateEmail(newPhase, order.data);
-      }
-
-      const salesChannel = order.data.salesChannel;
-      const allegroOrderId = order.data.allegroId;
-
-      const isFromAllegro = salesChannel === "AL1" && allegroOrderId;
-
-      if (salesChannel === "AL1" && allegroOrderId) {
-        await axios.put(`/api/allegro/orders/status/${allegroOrderId}`, {
-          status: newPhase.toUpperCase(),
-          account: salesChannel,
-        });
-      } else if (salesChannel === "AL2" && allegroOrderId) {
-        // D-AL2-1: zamówienia AL2 nie są wysyłane do API Allegro.
-        showToast(
-          "Konto Allegro AL2 jest zamknięte. Status zmieniono tylko w aplikacji.",
-          "error",
-        );
-        // Bez przekierowania do etykiety/zwrotu i bez komunikatu o sukcesie.
-        return;
-      }
-      if (newPhase === "processing" && !order.data.shipment?.isCreated) {
-        createLabelRedirect(isFromAllegro, id!);
-      } else if (newPhase === "cancelled") {
-        sendRefundRedirect(order.data);
-      }
-
-      showToast("Status zamówienia został zaktualizowany", "success");
-    } catch (err) {
-      showToast(`Błąd podczas zmiany statusu zamówienia: ${err}`, "error");
+    status: ChangeOrderStatus["status"],
+  ): Promise<boolean> => {
+    const result = await changeOrderStatusAction({
+      orderId: id ?? "",
+      status,
+    }).catch(() => null);
+    if (!result) {
+      showToast(
+        "Brak odpowiedzi serwera. Odśwież stronę i sprawdź status zamówienia.",
+        "error",
+      );
+      return false;
     }
+    if (!result.ok) {
+      const { code, message } = result.error;
+      showToast(
+        `Błąd podczas zmiany statusu zamówienia: ${message} (${code})`,
+        "error",
+      );
+      return false;
+    }
+
+    const { order, warnings } = result.data;
+    for (const warning of warnings) {
+      showToast(`Status został zapisany, ale ${WARNINGS[warning]}`, "error");
+    }
+    if (order.salesChannel === "AL2" && order.allegroId) {
+      // D-AL2-1: zamówienia AL2 nie są wysyłane do API Allegro.
+      showToast(
+        "Konto Allegro AL2 jest zamknięte. Status zmieniono tylko w aplikacji.",
+        "error",
+      );
+      // Bez przekierowania do etykiety/zwrotu.
+      return true;
+    }
+    if (status === "PROCESSING" && !order.shipment?.isCreated) {
+      createLabelRedirect(
+        order.salesChannel === "AL1" && Boolean(order.allegroId),
+        order.id,
+      );
+    } else if (status === "CANCELLED") {
+      sendRefundRedirect(order);
+    }
+
+    if (warnings.length === 0) {
+      showToast("Status zamówienia został zaktualizowany", "success");
+    }
+    return true;
   };
 
   const refundAction: TableAction = {
@@ -138,11 +133,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   const cancelOrderAction: TableAction = {
     name: "Odrzuć",
     onClick: async (id) => {
-      try {
-        await changeOrderPhase(id, "cancelled");
-      } catch (err) {
-        showToast(`Błąd podczas odrzucania zamówienia: ${err}`, "error");
-      }
+      await changeStatus(id, "CANCELLED");
     },
   };
 
@@ -201,7 +192,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Zatwierdź",
       onClick: async (id) => {
-        await changeOrderPhase(id, "processing");
+        if (!(await changeStatus(id, "PROCESSING"))) return;
         showToast("Zamówienie zatwierdzone", "success");
       },
     },
@@ -229,12 +220,11 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
           );
           return;
         }
-        await changeOrderPhase(id, "ready_for_shipment");
+        if (!(await changeStatus(id, "READY_FOR_SHIPMENT"))) return;
         showToast(
           "Zamówienie zostało przeniesione do kolejnego etapu.",
           "success",
         );
-        router.refresh();
       },
     },
     downloadShippingLabelAction,
@@ -247,23 +237,21 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Oznacz jako wysłane",
       onClick: async (id) => {
-        await changeOrderPhase(id, "sent");
+        if (!(await changeStatus(id, "SENT"))) return;
         showToast(
           "Zamówienie zostało przeniesione do kolejnego etapu.",
           "success",
         );
-        router.refresh();
       },
     },
     {
       name: "Cofnij do realizacji",
       onClick: async (id) => {
-        await changeOrderPhase(id, "processing");
+        if (!(await changeStatus(id, "PROCESSING"))) return;
         showToast(
           "Zamówienie zostało cofnięte do poprzedniego etapu.",
           "success",
         );
-        router.refresh();
       },
     },
     downloadShippingLabelAction,
@@ -276,9 +264,8 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Cofnij do gotowe do wysyłki",
       onClick: async (id) => {
-        await changeOrderPhase(id, "ready_for_shipment");
+        if (!(await changeStatus(id, "READY_FOR_SHIPMENT"))) return;
         showToast("Etap realizacji zamówienia został cofnięty.", "success");
-        router.refresh();
       },
     },
   ];
@@ -288,9 +275,8 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       name: "Przenieś do realizacji",
       onClick: async (id) => {
         // sprawdź czy wszystkie środki zostały zwrócone, jeśli tak - nie przenoś do realizacji
-        await changeOrderPhase(id, "processing");
+        if (!(await changeStatus(id, "PROCESSING"))) return;
         showToast("Zamówienie zostało przeniesione do realizacji.", "success");
-        router.refresh();
       },
     },
 

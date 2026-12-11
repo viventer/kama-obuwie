@@ -1,5 +1,5 @@
 /**
- * Access policy for every server action and API route. Action key: `server-actions/...ts#export`.
+ * Access policy for every server action and API route. Action key: `server-actions/...ts#export` or `modules/<module>/actions.ts#export`.
  * Route key: `METHOD /api/...` (dynamic segments in brackets). Initial state: docs/refactor/inventory/auth-hotfix.md.
  *
  * PANEL is the `panel.access` permission: ADMIN and VERIFIED alike. No permission is ADMIN-only today.
@@ -31,6 +31,7 @@ const fill = (
 
 export const policy: Record<string, PolicyEntry> = {
   ...fill(panel(), [
+    "modules/orders/actions.ts#changeOrderStatusAction",
     "server-actions/allegro/offers.ts#editAllegroOffer",
     "server-actions/allegro/offers.ts#getAllegroOffer",
     "server-actions/allegro/orders.ts#syncAllegroOrders",
@@ -127,7 +128,7 @@ export const policy: Record<string, PolicyEntry> = {
     "server-actions/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
   "server-actions/emails/orderEmails.ts#sendOrderEmail": pub(
-    "Called by guest checkout and the P24 webhook; the relay is closed by POST /api/email/send.",
+    "Called by guest checkout, the P24 webhook and the order status change. Importing it in a client component would open a mail relay.",
   ),
   "server-actions/files/files.ts#getImageUrl": pub(
     "Explicitly public file URL, no I/O, no secrets.",
@@ -188,7 +189,6 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/allegro/sizing-tables",
     "POST /api/allegro/sizing-tables",
     "GET /api/allegro/warranties",
-    "POST /api/email/send",
     "GET /api/inpost/shipment/label/[shipmentId]",
     "POST /api/inpost/shipment",
     "POST /api/merchant-center/offer/[id]",

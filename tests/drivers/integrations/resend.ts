@@ -1,15 +1,14 @@
 import type { EmailOrderData } from "@/firebase/schemas/ordersSchemas";
 
-/** Adres-zlew Resend. Poza produkcją szew S2 i tak ignoruje pole `to` i bierze EMAIL_NONPROD_RECIPIENT. */
+/** Resend sink address. Outside production the S2 seam ignores `to` and uses EMAIL_NONPROD_RECIPIENT. */
 export const RESEND_SINK = "delivered@resend.dev";
 
 /**
- * Jeden mail szablonem zamówienia. Odbiorca jest wymuszony na zlew testowy,
- * bo loader sandboxu nie wczytuje EMAIL_NONPROD_RECIPIENT, a brak tej zmiennej
- * w S2 oznacza twardy adres gmail.
+ * One email from the order template. The recipient is forced to the sink, because the sandbox env loader
+ * does not read EMAIL_NONPROD_RECIPIENT and without it S2 falls back to a hard-coded gmail address.
  */
 export async function sendSandboxOrderCreatedEmail(subject: string): Promise<string> {
-  if (!process.env.RESEND_API_KEY) throw new Error("Brak RESEND_API_KEY w env sandboxu");
+  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is missing in the sandbox env");
   process.env.EMAIL_NONPROD_RECIPIENT = RESEND_SINK;
 
   const { sendOrderEmail } = await import("@/server-actions/emails/orderEmails");
@@ -68,6 +67,6 @@ export async function sendSandboxOrderCreatedEmail(subject: string): Promise<str
     subject,
     emailOrderData,
   });
-  if (!sent?.id) throw new Error("Resend nie zwróciło id wiadomości");
+  if (!sent?.id) throw new Error("Resend returned no message id");
   return sent.id;
 }

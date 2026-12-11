@@ -327,7 +327,7 @@ Właściciele plików: 3.3b ma `server/auth` i `server-actions/auth`; 3.4 ma `se
 | **A9** | Limit żądań dla zamówień i P24 (B5): (a) nic; (b) licznik w Redis z wysokim progiem | (b) bez nowej usługi; ryzyko blokady klientów za wspólnym adresem IP | **(b)**, w fali `checkout`, najpierw tydzień samych logów |
 | **A10** | Usuwanie zamówienia (B1, nieużywane w panelu): (a) usuń endpoint; (b) napraw zwrot stanów | (b) to praca nad funkcją, której nikt nie woła | **(a)** |
 
-Później, przy swojej fali: B12 (oferty po usunięciu produktu), B23 (parametr rozmiaru dziecięcego), B24 (niedziela w dacie wysyłki). Nowy punkt: przyciski „Zwróć wpłatę” prowadzą do `/orders/send-refund/[id]`, a strona leży pod `/orders/allegro/send-refund/[id]`. Poprawka to 3 linie. Proponuję dodać ją do hotfixa po potwierdzeniu w przeglądarce.
+Później, przy swojej fali: B12 (oferty po usunięciu produktu), B23 (parametr rozmiaru dziecięcego), B24 (niedziela w dacie wysyłki). Naprawione na gałęzi refaktoru (2026-12-11), nie ma tego w hotfixie: przyciski „Zwróć wpłatę” prowadziły do `/orders/send-refund/[id]`, a strona leży pod `/orders/allegro/send-refund/[id]`. Poprawka to 3 linie. Proponuję dodać ją do hotfixa po potwierdzeniu w przeglądarce.
 
 **Wybory techniczne (bez decyzji):**
 - `Result` tylko w akcjach; serwisy rzucają, więc kod jest krótszy.

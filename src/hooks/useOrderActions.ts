@@ -50,7 +50,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       showToast("Brak wpłaty do zwrotu", "default");
       return;
     }
-    router.push(`/admin-panel/orders/send-refund/${order.id}`);
+    router.push(`/admin-panel/orders/allegro/send-refund/${order.id}`);
   };
 
   /** True when the status was saved, also when the e-mail or Allegro failed. The action refreshes the table. */
@@ -126,7 +126,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
         return;
       }
 
-      router.push(`/admin-panel/orders/send-refund/${id}`);
+      router.push(`/admin-panel/orders/allegro/send-refund/${id}`);
     },
   };
 

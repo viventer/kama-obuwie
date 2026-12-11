@@ -12,7 +12,7 @@
     "lint": "biome check",
     "email": "email dev --dir ./src/components/store/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --conditions=react-server --import tsx scripts/rebuild-sales-daily.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "vitest run --configLoader runner --project unit",
     "test:int": "scripts/test/run.sh int",
     "test:sandbox": "scripts/test/run.sh sandbox",

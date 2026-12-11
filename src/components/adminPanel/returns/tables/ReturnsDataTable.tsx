@@ -213,7 +213,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
         );
         return;
       }
-      router.push(`/admin-panel/orders/send-refund/${order.id}`);
+      router.push(`/admin-panel/orders/allegro/send-refund/${order.id}`);
     } catch (error) {
       showToast("Wystąpił błąd podczas zatwierdzania zwrotu", "error");
     }

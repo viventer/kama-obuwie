@@ -1,9 +1,11 @@
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
 import { buildOffer } from "../../fixtures/offer";
+import { buildOrder } from "../../fixtures/order";
 import { buildProduct } from "../../fixtures/product";
 import {
   seedCategory,
   seedOffer,
+  seedOrder,
   seedProduct,
   seedSizingTable,
   seedUser,
@@ -82,6 +84,8 @@ export async function wipeAndSeed(): Promise<void> {
     );
   }
 
+  await seedOrder(buildOrder("COD", { fulfillment: { status: "SENT" } }));
+
   await seedUser({
     ...buildUser({
       email: ADMIN_EMAIL,
@@ -92,6 +96,6 @@ export async function wipeAndSeed(): Promise<void> {
     id: ADMIN_UID,
   });
   console.log(
-    `seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, admin`,
+    `seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, 1 sent order, admin`,
   );
 }

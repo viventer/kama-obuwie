@@ -220,8 +220,6 @@ export const RequestPickupInputSchema = z.object({
 });
 export type RequestPickupInput = z.infer<typeof RequestPickupInputSchema>;
 
-export const GetLabelUrlSchema = z.object({ orderId: z.string().min(1) });
-
 export type ShipmentResult = {
   shipmentId: string;
   parcelNumber: string;

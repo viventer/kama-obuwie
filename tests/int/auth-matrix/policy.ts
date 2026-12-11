@@ -32,9 +32,12 @@ const fill = (
 export const policy: Record<string, PolicyEntry> = {
   ...fill(panel(), [
     "modules/orders/actions.ts#changeOrderStatusAction",
+    "modules/orders/actions.ts#getOrderAction",
+    "modules/orders/actions.ts#getRefundDocumentUrlAction",
+    "modules/orders/actions.ts#markInvoiceAddedAction",
+    "modules/orders/actions.ts#markMessageReadAction",
     "modules/offers/server/allegro/offers.ts#editAllegroOffer",
     "modules/offers/server/allegro/offers.ts#getAllegroOffer",
-    "modules/orders/server/allegroOrders.ts#syncAllegroOrders",
     "modules/offers/server/sync/syncGMCAvailability.ts#syncGMCAvailability",
     "modules/offers/server/sync/syncOffers.ts#syncAllegroOffers",
     "modules/catalog/server/allegroCategories.ts#getAllegroCategories",
@@ -90,8 +93,6 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/allegro/offers.ts#convertToAllegroDescription",
     "modules/offers/server/allegro/offers.ts#postIndividualAllegroOffer",
     "modules/offers/server/allegro/offers.ts#postIndividualAllegroOfferFromLegacy",
-    "modules/orders/server/allegroOrders.ts#getAllegroOrderEvents",
-    "modules/orders/server/allegroOrders.ts#getAllegroOrderDetails",
     "modules/returns/server/returns.ts#getAllegroReturns",
     "modules/shipping/server/allegroShipments.ts#getAllegroDeliveryServices",
     "modules/shipping/server/allegroShipments.ts#createAllegroShipment",
@@ -118,17 +119,11 @@ export const policy: Record<string, PolicyEntry> = {
     "modules/offers/server/merchantCenter/manageProducts.ts#insertProductsToGoogleMerchantCenter",
     "modules/offers/server/merchantCenter/manageProducts.ts#convertOfferToMerchantCenterProducts",
   ]),
-  "modules/orders/server/orderEmails.ts#sendOrderEmail": pub(
-    "Called by guest checkout, the P24 webhook and the order status change. Importing it in a client component would open a mail relay.",
-  ),
   "modules/catalog/server/files.ts#getImageUrl": pub(
     "Explicitly public file URL, no I/O, no secrets.",
   ),
   "modules/catalog/server/files.ts#getImagesUrls": pub(
     "Explicitly public file URL, no I/O, no secrets.",
-  ),
-  "modules/orders/server/orders.ts#transformFrontendOrderToOrder": pub(
-    "Cart conversion in the public checkout; the order write is in createOrder.",
   ),
   "modules/catalog/server/products.ts#getProductsListingData": pub(
     "Storefront listing.",
@@ -162,7 +157,6 @@ export const policy: Record<string, PolicyEntry> = {
     "GET /api/allegro/offers/[id]",
     "POST /api/allegro/offers/individual",
     "POST /api/allegro/offers",
-    "GET /api/allegro/orders/events",
     "POST /api/allegro/orders/refunds",
     "PUT /api/allegro/orders/status/[id]",
     "GET /api/allegro/parameters/[categoryId]",
@@ -188,9 +182,7 @@ export const policy: Record<string, PolicyEntry> = {
     "DELETE /api/offers/[id]",
     "POST /api/offers",
     "GET /api/offers",
-    "GET /api/orders/[id]",
     "PATCH /api/orders/[id]",
-    "DELETE /api/orders/[id]",
     "POST /api/orders/refund-document",
     "GET /api/orders/shipment-management/label/[id]",
     "GET /api/sync/allegro-offers/status",

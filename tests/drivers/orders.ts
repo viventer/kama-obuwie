@@ -1,15 +1,12 @@
-import { DELETE } from "@/app/api/orders/[id]/route";
+import { POST as allegroOrdersCron } from "@/app/api/sync/allegro-orders/route";
 import { changeOrderStatusAction } from "@/modules/orders/actions";
 import type { ChangeOrderStatus, Order } from "@/modules/orders/schemas";
 import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { nextId } from "../fixtures/build";
 import { buildOffer, type OfferOverrides } from "../fixtures/offer";
 import { seedOffer } from "../fixtures/seed";
-import {
-  callRoute,
-  type RouteHandler,
-  type RouteResult,
-} from "../support/route";
+import { signedQstashRequest } from "../support/qstash";
+import { callRouteWithRequest, type RouteHandler } from "../support/route";
 import { asRole } from "../support/session";
 import { seedAllegroTokenOnlyInFirestore } from "./auth";
 
@@ -30,14 +27,6 @@ export async function seedDtcOffer(
     }),
   );
   return { id, sku };
-}
-
-export function deleteOrder(id: string): Promise<RouteResult> {
-  return callRoute(DELETE as RouteHandler, {
-    method: "DELETE",
-    path: `/api/orders/${id}`,
-    params: { id },
-  });
 }
 
 export const changeStatusAsAdmin = (input: ChangeOrderStatus) =>
@@ -79,4 +68,22 @@ export async function offerSizeAvailability(
 /** salesDaily bucket day for an order's createdAt (Europe/Warsaw). */
 export function orderSalesDay(createdAt: string): string | null {
   return salesDayFromCreatedAt(createdAt);
+}
+
+/** The cron call that imports the Allegro orders, signed like QStash does. Returns the status. */
+export async function importAllegroOrders(): Promise<number> {
+  const { status } = await callRouteWithRequest(
+    allegroOrdersCron as RouteHandler,
+    signedQstashRequest("http://localhost:3000/api/sync/allegro-orders", {}),
+  );
+  return status;
+}
+
+export async function ordersByAllegroId(allegroId: string): Promise<Order[]> {
+  const { adminDB } = await import("@/server/firebase");
+  const snap = await adminDB
+    .collection("orders")
+    .where("allegroId", "==", allegroId)
+    .get();
+  return snap.docs.map((doc) => doc.data() as Order);
 }

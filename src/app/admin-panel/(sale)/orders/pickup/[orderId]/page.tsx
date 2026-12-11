@@ -1,11 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
-import { OrderWithId } from "@/modules/orders/schemas";
-import CreateAllegroLabelForm from "@/modules/shipping/components/allegro/CreateAllegroLabelForm";
+import { getOrder } from "@/modules/orders/server/queries";
 import RequestPickupForm from "@/modules/shipping/components/RequestPickupForm";
 import { getPickupProposals } from "@/modules/shipping/server/allegroShipments";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -19,13 +17,13 @@ export async function generateMetadata() {
 }
 
 export default async function RequestPickupPage(props: Props) {
-  await requirePageUser();
+  const actor = await requirePageUser();
 
   const { orderId } = await props.params;
   const searchParams = await props.searchParams;
   const shipmentId = searchParams.shipmentId as string;
 
-  const { data } = await getDocumentFromAdminDB<OrderWithId>("orders", orderId);
+  const data = await getOrder(actor, orderId);
 
   if (!data) {
     return notFound();

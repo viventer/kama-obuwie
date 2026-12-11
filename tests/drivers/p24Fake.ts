@@ -1,7 +1,8 @@
 import { createServer, type IncomingMessage } from "node:http";
+import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend and the Allegro order status, the one approved exception to the no-mocks rule.
+ * Local stand-in for P24, Resend and the Allegro orders, the one approved exception to the no-mocks rule.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
  * Resend reads RESEND_BASE_URL when its module loads, so start it before the app is imported
@@ -14,6 +15,8 @@ export interface P24Fake {
   subjects: string[];
   /** Order statuses Allegro accepted, by its order id. */
   allegroStatuses: Map<string, string>;
+  /** Allegro orders by id. Each call for the order events returns two events for every one of them. */
+  allegroOrders: Map<string, AllegroOrder>;
   sessions: Map<string, { status: 0 | 1 | 2; amount: number; orderId: number }>;
   mode: {
     /** ok verifies; lost verifies at P24 and drops the response; reject, unexpected and down fail. */
@@ -43,6 +46,7 @@ export async function startP24Fake(): Promise<P24Fake> {
     calls: { verify: 0, lookup: 0, register: 0, emails: 0 },
     subjects: [],
     allegroStatuses: new Map(),
+    allegroOrders: new Map(),
     sessions: new Map(),
     mode: { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" },
     registerGate: null,
@@ -50,6 +54,7 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.calls = { verify: 0, lookup: 0, register: 0, emails: 0 };
       fake.subjects = [];
       fake.allegroStatuses.clear();
+      fake.allegroOrders.clear();
       fake.sessions.clear();
       fake.mode = { verify: "ok", lookup: "ok", emails: "ok", allegro: "ok" };
       fake.registerGate = null;
@@ -118,6 +123,22 @@ export async function startP24Fake(): Promise<P24Fake> {
       fake.allegroStatuses.set(allegroOrder[1], String(body.status));
       return send(204, {});
     }
+    if (req.method === "GET" && url.startsWith("/order/events?")) {
+      const events = [...fake.allegroOrders.keys()].flatMap((id, index) =>
+        [0, 1].map((n) => ({
+          id: `event-${index}-${n}`,
+          occurredAt: `2026-01-01T00:0${n}:00.000Z`,
+          order: { checkoutForm: { id } },
+        })),
+      );
+      return send(200, { events });
+    }
+    if (req.method === "GET" && url.startsWith("/order/checkout-forms/")) {
+      const order = fake.allegroOrders.get(url.split("/")[3]);
+      return order ? send(200, order) : send(404, {});
+    }
+    if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
+      return send(200, { images: ["https://example.invalid/allegro.jpg"] });
     return send(404, {});
   });
 

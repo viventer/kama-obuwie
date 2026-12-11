@@ -1,28 +1,13 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder } from "../../drivers/orders";
 import { postP24Register } from "../../drivers/p24";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { expectClientRefusal, isolateTests } from "../orders/_fixtures";
+import { expectClientRefusal, isolateTests } from "../../support/intTests";
 
 isolateTests();
 
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 afterEach(() => vi.restoreAllMocks());
 
 const P24_ORDER_ID = 424242;

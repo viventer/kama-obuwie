@@ -1,6 +1,7 @@
 import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getImageUrl } from "@/lib/image-url";
 import type {
   ColorVariant,
   Description,
@@ -11,16 +12,12 @@ import type {
 import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
 import type { AllegroOffer } from "@/modules/offers/schemas";
 import { getFormattedSizingTable } from "@/modules/offers/sizingTableHtml";
-import { getImageUrl } from "@/server/storage-urls";
 
 export type InsoleLength = SizingTable["insoleLengths"][number];
 
 /** The "how to choose a size" picture is always the last one: the description refers to it by position. */
-export async function withChoosingSizeImage(
-  images: string[],
-): Promise<string[]> {
-  const url = await getImageUrl(choosingSizeImageFilePath);
-  if (!url) return images;
+export function withChoosingSizeImage(images: string[]): string[] {
+  const url = getImageUrl(choosingSizeImageFilePath);
   return [...images.filter((image) => image !== url), url];
 }
 

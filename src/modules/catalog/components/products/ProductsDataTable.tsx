@@ -37,58 +37,38 @@ const filterColumns: ColumnDef<ProductWithId>[] = [
   },
 ];
 
+const ACCESSORY_COLUMNS: ColumnName<ProductWithId>[] = [
+  { attributeName: "brand", displayName: "Marka" },
+  { attributeName: "manufacturerCode", displayName: "Kod producenta" },
+  { attributeName: "purchasePrice", displayName: "Cena zakupu" },
+  { attributeName: "suggestedPrice", displayName: "Cena sugerowana" },
+];
+const SHOE_COLUMNS: ColumnName<ProductWithId>[] = [
+  ...ACCESSORY_COLUMNS,
+  { attributeName: "colorVariants", displayName: "Warianty" },
+];
+
 export default function ProductsDataTable({
   data,
   categories,
 }: {
-  data: ProductWithId[] | null;
+  data: ProductWithId[];
   categories: CategoryWithId[];
 }) {
   const { productType } = useProductTypeContext();
-  const [filteredData, setFilteredData] = useState<ProductWithId[] | null>(
-    null,
-  );
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rootCategoryFilter, setRootCategoryFilter] = useState<
     RootCategory | "all"
   >("all");
   const [categoryFilter, setCategoryFilter] = useState<string | "all">("all");
 
-  const elementaryColumnNames = [
-    { attributeName: "brand", displayName: "Marka" },
-    { attributeName: "manufacturerCode", displayName: "Kod producenta" },
-    { attributeName: "purchasePrice", displayName: "Cena zakupu" },
-    { attributeName: "suggestedPrice", displayName: "Cena sugerowana" },
-  ];
-  const shoesProductColumnNames = [
-    ...elementaryColumnNames,
-    { attributeName: "colorVariants", displayName: "Warianty" },
-  ];
-  const [columnNames, setColumnNames] = useState<ColumnName<ProductWithId>[]>(
-    elementaryColumnNames,
-  );
-
   const router = useRouter();
 
-  useEffect(() => {
-    if (!data) {
-      return;
-    }
-
-    const newData = data.filter(
-      (product) => product.productType === productType,
-    );
-    setFilteredData(newData);
-
-    if (
-      productType === "obuwie" &&
-      columnNames.length !== shoesProductColumnNames.length
-    ) {
-      setColumnNames(shoesProductColumnNames);
-    } else if (productType === "akcesoria") {
-      setColumnNames(elementaryColumnNames);
-    }
-  }, [data, productType]);
+  // A new array takes the table back to the first page, so it is kept between renders.
+  const rows = useMemo(
+    () => data.filter((product) => product.productType === productType),
+    [data, productType],
+  );
 
   useEffect(() => {
     setRootCategoryFilter("all");
@@ -172,14 +152,13 @@ export default function ProductsDataTable({
 
   return (
     <DataTable
-      data={filteredData || []}
-      columnNames={columnNames}
+      data={rows}
+      columnNames={productType === "obuwie" ? SHOE_COLUMNS : ACCESSORY_COLUMNS}
       actions={actions}
       searchPlaceholder="Szukaj produktu"
       searchColumns={["brand", "manufacturerCode"]}
       hasImages={true}
       imageAttribute="samplePhoto"
-      imageFolderPath={`products/sample-photos/${productType}`}
       filterColumns={filterColumns}
       defaultHiddenColumnIds={["rootCategory", "categoryId"]}
       columnFilters={columnFilters}

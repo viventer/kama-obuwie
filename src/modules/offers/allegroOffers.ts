@@ -7,8 +7,6 @@ import {
   type Description,
   DescriptionVariables,
 } from "@/modules/catalog/schemas";
-import { AppError } from "@/server/errors";
-import type { AllegroOffer, OfferWithId } from "./schemas";
 
 export const normalizeAllegroParamName = (value: string): string => {
   return value
@@ -148,76 +146,4 @@ export async function convertToAllegroDescription(
   }
 
   return { sections };
-}
-
-/** The part of the offer form that Allegro stores. Throws when a required value is missing. */
-export function convertOfferPartialToAllegroOfferPartial(
-  offerFragment: Partial<OfferWithId>,
-  salesChannel: "AL1",
-): Partial<AllegroOffer> {
-  const allegroOffer: Partial<AllegroOffer> = {};
-
-  if (offerFragment.sellingPrices?.[salesChannel]) {
-    allegroOffer.sellingMode = {
-      price: {
-        amount: offerFragment.sellingPrices[salesChannel],
-        currency: "PLN",
-      },
-    };
-  } else {
-    throw new AppError(
-      "INVALID",
-      `Brak ceny sprzedaży dla kanału ${salesChannel}`,
-    );
-  }
-
-  if (offerFragment.shippingRates?.[salesChannel]?.allegroId) {
-    allegroOffer.delivery = {
-      shippingRates: {
-        id: offerFragment.shippingRates[salesChannel].allegroId,
-      },
-    };
-  } else {
-    throw new AppError(
-      "INVALID",
-      `Brak stawek wysyłki dla kanału ${salesChannel}`,
-    );
-  }
-
-  const afterSalesServices: AllegroOffer["afterSalesServices"] = {
-    impliedWarranty: { id: "" },
-    returnPolicy: { id: "" },
-  };
-
-  if (offerFragment.returnPolicy?.[salesChannel]) {
-    afterSalesServices.returnPolicy = {
-      id: offerFragment.returnPolicy[salesChannel],
-    };
-  } else {
-    throw new AppError(
-      "INVALID",
-      `Brak polityki zwrotów dla kanału ${salesChannel}`,
-    );
-  }
-
-  if (offerFragment.impliedWarranty?.[salesChannel]) {
-    afterSalesServices.impliedWarranty = {
-      id: offerFragment.impliedWarranty[salesChannel],
-    };
-  } else {
-    throw new AppError(
-      "INVALID",
-      `Brak warunków reklamacji dla kanału ${salesChannel}`,
-    );
-  }
-
-  if (offerFragment.warranty?.[salesChannel]) {
-    afterSalesServices.warranty = {
-      id: offerFragment.warranty[salesChannel],
-    };
-  }
-
-  allegroOffer.afterSalesServices = afterSalesServices;
-
-  return allegroOffer;
 }

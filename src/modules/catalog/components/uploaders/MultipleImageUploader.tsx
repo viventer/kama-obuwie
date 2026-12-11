@@ -16,10 +16,10 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useToast } from "@/hooks/useToast";
+import { getImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import {
   deleteImageFromStorage,
-  getImagesUrls,
   uploadImageToStorage,
 } from "@/modules/catalog/actions";
 import { getNewFileName } from "@/modules/catalog/files";
@@ -53,26 +53,10 @@ export default function MultipleImageUploader({
   onToggleAiCoCreated,
   lockedAiPaths,
 }: MultipleImageUploaderProps) {
-  const [images, setImages] = useState<ImageItem[]>([]);
+  const [images, setImages] = useState<ImageItem[]>(() =>
+    filePaths.map((filePath) => ({ filePath, url: getImageUrl(filePath) })),
+  );
   const { showToast } = useToast();
-
-  useEffect(() => {
-    (async () => {
-      const urls = await getImagesUrls(filePaths);
-
-      if (!urls) {
-        setImages([]);
-        return;
-      }
-
-      const loaded: ImageItem[] = urls.map((url, idx) => ({
-        filePath: filePaths[idx],
-        url,
-      }));
-
-      setImages(loaded);
-    })();
-  }, []);
 
   useEffect(() => {
     setFilePaths(images.map((img) => img.filePath));

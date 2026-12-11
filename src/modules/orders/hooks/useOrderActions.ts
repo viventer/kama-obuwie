@@ -1,9 +1,13 @@
 import { useRouter } from "next/navigation";
 import { TableAction } from "@/components/admin/data-table/columns";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { getRefundDocumentLinkAction } from "@/modules/returns/actions";
+import {
+  getRefundMethod,
+  hasAllegroPayment,
+  REFUND_REFUSALS,
+} from "@/modules/returns/refund-method";
 import { getLabelUrlAction } from "@/modules/shipping/actions";
 import { changeOrderStatusAction, getOrderAction } from "../actions";
 import type {
@@ -16,16 +20,11 @@ export type OrderActions = {
   [key in OrderPhase]: TableAction[];
 };
 
-const WARNINGS: Record<ChangeOrderStatusResult["warnings"][number], string> = {
-  email: "e-mail do klienta nie został wysłany.",
-  allegro: "Allegro nie dostało nowego statusu. Zmień go w panelu Allegro.",
-};
-
 export const useOrderActions = (orderPhase: OrderPhase) => {
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
   const router = useRouter();
   const run = useRunAction();
+  const runWithLoader = useRunAction({ loading: true });
 
   const createLabelRedirect = (isFromAllegro: boolean, orderId: string) => {
     const createLabelUrl = isFromAllegro
@@ -39,18 +38,12 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     order: ChangeOrderStatusResult["order"],
     noPaymentToast: "default" | "error",
   ) => {
-    if (order.salesChannel === "AL2") {
-      showToast(
-        "Konto Allegro AL2 jest zamknięte. Nie można zwrócić wpłaty.",
-        "error",
-      );
+    const method = getRefundMethod(order);
+    if (method === "CLOSED_ACCOUNT") {
+      showToast(REFUND_REFUSALS.CLOSED_ACCOUNT, "error");
       return;
     }
-    if (
-      !order.allegroPayment?.paidAmount ||
-      !order.allegroPayment.id ||
-      (order.refund?.type && order.refund.type !== "NONE")
-    ) {
+    if (method === "REFUNDED" || !hasAllegroPayment(order)) {
       showToast("Brak wpłaty do zwrotu", noPaymentToast);
       return;
     }
@@ -69,9 +62,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     if (!result) return false;
 
     const { order, warnings } = result.data;
-    for (const warning of warnings) {
-      showToast(`Status został zapisany, ale ${WARNINGS[warning]}`, "error");
-    }
+    for (const warning of warnings) showToast(warning, "error");
     if (order.salesChannel === "AL2" && order.allegroId) {
       // D-AL2-1: zamówienia AL2 nie są wysyłane do API Allegro.
       showToast(
@@ -88,7 +79,7 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
       );
     } else if (status === "CANCELLED") {
       // A cancelled cash-on-delivery order has no payment to return.
-      if (order.allegroPayment?.type === "CASH_ON_DELIVERY") {
+      if (getRefundMethod(order) === "TRANSFER") {
         showToast("Brak wpłaty do zwrotu", "default");
       } else {
         openRefund(order, "default");
@@ -122,12 +113,10 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   const downloadRefundDocumentAction: TableAction = {
     name: "Potwierdzenie zwrotu wpłaty",
     onClick: async (id) => {
-      startLoading();
-      const result = await run(
+      const result = await runWithLoader(
         getRefundDocumentLinkAction({ orderId: id ?? "" }),
         "Nie udało się pobrać potwierdzenia zwrotu wpłaty",
       );
-      stopLoading();
       if (result) window.open(result.data, "_blank");
     },
   };
@@ -135,12 +124,10 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
   const downloadShippingLabelAction: TableAction = {
     name: "Pobierz etykietę przesyłki",
     onClick: async (id) => {
-      startLoading();
-      const result = await run(
+      const result = await runWithLoader(
         getLabelUrlAction({ orderId: id ?? "" }),
         "Nie udało się pobrać etykiety przesyłki",
       );
-      stopLoading();
       if (!result) return;
       window.open(result.data, "_blank");
       showToast("Etykieta przesyłki została otwarta", "success");
@@ -238,7 +225,6 @@ export const useOrderActions = (orderPhase: OrderPhase) => {
     {
       name: "Przenieś do realizacji",
       onClick: async (id) => {
-        // sprawdź czy wszystkie środki zostały zwrócone, jeśli tak - nie przenoś do realizacji
         if (!(await changeStatus(id, "PROCESSING"))) return;
         showToast("Zamówienie zostało przeniesione do realizacji.", "success");
       },

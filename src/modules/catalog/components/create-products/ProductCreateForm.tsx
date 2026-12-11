@@ -89,7 +89,6 @@ export default function ProductCreateForm({
       <div className="flex flex-col gap-4">
         <Form {...form}>
           <FormField
-            rules={{ required: "Zdjęcie poglądowe jest wymagane" }}
             control={form.control}
             name="samplePhoto"
             render={({ field }) => (
@@ -119,7 +118,6 @@ export default function ProductCreateForm({
           />
           <FormField
             control={form.control}
-            rules={{ required: "Kod producenta jest wymagany." }}
             name="manufacturerCode"
             render={({ field }) => (
               <FormItem>
@@ -133,7 +131,6 @@ export default function ProductCreateForm({
           <FormField
             control={form.control}
             name="purchasePrice"
-            rules={{ required: "Cena zakupu jest wymagana." }}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Cena zakupu</FormLabel>
@@ -151,7 +148,6 @@ export default function ProductCreateForm({
           <FormField
             control={form.control}
             name="suggestedPrice"
-            rules={{ required: "Sugerowana cena jest wymagana." }}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Sugerowana cena sprzedaży</FormLabel>
@@ -170,10 +166,6 @@ export default function ProductCreateForm({
             <FormField
               control={form.control}
               name="colorVariants"
-              rules={{
-                required:
-                  "Przynajmniej jeden wariant kolorystyczny jest wymagany.",
-              }}
               render={({ field }) => (
                 <AddColorVariants
                   value={field.value}

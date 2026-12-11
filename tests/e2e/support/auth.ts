@@ -76,7 +76,7 @@ function get(
   });
 }
 
-/** Custom token → POST /api/auth/login → storageState, then checks the AL1 connection and compiles the panel routes. */
+/** Custom token → POST /api/auth/login → storageState, then compiles the panel routes and fails when the panel redirects to the Allegro connect page. */
 export async function loginAndWarm(): Promise<void> {
   await ensureAuthUser();
   const { adminAuth } = await import("@/server/firebase");
@@ -95,21 +95,19 @@ export async function loginAndWarm(): Promise<void> {
   if (!sessionId) throw new Error("Login did not set the sessionId cookie.");
   writeState(sessionId);
 
-  const status = await get("/api/allegro/status", sessionId, 120_000);
-  const body = (await status.json().catch(() => null)) as {
-    AL1?: unknown;
-  } | null;
-  if (!status.ok || body?.AL1 !== true)
-    throw new Error(
-      `Allegro AL1 is not connected (status HTTP ${status.status}).`,
-    );
-
   for (const path of [
-    "/",
     "/admin-panel/orders/processing",
     "/admin-panel/orders/new",
+    "/",
   ]) {
     const response = await get(path, sessionId, 180_000);
+    // The panel layout sends an admin whose Allegro account is not connected to the connect page.
+    if (
+      response.headers.get("location")?.endsWith("/admin-auth/allegro-connect")
+    )
+      throw new Error(
+        "Allegro AL1 is not connected: the panel redirects to the connect page. The copied Allegro token does not work.",
+      );
     if (response.status !== 200)
       throw new Error(`Warming ${path} returned HTTP ${response.status}.`);
   }

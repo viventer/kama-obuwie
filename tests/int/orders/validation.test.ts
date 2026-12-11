@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 import { placeOrder } from "../../drivers/checkout";
 import { offerSizeAvailability, seedDtcOffer } from "../../drivers/orders";
-import { asAnonymous } from "../../support/session";
 import {
   codFrontendOrder,
   expectClientRefusal,
   isolateTests,
-} from "./_fixtures";
+} from "../../support/intTests";
+import { asAnonymous } from "../../support/session";
 
 isolateTests();
 

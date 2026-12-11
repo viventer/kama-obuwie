@@ -1,42 +1,26 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   computeP24Sign,
   p24NotificationSignParams,
 } from "@/integrations/p24/sign";
 import { salesDayFromCreatedAt } from "@/modules/stats/sales";
+import { fake } from "../../drivers/fakeServices";
 import { readOrder } from "../../drivers/orders";
 import {
-  notificationSign,
+  notification,
+  notificationFields,
+  P24_ORDER_ID,
   type P24Notification,
   postP24Status,
-  postP24StatusWatchingVerify,
 } from "../../drivers/p24";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { isolateTests } from "../orders/_fixtures";
+import { isolateTests } from "../../support/intTests";
 
 isolateTests();
 
-// Resend reads RESEND_BASE_URL when its module loads, so the stand-in has to run before the app is imported.
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 afterEach(() => vi.restoreAllMocks());
-
-const P24_ORDER_ID = 424242;
 
 async function seedInitiatedP24(): Promise<{
   id: string;
@@ -52,29 +36,6 @@ async function seedInitiatedP24(): Promise<{
     );
   const id = await seedOrder(order);
   return { id, sessionId, amount };
-}
-
-function notificationFields(sessionId: string, amount: number) {
-  return {
-    merchantId: 1,
-    posId: 1,
-    sessionId,
-    amount,
-    originAmount: amount,
-    currency: "PLN",
-    orderId: P24_ORDER_ID,
-    methodId: 1,
-    statement: "test",
-  };
-}
-
-function notification(
-  sessionId: string,
-  amount: number,
-  sign?: string,
-): P24Notification {
-  const fields = notificationFields(sessionId, amount);
-  return { ...fields, sign: sign ?? notificationSign(fields) };
 }
 
 async function transactionOf(orderId: string, sessionId: string) {
@@ -96,22 +57,19 @@ describe("P24 status notification", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { id, sessionId, amount } = await seedInitiatedP24();
 
-    const forged = await postP24StatusWatchingVerify(
+    const forged = await postP24Status(
       notification(sessionId, amount, "forged-sign-value"),
     );
-    const wrongAmount = await postP24StatusWatchingVerify(
+    const wrongAmount = await postP24Status(
       notification(sessionId, amount - 100),
     );
-    const malformed = await postP24StatusWatchingVerify({
+    const malformed = await postP24Status({
       ...notification(sessionId, amount),
       sign: 12345,
     } as unknown as P24Notification);
 
-    expect(
-      [forged, wrongAmount, malformed].map((r) => r.result.status),
-    ).toEqual([400, 400, 400]);
-    expect([forged, wrongAmount, malformed].map((r) => r.verifyCalls)).toEqual([
-      0, 0, 0,
+    expect([forged, wrongAmount, malformed].map((r) => r.status)).toEqual([
+      400, 400, 400,
     ]);
     expect(fake.calls.verify).toBe(0);
     expect((await transactionOf(id, sessionId)).status).toBe("INITIATED");

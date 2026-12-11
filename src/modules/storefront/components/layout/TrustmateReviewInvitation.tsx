@@ -10,7 +10,8 @@ const TRUSTMATE_INVITATION_SCRIPT_URL =
 type TrustmateReviewInvitationProps = {
   userName: string;
   userEmail: string;
-  orderNumber: string;
+  /** Missing on orders from 2025. */
+  orderNumber?: string;
 };
 
 export default function TrustmateReviewInvitation({

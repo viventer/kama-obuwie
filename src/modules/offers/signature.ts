@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import type { Product } from "@/modules/catalog/schemas";
 
 export type ParsedSignature = {
   brand?: string;
@@ -10,7 +11,14 @@ export function normalizeSignature(signature: string): string {
   return (signature || "").replace(/\s+/g, " ").trim();
 }
 
-// Zakładany format: "{brand...} {manufacturerCode} {colorVariantName}"
+export function buildSignature(
+  { brand, manufacturerCode }: Pick<Product, "brand" | "manufacturerCode">,
+  colorVariantName: string,
+): string {
+  return `${`${brand || ""} ${manufacturerCode}`.trim()} ${colorVariantName}`;
+}
+
+/** Reads back what `buildSignature` wrote: the last two words are the code and the variant, the rest is the brand. */
 export function parseSignature(signature: string): ParsedSignature {
   const normalized = normalizeSignature(signature);
   if (!normalized) return {};

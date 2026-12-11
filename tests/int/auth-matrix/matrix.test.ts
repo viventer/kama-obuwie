@@ -15,7 +15,7 @@ import {
   inlineUseServerHits,
   type RouteRef,
 } from "./discover";
-import { type Access, policy } from "./policy";
+import { policy } from "./policy";
 
 const CALL_MS = 10_000;
 const CONCURRENCY = 8;
@@ -23,19 +23,13 @@ const TEST_MS = 90_000;
 
 const actions = await discoverActions();
 const routes = await discoverRoutes();
-const accessOf = (id: string): Access | undefined => policy[id]?.access;
-const isPanel = (id: string): boolean => accessOf(id) === "PANEL";
+// Panel access is the default: only the exceptions are listed in policy.ts.
+const isPanel = (id: string): boolean => !policy[id];
 
 const panelRoutes = routes.filter((route) => isPanel(route.id));
-const sessionRoutes = routes.filter(
-  (route) => accessOf(route.id) === "SESSION",
-);
-const qstashRoutes = routes.filter((route) => accessOf(route.id) === "QSTASH");
-const guardedActions = actions.filter((action) => isPanel(action.id));
-const recordedGaps = guardedActions.filter((action) => policy[action.id]?.bug);
-const protectedActions = guardedActions.filter(
-  (action) => !policy[action.id]?.bug,
-);
+const sessionRoutes = routes.filter((route) => policy[route.id] === "SESSION");
+const qstashRoutes = routes.filter((route) => policy[route.id] === "QSTASH");
+const panelActions = actions.filter((action) => isPanel(action.id));
 
 /** Runs `run` for every item (a few at a time). A thrown error or a timeout becomes the outcome, never a pass. */
 async function outcomes<T extends { id: string }>(
@@ -119,22 +113,10 @@ async function actionOutcome(
   }
 }
 
-let anonymousActions: Promise<Map<string, string>> | undefined;
-const anonymousOutcomes = () =>
-  (anonymousActions ??= outcomes(guardedActions, (action) =>
-    actionOutcome(action),
-  ));
-
 describe("auth matrix", () => {
-  it("policy.ts lists exactly the server actions and routes that exist", () => {
+  it("every exception in policy.ts is a server action or route that exists", () => {
     const live = new Set([...actions, ...routes].map((item) => item.id));
-    const missing = [...live]
-      .filter((id) => !policy[id])
-      .map((id) => `no policy: ${id}`);
-    const dead = Object.keys(policy)
-      .filter((id) => !live.has(id))
-      .map((id) => `dead policy: ${id}`);
-    expect([...missing, ...dead].sort()).toEqual([]);
+    expect(Object.keys(policy).filter((id) => !live.has(id))).toEqual([]);
   });
 
   it("no server action module has a use server directive in the middle of the file", () => {
@@ -163,7 +145,7 @@ describe("auth matrix", () => {
           ["403"],
         ),
         ...mismatches(
-          await outcomes(protectedActions, (action) =>
+          await outcomes(panelActions, (action) =>
             actionOutcome(action, unverified),
           ),
           ["FORBIDDEN"],
@@ -174,29 +156,14 @@ describe("auth matrix", () => {
   );
 
   it(
-    "guarded server actions refuse with UNAUTHORIZED without a session",
+    "server actions refuse with UNAUTHORIZED without a session",
     async () => {
-      const results = new Map(
-        [...(await anonymousOutcomes())].filter(([id]) =>
-          protectedActions.some((action) => action.id === id),
-        ),
+      // An empty list would pass every check here.
+      expect(panelActions.length).toBeGreaterThan(0);
+      const results = await outcomes(panelActions, (action) =>
+        actionOutcome(action),
       );
       expect(mismatches(results, ["UNAUTHORIZED"])).toEqual([]);
-    },
-    TEST_MS,
-  );
-
-  it(
-    "the unprotected server actions are exactly the recorded ones (B15)",
-    async () => {
-      const unprotected = [...(await anonymousOutcomes())]
-        .filter(([, outcome]) => outcome !== "UNAUTHORIZED")
-        .map(([id]) => id);
-      const recorded = recordedGaps.map((action) => action.id);
-      expect({
-        newGaps: unprotected.filter((id) => !recorded.includes(id)).sort(),
-        fixedGaps: recorded.filter((id) => !unprotected.includes(id)).sort(),
-      }).toEqual({ newGaps: [], fixedGaps: [] });
     },
     TEST_MS,
   );

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { choosingSizeImageFilePath } from "@/lib/constants";
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
@@ -11,20 +12,9 @@ import type {
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { getImagesUrls, getImageUrl } from "@/server/storage-urls";
 import type { connectedOfferData, StoreProductPageData } from "../schemas";
 
 type PageData = Omit<StoreProductPageData, "choosingSizeImageUrl">;
-
-async function getChoosingSizeImageUrl(): Promise<string | undefined> {
-  try {
-    const url = await getImageUrl(choosingSizeImageFilePath);
-    return url || undefined;
-  } catch (error) {
-    console.error("Błąd podczas pobierania obrazka z instrukcją:", error);
-    return undefined;
-  }
-}
 
 async function getSizingTable(
   sizingTableId: string | undefined,
@@ -57,7 +47,10 @@ export async function getStoreProductPageData({
       : await getLegacyOfferPage(id);
   if (!page) return null;
 
-  return { ...page, choosingSizeImageUrl: await getChoosingSizeImageUrl() };
+  return {
+    ...page,
+    choosingSizeImageUrl: getImageUrl(choosingSizeImageFilePath),
+  };
 }
 
 async function getProductPage(
@@ -84,13 +77,12 @@ async function getProductPage(
   const imagesUrls: Record<string, string[]> = {};
   const aiCoCreatedImageUrls: Record<string, string[]> = {};
   for (const [variantName, photos] of photosByVariant) {
-    imagesUrls[variantName] = [];
-    const urls = await getImagesUrls(photos.map((photo) => photo.filePath));
-    if (!urls) continue;
-    imagesUrls[variantName] = urls;
+    imagesUrls[variantName] = photos.map((photo) =>
+      getImageUrl(photo.filePath),
+    );
     aiCoCreatedImageUrls[variantName] = photos
-      .map((photo, index) => (photo.isAiCoCreated ? urls[index] : null))
-      .filter((url): url is string => Boolean(url));
+      .filter((photo) => photo.isAiCoCreated)
+      .map((photo) => getImageUrl(photo.filePath));
   }
 
   const offersData: Record<string, OfferWithId> = {};

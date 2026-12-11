@@ -1,19 +1,13 @@
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
-import { orderSalesDay, readOrder } from "../../drivers/orders";
+import { expect, it } from "vitest";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
+import { fake } from "../../drivers/fakeServices";
+import { readOrder } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
-import { isolateTests } from "./_fixtures";
+import { isolateTests } from "../../support/intTests";
 
 isolateTests();
-
-const fake = await vi.hoisted(async () => {
-  const { startP24Fake } = await import("../../drivers/p24Fake");
-  return startP24Fake();
-});
-
-afterAll(() => fake.close());
-beforeEach(() => fake.reset());
 
 const panelUser = { kind: "user", userId: "u1", role: "VERIFIED" } as const;
 
@@ -21,7 +15,7 @@ it("a full refund cancels the order and takes its sale out of the stats, without
   const { saveRefund } = await import("@/modules/orders/server/service");
   const order = buildOrder("COD");
   const id = await seedOrder(order);
-  const day = orderSalesDay(order.createdAt)!;
+  const day = salesDayFromCreatedAt(order.createdAt)!;
 
   await saveRefund(panelUser, id, { type: "PARTIAL", reason: "REFUND" });
   expect((await readOrder(id))?.fulfillment?.status).toBe("NEW");

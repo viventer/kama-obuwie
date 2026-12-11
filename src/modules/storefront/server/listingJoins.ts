@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getImageUrl } from "@/lib/image-url";
 import { isValidUrl } from "@/lib/utils";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
@@ -15,7 +16,6 @@ import {
 } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import { parseSignature } from "@/modules/offers/signature";
-import { getImageUrl } from "@/server/storage-urls";
 import { extractListingFilterAttributes } from "../listingFilters/extractAttributes";
 
 const resolveThumbnail = async (
@@ -30,7 +30,7 @@ const resolveThumbnail = async (
   if (offer.thumbnail) {
     if (isValidUrl(offer.thumbnail)) {
       for (const photo of editedPhotosForVariant) {
-        const url = await getImageUrl(photo.filePath);
+        const url = getImageUrl(photo.filePath);
         if (url === offer.thumbnail) {
           return {
             url: offer.thumbnail,
@@ -45,7 +45,7 @@ const resolveThumbnail = async (
       (photo) => photo.filePath === offer.thumbnail,
     );
     return {
-      url: (await getImageUrl(offer.thumbnail)) || "",
+      url: getImageUrl(offer.thumbnail),
       isAiCoCreated: matchingPhoto?.isAiCoCreated === true,
     };
   }
@@ -53,7 +53,7 @@ const resolveThumbnail = async (
   const editedPhotoForVariant = editedPhotosForVariant[0];
   if (editedPhotoForVariant) {
     return {
-      url: (await getImageUrl(editedPhotoForVariant.filePath)) || "",
+      url: getImageUrl(editedPhotoForVariant.filePath),
       isAiCoCreated: editedPhotoForVariant.isAiCoCreated === true,
     };
   }

@@ -35,8 +35,8 @@ exec 8>"$lock"
 flock 8
 
 case "$layer" in
-  int) exec npx vitest run --configLoader runner --project int "$@" ;;
-  sandbox) exec npx vitest run --configLoader runner --project 'sandbox:*' "$@" ;;
+  int) exec npx vitest run --project int "$@" ;;
+  sandbox) exec npx vitest run --project 'sandbox:*' "$@" ;;
   e2e) exec npx playwright test "$@" ;;
   exec) exec "$@" ;;
 esac

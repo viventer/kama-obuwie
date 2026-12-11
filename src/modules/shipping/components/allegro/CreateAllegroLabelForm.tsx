@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import SingleSelect from "@/components/admin/form/SingleSelect";
 import { Button } from "@/components/ui/button";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
@@ -11,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { Order, OrderWithId } from "@/modules/orders/schemas";
 import { createAllegroShipmentAction } from "@/modules/shipping/actions";
 import { bankAccountData } from "@/modules/shipping/constants";
+import { useCreateShipment } from "@/modules/shipping/hooks/useCreateShipment";
 import {
   availableInpostSendingMethods,
   CreateShipmentData,
@@ -18,7 +18,6 @@ import {
   inpostSendingMethodsTranslation,
 } from "@/modules/shipping/schemas";
 import { senderAddress } from "@/modules/shipping/senderAddress";
-import { NO_RESPONSE, reportShipment } from "../reportShipment";
 import AllegroPackageDataFormSection, {
   type CreateAllegroLabelFormValues,
 } from "./AllegroPackageDataFormSection";
@@ -41,7 +40,7 @@ export default function CreateAllegroLabelForm({
 
   const router = useRouter();
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const createShipment = useCreateShipment();
 
   if (!orderDeliveryData?.address) {
     router.replace("/admin-panel/orders/new");
@@ -100,8 +99,6 @@ export default function CreateAllegroLabelForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    startLoading();
-
     const deliveryPrice = Number(orderDeliveryData?.cost?.amount) || 0;
     const refundAmount = Number(orderData.refund?.amount?.amount) || 0;
     const totalToPay = Number(orderData.summary.totalToPay.amount);
@@ -146,27 +143,18 @@ export default function CreateAllegroLabelForm({
       };
     }
 
-    const result = await createAllegroShipmentAction({
-      orderId: orderData.id,
-      carrierId: deliveryService.carrierId,
-      data,
-    }).catch(() => null);
-    stopLoading();
-    if (!result) {
-      showToast(NO_RESPONSE, "error");
-      return;
-    }
-    if (!result.ok) {
-      showToast(result.error.message, "error");
-      return;
-    }
-
-    const shipment = result.data;
-    reportShipment(shipment, showToast);
+    const shipment = await createShipment(
+      createAllegroShipmentAction({
+        orderId: orderData.id,
+        carrierId: deliveryService.carrierId,
+        data,
+      }),
+    );
+    if (!shipment) return;
     if (
       shipment.isPickupAvailable &&
       deliveryService.carrierId !== "INPOST" &&
-      !shipment.warnings.includes("order")
+      shipment.isSaved
     ) {
       router.replace(
         `/admin-panel/orders/pickup/${orderData.id}?shipmentId=${shipment.shipmentId}`,

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useSaveAction } from "@/hooks/useSaveAction";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { addToMerchantCenterAction } from "../actions";
 import { OfferWithId } from "../schemas";
@@ -28,7 +28,7 @@ export default function AddOfferToGMCButton({
   const [titleDialogOpen, setTitleDialogOpen] = useState(false);
   const [gmcTitle, setGmcTitle] = useState("");
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useRunAction({ loading: true });
 
   const openTitleDialog = () => {
     const selectedOffer = offers.find((offer) => offer.id === selectedOfferId);

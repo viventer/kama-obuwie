@@ -1,12 +1,12 @@
 import { CircleDollarSignIcon, TriangleAlertIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { OrderWithId } from "@/modules/orders/schemas";
+import { StoredOrder } from "@/modules/orders/schemas";
 import RetryPaymentButton from "./RetryPaymentButton";
 
 export default function OrderTransactionDetails({
   orderData,
 }: {
-  orderData: OrderWithId;
+  orderData: StoredOrder;
 }) {
   const transactions = orderData.P24Transactions || [];
   const completedTransactions = transactions.filter(
@@ -89,7 +89,7 @@ export default function OrderTransactionDetails({
         )}
 
         {!isTransactionCompleted ? (
-          <RetryPaymentButton orderId={orderData.id as string} />
+          <RetryPaymentButton orderId={orderData.id} />
         ) : null}
       </CardContent>
     </Card>

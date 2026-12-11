@@ -38,11 +38,11 @@ Moduł ma tylko te pliki, których potrzebuje:
 
 Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActions.ts`.
 
-1. Komponent woła akcję przez `useRunAction`, które pokazuje błąd.
+1. Komponent woła akcję przez `useRunAction`, które pokazuje błąd. `useSaveAction` pokazuje też ostrzeżenia.
 2. `createAction(nazwa, schemat, run)` sprawdza sesję, potem kształt wejścia, i zamienia `AppError` na wynik. Akcja tylko woła serwis i odświeża widok.
 3. Funkcja serwisu ma `actor` jako pierwszy argument i `authorize(actor, "panel.access")` w pierwszej linii. Kilka funkcji świadomie tego nie robi, bo woła je gość albo import zamówień. Mówi o tym ich komentarz i nie wolno eksportować ich z pliku `"use server"`.
 4. Serwis czyta bieżący stan z bazy. Cen, kwot i uprawnień nie bierze z przeglądarki.
-5. Kolejność: walidacja → zapis → skutki uboczne (Allegro, GMC, e-mail). Skutek, który się nie uda po zapisie, wraca w `warnings`, a nie jako błąd. Przy pieniądzach i płatnych przesyłkach odwrotnie: najpierw rezerwacja, potem usługa, wzór w `returns/server/service.ts`.
+5. Kolejność: walidacja → zapis → skutki uboczne (Allegro, GMC, e-mail). Skutek, który się nie uda po zapisie, wraca w `warnings` jako gotowe polskie zdanie, a nie jako błąd. Przy pieniądzach i płatnych przesyłkach odwrotnie: najpierw rezerwacja, potem usługa, wzór w `returns/server/service.ts`.
 6. Oczekiwana odmowa to `AppError` z polskim komunikatem dla użytkownika. Resztę loguje `logError`. Nie loguj całego obiektu błędu.
 
 Route handler powstaje tylko dla: gościa w sklepie, webhooka, OAuth i zadania QStash. Panel używa akcji.

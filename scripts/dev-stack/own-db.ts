@@ -4,20 +4,18 @@
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts export-indexes
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts ensure <id>
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts apply-indexes <id>
- *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts wipe <id>
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts delete <id>
  *   node --env-file=.env.local --import tsx scripts/dev-stack/own-db.ts list
  *
  * ensure refuses a project outside DEV_FIREBASE_PROJECT_IDS and a name that
  * does not match ^e2e-. (default) is only read (location, index metadata).
- * delete also removes the stage Auth users and the e2e/<slug>/ Storage prefix.
+ * delete also removes the e2e admin Auth user and the e2e/<slug>/ Storage prefix.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { z } from "zod";
 import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
@@ -28,20 +26,6 @@ const INDEXES_PATH = resolve(
   "../../firestore.indexes.json",
 );
 const READY_TIMEOUT_MS = 30 * 60 * 1000;
-const IAM_PERMISSIONS = [
-  "datastore.databases.create",
-  "datastore.databases.delete",
-  "datastore.databases.get",
-  "datastore.databases.getMetadata",
-  "datastore.databases.list",
-  "datastore.databases.update",
-  "datastore.indexes.create",
-  "datastore.indexes.delete",
-  "datastore.indexes.get",
-  "datastore.indexes.list",
-  "datastore.indexes.update",
-] as const;
-
 const envSchema = z.object({
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_CLIENT_EMAIL: z.string().min(1),
@@ -262,31 +246,6 @@ async function listPages<T>(
   }
 }
 
-async function testIamPermissions(
-  token: string,
-  projectId: string,
-): Promise<string[] | "unavailable"> {
-  const { status, body } = await api(
-    token,
-    `https://cloudresourcemanager.googleapis.com/v1/projects/${projectId}:testIamPermissions`,
-    {
-      method: "POST",
-      body: JSON.stringify({ permissions: [...IAM_PERMISSIONS] }),
-    },
-  );
-  if (status === 401 || status === 403) return "unavailable";
-  if (status !== 200) {
-    console.log(
-      `testIamPermissions unavailable (${status}): ${errorMessage(body)}`,
-    );
-    return "unavailable";
-  }
-  const permissions = asRecord(body).permissions;
-  return Array.isArray(permissions)
-    ? permissions.filter((item): item is string => typeof item === "string")
-    : [];
-}
-
 type GetDatabase =
   | { kind: "ok"; database: Database }
   | { kind: "missing" }
@@ -380,22 +339,6 @@ async function ensure(
 ): Promise<void> {
   assertDatabaseId(databaseId);
   const projectId = env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const granted = await testIamPermissions(token, projectId);
-  if (granted === "unavailable") {
-    console.log(
-      "testIamPermissions is unavailable on the project. IAM conditions still require a real attempt to create the database.",
-    );
-  } else {
-    console.log(
-      `testIamPermissions (without IAM conditions): ${granted.length ? granted.join(", ") : "(none of the requested)"}`,
-    );
-    if (!granted.includes("datastore.databases.create")) {
-      console.log(
-        "datastore.databases.create is not granted unconditionally. Trying to create an e2e- database (condition on resource.name).",
-      );
-    }
-  }
-
   const existing = await getDatabase(token, projectId, databaseId);
   if (existing.kind === "ok") {
     console.log(
@@ -803,17 +746,6 @@ function adminApp(env: Env) {
   );
 }
 
-async function wipe(env: Env, databaseId: string): Promise<void> {
-  assertDatabaseId(databaseId);
-  const db = getFirestore(adminApp(env), databaseId);
-  const collections = await db.listCollections();
-  for (const collection of collections) {
-    console.log(`wipe ${databaseId}/${collection.id}`);
-    await db.recursiveDelete(collection);
-  }
-  console.log(`Wiped ${databaseId} (${collections.length} collections).`);
-}
-
 function slugOf(databaseId: string): string {
   const slug = databaseId.slice("e2e-".length);
   if (!slug || slug.includes("/") || slug.includes("..")) {
@@ -831,18 +763,13 @@ async function deleteDatabase(
   const slug = slugOf(databaseId);
   const app = adminApp(env);
   const auth = getAuth(app);
-  for (const uid of [`${databaseId}-admin`, `${databaseId}-unverified`]) {
-    try {
-      await auth.deleteUser(uid);
-      console.log(`Deleted Auth user ${uid}.`);
-    } catch (error) {
-      const code = asRecord(error).code;
-      if (code === "auth/user-not-found") {
-        console.log(`Auth user ${uid} does not exist.`);
-        continue;
-      }
-      throw error;
-    }
+  const uid = `${databaseId}-admin`;
+  try {
+    await auth.deleteUser(uid);
+    console.log(`Deleted Auth user ${uid}.`);
+  } catch (error) {
+    if (asRecord(error).code !== "auth/user-not-found") throw error;
+    console.log(`Auth user ${uid} does not exist.`);
   }
   if (!env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) {
     throw new StopError(
@@ -908,11 +835,10 @@ async function main(): Promise<void> {
   }
   if (!databaseId)
     throw new StopError(
-      "Usage: ensure|apply-indexes|wipe|delete <id>, export-indexes or list",
+      "Usage: ensure|apply-indexes|delete <id>, export-indexes or list",
     );
   if (command === "ensure") return ensure(env, token, databaseId);
   if (command === "apply-indexes") return applyIndexes(env, token, databaseId);
-  if (command === "wipe") return wipe(env, databaseId);
   if (command === "delete") return deleteDatabase(env, token, databaseId);
   throw new StopError(`Unknown command: ${command ?? "(none)"}`);
 }

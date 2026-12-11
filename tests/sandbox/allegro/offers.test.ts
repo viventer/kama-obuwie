@@ -28,11 +28,10 @@ import {
   seedSizingTable,
 } from "../../fixtures/seed";
 
-// Allegro cannot download pictures from the storage emulator: the file path of a photo is already a public address.
-vi.mock("@/server/storage-urls", () => ({
-  getImageUrl: async () => null,
-  getImagesUrls: async (paths: string[]) => paths,
-}));
+// Allegro cannot download pictures from the storage emulator: the file path of a photo is already a public address, and
+// the "how to choose a size" picture becomes the same one.
+const picture = vi.hoisted(() => ({ url: "" }));
+vi.mock("@/lib/image-url", () => ({ getImageUrl: () => picture.url }));
 
 useEmulatorState({ allegroLease: true });
 
@@ -47,6 +46,7 @@ const SAVED = { ok: true, data: { warnings: [] } };
 it("publishes a product, changes its stock and price on Allegro, and the sync rebuilds a lost offer", async () => {
   const { producer, ...terms } = await sandboxSaleTerms();
   const { allegroCategoryId, parameters } = await sandboxShoeCategory();
+  picture.url = await uploadSandboxImage();
   const productId = await seedProduct(
     buildProduct({
       creationStage: "postOffer",
@@ -63,9 +63,7 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
       responsibleProducer: { AL1: producer },
       parameters,
       colorVariants: [COLOR],
-      editedPhotos: [
-        { colorVariantName: VARIANT, filePath: await uploadSandboxImage() },
-      ],
+      editedPhotos: [{ colorVariantName: VARIANT, filePath: picture.url }],
       description: [
         {
           elementsTypes: ["text"],

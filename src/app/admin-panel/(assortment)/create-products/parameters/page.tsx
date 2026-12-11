@@ -1,5 +1,5 @@
 import SubpageHeading from "@/components/admin/SubpageHeading";
-import CreateProductsParametersDataTable from "@/modules/catalog/components/create-products/CreateProductsParametersDataTable";
+import ProductStageTable from "@/modules/catalog/components/create-products/ProductStageTable";
 import { listProducts } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
@@ -13,7 +13,7 @@ export default async function CreateProductsNewPage() {
   return (
     <>
       <SubpageHeading text="Uzupełnij parametry" />
-      <CreateProductsParametersDataTable data={products} />
+      <ProductStageTable data={products} stage="parameters" />
     </>
   );
 }

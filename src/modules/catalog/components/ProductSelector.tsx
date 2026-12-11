@@ -27,7 +27,6 @@ export default function ProductSelector({
       searchColumns={["brand", "manufacturerCode"]}
       hasImages={true}
       imageAttribute="samplePhoto"
-      imageFolderPath={`products/sample-photos/${productType}`}
       maxSelectable={1}
       onSelectionChange={(rows) => {
         if (rows.length > 0) {

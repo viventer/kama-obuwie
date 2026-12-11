@@ -6,10 +6,7 @@ import {
   verifyTransaction,
 } from "@/integrations/p24/client";
 import type { TransactionNotificationData } from "@/integrations/p24/schemas";
-import {
-  getOrderAmountInGrosze,
-  transformOrderToEmailOrderData,
-} from "@/modules/orders/emailData";
+import { toGrosze } from "@/lib/money";
 import type {
   Order,
   OrderWithId,
@@ -40,12 +37,7 @@ export async function placeOrder(input: PlaceOrder): Promise<PlacedOrder> {
   let timer: NodeJS.Timeout | undefined;
   try {
     await Promise.race([
-      sendOrderEmail({
-        templateName: "orderCreated",
-        to: order.buyer.email,
-        subject: "Potwierdzenie złożenia zamówienia",
-        emailOrderData: transformOrderToEmailOrderData({ ...order, id }),
-      }),
+      sendOrderEmail("orderCreated", { ...order, id }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("The e-mail timed out.")),
@@ -103,7 +95,7 @@ export async function registerPayment(
     );
   }
 
-  const amount = getOrderAmountInGrosze(order);
+  const amount = toGrosze(order.summary.totalToPay.amount);
   const { sessionId, url } = await registerTransaction({
     orderId,
     orderNumber: order.number,
@@ -121,7 +113,7 @@ export async function registerPayment(
  * Returns true when the order turned out to be paid already.
  */
 async function recordEarlierPayments(order: OrderWithId): Promise<boolean> {
-  const orderAmount = getOrderAmountInGrosze(order);
+  const orderAmount = toGrosze(order.summary.totalToPay.amount);
   const sessions = (order.P24Transactions ?? []).filter(
     (t) => t.status === "INITIATED" && t.amount === orderAmount,
   );
@@ -211,7 +203,7 @@ export async function confirmPayment(
   }
 
   // The amount must match both the stored transaction and the order.
-  const expectedAmount = getOrderAmountInGrosze(order);
+  const expectedAmount = toGrosze(order.summary.totalToPay.amount);
   if (transaction.amount !== amount || amount !== expectedAmount) {
     await reportMismatchedPayment({ order, sessionId, p24OrderId, amount });
     return {

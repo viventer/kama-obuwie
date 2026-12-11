@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { AllegroOrderStatus } from "@/modules/orders/schemas";
-import { updateAllegroOrderStatus } from "@/modules/orders/server/allegroOrders";
-import { guardRoute } from "@/server/auth/guards";
+import { FulfillmentStatus } from "@/modules/orders/schemas";
+import { updateAllegroOrderStatus } from "@/modules/orders/server/service";
+import { guardRoute, requireUser } from "@/server/auth/guards";
 import { apiErrorResponse, apiResponse } from "@/server/helpers";
 
 export type AllegroStatusUpdateData = {
-  status: AllegroOrderStatus;
+  status: FulfillmentStatus;
   account: "AL1";
 };
 
@@ -29,6 +29,6 @@ export async function PUT(
     return apiErrorResponse("Nieprawidłowe konto Allegro.", 400);
   }
 
-  await updateAllegroOrderStatus(id, data.status, "AL1");
+  await updateAllegroOrderStatus(await requireUser(), id, data.status);
   return apiResponse("Status zamówienia został zaaktualizowany.", 201);
 }

@@ -8,8 +8,8 @@ import { changeOrderStatusAction } from "../actions";
 import type {
   ChangeOrderStatus,
   ChangeOrderStatusResult,
-} from "../change-status";
-import { OrderPhase } from "../schemas";
+  OrderPhase,
+} from "../schemas";
 
 export type OrderActions = {
   [key in OrderPhase]: TableAction[];

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { fake } from "../../drivers/fakeServices";
-import { orderSalesDay, readOrder } from "../../drivers/orders";
+import { readOrder } from "../../drivers/orders";
 import { readDtcSalesDay } from "../../drivers/stats";
 import { buildOrder } from "../../fixtures/order";
 import { seedOrder } from "../../fixtures/seed";
@@ -14,7 +15,7 @@ it("a full refund cancels the order and takes its sale out of the stats, without
   const { saveRefund } = await import("@/modules/orders/server/service");
   const order = buildOrder("COD");
   const id = await seedOrder(order);
-  const day = orderSalesDay(order.createdAt)!;
+  const day = salesDayFromCreatedAt(order.createdAt)!;
 
   await saveRefund(panelUser, id, { type: "PARTIAL", reason: "REFUND" });
   expect((await readOrder(id))?.fulfillment?.status).toBe("NEW");

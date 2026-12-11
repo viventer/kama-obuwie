@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
+import { salesDayFromCreatedAt } from "@/modules/stats/sales";
 import { placeOrder } from "../../drivers/checkout";
 import { fake } from "../../drivers/fakeServices";
 import {
   connectFakeAllegro,
   offerSizeAvailability,
-  orderSalesDay,
   readOrder,
   seedDtcOffer,
 } from "../../drivers/orders";
@@ -51,7 +51,7 @@ it("a cash-on-delivery order is created at the offer's price, not the price sent
       },
     },
   ]);
-  expect(await readDtcSalesDay(orderSalesDay(order!.createdAt)!)).toMatchObject(
-    { revenue: 19900, orders: 1 },
-  );
+  expect(
+    await readDtcSalesDay(salesDayFromCreatedAt(order!.createdAt)!),
+  ).toMatchObject({ revenue: 19900, orders: 1 });
 });

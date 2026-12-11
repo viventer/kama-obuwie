@@ -193,7 +193,7 @@ export default function AppSidebar({
               <LinkIcon className="size-4 text-success" />
               <p className="font-medium">Podłączono konto Allegro</p>
             </div>
-          ) : role === "ADMIN" ? (
+          ) : (
             <div className="flex items-center gap-2 mt-4">
               <LinkIcon className="size-4 text-destructive" />
               <LinkText
@@ -203,16 +203,6 @@ export default function AppSidebar({
               >
                 Połącz konto Allegro
               </LinkText>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 mt-4">
-              <LinkIcon className="text-destructive min-w-4" />
-              <p>
-                <span className="font-medium">
-                  Konto Allegro nie jest połączone.
-                </span>{" "}
-                Skontaktuj się z administratorem.
-              </p>
             </div>
           )}
         </div>

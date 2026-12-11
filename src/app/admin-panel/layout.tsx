@@ -11,7 +11,7 @@ export default async function layout({
 }) {
   const { email, role } = await requirePanelUser();
   const { AL1: allegroConnected } = await getAllegroConnection();
-  if (!allegroConnected && role === "ADMIN") {
+  if (!allegroConnected) {
     redirect("/admin-auth/allegro-connect");
   }
 

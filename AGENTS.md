@@ -18,6 +18,7 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 
 ## Technical decisions
 
+- Application code lives in `src/` (`@/…` maps to `src/…`); `public`, `scripts`, `tests`, `dev`, `docs`, configuration and `.env*` stay in the root
 - Next.js App Router
 - Firebase Auth
 - Firestore

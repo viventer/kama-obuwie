@@ -20,7 +20,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { z } from "zod";
-import { DEV_FIREBASE_PROJECT_IDS } from "../../lib/devStackGuard";
+import { DEV_FIREBASE_PROJECT_IDS } from "../../src/lib/devStackGuard";
 
 const DATABASE_ID = /^e2e-[a-z0-9-]+$/;
 const INDEXES_PATH = resolve(
@@ -44,7 +44,7 @@ const IAM_PERMISSIONS = [
 
 const envSchema = z.object({
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: z.string().min(1),
-  NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL: z.string().min(1),
+  FIREBASE_CLIENT_EMAIL: z.string().min(1),
   FIREBASE_PRIVATE_KEY: z.string().min(1),
   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: z.string().min(1).optional(),
 });
@@ -186,7 +186,13 @@ function assertDatabaseId(databaseId: string): void {
 }
 
 function loadEnv(): Env {
-  const env = envSchema.parse(process.env);
+  const env = envSchema.parse({
+    ...process.env,
+    // B22: the old name still works until the env files are renamed.
+    FIREBASE_CLIENT_EMAIL:
+      process.env.FIREBASE_CLIENT_EMAIL ||
+      process.env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+  });
   assertProject(env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
   return env;
 }
@@ -194,7 +200,7 @@ function loadEnv(): Env {
 async function accessToken(env: Env): Promise<string> {
   const credential = cert({
     projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-    clientEmail: env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+    clientEmail: env.FIREBASE_CLIENT_EMAIL,
     privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   });
   const token = await credential.getAccessToken();
@@ -785,7 +791,7 @@ function adminApp(env: Env) {
     {
       credential: cert({
         projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-        clientEmail: env.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL,
+        clientEmail: env.FIREBASE_CLIENT_EMAIL,
         privateKey: env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
       }),
       projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,

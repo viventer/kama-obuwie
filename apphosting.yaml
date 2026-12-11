@@ -1,6 +1,8 @@
 env:
   - variable: ALLEGRO_CLIENT_ID
     secret: ALLEGRO_CLIENT_ID
+    availability:
+      - RUNTIME
 
   - variable: FIREBASE_PRIVATE_KEY
     secret: FIREBASE_PRIVATE_KEY
@@ -23,6 +25,10 @@ env:
   - variable: NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL
     secret: NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL
 
+  # B22: the same secret under its new name. The old entry above stays for one deployment.
+  - variable: FIREBASE_CLIENT_EMAIL
+    secret: NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL
+
   - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
     secret: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
 
@@ -34,33 +40,49 @@ env:
 
   - variable: ALLEGRO_CLIENT_SECRET
     secret: ALLEGRO_CLIENT_SECRET
+    availability:
+      - RUNTIME
 
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     secret: NEXT_PUBLIC_FIREBASE_API_KEY
 
   - variable: AL1_CLIENT_ID
     secret: AL1_CLIENT_ID
+    availability:
+      - RUNTIME
 
   - variable: AL1_CLIENT_SECRET
     secret: AL1_CLIENT_SECRET
+    availability:
+      - RUNTIME
 
   - variable: AL1_LOGIN
     secret: AL1_LOGIN
+    availability:
+      - RUNTIME
 
   - variable: RESPONSIBLE_PERSON_NAME
     secret: RESPONSIBLE_PERSON_NAME
+    availability:
+      - RUNTIME
 
   - variable: QSTASH_TOKEN
     secret: QSTASH_TOKEN
+    availability:
+      - RUNTIME
 
   - variable: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
     secret: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 
   - variable: INPOST_GEOWIDGET
     secret: INPOST_GEOWIDGET
+    availability:
+      - RUNTIME
 
   - variable: INPOST_API_SHIPX
     secret: INPOST_API_SHIPX
+    availability:
+      - RUNTIME
 
   - variable: NEXT_PUBLIC_INPOST_API_BASE_URL
     secret: NEXT_PUBLIC_INPOST_API_BASE_URL
@@ -76,15 +98,23 @@ env:
 
   - variable: P24_MERCHANT_ID
     secret: P24_MERCHANT_ID
+    availability:
+      - RUNTIME
 
   - variable: P24_API_KEY
     secret: P24_API_KEY
+    availability:
+      - RUNTIME
 
   - variable: P24_CRC
     secret: P24_CRC
+    availability:
+      - RUNTIME
 
   - variable: RESEND_API_KEY
     secret: RESEND_API_KEY
+    availability:
+      - RUNTIME
 
   - variable: NEXT_PUBLIC_NODE_ENV
     secret: NEXT_PUBLIC_NODE_ENV
@@ -94,33 +124,53 @@ env:
 
   - variable: GOOGLE_MERCHANT_ID
     secret: GOOGLE_MERCHANT_ID
+    availability:
+      - RUNTIME
 
   - variable: GOOGLE_MERCHANT_PRIVATE_KEY
     secret: GOOGLE_MERCHANT_PRIVATE_KEY
+    availability:
+      - RUNTIME
 
   - variable: GOOGLE_MERCHANT_CLIENT_EMAIL
     secret: GOOGLE_MERCHANT_CLIENT_EMAIL
+    availability:
+      - RUNTIME
 
   - variable: GOOGLE_MERCHANT_CLIENT_ID
     secret: GOOGLE_MERCHANT_CLIENT_ID
+    availability:
+      - RUNTIME
 
   - variable: GOOGLE_MERCHANT_DATASOURCE
     secret: GOOGLE_MERCHANT_DATASOURCE
+    availability:
+      - RUNTIME
 
   - variable: ALLEGRO_USER_AGENT
     value: KamaObuwieDev/1.0 (+https://kama-obuwie.pl)
+    availability:
+      - RUNTIME
 
   - variable: UPSTASH_REDIS_TOKEN
     secret: UPSTASH_REDIS_REST_TOKEN
+    availability:
+      - RUNTIME
 
   - variable: UPSTASH_REDIS_URL
     secret: UPSTASH_REDIS_REST_URL
+    availability:
+      - RUNTIME
 
   - variable: APPHOSTING_REFRESH
     value: 1
 
   - variable: QSTASH_CURRENT_SIGNING_KEY
     secret: QSTASH_CURRENT_SIGNING_KEY
+    availability:
+      - RUNTIME
 
   - variable: QSTASH_NEXT_SIGNING_KEY
     secret: QSTASH_NEXT_SIGNING_KEY
+    availability:
+      - RUNTIME

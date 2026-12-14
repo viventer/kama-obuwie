@@ -69,8 +69,10 @@ Fala 3   odbiór                    użytkownik
 
 | Rola | Model | Dlaczego |
 |---|---|---|
-| Koordynator, A1, S1, AI1, R1 | Opus 5.5 | wysyłka do kupujących, decyzje w reklamacjach, pieniądze, prompt: błąd jest widoczny dla klienta albo kosztuje |
-| U1, P1, R2, V1 | Sonnet 5.5 | |
+| Koordynator, R1, R2, V1 | Opus 5.5 | koordynacja, review i weryfikacja ([wdrozenie.md](../../wdrozenie.md) §2) |
+| A1 | Opus 5.5 | kontrakty fali 0, wyjątek z wdrozenie.md §2 |
+| S1 | Opus 5.5 | decyzja w reklamacji wysłana do Allegro jest nieodwracalna, a podwójna decyzja albo zgubiona częściowa porażka oznacza uznanie reklamacji i pieniądze do oddania |
+| AI1, U1, P1 | Sonnet 5.5 | kod; każdy tekst AI i tak sprawdza człowiek przed wysłaniem |
 
 **Gałęzie.** Główna `feature/F10-wiadomosci-allegro` od aktualnego `main`, agenci `feature/F10-<część>`, każdy w osobnym worktree. Fala 1 powstaje z gałęzi głównej **po scaleniu A1**. Bez push i bez PR.
 

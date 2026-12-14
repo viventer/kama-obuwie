@@ -241,6 +241,8 @@ Do wprowadzenia w spec F1 przez wątek 1F.
 | Q1 | Układ „dwa teksty” w sekcji opisu znika z edytora opisu (makieta D i spec §2). Allegro nie przyjmuje dwóch tekstów obok siebie. Sprawdzenie na sandboxie niepotrzebne |
 | Q2 | Oferta jest wystawiona po odpowiedzi Allegro 201 albo 202 |
 | Q3 | Dwa kolory jednego modelu o tej samej nazwie: odmowa przy imporcie i publikacji, bez zmiany klucza |
-| Q4 | Zwrot zostaje jak dziś. Zasada: zmiana stanu z 0 na więcej wznawia ofertę, a gdy jej nie ma, tworzy ją. Po F1 ma działać tak samo. Doprecyzowanie w toku (fakt: dziś tworzy ją tylko ręczna zmiana stanu, zwrot tylko wznawia istniejącą) |
+| Q4 | Zwrot zostaje jak dziś: wznawia istniejącą ofertę, nowej nie tworzy. Ręczna zmiana stanu z 0 na więcej wznawia ofertę, a gdy jej nie ma, tworzy ją. Po F1 ma działać tak samo (spec §4) |
 | Q5 | Tabela rozmiarów bez odpowiednika na Allegro blokuje publikację |
-| Q6–Q8 | do wyjaśnienia |
+| Q6 | Zmienne (`{kolor}` i inne) wstawia się tylko w specyfikacji, w formie „Kolor: {kolor}”, więc odmiana jest niepotrzebna. Prompty F4 nie używają zmiennych w zdaniach. **Otwarte:** „Kopiuj do pozostałych kolorów” w Tytule nadal podmienia nazwę koloru w formie podstawowej (z „Sandały damskie białe” zrobi „… czarny”), a K15 wymaga poprawnej formy. Do rozstrzygnięcia w 1F |
+| Q7 | Kolizja SKU przy awarii Redis (N10) poza F1. Wpis do `docs/NOTES.md` (sekcja „Oferty Allegro i Google”) dodaje wątek, który może zmieniać ten plik |
+| Q8 | Produkt jest „wystawiony” (`creationStage: "done"`) po pierwszej udanej ofercie. Wersja robocza znika dopiero po pełnym sukcesie |

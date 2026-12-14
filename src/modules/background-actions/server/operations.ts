@@ -30,6 +30,22 @@ export function operationLabels(): Record<string, string> {
   );
 }
 
+const DEFAULT_NOUN: [string, string, string] = [
+  "element",
+  "elementy",
+  "elementów",
+];
+
+/** type → the item noun of every registered operation, for "3 zamówienia". */
+export function operationNouns(): Record<string, [string, string, string]> {
+  return Object.fromEntries(
+    operations.map((operation) => [
+      operation.type,
+      operation.itemNoun ?? DEFAULT_NOUN,
+    ]),
+  );
+}
+
 /**
  * The automatic task behind the action `system:<key>`. Its "Ponów" calls `rerun` and never `retryItems`, which refuses
  * the `system` type.

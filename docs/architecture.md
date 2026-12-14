@@ -49,6 +49,20 @@ Dwa miejsca, bo zależności idą w jedną stronę:
 - `src/server/background-actions` to **silnik**: zapis w Redis (`store.ts`, jedyny kod, który dotyka kluczy `bg:*`), zlecanie, wykonanie elementu, pilnowanie, zgłaszanie awarii zadań automatycznych. Nie zna żadnej funkcji. Moduł zleca akcję przez `service.ts` i rzuca błędy z `errors.ts`, a typy bierze z `types.ts`. `store.ts`, `run-item.ts` i `watchdog.ts` są dostępne tylko dla modułu `background-actions`.
 - `src/modules/background-actions` to **rejestr operacji** (`server/operations.ts` importuje operacje z `server/service.ts` funkcji), akcje panelu, odczyty, zakładka i wskaźnik. Jest na samej górze: importuje go tylko `src/app`, a jego komponenty także strony innych funkcji.
 
+**Jak funkcja (F1, F1b, F6, F7) dodaje swoją operację:**
+
+1. Eksportuje `BackgroundOperation` (`src/server/background-actions/types.ts`) ze swojego `server/service.ts` i dopisuje ją do listy `operations` w `src/modules/background-actions/server/operations.ts`. Bez wpisu wiadomości jej typu kończą elementy błędem „Ta operacja nie jest już dostępna.”.
+2. Podaje `type`, `label` (filtr „Rodzaj”), `itemNoun` (formy dla 1, 2–4 i 5+, np. `["zamówienie", "zamówienia", "zamówień"]`, domyślnie „element”), `settings` (Zod, ustawienia z chwili zlecenia) i `parallelism` (limit równoległych elementów w jej usłudze).
+3. `perform(item, context)` wykonuje jeden element i zwraca wynik (`text`, `href`, opcjonalnie `warning` z tekstem przycisku). Zamówienia i oferty czyta świeżo, nie z ustawień. Błędy rzuca: `DataError(reason, fix)` przy złych danych (od razu „Nieudany”, `fix` to link „Popraw” i klucz miejsca poprawki), `RetryableError(reason)`, gdy na pewno się nie wykonało (np. 429). Każdy inny wyjątek znaczy „nie wiadomo”.
+4. **`context.signal` przerywa po 4 min i `perform` musi go przekazać do każdego wywołania HTTP.** Wywołanie, które trwa dalej po przerwaniu, może się wykonać już po tym, jak `verify` następnej próby odpowiedział „niewykonane”, i element wykona się dwa razy. Dłuższą pracę funkcja dzieli na elementy.
+5. `verify(item, context)` odpowiada `done` z wynikiem, `not_done` albo `unknown`. Silnik woła go przed próbą, gdy wynik poprzedniej jest nieznany, i po każdym ręcznym ponowieniu.
+6. `repeatRisk`, gdy powtórka grozi opłatą lub duplikatem: `text`, `serviceLabel`, `serviceHref(item)` oraz nazwa usługi w odmianach `serviceIn` („w InPost”, do „Sprawdź w InPost…”) i `serviceFrom` („z InPostu”, do „Przepisz numer z InPostu”). Wtedy „nie wiadomo” daje „Wymaga sprawdzenia” zamiast powtórki.
+7. Opcjonalnie: `confirmManually` (pole numeru i `confirm`, które sprawdza numer w usłudze), `resolveWarning` (przycisk ostrzeżenia), `onFinished` (krok po udanym końcu całości, bezpieczny przy powtórzeniu). Silnik zajmuje element przed `confirm` i `resolveWarning`, więc drugie kliknięcie dostaje odmowę, a usługa jest wołana raz.
+8. Zleca przez `startBackgroundAction(actor, operation, { id, title, items, settings })` z własnej akcji serwera; `id` nadaje przeglądarka. Trwały ślad (np. numer przesyłki, kto wybrał „Nie wykonało się, ponów”, `context.decidedBy`) zapisuje u siebie w Firestore, bo Redis usuwa akcje po 7 dniach.
+9. Strona funkcji pokazuje swoje akcje komponentem `ActionBlock` (`components/list/ActionBlock.tsx`) i odpytuje częściej przez `useActionsPageOpen` (`hooks/useBackgroundActions.ts`) z modułu `background-actions`. Elementy w toku sprawdza przez `getActiveItems(type)`.
+
+Wzór: `src/modules/background-actions/server/test-operation.ts`.
+
 ## Zapis: jedna czynność użytkownika = jedna akcja
 
 Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActions.ts`.

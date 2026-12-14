@@ -1,5 +1,6 @@
 import "server-only";
 
+import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import { DataError, RetryableError } from "@/server/background-actions/errors";
 import type {
@@ -21,6 +22,8 @@ import { adminDB } from "@/server/firebase";
  *   1, and a number belongs to the item when it ends with the item number, e.g. 100003 for `number-3`,
  * - `slow`: succeeds after `slowMs`, or stops when the attempt runs out of time,
  * - `aborted`: the request is cut off, but `verify` finds it done.
+ *
+ * "Wykonało się" with a number and the warning button count their calls in `backgroundActionsTest/<key>.calls`.
  */
 export const TEST_OPERATION_TYPE = "test";
 export const TEST_KINDS = [
@@ -58,6 +61,14 @@ async function isFixed(key: string): Promise<boolean> {
   return doc.data()?.fixed === true;
 }
 
+/** `backgroundActionsTest/<key>.calls`: how many times a person's decision reached the service. */
+async function countCall(key: string): Promise<void> {
+  await adminDB
+    .collection(TEST_DATA_COLLECTION)
+    .doc(key)
+    .set({ calls: FieldValue.increment(1) }, { merge: true });
+}
+
 function wait(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
@@ -81,12 +92,15 @@ const done = (item: ActionItem, label: string) => ({
 export const testOperation: BackgroundOperation<typeof TestSettingsSchema> = {
   type: TEST_OPERATION_TYPE,
   label: "Operacja testowa",
+  itemNoun: ["element testowy", "elementy testowe", "elementów testowych"],
   settings: TestSettingsSchema,
   parallelism: 5,
   repeatRisk: {
     text: "Jeśli to już się wykonało, powtórka wykona to drugi raz.",
     serviceLabel: "Otwórz dziennik testowy",
     serviceHref: () => PANEL,
+    serviceIn: "w dzienniku testowym",
+    serviceFrom: "z dziennika testowego",
   },
 
   async perform(item, { settings, signal }) {
@@ -147,6 +161,7 @@ export const testOperation: BackgroundOperation<typeof TestSettingsSchema> = {
       hint: "Bez numeru nie połączymy wyniku z elementem.",
     },
     async confirm(item, number) {
+      await countCall(item.key);
       if (!number.startsWith("1"))
         throw new DataError("Usługa testowa nie zna tego numeru.", {
           key: "test-number",
@@ -163,5 +178,7 @@ export const testOperation: BackgroundOperation<typeof TestSettingsSchema> = {
     },
   },
 
-  async resolveWarning() {},
+  async resolveWarning(item) {
+    await countCall(item.key);
+  },
 };

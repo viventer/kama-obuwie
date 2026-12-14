@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  ACTIONS_KEY,
   type ActionRef,
+  claimDecision,
   claimItem,
   clearTask,
   createActionRecord,
@@ -26,8 +28,9 @@ import type {
   ActionSummary,
   ItemState,
   NewItem,
+  Person,
 } from "@/server/background-actions/types";
-import { flushRedis } from "../../support/redis";
+import { flushRedis, testRedis } from "../../support/redis";
 
 const T0 = Date.parse("2026-12-11T10:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -79,6 +82,32 @@ async function finish(
   expect(claim.status).toBe("claimed");
   const saved = await saveItemResult(ref, key, outcome, { claimId }, now);
   expect(saved.status).toBe("saved");
+}
+
+/** A person's decision, as the panel saves it: claim the item, then save with the claim. */
+async function decide(
+  ref: ActionRef,
+  key: string,
+  state: "needs_check" | "warning",
+  outcome: ItemOutcome,
+  by: Person,
+  now = T0,
+) {
+  const claimId = randomUUID();
+  const claim = await claimDecision(ref, key, state, {
+    now,
+    deadline: now + 5 * 60_000,
+    claimId,
+    by,
+  });
+  if (claim.status !== "claimed") return claim;
+  return saveItemResult(
+    ref,
+    key,
+    outcome,
+    { states: [state], by, claimId },
+    now,
+  );
 }
 
 /** Counters equal the items counted by state, and exactly the active and needs_check items hold a lock of this action. */
@@ -368,12 +397,12 @@ describe("background action store", () => {
     });
     expect((await readItems(ref.id))[0]?.decidedBy).toEqual(KASIA);
     await finish(ref, "a", outcome("needs_check"));
-    const confirm = await saveItemResult(
+    const confirm = await decide(
       ref,
       "a",
+      "needs_check",
       { state: "succeeded", result: { text: "Numer 123" } },
-      { states: ["needs_check"], by: ANNA },
-      T0,
+      ANNA,
     );
     expect(confirm).toMatchObject({
       status: "saved",
@@ -385,16 +414,9 @@ describe("background action store", () => {
       },
     });
     expect(
-      (
-        await saveItemResult(
-          ref,
-          "a",
-          outcome("succeeded"),
-          { states: ["needs_check"], by: KASIA },
-          T0,
-        )
-      ).status,
-    ).toBe("rejected");
+      (await decide(ref, "a", "needs_check", outcome("succeeded"), KASIA))
+        .status,
+    ).toBe("stale");
     await expectConsistent(ref);
 
     // A finished item no longer blocks a new action with the same element.
@@ -402,6 +424,59 @@ describe("background action store", () => {
     await finish(ref, "c", outcome("succeeded"));
     expect((await expectConsistent(ref)).state).toBe("succeeded");
     await startAction(["a"], { type: ref.type });
+  });
+
+  it("stops only items that never started, and uncertain ones go on with their locks (spec §10)", async () => {
+    const ref = await startAction(["fresh", "retry", "unknown", "manual"]);
+    await finish(ref, "retry", outcome("retrying"));
+    await finish(ref, "unknown", { ...outcome("retrying"), verifyFirst: true });
+    await finish(ref, "manual", outcome("data_error"));
+    await retryItems(ref, {
+      keys: ["manual"],
+      from: ["data_error"],
+      by: ANNA,
+      now: T0,
+    });
+    await stopActionItems(ref, KASIA, T0);
+
+    // item → its state after "Zatrzymaj"
+    const cases: Record<string, ItemState> = {
+      fresh: "skipped", // waiting, never started
+      retry: "skipped", // retrying, surely not done
+      unknown: "retrying", // retrying after an unknown outcome: verified first
+      manual: "waiting", // retried by a person: verified first
+    };
+    const items = await readItems(ref.id);
+    expect(
+      Object.fromEntries(items.map((item) => [item.key, item.state])),
+    ).toEqual(cases);
+    for (const item of items)
+      if (item.state !== "skipped") expect(item.verifyFirst).toBe(true);
+    // Locks: checked by expectConsistent for every item that is not skipped.
+    expect(await expectConsistent(ref)).toMatchObject({
+      state: "running",
+      stopped: { by: KASIA },
+    });
+  });
+
+  it("treats a lock of an action that no longer exists as free", async () => {
+    const earlier = await startAction(["y"]);
+    await finish(earlier, "y", outcome("data_error"));
+    const gone = await startAction(["x", "y"], { type: earlier.type });
+    const retryY = () =>
+      retryItems(earlier, {
+        keys: ["y"],
+        from: ["data_error"],
+        by: ANNA,
+        now: T0,
+      });
+    expect(await retryY()).toMatchObject({ status: "conflict", key: "y" });
+
+    // The action is gone, its locks are left.
+    await testRedis().hdel(ACTIONS_KEY, gone.id);
+    expect(await retryY()).toMatchObject({ status: "ok", retried: ["y"] });
+    const { record } = newAction(["x"], { type: earlier.type });
+    expect((await createActionRecord(record)).status).toBe("created");
   });
 
   it("keeps counters equal to the items when many workers save at once", async () => {
@@ -475,13 +550,7 @@ describe("background action store", () => {
       "failed 8 days ago, warning settled today": {
         end: () =>
           ended("warning", now - 8 * DAY, (ref) =>
-            saveItemResult(
-              ref,
-              "x",
-              { state: "succeeded" },
-              { states: ["warning"], by: ANNA },
-              now,
-            ),
+            decide(ref, "x", "warning", { state: "succeeded" }, ANNA, now),
           ),
         purged: false,
       },

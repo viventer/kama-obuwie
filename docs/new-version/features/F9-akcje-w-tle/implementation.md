@@ -151,14 +151,14 @@ Nazwy pól A1 może doprecyzować, znaczenia nie zmienia.
 |---|---|
 | `ActionSummary` | id, rodzaj, tytuł, autor (id i imię z `users`, a gdy go brak, początek e-maila; dla zadań „System”), początek, koniec, stan, liczniki według stanu elementu, przycisk wyniku (tekst, adres), kto i kiedy zatrzymał albo załatwił, liczba powtórzeń dla zadań automatycznych |
 | Stan akcji | trwa, nieudana, udana, zatrzymana, załatwiona ręcznie |
-| `ActionItem` | klucz, nazwa, opis, grupa, zdjęcie, link, stan, powód, `fix` (`key`, tekst przycisku, link), ostrzeżenie z tekstem przycisku, link do usługi i treść ostrzeżenia o powtórce, czy trzeba podać numer i jaki, próby, czas następnej próby, kto ponowił, link i opis wyniku |
+| `ActionItem` | klucz, nazwa, opis, grupa, zdjęcie, link, stan, powód, `fix` (`key`, tekst przycisku, link), ostrzeżenie z tekstem przycisku, link do usługi i treść ostrzeżenia o powtórce, nazwa usługi w odmianach `check.serviceIn` („w InPost”) i `check.serviceFrom` („z InPostu”) (2026-12-14), czy trzeba podać numer i jaki, próby, czas następnej próby, kto ponowił, kto teraz załatwia (`claimedBy`), link i opis wyniku |
 | Stan elementu | czeka, w toku, ponawianie, udany, udany z ostrzeżeniem, błąd danych, błąd przejściowy, wymaga sprawdzenia, pominięty |
-| `BackgroundOperation` | `type`, `label` (do filtra „Rodzaj”), `settings` (Zod, ustawienia wybrane przy zleceniu), `perform(item, context)`, `verify(item, context)` → wykonane z wynikiem, niewykonane albo nie wiadomo, `parallelism`, opcjonalnie `repeatRisk`, `confirmManually`, `resolveWarning`, `onFinished` |
+| `BackgroundOperation` | `type`, `label` (do filtra „Rodzaj”), `settings` (Zod, ustawienia wybrane przy zleceniu), `perform(item, context)`, `verify(item, context)` → wykonane z wynikiem, niewykonane albo nie wiadomo, `parallelism`, opcjonalnie `itemNoun` (formy dla 1, 2–4 i 5+, 2026-12-14), `repeatRisk` (z `serviceIn` i `serviceFrom`), `confirmManually`, `resolveWarning`, `onFinished` |
 | `context` | kto zlecił, ustawienia akcji, `AbortSignal`, numer próby, kto wybrał „Nie wykonało się, ponów” |
 | Wynik `perform` | link i opis wyniku, opcjonalnie ostrzeżenie z tekstem przycisku. Błędy: `DataError(reason, fix)` i `RetryableError(reason)` |
 | `startBackgroundAction(actor, operation, { id, title, items, result? })` | identyfikator nadaje przeglądarka. Powtórzone zlecenie z tym samym identyfikatorem zwraca istniejącą akcję. Element zablokowany przez inną akcję: `CONFLICT` z nazwą elementu i nic się nie zaczyna. To samo przy ponawianiu |
 | `getActiveItems(type)` | które elementy są teraz w trakcie, dla stron funkcji |
-| `GET /api/background-actions` | podsumowania. Z `?items=1` także nieudane i trwające elementy. Z `?id=` komplet elementów jednej akcji |
+| `GET /api/background-actions` | podsumowania, `labels` i `nouns` (rodzaj → `itemNoun`, 2026-12-14). Z `?items=1` także nieudane i trwające elementy. Z `?id=` komplet elementów jednej akcji |
 | Akcje panelu | `retryItems`, `retryFailed`, `confirmItem` (z numerem albo bez), `resolveWarning`, `stopAction`, `runSkipped`, `markResolved`, `searchItems` |
 | `reportTaskFailure(key, { title, reason, runId })`, `reportTaskSuccess(key)` | jeden wpis na zadanie |
 

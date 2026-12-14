@@ -317,6 +317,8 @@ Start po scaleniu etapu 5 refaktoru z lokalnym `main`: ustala reguły zależnoś
 | Ustalenia agenta do wdrożenia | przyjęte: akcja bez postępu przez godzinę kończy się; element w innej trwającej akcji blokuje nową; na start 3 zadania automatyczne, a „Ponów” uruchamia całe zadanie |
 | Blokada przy „Wymaga sprawdzenia” (2026-12-14) | element czekający na sprawdzenie nadal blokuje nowe akcje na tym samym elemencie, do „Wykonało się”, „Nie wykonało się, ponów” albo usunięcia akcji po 7 dniach od końca. „Oznacz jako załatwione” blokady nie zdejmuje. Chroni przed drugą opłatą lub duplikatem |
 | P1–P5 (odstępy odświeżania, „Zakończone”, jeden wpis na powtarzającą się awarię, Merchant Center bez czekania, kolejność starszych funkcji) | przyjęte |
+| Odmiana nazw w kontrakcie (2026-12-14) | operacja podaje `itemNoun` (formy dla 1, 2–4 i 5+, domyślnie „element”), odczyt listy zwraca je w `nouns` (rodzaj → formy), a „Wymaga sprawdzenia” dostaje nazwę usługi w odmianach `serviceIn` („w InPost”) i `serviceFrom` („z InPostu”) |
+| „Zatrzymaj” a niepewne elementy (2026-12-14, przegląd R1) | elementy, które mogły się już wykonać (wynik nieznany albo ręczne ponowienie, czyli start od `verify`), nie są pomijane, tylko kończą się normalnie i zachowują blokadę. „Zatrzymaj” pomija tylko nierozpoczęte |
 
 ## 11. Zmiany w innych dokumentach
 

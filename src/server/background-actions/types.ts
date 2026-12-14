@@ -95,6 +95,10 @@ export type NumberField = {
 export type ItemCheck = {
   serviceLabel: string;
   serviceHref: string;
+  /** Where to look, e.g. "w InPost": "Sprawdź w InPost…". */
+  serviceIn?: string;
+  /** Where the number comes from, e.g. "z InPostu": "Przepisz numer z InPostu". */
+  serviceFrom?: string;
   /** "Jeśli przesyłka już istnieje, zapłacisz za drugą." */
   repeatRisk: string;
   /** Present when "Wykonało się" asks for a number. */
@@ -126,10 +130,15 @@ export type ActionItem = {
   attempts: number;
   /** `retrying` only. */
   nextAttemptAt?: number;
-  /** `running` only: the claim. A worker that finds it expired may take the item over. */
+  /**
+   * The end of a claim: of a worker (`running`; one that finds it expired may take the item over), or of a person who
+   * settles a `needs_check` or `warning` item right now.
+   */
   deadline?: number;
-  /** `running` only: the claim token, so a late worker cannot save over a newer attempt. */
+  /** The claim token, so a late worker or a second click cannot save over a newer attempt or decision. */
   claimId?: string;
+  /** Who settles the item right now ("Anna już to załatwia"), with `claimId` and `deadline`. */
+  claimedBy?: Person;
   /** The next attempt starts with `verify`: the outcome of the previous one is unknown, or a person retried it. */
   verifyFirst?: boolean;
   /** The last manual retry ("Anna już to ponawia"). */
@@ -167,7 +176,10 @@ export type OperationContext<Settings> = {
   author: Person;
   /** As chosen when the action started. Orders and offers are read fresh by the operation. */
   settings: Settings;
-  /** Aborts after 4 minutes. */
+  /**
+   * Aborts after 4 minutes. `perform` MUST pass it to every HTTP call: a call that goes on after the abort may finish
+   * after the next attempt's `verify` said "not done", and the item is done twice.
+   */
   signal: AbortSignal;
   /** 1, 2 or 3; counted again from 1 after a manual retry. */
   attempt: number;
@@ -192,6 +204,8 @@ export type BackgroundOperation<SettingsSchema extends z.ZodType = z.ZodType> =
     type: string;
     /** For the "Rodzaj" filter, e.g. "Wyróżnienia". */
     label: string;
+    /** The item in the forms for 1, 2–4 and 5+, e.g. ["zamówienie", "zamówienia", "zamówień"]. Default: "element". */
+    itemNoun?: [one: string, few: string, many: string];
     settings: SettingsSchema;
     /** QStash parallelism for this type: the feature knows the limits of its service. */
     parallelism: number;
@@ -200,6 +214,10 @@ export type BackgroundOperation<SettingsSchema extends z.ZodType = z.ZodType> =
       text: string;
       serviceLabel: string;
       serviceHref(item: ActionItem): string;
+      /** `ItemCheck.serviceIn`, e.g. "w InPost". */
+      serviceIn?: string;
+      /** `ItemCheck.serviceFrom`, e.g. "z InPostu". */
+      serviceFrom?: string;
     };
     perform(
       item: ActionItem,
@@ -258,6 +276,8 @@ export type BackgroundActionsResponse = {
   items?: Record<string, ActionItem[]>;
   /** type → label, for the "Rodzaj" filter. */
   labels: Record<string, string>;
+  /** type → `itemNoun` of the operation, or ["element", "elementy", "elementów"]. Every type of `labels`. */
+  nouns: Record<string, [string, string, string]>;
 };
 
 /** Result of `searchItems`: the matching items of each action, newest action first. */

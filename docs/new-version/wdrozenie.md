@@ -69,9 +69,9 @@ Etapy nie są sztywną granicą: pozycja startuje, gdy spełni swój warunek z �
 ### Etap 0: porządki (zrobione w wątku planowania 2026-12-14)
 
 - Do gałęzi z tym planem scalone dokumenty F1 (`t3/offer-creation-ux-flow`), F6 (`t3/allegro-automated-shoe-sets`) i rabatów (`t3/automate-allegro-discounts`). `HANDOFF.md` z F1 usunięty, jego „następne kroki” są w etapie 1.
-- **Zostaje dla orkiestratora, za zgodą użytkownika:**
+- Worktree `t3/allegro-ai-support-ux` ze starym szkicem F10 usunięty.
+- **Zostaje:**
   - dokumenty F10 są niezacommitowane w worktree `t3/allegro-ai-messaging-ux`. Commit robi wątek F10 (1L), zanim pójdzie dalej. Wpis F10 w `plan.md` jest już w tym planie: przy scaleniu zostaje wersja z `main`.
-  - worktree `t3/allegro-ai-support-ux` ma tylko stary szkic F10 z etapu 1, zastąpiony przez powyższy. Do usunięcia (`git worktree remove --force`, gałąź `-D`) po potwierdzeniu.
 
 ### Etap 1: F9 w kodzie, projekt wszystkiego, co potrzebne do F0–F5 i F10
 
@@ -204,12 +204,12 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 
 | # | Pozycja | Stan | Wątek | Gałąź | Czeka na |
 |---|---|---|---|---|---|
-| 0 | porządki | zrobione, poza F10 (§5 etap 0) | wątek planowania | `t3/audit-feature-implementation-status` | scalenie do `main` |
-| 1A | F9 · wdrożenie | nie zaczęte | – | – | scalenie tego planu |
-| 1B | F1 · przegląd logiki | nie zaczęte | – | – | jw. |
+| 0 | porządki | zrobione, w `main`; commit dokumentów F10 robi wątek F10 | wątek planowania | – | – |
+| 1A | F9 · wdrożenie | nie zaczęte | – | – | start orkiestratora |
+| 1B | F1 · przegląd logiki | nie zaczęte | – | – | start orkiestratora |
 | 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
 | 1D | F5 · porównanie modeli zdjęć | nie zaczęte | – | – | 1E, zdjęcia, limit kosztu |
-| 1E | F0 · projekt | nie zaczęte | – | – | scalenie tego planu |
+| 1E | F0 · projekt | nie zaczęte | – | – | start orkiestratora |
 | 1F | F1 · domknięcie projektu | nie zaczęte | – | – | 1B |
 | 1G–1K | F1b, F2–F5 · projekt | nie zaczęte | – | – | §5 etap 1 |
 | 1L | F10 · makieta | spec zaakceptowana, brief makiety do akceptacji | istniejący wątek F10 | `t3/allegro-ai-messaging-ux` (niezacommitowane) | użytkownik |

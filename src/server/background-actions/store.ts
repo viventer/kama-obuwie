@@ -169,8 +169,12 @@ putSummary(s)
 return reply({ status = "created", summary = s })
 `);
 
+/** A retry message may come this much before its time (clocks of QStash and the app differ a little). */
+const RETRY_EARLY_MS = 5_000;
+
 // KEYS: actions, items. ARGV: id, type, key, now, deadline, claimId.
 const CLAIM = script(`
+local EARLY_MS = ${RETRY_EARLY_MS}
 local s = load(ARGV[1], ARGV[2])
 local item = s and getItem(ARGV[3])
 if not item then return reply({ status = "missing" }) end
@@ -179,6 +183,9 @@ local verify = item.verifyFirst == true
 if item.state == "running" then
   if item.deadline > now then return reply({ status = "busy", item = item }) end
   verify = true -- the worker died or the claim expired: the outcome is unknown
+elseif item.state == "retrying" and (item.nextAttemptAt or 0) > now + EARLY_MS then
+  -- A spare message (a QStash redelivery, a resend) must not shorten the wait: the message of the attempt is on its way.
+  return reply({ status = "early", item = item })
 elseif item.state ~= "waiting" and item.state ~= "retrying" then
   return reply({ status = "not_claimable", item = item })
 end
@@ -281,13 +288,20 @@ end
 local retried = {}
 for _, item in ipairs(candidates) do
   if item.state == "needs_check" then item.decidedBy = by else item.decidedBy = nil end
-  -- A manual retry starts with verify (implementation.md §5, S1 rule 10); a skipped item never started.
-  item.verifyFirst = item.state ~= "skipped"
+  -- A manual retry starts with verify (implementation.md §5, S1 rule 10); a skipped item never started, so running it
+  -- is its first run and not a retry by a person.
+  local manual = item.state ~= "skipped"
+  item.verifyFirst = manual
+  if manual then
+    item.retriedBy = by
+    item.retriedAt = now
+  else
+    item.retriedBy = nil
+    item.retriedAt = nil
+  end
   move(s, item.state, "waiting")
   item.state = "waiting"
   item.attempts = 0
-  item.retriedBy = by
-  item.retriedAt = now
   item.reason = nil
   item.fix = nil
   item.warning = nil
@@ -400,7 +414,7 @@ redis.call("DEL", KEYS[2])
 return reply({ status = "purged" })
 `);
 
-// KEYS: actions, items. ARGV: id, now, title, reason, runId, new summary, new item.
+// KEYS: actions, items. ARGV: id, now, title, reason, runId, new summary, new item, attempts.
 const TASK_FAILURE = script(`
 local now = tonumber(ARGV[2])
 local s = getSummary(ARGV[1]) or cjson.decode(ARGV[6])
@@ -411,6 +425,7 @@ move(s, item.state, "transient_error")
 item.state = "transient_error"
 item.name = ARGV[3]
 item.reason = ARGV[4]
+item.attempts = tonumber(ARGV[8])
 item.deadline = nil
 item.claimId = nil
 item.nextAttemptAt = nil
@@ -498,13 +513,15 @@ export type ClaimResult =
     }
   /** `running` with a deadline in the future: another worker has it. */
   | { status: "busy"; item: ActionItem }
+  /** `retrying` before its `nextAttemptAt`: the wait between attempts holds whatever message comes. */
+  | { status: "early"; item: ActionItem }
   /** Already finished, skipped or failed. */
   | { status: "not_claimable"; item: ActionItem }
   | { status: "missing" };
 
 /**
- * Takes an item for one attempt: `waiting` or `retrying`, or `running` past its deadline (then `verifyFirst` is set,
- * because the previous outcome is unknown). Saves the intent: state `running`, `deadline` and `claimId`.
+ * Takes an item for one attempt: `waiting`, `retrying` whose time has come, or `running` past its deadline (then
+ * `verifyFirst` is set, because the previous outcome is unknown). Saves the intent: state `running`, `deadline` and `claimId`.
  */
 export async function claimItem(
   ref: ActionRef,
@@ -729,11 +746,12 @@ export async function purgeOldActions(now: number): Promise<string[]> {
 
 /**
  * One failed entry per automatic task (spec §3.6): created on the first failure, updated by the next ones. `repeats`
- * grows once per `runId`, so a redelivered message of the same run does not count twice.
+ * grows once per `runId`, so a redelivered message of the same run does not count twice. The item keeps the
+ * `attempts` of the last report.
  */
 export function recordTaskFailure(
   taskKey: string,
-  failure: { title: string; reason: string; runId: string },
+  failure: { title: string; reason: string; runId: string; attempts: number },
   now: number,
 ): Promise<{ status: "ok"; summary: ActionSummary }> {
   const id = taskActionId(taskKey);
@@ -768,6 +786,7 @@ export function recordTaskFailure(
       failure.runId,
       json(summary),
       json(item),
+      String(failure.attempts),
     ],
   );
 }

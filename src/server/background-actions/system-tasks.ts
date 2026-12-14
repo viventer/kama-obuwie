@@ -25,11 +25,12 @@ export const AUTOMATIC_TASKS = {
 
 /**
  * A failed run of an automatic task (spec §3.6): one entry per `key`, its repeat count grows once per `runId`.
+ * `attempts` is the QStash delivery number of the failed message, shown as "3 próby".
  * A failure of the report itself is only logged and never changes the result of the task.
  */
 export async function reportTaskFailure(
   key: string,
-  failure: { title: string; reason: string; runId: string },
+  failure: { title: string; reason: string; runId: string; attempts: number },
 ): Promise<void> {
   try {
     await recordTaskFailure(

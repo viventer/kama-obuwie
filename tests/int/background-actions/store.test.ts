@@ -599,6 +599,7 @@ describe("background action store", () => {
       title: "Synchronizacja ofert z Allegro",
       reason: "Allegro nie odpowiedziało",
       runId: "job-1",
+      attempts: 1,
     };
     await recordTaskFailure("allegro-offers", failure, T0);
     await recordTaskFailure("allegro-offers", failure, T0 + 1); // the same run delivered again

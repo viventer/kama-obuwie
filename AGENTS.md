@@ -31,7 +31,8 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 `docs/architecture.md` is binding, read it before changing anything in `src/`. In short:
 
 - Code lives in `src/modules/<module>`; `src/app` holds routes without business logic; `src/integrations` holds API clients.
-- One user action is one server action built with `createAction`. It calls a service that takes `actor` first and calls `authorize`. Pages read through `server/queries.ts`.
+- One user action is one server action built with `createAction`. It calls a service that takes `actor` first and calls `authorize`. Pages are server components that read through `server/queries.ts`.
+- Route handlers (`src/app/api`) only for store guests, webhooks, OAuth and QStash jobs; the panel uses actions. There is no public REST API.
 - Other modules and `src/app` import only `server/service` and `server/queries` from a module's `server/` folder. Dependencies go one way: catalog, offers, orders, then checkout, shipping and returns. Biome enforces both.
 - Expected refusals are `AppError` with a Polish message. A side effect that fails after the save comes back in `warnings`.
 - No layers, options or helpers for future needs.
@@ -49,6 +50,10 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 - No any types
 - avoid unnecessary client components
 - use shadcn components when possible
+
+# Deployment
+
+Firebase App Hosting deploys automatically on push. Branch `production` is the live shop, `dev-testing` is the dev backend (application files only, with its own `apphosting.yaml`, see `docs/NOTES.md`), `main` does not deploy. Never push to `production` or `dev-testing` without the owner's explicit order.
 
 # Dev environments
 

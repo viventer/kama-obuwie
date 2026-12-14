@@ -13,6 +13,14 @@ src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
 src/hooks, src/lib  # wspólne hooki i czyste funkcje, bez wiedzy o modułach
 ```
 
+Przeglądarka rozmawia z serwerem trzema kanałami, szczegóły w sekcjach „Zapis” i „Odczyt”:
+
+- **odczyt**: strona jest komponentem serwerowym, sprawdza dostęp i czyta przez `queries`, a formularz dostaje dane w propsach;
+- **zapis**: server action z `createAction`, która woła serwis modułu;
+- **route handler** w `src/app/api`: tylko gość w sklepie, webhook, OAuth i zadanie QStash. Też woła serwis.
+
+Nie ma publicznego API REST. Każda akcja jest jednak publicznym endpointem POST, dlatego uprawnienia sprawdza serwis, a nie interfejs.
+
 Moduł ma tylko te pliki, których potrzebuje:
 
 | Plik | Rola |

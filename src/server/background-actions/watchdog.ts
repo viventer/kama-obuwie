@@ -14,6 +14,7 @@ import {
 import {
   type ActionRef,
   claimItem,
+  type ItemOutcome,
   purgeOldActions,
   readItems,
   readSummaries,
@@ -26,6 +27,7 @@ import type { ActionItem, BackgroundOperation, JobMessage } from "./types";
 const RETRY_GRACE_MS = 2 * 60_000;
 const STALLED_REASON =
   "Brak postępu przez godzinę, więc akcja została zakończona.";
+const UNAVAILABLE_REASON = "Ta operacja nie jest już dostępna.";
 
 /**
  * The delayed check of an action, every 15 minutes until it ends: sends again what got stuck and ends an action
@@ -85,7 +87,7 @@ function isOverdue(item: ActionItem, now: number): boolean {
 
 /**
  * Ends the items of a stuck action (spec §5.2): not performed ones fail with a transient error, uncertain ones need a
- * check when a repeat is risky. Each item is claimed first, so a worker that is still in it keeps it.
+ * check when a repeat is risky.
  */
 async function endStalled(
   operation: BackgroundOperation,
@@ -93,6 +95,41 @@ async function endStalled(
   items: ActionItem[],
   now: number,
 ): Promise<void> {
+  await endActiveItems(ref, items, now, (item) =>
+    // Set after an unknown outcome, a taken-over claim or a manual retry: the item may have been done.
+    item.verifyFirst && operation.repeatRisk
+      ? needsCheck(operation, item)
+      : { state: "transient_error", reason: STALLED_REASON },
+  );
+}
+
+/**
+ * A message of a type that is no longer in the registry (removed, or the test operation in production): the active
+ * items of its action fail with a transient error. The checks of the action go on only while a worker still holds an
+ * item; then they stop.
+ */
+export async function endUnavailable(message: JobMessage): Promise<void> {
+  const ref: ActionRef = { id: message.actionId, type: message.type };
+  const now = Date.now();
+  const busy = await endActiveItems(ref, await readItems(ref.id), now, () => ({
+    state: "transient_error",
+    reason: UNAVAILABLE_REASON,
+  }));
+  if (message.kind === "watchdog" && busy > 0)
+    await publish([watchdogMessage(ref, now)], { swallow: false });
+}
+
+/**
+ * Ends the waiting, retrying and running items. Each one is claimed first, so a worker that is still in it keeps it.
+ * Returns how many such items stay with their workers.
+ */
+async function endActiveItems(
+  ref: ActionRef,
+  items: ActionItem[],
+  now: number,
+  outcomeOf: (item: ActionItem) => ItemOutcome,
+): Promise<number> {
+  let busy = 0;
   for (const item of items) {
     if (!["waiting", "retrying", "running"].includes(item.state)) continue;
     const claimId = randomUUID();
@@ -101,12 +138,15 @@ async function endStalled(
       deadline: now + CLAIM_MS,
       claimId,
     });
+    if (claim.status === "busy") busy += 1;
     if (claim.status !== "claimed") continue;
-    // Set after an unknown outcome, a taken-over claim or a manual retry: the item may have been done.
-    const outcome =
-      claim.item.verifyFirst && operation.repeatRisk
-        ? needsCheck(operation, claim.item)
-        : { state: "transient_error" as const, reason: STALLED_REASON };
-    await saveItemResult(ref, item.key, outcome, { claimId }, now);
+    await saveItemResult(
+      ref,
+      item.key,
+      outcomeOf(claim.item),
+      { claimId },
+      now,
+    );
   }
+  return busy;
 }

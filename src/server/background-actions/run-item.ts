@@ -222,6 +222,8 @@ export function needsCheck(
     check: {
       serviceLabel: risk.serviceLabel,
       serviceHref: risk.serviceHref(item),
+      ...(risk.serviceIn ? { serviceIn: risk.serviceIn } : {}),
+      ...(risk.serviceFrom ? { serviceFrom: risk.serviceFrom } : {}),
       repeatRisk: risk.text,
       ...(operation.confirmManually
         ? { number: operation.confirmManually.field }

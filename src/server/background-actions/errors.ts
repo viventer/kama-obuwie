@@ -25,18 +25,23 @@ export class RetryableError extends Error {
 }
 
 const MAX_REASON_LENGTH = 300;
-const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/gi;
+const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[^\s@<>()"',;:]+/g;
 /** Polish numbers: 9 digits, optionally in groups and after +48 or 0048, not part of a longer number. */
 const PHONE =
   /(?<![\d+])(?:(?:\+|00)48[\s-]?)?\d{3}[\s-]?\d{3}[\s-]?\d{3}(?!\d)/g;
+/** A token or a key, e.g. Allegro quotes the refresh token in an OAuth error. */
+const TOKEN = /[A-Za-z0-9_.-]{32,}/g;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /**
- * A reason from a service before it is saved (spec §5.3): without e-mails and phone numbers of customers, at most
- * 300 characters.
+ * A reason from a service before it is saved (spec §5.3), for items and automatic tasks: without e-mails and phone
+ * numbers of customers and without tokens, at most 300 characters. Order, offer and shipment numbers stay: they tell a
+ * person what to fix.
  */
 export function sanitizeReason(reason: string): string {
   const clean = reason
     .replace(EMAIL, "[e-mail]")
+    .replace(TOKEN, (match) => (UUID.test(match) ? match : "[token]"))
     .replace(PHONE, "[telefon]")
     .replace(/\s+/g, " ")
     .trim();

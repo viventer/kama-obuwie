@@ -5,6 +5,7 @@ import { getBackgroundActions } from "@/modules/background-actions/server/querie
 import {
   confirmItem,
   markResolved,
+  resolveWarning,
   retryFailed,
   retryItems,
   runSkipped,
@@ -148,6 +149,8 @@ describe("background actions engine", () => {
       check: {
         repeatRisk: expect.any(String),
         serviceHref: expect.any(String),
+        serviceIn: "w dzienniku testowym",
+        serviceFrom: "z dziennika testowego",
       },
     });
     expect(await item(id, "aborted-4")).toMatchObject({ state: "succeeded" });
@@ -165,6 +168,9 @@ describe("background actions engine", () => {
 
     const read = await getBackgroundActions(kasia, { items: "1" });
     expect(read.actions.map((a) => a.id)).toEqual([id]);
+    expect(read.nouns).toMatchObject({
+      test: ["element testowy", "elementy testowe", "elementów testowych"],
+    });
     expect(read.items?.[id]?.map((i) => i.key)).toEqual([
       "ok-1",
       "data-2",
@@ -333,31 +339,99 @@ describe("background actions engine", () => {
     expect(summary?.resolved).toBeUndefined();
   });
 
-  it("stops only waiting items and runs the skipped ones later (K9)", async () => {
-    const id = await start(["ok-1", "transient-2", "ok-3"]);
-    await run(id, "ok-1", "transient-2");
+  it("stops only items that never started and runs the skipped ones later (K9)", async () => {
+    const id = await start(["ok-1", "transient-2", "ok-3", "aborted-4"]);
+    // aborted-4: the request was cut off, so it may have been done.
+    await run(id, "ok-1", "transient-2", "aborted-4");
     await stopAction(kasia, { actionId: id });
     expect(await states(id)).toEqual({
       "ok-1": "succeeded",
       "transient-2": "skipped",
       "ok-3": "skipped",
+      "aborted-4": "retrying",
     });
     expect(await readSummary(id)).toMatchObject({
-      state: "stopped",
+      state: "running",
       stopped: { by: { name: "Kasia" } },
     });
-    expect(await readLocks("test")).toEqual({});
+    expect(await readLocks("test")).toEqual({ "aborted-4": id });
     await run(id, "ok-3");
     expect((await item(id, "ok-3")).state).toBe("skipped");
 
     const outcome = await runSkipped(anna, { actionId: id });
     expect(outcome.retried.sort()).toEqual(["ok-3", "transient-2"]);
-    await run(id, "ok-3");
+    // The uncertain item is verified before anything runs again: verify finds it done.
+    await run(id, "ok-3", "aborted-4");
     expect(await states(id)).toMatchObject({
       "transient-2": "waiting",
       "ok-3": "succeeded",
+      "aborted-4": "succeeded",
     });
     expect((await readSummary(id))?.stopped).toBeUndefined();
+  });
+
+  it("calls the service once when two people settle the same item at once", async () => {
+    const id = await start(["warning-1", "number-2"]);
+    await run(id, "warning-1", "number-2", "number-2");
+    const cases = [
+      {
+        key: "warning-1",
+        settle: (actor: Actor) =>
+          resolveWarning(actor, { actionId: id, key: "warning-1" }),
+      },
+      {
+        key: "number-2",
+        settle: (actor: Actor) =>
+          confirmItem(actor, {
+            actionId: id,
+            key: "number-2",
+            number: "100002",
+          }),
+      },
+    ];
+    for (const { key, settle } of cases) {
+      const results = await Promise.allSettled([settle(anna), settle(kasia)]);
+      expect(results.map((r) => r.status).sort(), key).toEqual([
+        "fulfilled",
+        "rejected",
+      ]);
+      const refused = results.find((r) => r.status === "rejected");
+      expect(refused?.reason, key).toMatchObject({ code: "CONFLICT" });
+      const doc = await adminDB.collection(TEST_DATA_COLLECTION).doc(key).get();
+      expect(doc.data()?.calls, key).toBe(1);
+      expect((await item(id, key)).state, key).toBe("succeeded");
+    }
+  });
+
+  it("ends the items of an operation that is no longer registered", async () => {
+    // message kind → the action it is about
+    const cases = { item: randomUUID(), watchdog: randomUUID() };
+    for (const [kind, id] of Object.entries(cases)) {
+      await startBackgroundAction(
+        anna,
+        { ...testOperation, type: "removed" },
+        {
+          id,
+          title: "Akcja usuniętej funkcji",
+          items: ["ok-1", "ok-2"].map((key) => ({ key, name: key })),
+          settings: {},
+        },
+      );
+      const message: JobMessage =
+        kind === "item"
+          ? { kind: "item", actionId: id, type: "removed", key: "ok-1" }
+          : { kind: "watchdog", actionId: id, type: "removed" };
+      expect(await deliver(message), kind).toBe(200);
+      expect(
+        (await readItems(id)).map((i) => [i.state, i.reason]),
+        kind,
+      ).toEqual([
+        ["transient_error", "Ta operacja nie jest już dostępna."],
+        ["transient_error", "Ta operacja nie jest już dostępna."],
+      ]);
+      expect((await readSummary(id))?.state, kind).toBe("failed");
+    }
+    expect(await readLocks("removed")).toEqual({});
   });
 
   it("accepts 'Wykonało się' only with a known number of this item (K16)", async () => {

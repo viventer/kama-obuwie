@@ -114,6 +114,18 @@ local function release(s, key)
   if redis.call("HGET", KEYS[3], key) == s.id then redis.call("HDEL", KEYS[3], key) end
 end
 
+-- A lock whose action is gone (e.g. removed by hand) holds nothing.
+local function heldByOther(s, key)
+  local holder = redis.call("HGET", KEYS[3], key)
+  if holder and holder ~= s.id and redis.call("HEXISTS", KEYS[1], holder) == 1 then return holder end
+  return nil
+end
+
+-- A person settles a needs_check or warning item: claimId until deadline, without a change of state.
+local function deciding(item, now)
+  return not ACTIVE[item.state] and item.claimId ~= nil and (item.deadline or 0) > now
+end
+
 local function load(id, type)
   local s = getSummary(id)
   if not s or (type and s.type ~= type) then return nil end
@@ -130,8 +142,8 @@ local existing = getSummary(s.id)
 if existing then return reply({ status = "exists", summary = existing }) end
 local items = cjson.decode(ARGV[3])
 for _, item in ipairs(items) do
-  local holder = redis.call("HGET", KEYS[3], item.key)
-  if holder and holder ~= s.id then
+  local holder = heldByOther(s, item.key)
+  if holder then
     return reply({ status = "conflict", key = item.key, name = item.name, actionId = holder })
   end
 end
@@ -196,12 +208,13 @@ local now = tonumber(ARGV[4])
 local outcome = cjson.decode(ARGV[5])
 local guard = cjson.decode(ARGV[6])
 local allowed = false
-if guard.claimId then
-  allowed = item.state == "running" and item.claimId == guard.claimId
-else
+if guard.states then
+  -- A person's decision: the item is still in the state it was decided in, and the person claimed it.
   for _, state in ipairs(guard.states) do
-    if item.state == state then allowed = true end
+    if item.state == state then allowed = item.claimId == guard.claimId end
   end
+else
+  allowed = item.state == "running" and item.claimId == guard.claimId
 end
 if not allowed then return reply({ status = "rejected", item = item }) end
 move(s, item.state, outcome.state)
@@ -218,6 +231,7 @@ item.confirmedBy = guard.by
 if guard.by then item.confirmedAt = now else item.confirmedAt = nil end
 item.deadline = nil
 item.claimId = nil
+item.claimedBy = nil
 item.updatedAt = now
 if not LOCKED[item.state] then release(s, item.key) end
 putItem(item)
@@ -245,20 +259,21 @@ if everyItem then
   for i = 1, #all, 2 do
     if all[i] ~= META then
       local item = cjson.decode(all[i + 1])
-      if from[item.state] then table.insert(candidates, item) end
+      if from[item.state] and not deciding(item, now) then table.insert(candidates, item) end
     end
   end
 else
   for _, key in ipairs(keys) do
     local item = getItem(key)
-    if item and from[item.state] then table.insert(candidates, item)
+    if item and from[item.state] and not deciding(item, now) then table.insert(candidates, item)
+    elseif item and deciding(item, now) then table.insert(active, { key = key, by = item.claimedBy })
     elseif item and ACTIVE[item.state] then table.insert(active, { key = key, by = item.retriedBy }) end
   end
 end
 
 for _, item in ipairs(candidates) do
-  local holder = redis.call("HGET", KEYS[3], item.key)
-  if holder and holder ~= s.id then
+  local holder = heldByOther(s, item.key)
+  if holder then
     return reply({ status = "conflict", key = item.key, name = item.name, actionId = holder })
   end
 end
@@ -281,6 +296,9 @@ for _, item in ipairs(candidates) do
   item.confirmedBy = nil
   item.confirmedAt = nil
   item.nextAttemptAt = nil
+  item.claimId = nil
+  item.deadline = nil
+  item.claimedBy = nil
   item.updatedAt = now
   redis.call("HSET", KEYS[3], item.key, s.id)
   putItem(item)
@@ -307,11 +325,12 @@ local skipped = 0
 for i = 1, #all, 2 do
   if all[i] ~= META then
     local item = cjson.decode(all[i + 1])
-    if item.state == "waiting" or item.state == "retrying" then
+    -- Only items that never started (spec §10). One that may have been done (verifyFirst: an unknown outcome or a
+    -- manual retry) goes on, so it is verified before anything runs again and keeps its lock.
+    if (item.state == "waiting" or item.state == "retrying") and not item.verifyFirst then
       move(s, item.state, "skipped")
       item.state = "skipped"
       item.nextAttemptAt = nil
-      item.verifyFirst = nil
       item.updatedAt = now
       release(s, item.key)
       putItem(item)
@@ -324,6 +343,32 @@ s.progressAt = now
 refresh(s, now)
 putSummary(s)
 return reply({ status = "ok", skipped = skipped, summary = s })
+`);
+
+// KEYS: actions, items. ARGV: id, type, key, state, now, deadline, claimId, by.
+const CLAIM_DECISION = script(`
+local s = load(ARGV[1], ARGV[2])
+local item = s and getItem(ARGV[3])
+if not item then return reply({ status = "missing" }) end
+if item.state ~= ARGV[4] then return reply({ status = "stale", item = item }) end
+local now = tonumber(ARGV[5])
+if deciding(item, now) then return reply({ status = "busy", by = item.claimedBy }) end
+item.claimId = ARGV[7]
+item.deadline = tonumber(ARGV[6])
+item.claimedBy = cjson.decode(ARGV[8])
+putItem(item)
+return reply({ status = "claimed", item = item })
+`);
+
+// KEYS: actions, items. ARGV: key, claimId.
+const RELEASE_DECISION = script(`
+local item = getItem(ARGV[1])
+if not item or ACTIVE[item.state] or item.claimId ~= ARGV[2] then return reply({ status = "kept" }) end
+item.claimId = nil
+item.deadline = nil
+item.claimedBy = nil
+putItem(item)
+return reply({ status = "released" })
 `);
 
 // KEYS: actions. ARGV: id, now, by.
@@ -505,10 +550,13 @@ export type ItemOutcome = {
   verifyFirst?: boolean;
 };
 
-/** A worker saves only its own claim; a decision of a person names the states it applies to and who made it. */
+/**
+ * A worker saves only its own claim. A decision of a person names the states it applies to, who made it and the claim
+ * from `claimDecision`.
+ */
 export type SaveGuard =
   | { claimId: string }
-  | { states: ItemState[]; by: Person };
+  | { states: ItemState[]; by: Person; claimId: string };
 
 export type SaveResult =
   | { status: "saved"; item: ActionItem; summary: ActionSummary }
@@ -531,6 +579,49 @@ export function saveItemResult(
   );
 }
 
+export type DecisionClaim =
+  | { status: "claimed"; item: ActionItem }
+  /** Another person settles the item right now. */
+  | { status: "busy"; by?: Person }
+  /** The item is no longer in the expected state. */
+  | { status: "stale"; item: ActionItem }
+  | { status: "missing" };
+
+/**
+ * Before a person's decision calls the service ("Wykonało się", the warning button): the item in `state` is claimed
+ * until `deadline`, so a second click of anyone gets `busy` and the service is called once. The state does not change.
+ */
+export function claimDecision(
+  ref: ActionRef,
+  key: string,
+  state: "needs_check" | "warning",
+  claim: { now: number; deadline: number; claimId: string; by: Person },
+): Promise<DecisionClaim> {
+  return run<DecisionClaim>(
+    CLAIM_DECISION,
+    [ACTIONS_KEY, itemsKey(ref.id)],
+    [
+      ref.id,
+      ref.type,
+      key,
+      state,
+      String(claim.now),
+      String(claim.deadline),
+      claim.claimId,
+      json(claim.by),
+    ],
+  );
+}
+
+/** The service refused the decision: the item can be settled again at once. */
+export async function releaseDecision(
+  ref: ActionRef,
+  key: string,
+  claimId: string,
+): Promise<void> {
+  await run(RELEASE_DECISION, [ACTIONS_KEY, itemsKey(ref.id)], [key, claimId]);
+}
+
 export type RetryResult =
   | ({ status: "ok"; summary: ActionSummary } & RetryOutcome)
   | Conflict
@@ -539,8 +630,8 @@ export type RetryResult =
 /**
  * Starts items again: those of `keys` (or of the whole action with "all") that are in one of the `from` states become
  * `waiting` with attempts from 0, locked again and marked with who retried. From `needs_check` it also records who
- * decided. Removes the "resolved" mark. An item locked by another action: `conflict` and nothing changes. Items of
- * `keys` that are already active come back in `alreadyActive`.
+ * decided. Removes the "resolved" mark. An item locked by another existing action: `conflict` and nothing changes.
+ * Items of `keys` that are already active, or that a person settles right now, come back in `alreadyActive`.
  */
 export async function retryItems(
   ref: ActionRef,
@@ -585,7 +676,10 @@ export type StopResult =
   | { status: "not_running"; summary: ActionSummary }
   | { status: "missing" };
 
-/** "Zatrzymaj": waiting and retrying items become skipped. Running items go on. */
+/**
+ * "Zatrzymaj": waiting and retrying items that never started become skipped. Running items and those that start with
+ * `verify` go on, with their locks.
+ */
 export function stopActionItems(
   ref: ActionRef,
   by: Person,

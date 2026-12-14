@@ -15,7 +15,7 @@ import type {
   ItemSearchResult,
 } from "@/server/background-actions/types";
 import type { ActionsQuery } from "../schemas";
-import { operationLabels } from "./operations";
+import { operationLabels, operationNouns } from "./operations";
 
 /**
  * The body of `GET /api/background-actions`. The summaries are one Redis command; items only when asked for. Old
@@ -50,6 +50,10 @@ export async function getBackgroundActions(
     actions,
     ...(items ? { items } : {}),
     labels: { ...operationLabels(), [SYSTEM_TYPE]: "Zadania automatyczne" },
+    nouns: {
+      ...operationNouns(),
+      [SYSTEM_TYPE]: ["zadanie", "zadania", "zadań"],
+    },
   };
 }
 

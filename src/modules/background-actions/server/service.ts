@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { DataError, sanitizeReason } from "@/server/background-actions/errors";
 import {
@@ -9,6 +10,7 @@ import {
   success,
 } from "@/server/background-actions/run-item";
 import {
+  CLAIM_MS,
   itemMessage,
   lockConflict,
   MAX_ATTEMPTS,
@@ -19,11 +21,13 @@ import {
 } from "@/server/background-actions/service";
 import {
   type ActionRef,
+  claimDecision,
   type ItemOutcome,
   markActionResolved,
   readItems,
   readSettings,
   readSummary,
+  releaseDecision,
   retryItems as retryStoredItems,
   SYSTEM_TYPE,
   saveItemResult,
@@ -38,7 +42,10 @@ import type {
   Person,
   RetryOutcome,
 } from "@/server/background-actions/types";
-import { runWatchdog } from "@/server/background-actions/watchdog";
+import {
+  endUnavailable,
+  runWatchdog,
+} from "@/server/background-actions/watchdog";
 import { AppError, logError } from "@/server/errors";
 import type {
   ActionInput,
@@ -85,35 +92,26 @@ export async function confirmItem(
   input: ConfirmItemInput,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { summary, operation, item, settings, rawSettings } = await loadItem(
+  const loaded = await loadItem(
     input,
     "needs_check",
     "Ten element nie czeka już na sprawdzenie. Odśwież listę.",
   );
-  let outcome: ItemOutcome = { state: "succeeded" };
-  const manual = operation.confirmManually;
-  if (manual) {
-    const number = (input.number ?? "").replace(/\s+/g, "");
-    if (!number) throw new AppError("INVALID", `Wpisz: ${manual.field.label}.`);
-    if (!new RegExp(manual.field.pattern).test(number))
-      throw new AppError(
-        "INVALID",
-        `${manual.field.label} ma inny format: ${manual.field.format}.`,
-      );
-    outcome = success(
-      await asUserError(() =>
-        manual.confirm(item, number, context(summary, item, settings)),
-      ),
-    );
+  const manual = loaded.operation.confirmManually;
+  if (!manual) {
+    await settle(actor, loaded, async () => ({ state: "succeeded" }));
+    return;
   }
-  const saved = await saveDecision(
-    summary,
-    item,
-    outcome,
-    "needs_check",
-    actor,
+  const number = (input.number ?? "").replace(/\s+/g, "");
+  if (!number) throw new AppError("INVALID", `Wpisz: ${manual.field.label}.`);
+  if (!new RegExp(manual.field.pattern).test(number))
+    throw new AppError(
+      "INVALID",
+      `${manual.field.label} ma inny format: ${manual.field.format}.`,
+    );
+  await settle(actor, loaded, async (item, context) =>
+    success(await manual.confirm(item, number, context)),
   );
-  await finishAction(operation, saved, rawSettings);
 }
 
 /** The feature's button of a "succeeded with a warning" item. */
@@ -122,25 +120,21 @@ export async function resolveWarning(
   input: ItemInput,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  const { summary, operation, item, settings, rawSettings } = await loadItem(
+  const loaded = await loadItem(
     input,
     "warning",
     "Ten element nie ma już ostrzeżenia. Odśwież listę.",
   );
-  const resolve = operation.resolveWarning;
+  const resolve = loaded.operation.resolveWarning;
   if (!resolve)
     throw new AppError("INVALID", "Tego ostrzeżenia nie da się załatwić stąd.");
-  await asUserError(() =>
-    resolve.call(operation, item, context(summary, item, settings)),
-  );
-  const saved = await saveDecision(
-    summary,
-    item,
-    { state: "succeeded", ...(item.result ? { result: item.result } : {}) },
-    "warning",
-    actor,
-  );
-  await finishAction(operation, saved, rawSettings);
+  await settle(actor, loaded, async (item, context) => {
+    await resolve.call(loaded.operation, item, context);
+    return {
+      state: "succeeded",
+      ...(item.result ? { result: item.result } : {}),
+    };
+  });
 }
 
 /** "Zatrzymaj": skips the items that wait. Done and running ones stay. */
@@ -207,8 +201,9 @@ export async function handleJob(body: unknown): Promise<void> {
   try {
     operation = getOperation(message.data.type);
   } catch (error) {
-    // E.g. the test operation in production: the message is dropped.
+    // E.g. the test operation in production, or a feature removed while its action ran.
     logError("backgroundActions.job", error, message.data.type);
+    await endUnavailable(message.data);
     return;
   }
   if (message.data.kind === "item") await runItem(operation, message.data);
@@ -285,18 +280,24 @@ async function rerunTask(
   return { retried: items.map((item) => item.key), alreadyActive: [] };
 }
 
-async function loadItem(
-  input: ItemInput,
-  state: ItemState,
-  stale: string,
-): Promise<{
+type LoadedItem = {
   summary: ActionSummary;
   operation: BackgroundOperation;
   item: ActionItem;
   /** Parsed by the operation's schema. */
   settings: unknown;
   rawSettings: unknown;
-}> {
+  state: DecisionState;
+  stale: string;
+};
+
+type DecisionState = "needs_check" | "warning";
+
+async function loadItem(
+  input: ItemInput,
+  state: DecisionState,
+  stale: string,
+): Promise<LoadedItem> {
   const summary = await loadAction(input.actionId);
   refuseSystem(summary);
   const operation = getOperation(summary.type);
@@ -310,7 +311,15 @@ async function loadItem(
   const settings = operation.settings.safeParse(rawSettings);
   if (!settings.success)
     throw new AppError("INVALID", "Ustawienia tej akcji są nieaktualne.");
-  return { summary, operation, item, settings: settings.data, rawSettings };
+  return {
+    summary,
+    operation,
+    item,
+    settings: settings.data,
+    rawSettings,
+    state,
+    stale,
+  };
 }
 
 function context(
@@ -344,20 +353,52 @@ async function asUserError<T>(call: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A decision of a person, saved only while the item is still in the state it was decided in. */
-async function saveDecision(
-  summary: ActionSummary,
-  item: ActionItem,
-  outcome: ItemOutcome,
-  state: ItemState,
+/**
+ * A decision of a person that may call the service: the item is claimed first, so a second click (of anyone) is
+ * refused and the service is called once. A refusal of the service frees the item at once; the outcome is saved only
+ * with the claim.
+ */
+async function settle(
   actor: Actor,
-) {
+  { summary, operation, item, settings, rawSettings, state, stale }: LoadedItem,
+  decide: (
+    item: ActionItem,
+    context: OperationContext<unknown>,
+  ) => Promise<ItemOutcome>,
+): Promise<void> {
   const by: Person = await personOf(actor);
+  const claimId = randomUUID();
+  const now = Date.now();
+  const claim = await claimDecision(summary, item.key, state, {
+    now,
+    deadline: now + CLAIM_MS,
+    claimId,
+    by,
+  });
+  if (claim.status === "missing") throw actionGone();
+  if (claim.status === "stale") throw new AppError("CONFLICT", stale);
+  if (claim.status === "busy")
+    throw new AppError(
+      "CONFLICT",
+      `${claim.by?.name ?? "Ktoś inny"} już załatwia ten element. Odśwież listę za chwilę.`,
+    );
+
+  let outcome: ItemOutcome;
+  try {
+    outcome = await asUserError(() =>
+      decide(claim.item, context(summary, claim.item, settings)),
+    );
+  } catch (error) {
+    await releaseDecision(summary, item.key, claimId).catch((release) =>
+      logError("backgroundActions.release", release),
+    );
+    throw error;
+  }
   const saved = await saveItemResult(
     summary,
     item.key,
     outcome,
-    { states: [state], by },
+    { states: [state], by, claimId },
     Date.now(),
   );
   if (saved.status === "missing") throw actionGone();
@@ -366,5 +407,5 @@ async function saveDecision(
       "CONFLICT",
       "Ktoś inny zmienił już ten element. Odśwież listę.",
     );
-  return saved;
+  await finishAction(operation, saved, rawSettings);
 }

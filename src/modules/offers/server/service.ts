@@ -7,6 +7,7 @@ import { type StockItem, syncOffersAvailabilityInternal } from "./availability";
 // Operations of this module that other modules use.
 
 export { syncOffersAvailabilityInternal } from "./availability";
+export { startAllegroSync } from "./sync/startSync";
 export { syncGmcBatch } from "./sync/syncGmc";
 export { syncAllegroOffers } from "./sync/syncOffers";
 

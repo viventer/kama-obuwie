@@ -166,3 +166,31 @@ Kroki: akcja `--items slow:8,ok:2,transient:1 --slow-ms 20000`, zatrzymać `qsta
 
 - `/etc/hosts` w kontenerze aplikacji przywrócony, `.env.dev` nietknięty, stack i `qstash` działają.
 - W bazie testowej i Redis stacku zostały akcje demonstracyjne (część oznaczona jako załatwione), poprawione dane `shared-4-d736`, `shared-5-d736` i dokument użytkownika „Druga Osoba”.
+
+## 7. Sprawdzenie poprawek (commit 430cf6e1)
+
+Data: 2026-12-14, ok. 16:30–16:50. Ten sam stack i baza `e2e-f9-akcje-w-tle` (wcześniej wyczyszczone przez E2E). Sesja administratora z seeda E2E, druga sesja VERIFIED („Druga”, `e2e-f9-akcje-w-tle-v1second`) utworzona ponownie skryptem w `test-results/v1/`. Przeglądarka: Playwright headless, 1280 px (toast także 1440 px), motyw jasny i ciemny. Kod aplikacji nie zmieniany.
+
+| Błąd | Wynik | Co sprawdzone |
+|---|---|---|
+| B2 / K18 | poprawione | Scenariusz A (jasny): administrator wpisuje „1000” w „Wykonało się” na `uncertain 1`, Druga klika „Nie wykonało się, ponów”. Okno zostaje, tekst „1000” i fokus w polu zostają, po następnym odczycie (55 s, bo nic nie trwało i odczyt był co 60 s) alert „Druga już to ponawia.”, „Zapisz” zablokowane, „Anuluj” zmienia się w „Zamknij”, Enter nic nie wysyła. Scenariusz B (ciemny): obie osoby wpisują 100002 na `number 2`, Druga zapisuje pierwsza, administrator od razu klika „Zapisz” → odmowa serwera w oknie pod polem: „Ten element nie czeka już na sprawdzenie. Odśwież listę.”; po odczycie (5 s) dodatkowo „To już załatwione: Druga, 16:45.”, „Zapisz” zablokowane, wpisany numer został. |
+| B1 | poprawione | Element `warning 3` pokazuje „Wykonano, ale zostało coś do załatwienia” pod etykietą, z przyciskiem „Załatw”. |
+| B3 | poprawione | Host API sandboxa zablokowany w `/etc/hosts` kontenera. Jedna wiadomość QStash z `Upstash-Retries: 2`: 3 doręczenia (16:33:00, 16:33:12, 16:35:25), licznik powtórzeń 1. Druga wiadomość: 3 doręczenia, „2. raz z rzędu”. |
+| B4 | poprawione | Powód: „Błąd podczas pobierania zdarzeń z Allegro: brak odpowiedzi Allegro. 3 próby”. Po przywróceniu `/etc/hosts` „Ponów” (podwójne kliknięcie, 1 żądanie) → wpis znika po ok. 15 s. |
+| B5 | poprawione | Akcja `slow:6,data:4`, zatrzymana od razu, „Uruchom pominięte (5)”: elementy `data` uruchomione pierwszy raz mają tylko „Do poprawy” i powód, bez „ponowione …, wynik ten sam”. |
+| B6 | poprawione | Toast zakończenia 464 px przy 1280 (jasny) i 1440 (ciemny), tytuł i „gotowe, 2 elementy testowe” w jednej linii każdy, obok „Pobierz 2 wyniki”. |
+| Drugie kliknięcie | poprawione | Podwójne kliknięcie „Zatrzymaj” w oknie, „Uruchom pominięte”, „Ponów” elementu i „Ponów” wpisu systemowego: po 1 żądaniu akcji serwera. |
+
+Regresja (szybko, jasny i ciemny): sekcje „Nieudane”, „Trwające”, „Zakończone, ostatnie 7 dni” jak wcześniej; filtr „Nieudane” z „Wyczyść filtry”; wyszukiwanie zawęża listę, brak trafień daje „Nic nie pasuje do filtrów”; podgląd wskaźnika: najpierw nieudane, potem najnowsze, 6 pozycji, „Wszystkie akcje w tle”, Escape oddaje fokus wskaźnikowi; zwykłe ponowienie poprawionego `data 7` → „Udane … Ponowione o 16:47”, licznik nieudanych zmniejszony.
+
+Zaktualizowane werdykty:
+
+- K18: zaliczone. Zmiana w tle nie zamyka okna, nie zabiera tekstu ani fokusu; okno mówi, kto to zrobił, i blokuje zapis.
+- K13: zaliczone. Licznik powtórzeń rośnie raz na przebieg (wiadomość QStash), powód podaje liczbę prób, „Ponów” po naprawie usuwa wpis.
+
+Nowe drobne uwagi (bez wpływu na K):
+
+- N1 (kosmetyka): w scenariuszu B pod polem zostaje odmowa serwera „… Odśwież listę.”, a pod nią alert „To już załatwione …”. Dwa komunikaty o tym samym, a rada „Odśwież listę” jest zbędna, bo lista odświeża się sama. Wystarczyłby alert.
+- N2 (dostępność, drobne): po odmowie serwera fokus trafia na kontener okna, nie wraca do pola z `aria-invalid`. Mieści się w oknie, więc nie łamie K18.
+
+B7 nie był sprawdzany ponownie (poza zakresem). `/etc/hosts` w kontenerze przywrócony (`grep -c V1-TEMP` = 0, nazwa rozwiązuje się na adresy sandboxa). Stack działa, nic nie restartowane. W bazie zostały akcje „B2 test”, „B5 …”, „Toast …” i poprawione dane `data-7-2004`.

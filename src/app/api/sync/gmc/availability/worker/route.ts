@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncGmcBatch } from "@/modules/offers/server/service";
 import { requireUser } from "@/server/auth/guards";
+import {
+  AUTOMATIC_TASKS,
+  reportTaskFailure,
+  reportTaskSuccess,
+} from "@/server/background-actions/system-tasks";
+import { logError } from "@/server/errors";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import { getQstashClient } from "@/server/jobs/qstash";
 import { qstashPostHandler } from "@/server/jobs/qstashRoute";
@@ -9,7 +15,25 @@ import {
   getSyncJobState,
   isGmcBatchAlreadyProcessed,
   patchSyncJobState,
+  type SyncJobState,
 } from "@/server/jobs/syncJobState";
+
+// One run is one job: the id the queue route saved, and before it is saved the time the job was queued.
+const runIdOf = (state: SyncJobState) =>
+  state.jobId ?? state.queued ?? state.started ?? "unknown";
+
+// Reading the run id can fail too, and a failed report must never change the result of the sync.
+async function reportFailure(reason: string) {
+  try {
+    await reportTaskFailure(AUTOMATIC_TASKS.gmcAvailability.key, {
+      title: AUTOMATIC_TASKS.gmcAvailability.title,
+      reason,
+      runId: runIdOf(await getSyncJobState(GMC_SYNC_KEY)),
+    });
+  } catch (error) {
+    logError("backgroundActions.reportTaskFailure", error);
+  }
+}
 
 async function handler(req: NextRequest) {
   const body = await req.json();
@@ -62,6 +86,11 @@ async function handler(req: NextRequest) {
         completed: new Date().toISOString(),
         results: JSON.stringify(result),
       });
+      if (result.success) {
+        await reportTaskSuccess(AUTOMATIC_TASKS.gmcAvailability.key);
+      } else {
+        await reportFailure("Synchronizacja nie zakończyła się powodzeniem");
+      }
       console.log("✅ QStash worker: All batches completed!");
     }
 
@@ -79,6 +108,9 @@ async function handler(req: NextRequest) {
       status: "error",
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    await reportFailure(
+      error instanceof Error ? error.message : "Nieznany błąd synchronizacji",
+    );
 
     return NextResponse.json(
       {

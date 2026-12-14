@@ -1,9 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { syncAllegroOrders } from "@/modules/orders/server/service";
 import { requireUser } from "@/server/auth/guards";
+import {
+  AUTOMATIC_TASKS,
+  reportTaskFailure,
+  reportTaskSuccess,
+} from "@/server/background-actions/system-tasks";
 import { qstashPostHandler } from "@/server/jobs/qstashRoute";
 
 async function handler(_req: NextRequest) {
+  // Every call is a run of its own, so the repeat counter grows once per call.
+  const runId = randomUUID();
   try {
     console.log(
       "[CRON] Rozpoczynam automatyczną synchronizację zamówień z Allegro...",
@@ -14,6 +22,7 @@ async function handler(_req: NextRequest) {
     console.log(
       "[CRON] Zakończono automatyczną synchronizację zamówień z Allegro",
     );
+    await reportTaskSuccess(AUTOMATIC_TASKS.allegroOrders.key);
 
     return NextResponse.json({
       success: true,
@@ -25,6 +34,12 @@ async function handler(_req: NextRequest) {
       "[CRON] Błąd podczas automatycznej synchronizacji zamówień:",
       error,
     );
+    await reportTaskFailure(AUTOMATIC_TASKS.allegroOrders.key, {
+      title: AUTOMATIC_TASKS.allegroOrders.title,
+      reason:
+        error instanceof Error ? error.message : "Nieznany błąd synchronizacji",
+      runId,
+    });
 
     return NextResponse.json(
       {

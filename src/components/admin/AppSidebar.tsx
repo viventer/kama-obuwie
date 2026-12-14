@@ -1,6 +1,6 @@
 "use client";
 
-import { LinkIcon } from "lucide-react";
+import { CircleAlert, LinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useToast } from "@/hooks/useToast";
+import { countActions } from "@/modules/background-actions/components/indicator/logic";
+import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
 import type { Role } from "@/server/auth/permissions";
 import LinkText from "./LinkText";
 
@@ -30,6 +32,9 @@ export default function AppSidebar({
   const router = useRouter();
   const { showToast } = useToast();
   const { setOpen } = useSidebar();
+  const { data, error } = useBackgroundActions();
+  // Unknown while loading or when the read failed: no number rather than a wrong one.
+  const failedActions = data && !error ? countActions(data.actions).failed : 0;
 
   const handleLinkClick = () => {
     setOpen(false);
@@ -63,6 +68,19 @@ export default function AppSidebar({
                 onClick={handleLinkClick}
               >
                 Akcje w tle
+                {failedActions ? (
+                  <span
+                    role="img"
+                    aria-label={`nieudane: ${failedActions}`}
+                    className="ml-2 inline-flex items-center gap-1 align-middle font-medium tabular-nums"
+                  >
+                    <CircleAlert
+                      aria-hidden
+                      className="size-4 text-destructive"
+                    />
+                    <span aria-hidden>{failedActions}</span>
+                  </span>
+                ) : null}
               </LinkText>
             </SidebarMenuItem>
           </SidebarMenu>

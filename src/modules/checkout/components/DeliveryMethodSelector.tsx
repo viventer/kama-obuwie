@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { formatZloty } from "@/lib/money";
+import { getDeliveryCost } from "../delivery";
 import { useShoppingCart } from "../hooks/useShoppingCart";
 import { CheckoutData } from "../schemas";
 
@@ -21,7 +23,7 @@ export default function DeliveryMethodSelector({
   const { getCartStats } = useShoppingCart();
 
   const { totalPrice } = getCartStats();
-  const freeDelivery = totalPrice >= 55;
+  const deliveryCost = formatZloty(getDeliveryCost(totalPrice));
 
   return (
     <FormField
@@ -53,9 +55,7 @@ export default function DeliveryMethodSelector({
                 />
                 <div>
                   <p className="text-nowrap">Inpost Kurier</p>
-                  <p className="text-base font-normal">
-                    {freeDelivery ? "0,00 zł" : "9,99 zł"}
-                  </p>
+                  <p className="text-base font-normal">{deliveryCost}</p>
                 </div>
               </Label>
             </div>
@@ -82,9 +82,7 @@ export default function DeliveryMethodSelector({
                 />
                 <div>
                   <p className="text-nowrap">Inpost Paczkomat</p>
-                  <p className="text-base font-normal">
-                    {freeDelivery ? "0,00 zł" : "9,99 zł"}
-                  </p>
+                  <p className="text-base font-normal">{deliveryCost}</p>
                 </div>
               </Label>
             </div>

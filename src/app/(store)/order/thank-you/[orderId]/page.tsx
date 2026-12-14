@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TrustmateReviewInvitation from "@/components/store/TrustmateReviewInvitation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CustomerOrderDetails from "@/modules/checkout/components/CustomerOrderDetails";
-import { Order } from "@/modules/orders/schemas";
-import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getCustomerOrder } from "@/modules/checkout/server/queries";
+import TrustmateReviewInvitation from "@/modules/storefront/components/layout/TrustmateReviewInvitation";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -19,10 +18,7 @@ export async function generateMetadata() {
 
 export default async function ThankYouPage(props: Props) {
   const { orderId } = await props.params;
-  const { data: orderData } = await getDocumentFromAdminDB<Order>(
-    "orders",
-    orderId,
-  );
+  const orderData = await getCustomerOrder(orderId);
 
   if (!orderData) {
     notFound();

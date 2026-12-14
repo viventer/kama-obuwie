@@ -7,8 +7,8 @@ import { FullPageLoaderProvider } from "@/components/admin/FullPageLoader";
 import GlobalDialogWindow from "@/components/admin/GlobalDialogWindow";
 import { ConfirmDialogProvider } from "@/components/providers/ConfirmDialogProvider";
 import { DialogWindowProvider } from "@/components/providers/DialogWindowProvider";
-import CookieConsentBanner from "@/components/store/cookie-consent/CookieConsentBanner";
 import { publicEnv } from "@/lib/public-env";
+import CookieConsentBanner from "@/modules/storefront/components/layout/cookie-consent/CookieConsentBanner";
 
 const ubuntuSans = Ubuntu({
   variable: "--font-ubuntu-sans",
@@ -110,6 +110,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         {isProduction ? (
           <noscript>
             <iframe
+              title="Google Tag Manager"
               src={`https://www.googletagmanager.com/ns.html?id=${googleTagManagerId}`}
               height="0"
               width="0"

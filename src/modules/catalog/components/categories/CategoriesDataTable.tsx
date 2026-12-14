@@ -21,7 +21,7 @@ export default function CategoriesDataTable({
 }: {
   data: CategoryWithAllegroCategoryName[] | null;
 }) {
-  const columnNames: ColumnName<CategoryWithAllegroCategoryName>[] = [
+  const columnNames: ColumnName[] = [
     { attributeName: "name", displayName: "Nazwa" },
     { attributeName: "rootCategory", displayName: "Kategoria główna" },
   ];

@@ -2,8 +2,8 @@ import { AnimatePresence, cubicBezier, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { buildProductPagePath } from "@/modules/catalog/productUrl";
 import { ProductListingData } from "@/modules/catalog/schemas";
-import { buildProductPagePath } from "@/modules/storefront/productUrl";
 import SizeChip from "./SizeChip";
 
 const hoverDetailsTransition = {

@@ -1,29 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { OfferWithId } from "@/modules/offers/schemas";
+import type { PublicOffer } from "@/modules/offers/schemas";
 
-type OffersByVariant = Record<string, OfferWithId>;
+type OffersByVariant = Record<string, PublicOffer>;
 
 const extractOfferFromResponse = (
   payload: unknown,
   fallbackId: string,
-): OfferWithId | null => {
+): PublicOffer | null => {
   if (!payload || typeof payload !== "object") return null;
 
   const data = "data" in payload ? payload.data : payload;
   if (!data || typeof data !== "object") return null;
 
-  return { ...(data as OfferWithId), id: fallbackId };
+  return { ...(data as PublicOffer), id: fallbackId };
 };
 
+/** The baked stock and prices of the page, replaced by the live ones as soon as they arrive. */
 export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
   offersData: OffersByVariant;
-  isRefreshing: boolean;
 } {
   const [offersData, setOffersData] =
     useState<OffersByVariant>(bakedOffersData);
-  const [isRefreshing, setIsRefreshing] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,11 +31,7 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
       const entries = Object.entries(bakedOffersData).filter(([, offer]) =>
         Boolean(offer?.id),
       );
-
-      if (entries.length === 0) {
-        if (!cancelled) setIsRefreshing(false);
-        return;
-      }
+      if (entries.length === 0) return;
 
       try {
         const results = await Promise.all(
@@ -58,8 +53,6 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
         }
       } catch (error) {
         console.error("Nie udało się odświeżyć dostępności produktu:", error);
-      } finally {
-        if (!cancelled) setIsRefreshing(false);
       }
     };
 
@@ -70,5 +63,5 @@ export function useLiveProductAvailability(bakedOffersData: OffersByVariant): {
     };
   }, [bakedOffersData]);
 
-  return { offersData, isRefreshing };
+  return { offersData };
 }

@@ -1,13 +1,16 @@
 import "server-only";
 
-import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import { getVariant, getVariantImages } from "@/modules/catalog/colorVariants";
 import type {
   ColorVariant,
   Description,
   EditedPhoto,
   ProductWithId,
 } from "@/modules/catalog/schemas";
-import { getProductParametersNames } from "@/modules/catalog/server/queries";
+import {
+  getProductParametersNames,
+  requireProduct,
+} from "@/modules/catalog/server/queries";
 import {
   deleteUnusedPhotos,
   updateProduct,
@@ -18,7 +21,6 @@ import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
 } from "@/server/firestore";
-import { getImagesUrls } from "@/server/storage-urls";
 import type {
   SavedWithWarnings,
   SaveProductDescription,
@@ -53,7 +55,7 @@ export async function saveProductPhotos(
   { productId, ...input }: SaveProductPhotos,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const product = await requireProduct(productId);
+  const product = await requireProduct(actor, productId);
 
   const warnings: string[] = [];
   if (input.kind === "edited-photos" && product.creationStage === "done") {
@@ -92,12 +94,12 @@ export async function saveProductDescription(
   { productId, description, photos }: SaveProductDescription,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const product = await requireProduct(productId);
+  const product = await requireProduct(actor, productId);
 
   const warnings =
     product.creationStage === "done"
       ? await updatePublished(product, async (variant) => {
-          const images = await getVariantImages(photos, variant.name);
+          const images = requireImages(photos, variant.name);
           const describe = await describeSizes(
             product,
             description,
@@ -119,7 +121,7 @@ export async function saveProductParameters(
   { productId, product: changes }: SaveProductParameters,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const product = await requireProduct(productId);
+  const product = await requireProduct(actor, productId);
   const { data: category } = await getDocumentFromAdminDB<{
     allegroCategoryId?: string;
   }>("categories", changes.categoryId || product.categoryId || "-");
@@ -185,10 +187,10 @@ async function updateVariantPhotos(
   photos: EditedPhoto[],
   variant: PublishedVariant,
 ): Promise<string[]> {
-  const images = await getVariantImages(photos, variant.name);
+  const images = requireImages(photos, variant.name);
   await patchOffer(variant.offer.id, { thumbnail: images[0] });
 
-  const aiImages = await getAiImages(photos, variant.name);
+  const aiImages = getAiImages(photos, variant.name);
   const describe = await describeSizes(
     product,
     product.description ?? [],
@@ -219,13 +221,11 @@ async function updatePublished(
         "offers",
         (ref) => ref.where("SKU", "==", SKU).limit(1),
       );
-      if (!offers) {
+      if (offers.length === 0) {
         warnings.push(`Nie znaleziono oferty dla SKU: ${SKU}`);
         continue;
       }
-      const colorVariant = product.colorVariants?.find(
-        (variant) => getColorVariantName(variant) === name,
-      );
+      const colorVariant = getVariant(product, name);
       if (!colorVariant || !offers[0].allegroOffersIds) continue;
       warnings.push(
         ...(await update({ name, colorVariant, offer: offers[0] })),
@@ -283,28 +283,15 @@ async function describeSizes(
   };
 }
 
-async function getVariantImages(
-  photos: EditedPhoto[],
-  name: string,
-): Promise<string[]> {
-  const urls = await getImagesUrls(
-    photos
-      .filter((photo) => photo.colorVariantName === name)
-      .map((photo) => photo.filePath),
-  );
-  if (!urls?.length) {
+function requireImages(photos: EditedPhoto[], name: string): string[] {
+  const images = getVariantImages(photos, name);
+  if (images.length === 0) {
     throw new AppError(
       "CONFLICT",
       `Brak zdjęć dla wariantu kolorystycznego: ${name}`,
     );
   }
-  return withChoosingSizeImage(urls);
-}
-
-async function requireProduct(id: string): Promise<ProductWithId> {
-  const { data } = await getDocumentFromAdminDB<ProductWithId>("products", id);
-  if (!data) throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
-  return data;
+  return withChoosingSizeImage(images);
 }
 
 function describeFailure(

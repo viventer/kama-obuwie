@@ -16,6 +16,7 @@ export default function IconButton({
 }) {
   return (
     <button
+      type="button"
       className={cn("hover:text-primary hover:cursor-pointer", className)}
       onClick={onClick}
       disabled={disabled}

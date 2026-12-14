@@ -14,7 +14,7 @@ import {
   SortableContext,
 } from "@dnd-kit/sortable";
 import { useEffect, useState } from "react";
-import SortableImage from "@/components/admin/uploaders/SortableImage";
+import SortableImage from "@/modules/catalog/components/uploaders/SortableImage";
 import { EditedPhotoWithUrl } from "../schemas";
 
 export default function PhotosReorder({

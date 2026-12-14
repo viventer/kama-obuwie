@@ -1,15 +1,16 @@
 import { z } from "zod";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
-import type {
-  CategoryWithId,
-  ColorVariant,
-  ProductParameters,
-  ProductWithId,
-  SizingTableWithId,
+import {
+  type CategoryWithId,
+  type ColorVariant,
+  type ProductParameters,
+  type ProductWithId,
+  SHOE_ROOT_CATEGORIES,
+  type ShoeRootCategory,
+  type SizingTableWithId,
 } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import type { RankedSearchHit } from "./search/ranking";
-import type { SHOE_ROOT_CATEGORIES } from "./search/types";
 
 export type StoreProductDataForStore = {
   id: string;
@@ -20,7 +21,6 @@ export type StoreProductDataForStore = {
   description?:
     | ProductWithId["description"]
     | LegacyProductWithId["allegroDescription"];
-  connectedOffers?: connectedOfferData[];
 };
 
 export type connectedOfferData = {
@@ -42,18 +42,13 @@ export type StoreProductPageData = {
 
 export const SearchProductsInputSchema = z.object({
   query: z.string().trim().min(1).max(200),
-  rootCategory: z
-    .enum(["obuwie męskie", "obuwie damskie", "obuwie dziecięce"])
-    .optional(),
+  rootCategory: z.enum(SHOE_ROOT_CATEGORIES).optional(),
   limit: z.number().int().positive().max(500).optional(),
   /** Top `limit` hits per shoe root, so overlay gender toggles need no refetch. */
   groupByRoot: z.boolean().optional(),
 });
 
-export type SearchHitsByRoot = Record<
-  (typeof SHOE_ROOT_CATEGORIES)[number],
-  RankedSearchHit[]
->;
+export type SearchHitsByRoot = Record<ShoeRootCategory, RankedSearchHit[]>;
 
 export type SearchProductsResult = {
   results: RankedSearchHit[];

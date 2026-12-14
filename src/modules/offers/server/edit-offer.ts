@@ -10,15 +10,15 @@ import type {
   SavedWithWarnings,
   SetAvailability,
 } from "../action-schemas";
-import { convertOfferPartialToAllegroOfferPartial } from "../allegroOffers";
 import { validateAvailability } from "../availability";
 import type { Offer, OfferWithId } from "../schemas";
 import { patchAllegroOffer } from "./allegro/offers";
+import { buildSaleTerms } from "./allegro/saleTerms";
 import { type FailedSize, updateSizeOffers } from "./allegro/sizeOffers";
 import { getStockPatch } from "./availability";
 import { reportFailure } from "./failure";
 import { syncGmcAvailability } from "./gmc/sync";
-import { readOffer } from "./queries";
+import { requireOffer } from "./queries";
 import { patchOffer, saveConnections } from "./store";
 
 // Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings.
@@ -29,7 +29,7 @@ export async function editOffer(
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
   const offer = await requireOffer(offerId);
-  const allegroPatch = convertOfferPartialToAllegroOfferPartial(values, "AL1");
+  const terms = buildSaleTerms(values);
 
   await patchOffer(offerId, {
     ...values,
@@ -43,7 +43,7 @@ export async function editOffer(
   const warnings =
     publicEnv.nodeEnv === "production" ? await updateGmc(offer) : [];
   const failed = await updateSizeOffers(offer, (size) => ({
-    ...allegroPatch,
+    ...terms,
     name: size === "null" ? values.title : `${values.title} ${size}`.trim(),
   }));
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
@@ -133,12 +133,6 @@ function listOthers(group: Set<string>): Map<string, string[]> {
   return new Map(
     [...group].map((id) => [id, [...group].filter((other) => other !== id)]),
   );
-}
-
-async function requireOffer(id: string): Promise<OfferWithId> {
-  const offer = await readOffer(id);
-  if (!offer) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
-  return offer;
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

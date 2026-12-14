@@ -35,7 +35,7 @@ export default function ImportProductDescription({
     const selectedProduct = availableProducts.find(
       (product) => product.id === selectedProductId,
     );
-    if (selectedProduct && selectedProduct.description) {
+    if (selectedProduct?.description) {
       setDescription(selectedProduct.description);
     } else {
       showToast("Nie wybrano produktu lub brak opisu", "error");

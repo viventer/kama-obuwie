@@ -30,6 +30,8 @@ export default function DescriptionRow({
   });
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the fields of the row take the focus, the click only marks it
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the fields of the row take the focus, the click only marks it
     <div
       className={`mb-8 px-3 py-2 rounded-xs border ${
         selectedRow === index ? "border-primary/50" : "border-transparent"

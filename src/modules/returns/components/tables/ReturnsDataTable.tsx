@@ -3,10 +3,8 @@
 import {
   ColumnDef,
   ColumnFiltersState,
-  ExpandedState,
   flexRender,
   getCoreRowModel,
-  getExpandedRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -16,8 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
+import { useState } from "react";
 import IconButton from "@/components/admin/IconButton";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
 import { Button } from "@/components/ui/button";
@@ -38,12 +35,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
-import { returnStatusTranslations } from "@/lib/constants";
 import {
   createReturnFormAction,
   recordTransferRefundAction,
 } from "@/modules/returns/actions";
+import { returnStatusTranslations } from "@/modules/returns/constants";
 import { useRefundResult } from "@/modules/returns/hooks/useRefundResult";
 import { REFUND_REFUSALS } from "@/modules/returns/refund-method";
 import type { ReturnWithOrder } from "@/modules/returns/schemas";
@@ -70,13 +68,15 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [expanded, setExpanded] = useState<ExpandedState>({});
   const [globalFilter, setGlobalFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   const { openDialog } = useDialogWindow();
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const run = useRunAction({
+    loading: true,
+    noResponse: "Nie udało się wygenerować formularza zwrotu",
+  });
   const handleRefund = useRefundResult();
   const router = useRouter();
 
@@ -106,7 +106,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       cancelText: "Anuluj",
       hasCancelButton: true,
       onConfirm: () =>
-        handleRefund(() =>
+        handleRefund(
           recordTransferRefundAction({
             orderId: order.id,
             items: items.map(({ offerId, quantity }) => ({
@@ -123,19 +123,10 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       showToast(ORDER_MISSING, "error");
       return;
     }
-    startLoading();
-    const result = await createReturnFormAction({
-      orderId: order.id,
-      items,
-    }).catch(() => null);
-    stopLoading();
-    if (!result?.ok) {
-      showToast(
-        result?.error.message ?? "Nie udało się wygenerować formularza zwrotu",
-        "error",
-      );
-      return;
-    }
+    const result = await run(
+      createReturnFormAction({ orderId: order.id, items }),
+    );
+    if (!result) return;
     window.open(result.data, "_blank");
     showToast("Dokument zostanie pobrany", "success");
   };
@@ -307,7 +298,6 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
         status: false,
       },
       rowSelection,
-      expanded,
       pagination,
     },
     onGlobalFilterChange: setGlobalFilter,
@@ -315,13 +305,11 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onExpandedChange: setExpanded,
     onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
   });
 
   return (
@@ -372,21 +360,19 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <Fragment key={row.id}>
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                </Fragment>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && "selected"}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
               ))
             ) : (
               <TableRow>

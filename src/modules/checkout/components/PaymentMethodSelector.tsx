@@ -22,8 +22,6 @@ export default function PaymentMethodSelector({
       ? paymentMethods.filter((method) => method !== "COD")
       : paymentMethods;
 
-  const activeTab = form.watch("activeTab");
-
   return (
     <FormField
       control={form.control}

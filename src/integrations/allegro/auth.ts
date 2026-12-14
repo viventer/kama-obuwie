@@ -262,16 +262,6 @@ async function getAccountAccessToken(
   return token;
 }
 
-export async function getAllegroClientAccessToken(): Promise<string> {
-  const { ALLEGRO_CLIENT_ID: clientId, ALLEGRO_CLIENT_SECRET: clientSecret } =
-    getAllegroEnv();
-  const token = await requestToken(
-    { clientId, clientSecret },
-    { form: new URLSearchParams({ grant_type: "client_credentials" }) },
-  );
-  return AccessTokenResponse.parse(token).access_token;
-}
-
 export async function getAllegroUserAccessTokens(): Promise<AllegroTokens> {
   const now = Math.floor(Date.now() / 1000);
 

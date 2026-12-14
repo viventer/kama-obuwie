@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncAllegroOrders } from "@/modules/orders/server/allegroOrders";
+import { syncAllegroOrders } from "@/modules/orders/server/service";
 import { requireUser } from "@/server/auth/guards";
 import { qstashPostHandler } from "@/server/jobs/qstashRoute";
 

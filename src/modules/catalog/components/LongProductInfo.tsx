@@ -18,7 +18,7 @@ export default function LongProductInfo({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const DOMPurify = createDOMPurify(window as any);
+    const DOMPurify = createDOMPurify(window);
     const clean = DOMPurify.sanitize(product.otherInfo || "");
     setContent(parse(clean));
   }, [product.otherInfo]);
@@ -33,7 +33,7 @@ export default function LongProductInfo({
       {category && (
         <div>
           <h2 className="text-lg font-bold mb-2">Kategorie</h2>
-          {category && category?.name && (
+          {category?.name && (
             <p>
               <b>Główna:</b> {category.name}
             </p>

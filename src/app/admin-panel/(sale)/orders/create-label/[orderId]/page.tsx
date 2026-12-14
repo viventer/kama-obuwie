@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
-import { OrderWithId } from "@/modules/orders/schemas";
 import { getOrder } from "@/modules/orders/server/queries";
 import CreateLabelForm from "@/modules/shipping/components/CreateLabelForm";
 import { requirePageUser } from "@/server/auth/guards";
@@ -23,14 +22,18 @@ export default async function CreateLabelPage(props: Props) {
   const { orderId } = await props.params;
   const data = await getOrder(actor, orderId);
 
-  if (!data || !data?.delivery) {
+  if (!data?.delivery) {
     return notFound();
   }
 
   return (
     <FormWrapper headingText="Utwórz etykietę">
       <OrderDataWidget data={data} />
-      <CreateLabelForm orderData={data as OrderWithId} />
+      <CreateLabelForm
+        orderId={orderId}
+        orderNumber={data.number ?? ""}
+        delivery={data.delivery}
+      />
     </FormWrapper>
   );
 }

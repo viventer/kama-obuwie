@@ -5,10 +5,7 @@ import { AppError } from "@/server/errors";
 import { getAllegroUserAccessToken } from "./auth";
 import { type AllegroErrorItem, formatAllegroError } from "./errorHandlers";
 import { getSingleAllegroHeaders } from "./global";
-import {
-  type AllegroAccount,
-  invalidateAllegroTokenCacheInternal,
-} from "./tokenCache";
+import { invalidateAllegroTokenCacheInternal } from "./tokenCache";
 
 export type { AllegroErrorItem };
 
@@ -40,7 +37,6 @@ export interface AllegroRequest {
   headers?: Record<string, string>;
   /** What failed, in Polish: "Błąd podczas pobierania oferty". The Allegro messages follow it. */
   errorMessage: string;
-  account?: AllegroAccount;
   timeoutMs?: number;
 }
 
@@ -65,7 +61,6 @@ async function send({
   body,
   headers,
   errorMessage,
-  account = "AL1",
   timeoutMs = 60_000,
 }: AllegroRequest): Promise<Response> {
   const url = new URL(
@@ -74,7 +69,7 @@ async function send({
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
-  const token = await getAllegroUserAccessToken(account);
+  const token = await getAllegroUserAccessToken();
 
   let response: Response;
   try {

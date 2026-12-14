@@ -77,9 +77,10 @@ export function checkCartItemsAvailability(
 
   for (const cartItem of cart) {
     const offer = offersData[cartItem.item.offerId];
-    if (offer && offer.availability[cartItem.item.size]) {
+    if (offer?.availability[cartItem.item.size]) {
       const availableQuantity = parseInt(
         offer.availability[cartItem.item.size].value || "0",
+        10,
       );
       const isAvailable = availableQuantity >= cartItem.item.quantity;
 

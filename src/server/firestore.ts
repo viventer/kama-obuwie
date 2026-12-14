@@ -26,16 +26,12 @@ export const getDocumentsFromAdminDB = async <T>(
   queryFn?: (
     ref: FirebaseFirestore.CollectionReference,
   ) => FirebaseFirestore.Query,
-): Promise<(T & { id: string })[] | null> => {
+): Promise<(T & { id: string })[]> => {
   const colRef = adminDB.collection(collection);
 
   const ref: FirebaseFirestore.Query = queryFn ? queryFn(colRef) : colRef;
 
   const snapshot = await ref.get();
-  if (snapshot.empty) {
-    return null;
-  }
-
   return snapshot.docs.map((doc) => ({
     id: doc.id,
     ...(doc.data() as T),

@@ -3,6 +3,7 @@ import "server-only";
 import type { MerchantCenterFootwearProduct } from "@/integrations/gmc/schemas";
 import { publicEnv } from "@/lib/public-env";
 import { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
+import { buildProductPagePath } from "@/modules/catalog/productUrl";
 import {
   CategoryWithId,
   ColorVariant,
@@ -13,7 +14,6 @@ import {
   moneyValueToMicros,
 } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
-import { buildProductPagePath } from "@/modules/storefront/productUrl";
 import { AppError } from "@/server/errors";
 
 const NO_BRAND_SENTINELS = new Set(["bez marki"]);
@@ -69,9 +69,9 @@ export function getMerchantCenterProductMaterial(
 
   const materialParam =
     parameters.required?.["materiał zewnętrzny"] ||
-    parameters.required?.["materiał"] ||
+    parameters.required?.materiał ||
     parameters.optional?.["materiał zewnętrzny"] ||
-    parameters.optional?.["materiał"];
+    parameters.optional?.materiał;
 
   if (materialParam) {
     return materialParam as string;
@@ -148,7 +148,7 @@ export function getMerchantCenterFootwearProduct(
     productAttributes: {
       title: `${offerData.title} ${size}`,
       link: `https://${
-        publicEnv.nodeEnv == "production"
+        publicEnv.nodeEnv === "production"
           ? "kama-obuwie.pl"
           : "kama-obuwie-dev--kama-obuwie-ap.europe-west4.hosted.app"
       }${buildProductPagePath({

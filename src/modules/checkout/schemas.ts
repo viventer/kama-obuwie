@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  DeliveryMethodSchema,
   PaymentMethodSchema,
   PickupPointSchema,
   type PriceSchema,
@@ -14,8 +15,6 @@ export const paymentMethodsLabels: Record<string, string> = {
   card: "Karta płatnicza",
   COD: "Płatność przy odbiorze",
 } as const;
-
-export const DeliveryMethodSchema = z.enum(["courier", "parcelLocker"]);
 
 export const CheckoutDataSchema = z.object({
   firstName: z
@@ -92,7 +91,3 @@ export const RegisterPaymentSchema = z.object({
 });
 
 export type CheckoutData = z.infer<typeof CheckoutDataSchema>;
-
-export type CheckoutDataForPickupPoint = z.infer<
-  typeof CheckoutDataForPickupPointSchema
->;

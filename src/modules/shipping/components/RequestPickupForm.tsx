@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,22 +16,16 @@ import {
 } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { requestPickupAction } from "../actions";
-import type { PickupProposal, RequestPickupResult } from "../schemas";
+import type { PickupProposal } from "../schemas";
 
 const requestPickupSchema = z.object({
   pickupDateProposalId: z.string().min(1, "Musisz wybrać datę podjazdu"),
 });
 
 type RequestPickupFormData = z.infer<typeof requestPickupSchema>;
-
-const WARNINGS: Record<RequestPickupResult["warnings"][number], string> = {
-  pending:
-    "Allegro nie potwierdziło jeszcze podjazdu. Sprawdź w Allegro Wysyłam, czy został zamówiony.",
-  order:
-    "Podjazd został zamówiony, ale nie udało się zapisać tego w zamówieniu.",
-};
 
 export default function RequestPickupForm({
   pickupProposals,
@@ -50,40 +43,33 @@ export default function RequestPickupForm({
     },
   });
 
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const run = useRunAction({
+    loading: true,
+    noResponse:
+      "Brak odpowiedzi serwera. Sprawdź w Allegro Wysyłam, czy podjazd został zamówiony.",
+  });
   const { showToast } = useToast();
   const router = useRouter();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    startLoading();
 
     const { pickupDateProposalId } = form.getValues();
-    const result = await requestPickupAction({
-      orderId,
-      shipmentId,
-      pickupDateProposalId,
-      pickupDate: pickupProposals.find(
-        (proposal) => proposal.id === pickupDateProposalId,
-      )?.name,
-    }).catch(() => null);
-    stopLoading();
-    if (!result) {
-      showToast(
-        "Brak odpowiedzi serwera. Sprawdź w Allegro Wysyłam, czy podjazd został zamówiony.",
-        "error",
-      );
-      return;
-    }
-    if (!result.ok) {
-      showToast(result.error.message, "error");
-      return;
-    }
+    const result = await run(
+      requestPickupAction({
+        orderId,
+        shipmentId,
+        pickupDateProposalId,
+        pickupDate: pickupProposals.find(
+          (proposal) => proposal.id === pickupDateProposalId,
+        )?.name,
+      }),
+    );
+    if (!result) return;
 
-    for (const warning of result.data.warnings) {
-      showToast(WARNINGS[warning], "error");
-    }
-    if (result.data.warnings.length === 0) {
+    const { warnings } = result.data;
+    for (const warning of warnings) showToast(warning, "error");
+    if (warnings.length === 0) {
       showToast("Podjazd kuriera został zamówiony pomyślnie.", "success");
     }
     router.replace(`/admin-panel/orders/processing`);

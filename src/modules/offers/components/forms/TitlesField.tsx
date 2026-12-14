@@ -16,7 +16,6 @@ export default function TitlesField({
     <div>
       <h3 className="font-medium">Tytuły ofert:</h3>
       <FormField
-        rules={{ required: "Tytuły ofert są wymagane." }}
         control={control}
         name="title"
         render={() => (

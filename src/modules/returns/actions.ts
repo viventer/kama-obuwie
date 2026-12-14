@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { OrderIdSchema } from "@/modules/orders/schemas";
 import { createAction } from "@/server/action";
 import {
   CreateReturnFormSchema,
@@ -44,7 +45,7 @@ export const createReturnFormAction = createAction(
 
 export const getRefundDocumentLinkAction = createAction(
   "returns.getRefundDocumentLink",
-  z.object({ orderId: z.string().min(1) }),
+  OrderIdSchema,
   (actor, { orderId }) => getRefundDocumentLink(actor, orderId),
 );
 

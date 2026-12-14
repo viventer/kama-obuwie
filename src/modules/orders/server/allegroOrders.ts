@@ -8,16 +8,17 @@ import { getAllegroOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import { generateOrderNumber } from "@/server/helpers";
 import { redis } from "@/server/redis";
+import { generateOrderNumber } from "../orderNumber";
 import {
   AllegroDeliveryData,
   AllegroOrder,
   Order,
   OrderDeliveryData,
-  OrderWithId,
+  StoredOrder,
 } from "../schemas";
 import { createOrder } from "./createOrder";
+import { getOrdersByAllegroIds } from "./queries";
 import { updateOrder } from "./updateOrder";
 
 type AllegroOrderEvent = {
@@ -76,7 +77,7 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
   if (allegroIds.length === 0) return;
 
   const existingOrders = new Map(
-    (await getExistingOrdersByAllegroIds(allegroIds)).map((order) => [
+    (await getOrdersByAllegroIds(actor, allegroIds)).map((order) => [
       order.allegroId,
       order,
     ]),
@@ -88,7 +89,7 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
       allegroIds.slice(i, i + 5).map((allegroId) => {
         const existing = existingOrders.get(allegroId);
         return existing
-          ? updateExistingOrder(allegroId, existing)
+          ? updateExistingOrder(actor, allegroId, existing)
           : createNewOrder(allegroId);
       }),
     );
@@ -97,22 +98,6 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
   console.log(
     `Processed ${allegroIds.length - existingOrders.size} new orders and ${existingOrders.size} existing orders`,
   );
-}
-
-async function getExistingOrdersByAllegroIds(
-  allegroIds: string[],
-): Promise<OrderWithId[]> {
-  // Firestore ma limit 10 elementów w zapytaniu "in", więc dzielimy na batche
-  const batches = [];
-  for (let i = 0; i < allegroIds.length; i += 10) {
-    const batch = allegroIds.slice(i, i + 10);
-    batches.push(
-      getDocumentsFromAdminDB<OrderWithId>("orders", (colRef) =>
-        colRef.where("allegroId", "in", batch),
-      ),
-    );
-  }
-  return (await Promise.all(batches)).flatMap((orders) => orders ?? []);
 }
 
 async function createNewOrder(checkoutFormId: string) {
@@ -138,12 +123,14 @@ async function createNewOrder(checkoutFormId: string) {
 }
 
 async function updateExistingOrder(
+  actor: Actor,
   checkoutFormId: string,
-  existingOrder: OrderWithId,
+  existingOrder: StoredOrder,
 ) {
   try {
     const allegroOrder = await getAllegroOrderDetails(checkoutFormId);
     await updateOrder(
+      actor,
       existingOrder.id,
       transformAllegroToOrderUpdate(allegroOrder, existingOrder),
     );
@@ -239,12 +226,8 @@ async function transformAllegroToOrder(
 ): Promise<Order> {
   // Pobierz wszystkie oferty równolegle
   const lineItemsPromises = allegroOrder.lineItems.map(async (item) => {
-    const allegroOffer = await getAllegroOffer(item.offer.id, salesChannel);
-    if (
-      !allegroOffer ||
-      !allegroOffer.images ||
-      allegroOffer.images.length === 0
-    ) {
+    const allegroOffer = await getAllegroOffer(item.offer.id);
+    if (!allegroOffer?.images || allegroOffer.images.length === 0) {
       throw new Error(`Offer not found for ID: ${item.offer.id}`);
     }
     const offerThumbnail = allegroOffer?.images[0];
@@ -254,10 +237,10 @@ async function transformAllegroToOrder(
     const offerResp = await getDocumentsFromAdminDB<Offer>("offers", (ref) =>
       ref.where("SKU", "==", SKU),
     );
-    if (!offerResp) {
+    const offer = offerResp[0];
+    if (!offer) {
       console.log(`Offer not found for SKU: ${SKU}`);
     }
-    const offer = offerResp?.[0];
 
     return {
       id: item.id,
@@ -317,7 +300,7 @@ async function transformAllegroToOrder(
 
 function transformAllegroToOrderUpdate(
   allegroOrder: AllegroOrder,
-  existingOrder: Order,
+  existingOrder: StoredOrder,
 ): Partial<Order> {
   // Przekształć adres Allegro na format Order
   const delivery = convertAllegroDeliveryToOrderDelivery(allegroOrder.delivery);

@@ -1,4 +1,4 @@
-import MultipleSearchSelect from "@/components/admin/form/MultipleSearchSelect";
+import MultipleSearchSelect from "@/modules/catalog/components/form/MultipleSearchSelect";
 import { RootCategory } from "@/modules/catalog/schemas";
 import { useCatalogList } from "../CatalogListsProvider";
 

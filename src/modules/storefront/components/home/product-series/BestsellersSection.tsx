@@ -1,7 +1,5 @@
-import type {
-  Bestsellers,
-  BestsellersRootCategory,
-} from "@/modules/storefront/bestsellers";
+import type { ShoeRootCategory } from "@/modules/catalog/schemas";
+import type { Bestsellers } from "@/modules/storefront/bestsellers";
 import { groupVariantsByProductId } from "@/modules/storefront/listingVariants";
 import ProductFromList from "../ProductFromList";
 
@@ -10,7 +8,7 @@ export default function BestsellersSection({
   rootCategory,
 }: {
   bestsellersData: Bestsellers;
-  rootCategory: BestsellersRootCategory;
+  rootCategory: ShoeRootCategory;
 }) {
   const variantsByProductId = groupVariantsByProductId(
     bestsellersData[rootCategory],

@@ -14,7 +14,7 @@ export default function OrderCostDisplay({ order }: { order: StoredOrder }) {
 
   const DTCMethodName = isDtcCodCourier
     ? "Inpost Kurier Pobranie"
-    : "Inpost" + (isCourier ? " Kurier" : " Paczkomat");
+    : `Inpost${isCourier ? " Kurier" : " Paczkomat"}`;
 
   return (
     <div>

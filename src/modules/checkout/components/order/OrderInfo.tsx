@@ -1,14 +1,14 @@
 import { InfoIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { orderStatusTranslations } from "@/lib/constants";
-import { OrderWithId } from "@/modules/orders/schemas";
-import { getShippingInfo } from "@/modules/storefront/store";
+import { getShippingInfo } from "@/lib/shipping-date";
+import { orderStatusTranslations } from "@/modules/orders/constants";
+import { StoredOrder } from "@/modules/orders/schemas";
 
-export default function OrderInfo({ orderData }: { orderData: OrderWithId }) {
-  const isCancelled = orderData.fulfillment!.status === "CANCELLED";
-  const isUnpaid = orderData.fulfillment!.status === "UNPAID";
-  const isNewCOD =
-    orderData.paymentType === "COD" && orderData.fulfillment!.status === "NEW";
+export default function OrderInfo({ orderData }: { orderData: StoredOrder }) {
+  const status = orderData.fulfillment?.status;
+  const isCancelled = status === "CANCELLED";
+  const isUnpaid = status === "UNPAID";
+  const isNewCOD = orderData.paymentType === "COD" && status === "NEW";
   const deliveryDate = getShippingInfo(new Date(orderData.createdAt), true);
 
   return (
@@ -25,9 +25,7 @@ export default function OrderInfo({ orderData }: { orderData: OrderWithId }) {
           <span
             className={`font-medium underline ${isUnpaid || isCancelled ? "decoration-destructive" : "decoration-success"} decoration-2 underline-offset-2`}
           >
-            {isNewCOD
-              ? "utworzone"
-              : orderStatusTranslations[orderData.fulfillment!.status]}
+            {isNewCOD ? "utworzone" : status && orderStatusTranslations[status]}
           </span>
         </p>
         <p>
@@ -50,7 +48,7 @@ export default function OrderInfo({ orderData }: { orderData: OrderWithId }) {
             {deliveryDate}
           </p>
         )}
-        {orderData.fulfillment!.status === "UNPAID" && (
+        {isUnpaid && (
           <p className="text-sm mt-2">
             Przewidywany czas dostawy zakłada otrzymanie płatności za zamówienie
             w momencie jego złożenia.

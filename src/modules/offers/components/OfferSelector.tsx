@@ -24,7 +24,6 @@ export default function OfferSelector({
       searchColumns={["title", "signature", "SKU"]}
       hasImages={true}
       imageAttribute="thumbnail"
-      imageFolderPath={`offers/thumbnails`}
       maxSelectable={1}
       onSelectionChange={(rows) => {
         if (rows.length > 0) {

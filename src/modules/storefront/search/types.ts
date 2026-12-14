@@ -1,4 +1,4 @@
-import { ProductListingData, RootCategory } from "@/modules/catalog/schemas";
+import { ProductListingData } from "@/modules/catalog/schemas";
 
 export type SearchDoc = ProductListingData & {
   docId: string;
@@ -25,14 +25,3 @@ export type FacetLexicon = {
   categories: Map<string, string>;
   features: Map<string, string>;
 };
-
-export const SHOE_ROOT_CATEGORIES: RootCategory[] = [
-  "obuwie męskie",
-  "obuwie damskie",
-  "obuwie dziecięce",
-];
-
-export const isShoeRootCategory = (
-  root: string | undefined,
-): root is RootCategory =>
-  !!root && (SHOE_ROOT_CATEGORIES as string[]).includes(root);

@@ -99,6 +99,3 @@ export const countActiveFilters = (state: ListingFiltersState): number => {
     (state.categoryId ? 1 : 0)
   );
 };
-
-export const hasActiveFilters = (state: ListingFiltersState): boolean =>
-  countActiveFilters(state) > 0 || state.sort !== "default";

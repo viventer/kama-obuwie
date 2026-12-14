@@ -16,6 +16,7 @@ export default function ProductSalesDescription({
         collapseText="Zwiń opis"
       >
         <div
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own description, written in the panel or on Allegro
           dangerouslySetInnerHTML={{ __html: salesDescription! }}
           className="product-sales-description"
         ></div>

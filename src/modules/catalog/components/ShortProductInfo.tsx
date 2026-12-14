@@ -1,15 +1,14 @@
 import Image from "next/image";
+import { getImageUrl } from "@/lib/image-url";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { roundToPsychologicalPrice } from "@/modules/offers/prices";
-import { getImageUrl } from "@/server/storage-urls";
 import { ProductWithId } from "../schemas";
 
-export default async function ShortProductInfo({
+export default function ShortProductInfo({
   product,
 }: {
   product: ProductWithId;
 }) {
-  const samplePhotoUrl = await getImageUrl(product.samplePhoto as string);
   const colorVariantsNames = product.colorVariants
     ? product.colorVariants
         .map((variant) => getColorVariantName(variant))
@@ -19,7 +18,7 @@ export default async function ShortProductInfo({
   return (
     <div className="flex gap-4 mb-8 items-center sm:flex-row flex-col">
       <Image
-        src={samplePhotoUrl || ""}
+        src={product.samplePhoto ? getImageUrl(product.samplePhoto) : ""}
         alt=""
         width={200}
         height={200}

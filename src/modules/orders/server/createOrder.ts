@@ -1,20 +1,9 @@
 import "server-only";
 
 import { syncOffersAvailabilityInternal } from "@/modules/offers/server/service";
-import { reconcileOrderSale } from "@/modules/stats/server/service";
 import { adminDB } from "@/server/firebase";
 import { Order, OrderSchema } from "../schemas";
-
-export async function syncOrderSaleStats(orderId: string) {
-  try {
-    await reconcileOrderSale(orderId);
-  } catch (error) {
-    console.error(
-      `[sales-stats] Nie udało się zaktualizować statystyk zamówienia ${orderId}`,
-      error,
-    );
-  }
-}
+import { syncOrderSaleStats } from "./saleStats";
 
 /**
  * No access check: guest checkout and the Allegro order sync create orders without a panel session. Never export it

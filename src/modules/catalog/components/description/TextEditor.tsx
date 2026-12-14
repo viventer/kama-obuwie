@@ -28,25 +28,26 @@ export default function TextEditor({
   const [currentValue, setCurrentValue] = useState(value);
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: saves the text when the focus leaves the editor or its toolbar
     <div
       className={cn("h-fit md:w-1/2 md:min-w-1/2 w-full", className)}
       onBlur={() => onChange(currentValue)}
     >
       <div id={toolbarId}>
         <span className="ql-formats">
-          <button className="ql-header" value="1">
+          <button type="button" className="ql-header" value="1">
             H1
           </button>
-          <button className="ql-header" value="2">
+          <button type="button" className="ql-header" value="2">
             H2
           </button>
-          <button className="ql-header" value="">
+          <button type="button" className="ql-header" value="">
             P
           </button>
         </span>
-        <button className="ql-bold" />
-        <button className="ql-list" value="ordered" />
-        <button className="ql-list" value="bullet" />
+        <button type="button" className="ql-bold" />
+        <button type="button" className="ql-list" value="ordered" />
+        <button type="button" className="ql-list" value="bullet" />
       </div>
 
       <ReactQuill

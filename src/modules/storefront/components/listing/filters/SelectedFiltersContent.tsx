@@ -3,6 +3,10 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  isShoeRootCategory,
+  SHOE_ROOT_LABELS,
+} from "@/modules/catalog/schemas";
+import {
   formatPriceRangeLabel,
   priceRangeToKey,
 } from "@/modules/offers/prices";
@@ -36,17 +40,13 @@ export default function SelectedFiltersContent({
   const groups: SelectedGroup[] = [];
 
   if (enableCategoryFilter && state.rootCategory) {
-    const labels: Record<string, string> = {
-      "obuwie męskie": "Męskie",
-      "obuwie damskie": "Damskie",
-      "obuwie dziecięce": "Dziecięce",
-    };
+    const root = state.rootCategory;
     groups.push({
       label: "Płeć",
       items: [
         {
           key: `root-${state.rootCategory}`,
-          label: labels[state.rootCategory] || state.rootCategory,
+          label: isShoeRootCategory(root) ? SHOE_ROOT_LABELS[root] : root,
           onRemove: () => clearRootCategory(),
         },
       ],

@@ -1,5 +1,5 @@
 import SubpageHeading from "@/components/admin/SubpageHeading";
-import CreateProductsPhotosDataTable from "@/modules/catalog/components/create-products/CreateProductsPhotosDataTable";
+import ProductStageTable from "@/modules/catalog/components/create-products/ProductStageTable";
 import { listProducts } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
 
@@ -13,10 +13,7 @@ export default async function CreateProductsPhotosPage() {
   return (
     <>
       <SubpageHeading text="Edytuj zdjęcia" />
-      <CreateProductsPhotosDataTable
-        data={products}
-        creationStage="photosEdit"
-      />
+      <ProductStageTable data={products} stage="photosEdit" />
     </>
   );
 }

@@ -5,13 +5,46 @@ import {
   ProductPartialSchema,
   RawPhotoSchema,
 } from "@/modules/catalog/schemas";
-import { OfferSchema, PostOfferFormSchema } from "./schemas";
+import { type Offer, OfferSchema, PostOfferFormSchema } from "./schemas";
 
 // Inputs of the actions. `warnings` in a result are in Polish and name the size or offer that failed after our save.
 
 export type SavedWithWarnings = { warnings: string[] };
 
 const id = z.string().min(1);
+
+/** The message for the first sale term that is missing, or null. The offer forms and their actions share this rule. */
+export function findMissingSaleTerm(
+  terms: Pick<
+    Offer,
+    "sellingPrices" | "shippingRates" | "returnPolicy" | "impliedWarranty"
+  >,
+): string | null {
+  const termsByChannel = {
+    "ceny sprzedaży": terms.sellingPrices,
+    "stawek wysyłki": terms.shippingRates,
+    "polityki zwrotów": terms.returnPolicy,
+    "warunków reklamacji": terms.impliedWarranty,
+  };
+  for (const [term, byChannel] of Object.entries(termsByChannel)) {
+    // AL1 has to be there. The other channels cannot be left empty, except for AL2, which is closed.
+    const values = Object.entries({ ...byChannel, AL1: byChannel?.AL1 });
+    for (const [channel, value] of values) {
+      if (channel === "AL2") continue;
+      const isSet = typeof value === "string" ? value : value?.allegroId;
+      if (!isSet) return `Brak ${term} dla kanału ${channel}`;
+    }
+  }
+  return null;
+}
+
+function requireSaleTerms(
+  terms: Parameters<typeof findMissingSaleTerm>[0],
+  ctx: z.RefinementCtx,
+): void {
+  const message = findMissingSaleTerm(terms);
+  if (message) ctx.addIssue({ code: "custom", message });
+}
 
 export const EditOfferSchema = OfferSchema.pick({
   title: true,
@@ -20,7 +53,9 @@ export const EditOfferSchema = OfferSchema.pick({
   returnPolicy: true,
   warranty: true,
   impliedWarranty: true,
-}).extend({ offerId: id });
+})
+  .extend({ offerId: id })
+  .superRefine(requireSaleTerms);
 export type EditOffer = z.infer<typeof EditOfferSchema>;
 
 const price = z.string().optional();
@@ -55,7 +90,7 @@ export const CreateOfferDraftSchema = z.object({ productId: id });
 
 export const PostOfferSchema = z.object({
   offerId: id,
-  values: PostOfferFormSchema,
+  values: PostOfferFormSchema.superRefine(requireSaleTerms),
 });
 export type PostOffer = z.infer<typeof PostOfferSchema>;
 

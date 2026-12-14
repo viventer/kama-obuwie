@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { syncGmcBatch } from "@/modules/offers/server/sync/syncGmc";
+import { syncGmcBatch } from "@/modules/offers/server/service";
 import { requireUser } from "@/server/auth/guards";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import { getQstashClient } from "@/server/jobs/qstash";

@@ -16,7 +16,7 @@ export default function SearchResultRow({
   const categoryLabel =
     product.categoryDisplayName || product.categoryName || "";
   const hasBrand = Boolean(
-    product.brand && product.brand.trim() && product.brand !== "bez marki",
+    product.brand?.trim() && product.brand !== "bez marki",
   );
   const titleLabel = hasBrand ? product.brand! : categoryLabel;
 

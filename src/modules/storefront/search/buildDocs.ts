@@ -3,28 +3,16 @@ import "server-only";
 import { z } from "zod";
 import { normalizeForSearch } from "@/lib/text";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
   CategoryWithId,
+  isShoeRootCategory,
   ParamValueSchema,
   ProductWithId,
 } from "@/modules/catalog/schemas";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
-import {
-  chunkArray,
-  collectOfferIdsFromProducts,
-  getLegacyOffersByLegacyProductIds,
-  getOffersByDocumentIds,
-  transformLegacyOfferToListingJoinContext,
-  transformProductToListingJoinContext,
-} from "../server/listingJoins";
+import { loadCatalogRows } from "../server/catalogRows";
 import { getSynonymTagsForText } from "./synonyms";
-import {
-  FacetLexicon,
-  isShoeRootCategory,
-  SearchDoc,
-  SHOE_ROOT_CATEGORIES,
-} from "./types";
+import { FacetLexicon, SearchDoc } from "./types";
 
 type ParamValue = z.infer<typeof ParamValueSchema>;
 
@@ -86,126 +74,40 @@ export const buildFacetLexicon = (docs: SearchDoc[]): FacetLexicon => {
 
 export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
   const categories =
-    (await getDocumentsFromAdminDB<CategoryWithId>("categories")) ?? [];
+    await getDocumentsFromAdminDB<CategoryWithId>("categories");
 
   const shoeCategories = categories.filter((c) =>
     isShoeRootCategory(c.rootCategory),
   );
   const categoryById = new Map(shoeCategories.map((c) => [c.id, c] as const));
-  const shoeCategoryIds = shoeCategories.map((c) => c.id);
 
-  if (shoeCategoryIds.length === 0) {
+  if (shoeCategories.length === 0) {
     return [];
   }
 
-  // Fetch all products for shoe categories in chunks of 10 (Firestore `in` limit)
-  const productChunks = chunkArray(shoeCategoryIds, 10);
-  const productsArrays = await Promise.all(
-    productChunks.map(
-      (chunk) =>
-        getDocumentsFromAdminDB<ProductWithId>("products", (ref) =>
-          ref.where("categoryId", "in", chunk),
-        ) ?? [],
+  const { productRows, legacyRows } = await loadCatalogRows(
+    shoeCategories.map((c) => c.id),
+  );
+
+  const rows = [
+    // A product that sits in a shoe category but has another root category of its own is not searched.
+    ...productRows.filter(
+      ({ listing }) =>
+        !listing.rootCategory || isShoeRootCategory(listing.rootCategory),
     ),
-  );
-  const products = productsArrays.flat().filter(Boolean) as ProductWithId[];
-
-  const offerIds = collectOfferIdsFromProducts(products);
-  const offers = await getOffersByDocumentIds(offerIds);
-  const offerById = new Map(offers.map((o) => [o.id, o]));
-
-  const legacyProducts = (
-    await Promise.all(
-      productChunks.map(
-        (chunk) =>
-          getDocumentsFromAdminDB<LegacyProductWithId>(
-            "legacyProducts",
-            (ref) => ref.where("categoryId", "in", chunk),
-          ) ?? [],
-      ),
-    )
-  )
-    .flat()
-    .filter(Boolean) as LegacyProductWithId[];
-
-  const legacyById = new Map(legacyProducts.map((l) => [l.id, l] as const));
-  const legacyOffersAll = await getLegacyOffersByLegacyProductIds(
-    Array.from(legacyById.keys()),
-  );
-  const legacyOffers = legacyOffersAll.filter(
-    (offer) => !offer.productId && offer.legacyProductId,
-  );
+    ...legacyRows,
+  ];
 
   const docs: SearchDoc[] = [];
-
-  for (const product of products) {
-    if (
-      product.rootCategory &&
-      !SHOE_ROOT_CATEGORIES.includes(product.rootCategory)
-    ) {
-      continue;
-    }
-    const category = product.categoryId
-      ? categoryById.get(product.categoryId)
+  for (const ctx of rows) {
+    const category = ctx.listing.categoryId
+      ? categoryById.get(ctx.listing.categoryId)
       : undefined;
-    if (!category) continue;
+    if (!category || !ctx.listing.isActive) continue;
 
-    const contexts = await transformProductToListingJoinContext(
-      product,
-      offerById,
-    );
-
-    for (const ctx of contexts) {
-      if (!ctx.listing.isActive) continue;
-
-      const paramsText = collectParamsText(ctx.parameters);
-      const features = ctx.features || [];
-      const colorText = ctx.colorParts.join(" ");
-      const categoryName = category.name;
-      const categoryDisplayName = getCategoryDisplayName(category);
-      const tags = getSynonymTagsForText([
-        ctx.title,
-        categoryName,
-        categoryDisplayName,
-        ...features,
-      ]);
-
-      docs.push({
-        ...ctx.listing,
-        categoryId: category.id,
-        rootCategory: category.rootCategory,
-        docId: `${ctx.listing.id}-${ctx.listing.colorVariantName}`,
-        title: ctx.title,
-        categoryName,
-        categoryDisplayName,
-        colorText,
-        paramsText,
-        features,
-        tags,
-      });
-    }
-  }
-
-  for (const offer of legacyOffers) {
-    const legacy = offer.legacyProductId
-      ? legacyById.get(offer.legacyProductId) || null
-      : null;
-    if (!legacy?.categoryId) continue;
-    const category = categoryById.get(legacy.categoryId);
-    if (!category) continue;
-
-    const ctx = transformLegacyOfferToListingJoinContext(offer, legacy);
-    if (!ctx || !ctx.listing.isActive) continue;
-
-    const paramsText = collectParamsText(ctx.parameters);
-    const colorText = ctx.colorParts.join(" ");
+    const features = ctx.features || [];
     const categoryName = category.name;
     const categoryDisplayName = getCategoryDisplayName(category);
-    const tags = getSynonymTagsForText([
-      ctx.title,
-      categoryName,
-      categoryDisplayName,
-    ]);
 
     docs.push({
       ...ctx.listing,
@@ -215,10 +117,15 @@ export const buildSearchDocs = async (): Promise<SearchDoc[]> => {
       title: ctx.title,
       categoryName,
       categoryDisplayName,
-      colorText,
-      paramsText,
-      features: [],
-      tags,
+      colorText: ctx.colorParts.join(" "),
+      paramsText: collectParamsText(ctx.parameters),
+      features,
+      tags: getSynonymTagsForText([
+        ctx.title,
+        categoryName,
+        categoryDisplayName,
+        ...features,
+      ]),
     });
   }
 

@@ -2,9 +2,8 @@
 
 import { refresh } from "next/cache";
 import { createAction } from "@/server/action";
-import { AppError } from "@/server/errors";
 import { ChangeOrderStatusSchema, OrderIdSchema } from "./schemas";
-import { getOrder } from "./server/queries";
+import { requireOrder } from "./server/queries";
 import {
   changeOrderStatus,
   markInvoiceAdded,
@@ -25,11 +24,7 @@ export const changeOrderStatusAction = createAction(
 export const getOrderAction = createAction(
   "orders.get",
   OrderIdSchema,
-  async (actor, { orderId }) => {
-    const order = await getOrder(actor, orderId);
-    if (!order) throw new AppError("NOT_FOUND", "Zamówienie nie istnieje.");
-    return order;
-  },
+  (actor, { orderId }) => requireOrder(actor, orderId),
 );
 
 export const markMessageReadAction = createAction(

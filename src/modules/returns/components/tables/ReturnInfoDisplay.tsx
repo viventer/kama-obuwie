@@ -1,7 +1,7 @@
 "use client";
 
-import { returnStatusTranslations } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { returnStatusTranslations } from "@/modules/returns/constants";
 import { AllegroReturn } from "@/modules/returns/schemas";
 
 interface ReturnInfoDisplayProps {

@@ -17,6 +17,7 @@ export default function ProductAdvantages({
         collapseText="Zwiń zalety"
       >
         {advantages.map((advantage, index) => (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own description, written in the panel or on Allegro
           <p key={index} dangerouslySetInnerHTML={{ __html: advantage }} />
         ))}
       </ExpandableElement>

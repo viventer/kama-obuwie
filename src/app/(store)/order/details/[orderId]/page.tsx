@@ -4,8 +4,7 @@ import OrderContactInfo from "@/modules/checkout/components/order/OrderContactIn
 import OrderDeliveryDetails from "@/modules/checkout/components/order/OrderDeliveryDetails";
 import OrderInfo from "@/modules/checkout/components/order/OrderInfo";
 import OrderTransactionDetails from "@/modules/checkout/components/order/OrderTransactionDetails";
-import { OrderWithId } from "@/modules/orders/schemas";
-import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getCustomerOrder } from "@/modules/checkout/server/queries";
 
 type Props = {
   params: Promise<{ orderId: string }>;
@@ -19,10 +18,7 @@ export async function generateMetadata() {
 
 export default async function OrderDetailsPage(props: Props) {
   const { orderId } = await props.params;
-  const { data: orderData } = await getDocumentFromAdminDB<OrderWithId>(
-    "orders",
-    orderId,
-  );
+  const orderData = await getCustomerOrder(orderId);
 
   if (!orderData) {
     notFound();

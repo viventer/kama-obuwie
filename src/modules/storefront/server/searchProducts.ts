@@ -1,6 +1,10 @@
 import "server-only";
 
-import type { RootCategory } from "@/modules/catalog/schemas";
+import {
+  isShoeRootCategory,
+  type RootCategory,
+  SHOE_ROOT_CATEGORIES,
+} from "@/modules/catalog/schemas";
 import {
   type SearchHitsByRoot,
   SearchProductsInputSchema,
@@ -9,7 +13,6 @@ import {
 import { getSearchBundle } from "../search/indexCache";
 import { extractSearchIntent, rerankSearchResults } from "../search/ranking";
 import { expandQueryWithSynonyms } from "../search/synonyms";
-import { isShoeRootCategory, SHOE_ROOT_CATEGORIES } from "../search/types";
 
 export const searchProducts = async (input: {
   query: string;

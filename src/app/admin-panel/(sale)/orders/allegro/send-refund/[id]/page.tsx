@@ -3,6 +3,7 @@ import FormWrapper from "@/components/admin/form/FormWrapper";
 import OrderDataWidget from "@/modules/orders/components/OrderDataWidget";
 import { getOrder } from "@/modules/orders/server/queries";
 import SendRefundForm from "@/modules/returns/components/SendRefundForm";
+import { hasAllegroPayment } from "@/modules/returns/refund-method";
 import { requirePageUser } from "@/server/auth/guards";
 
 type Props = {
@@ -22,11 +23,7 @@ export default async function SendRefundPage(props: Props) {
   const { id } = await props.params;
   const data = await getOrder(actor, id);
 
-  if (!data) {
-    return notFound();
-  }
-
-  if (!data.allegroPayment?.paidAmount || !data.allegroPayment?.id) {
+  if (!data || !hasAllegroPayment(data)) {
     return notFound();
   }
 

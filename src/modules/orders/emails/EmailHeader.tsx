@@ -1,18 +1,17 @@
 import { Heading, Img, Section, Text } from "@react-email/components";
+import { publicEnv } from "@/lib/public-env";
 
 export default function EmailHeader({
   headingText,
   descriptionText,
-  baseUrl,
 }: {
   headingText: string;
   descriptionText?: string;
-  baseUrl: string;
 }) {
   return (
     <Section className="py-10 px-[74px] text-center">
       <Img
-        src={`${baseUrl}/branding/logo-banner.png`}
+        src={`${publicEnv.baseUrl}/branding/logo-banner.png`}
         width="300"
         alt="kama-obuwie"
         className="mx-auto"

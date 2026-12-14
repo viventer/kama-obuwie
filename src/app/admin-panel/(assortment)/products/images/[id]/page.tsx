@@ -1,10 +1,9 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import CreateProductsPhotosForm from "@/modules/catalog/components/create-products/CreateProductsPhotosForm";
+import SamplePhoto from "@/modules/catalog/components/SamplePhoto";
 import { getProduct, getSizingTable } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImageUrl } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -26,11 +25,6 @@ export default async function ProductEditPage(props: Props) {
     notFound();
   }
 
-  let samplePhotoUrl: string | null = null;
-  if (data.samplePhoto) {
-    samplePhotoUrl = await getImageUrl(data.samplePhoto);
-  }
-
   const sizingTable = data.sizingTableId
     ? await getSizingTable(actor, data.sizingTableId)
     : null;
@@ -40,18 +34,7 @@ export default async function ProductEditPage(props: Props) {
 
   return (
     <FormWrapper headingText="Edytuj zdjęcia produktu">
-      {samplePhotoUrl && (
-        <section className="mb-8">
-          <Image
-            src={samplePhotoUrl}
-            alt="Zdjęcie poglądowe"
-            width={500}
-            height={500}
-            className="w-[10rem] aspect-square object-contain bg-primary/15 border-primary border-[0.1rem] border-solid rounded-xs mb-2"
-          />
-          <p className="font-bold">{data.manufacturerCode}</p>
-        </section>
-      )}
+      <SamplePhoto product={data} />
       <CreateProductsPhotosForm productData={data} creationStage="done" />
     </FormWrapper>
   );

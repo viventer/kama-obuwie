@@ -4,10 +4,6 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { createAction } from "@/server/action";
 import { requireUser } from "@/server/auth/guards";
-import {
-  getImagesUrls as getImagesUrlsInternal,
-  getImageUrl as getImageUrlInternal,
-} from "@/server/storage-urls";
 import { LegacyProductSchema } from "./legacy-schemas";
 import {
   CategorySchema,
@@ -167,18 +163,6 @@ export const deleteRawPhotoAction = createAction(
 
 // The functions below keep the signature the shared uploaders and the offer forms call, and throw instead of returning
 // a result. They move to `createAction` together with those callers.
-
-export async function getImageUrl(filePath: string): Promise<string | null> {
-  await requireUser();
-  return getImageUrlInternal(filePath);
-}
-
-export async function getImagesUrls(
-  filePaths: string[],
-): Promise<string[] | null> {
-  await requireUser();
-  return getImagesUrlsInternal(filePaths);
-}
 
 export async function uploadImageToStorage(
   base64: string,

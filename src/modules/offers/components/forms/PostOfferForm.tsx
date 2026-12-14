@@ -8,18 +8,20 @@ import MiniLoader from "@/components/admin/MiniLoader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import type { ProductWithId } from "@/modules/catalog/schemas";
+import { findMissingSaleTerm } from "@/modules/offers/action-schemas";
 import { postOfferAction } from "@/modules/offers/actions";
+import { validateAvailability } from "@/modules/offers/availability";
 import {
   type OfferOptions,
   type OfferWithId,
   PostOfferFormSchema,
   type PostOfferFormValues,
 } from "@/modules/offers/schemas";
-import { validateOfferForm } from "../helpers/validation";
-import { useSaveAction } from "../useSaveAction";
+import { findFieldError } from "../helpers/validation";
 import AvailabilityField from "./AvailabilityField";
 import MerchantCenterField from "./MerchantCenterField";
 import OfferOptionsFields from "./OfferOptionsFields";
@@ -65,9 +67,12 @@ export default function PostOfferForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const validationResult = await validateOfferForm(form, "create");
-    if (!validationResult.isValid) {
-      showToast(validationResult.message, "error");
+    const problem =
+      (await findFieldError(form)) ??
+      validateAvailability(form.getValues("availability"))?.message ??
+      findMissingSaleTerm(form.getValues());
+    if (problem) {
+      showToast(problem, "error");
       return;
     }
 

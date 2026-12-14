@@ -48,7 +48,7 @@ export default function OffersDataTable({
       name: "Zmień dostępność",
       onClick: (id) => {
         const offer = data?.find((offer) => offer.id === id);
-        if (!offer || !offer.availability) {
+        if (!offer?.availability) {
           showToast(
             "Nie można zmienić dostępności: brak danych oferty.",
             "error",
@@ -72,7 +72,7 @@ export default function OffersDataTable({
       name: "Zmień ceny",
       onClick: (id) => {
         const offer = data?.find((offer) => offer.id === id);
-        if (!offer || !offer.sellingPrices) {
+        if (!offer?.sellingPrices) {
           showToast("Nie można zmienić cen: brak danych oferty.", "error");
           return;
         }

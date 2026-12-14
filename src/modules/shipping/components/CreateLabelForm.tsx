@@ -1,209 +1,168 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FormEvent } from "react";
 import { useForm } from "react-hook-form";
-import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
-import { CreateInpostShipmentData } from "@/integrations/inpost/schemas";
-import { Order, OrderWithId } from "@/modules/orders/schemas";
+import type { Order } from "@/modules/orders/schemas";
 import { createInpostShipmentAction } from "../actions";
-import type { CreateShipmentData, PackageData } from "../schemas";
-import PackageDataFormSection from "./PackageDataFormSection";
-import ReceiverAddressField from "./ReceiverAddressField";
-import { NO_RESPONSE, reportShipment } from "./reportShipment";
-
-export type CreateAllegroLabelFormValues = Pick<
-  CreateShipmentData,
-  "receiver" | "referenceNumber" | "additionalProperties"
-> & {
-  package: PackageData;
-};
+import { useCreateShipment } from "../hooks/useCreateShipment";
+import {
+  type CreateInpostShipmentForm,
+  DEFAULT_PARCEL_SIZE,
+  LOCKER_SIZES,
+} from "../schemas";
+import ReceiverSection from "./ReceiverSection";
+import TextField from "./TextField";
 
 export default function CreateLabelForm({
-  orderData,
+  orderId,
+  orderNumber,
+  delivery: { method, address },
 }: {
-  orderData: OrderWithId;
+  orderId: string;
+  orderNumber: string;
+  delivery: NonNullable<Order["delivery"]>;
 }) {
-  const {
-    number: orderNumber,
-    buyer,
-    delivery: orderDeliveryData,
-    summary: orderSummary,
-  } = orderData as OrderWithId & {
-    delivery: NonNullable<Order["delivery"]>;
-  };
-
   const router = useRouter();
   const { showToast } = useToast();
-  const { startLoading, stopLoading } = useFullPageLoading();
+  const createShipment = useCreateShipment();
 
-  const isCourier = orderDeliveryData.method === "courier";
-
-  const form = useForm<CreateInpostShipmentData>({
+  const form = useForm<CreateInpostShipmentForm>({
     defaultValues: {
-      receiver: {
-        company_name: orderDeliveryData.address?.companyName || undefined,
-        first_name: orderDeliveryData.address?.firstName || undefined,
-        last_name: orderDeliveryData.address?.lastName || undefined,
-        email: buyer.email,
-        phone: buyer.phoneNumber!,
-        address: {
-          street: orderDeliveryData.address?.street || "",
-          building_number: orderDeliveryData.address?.apartmentNumber
-            ? orderDeliveryData.address!.buildingNumber +
-              ` / ${orderDeliveryData.address?.apartmentNumber}`
-            : orderDeliveryData.address?.buildingNumber
-              ? orderDeliveryData.address.buildingNumber
-              : "",
-          city: orderDeliveryData.address?.city || "",
-          post_code: orderDeliveryData.address?.zipCode || "",
-          country_code: "PL",
-        },
-      },
-      // Kurier: wymiary + waga (bez template). Paczkomat: tylko template.
-      // Szablon lockerowy ma na stałe przypisaną wagę 25 kg i nadpisuje weight w API InPost.
-      parcels: isCourier
-        ? [
-            {
-              dimensions: {
-                length: 64,
-                width: 38,
-                height: 19,
-                unit: "mm",
-              },
-              weight: {
-                amount: 1,
-                unit: "kg",
-              },
-            },
-          ]
-        : [
-            {
-              template: "medium",
-            },
-          ],
+      orderId,
       reference: orderNumber,
-      service: isCourier ? "inpost_courier_standard" : "inpost_locker_standard",
-      // additional_services: ["sms", "email"],
+      receiver: {
+        company: address?.companyName || undefined,
+        firstName: address?.firstName || undefined,
+        lastName: address?.lastName || undefined,
+        street: address?.street || "",
+        buildingNumber: [address?.buildingNumber, address?.apartmentNumber]
+          .filter(Boolean)
+          .join(" / "),
+        city: address?.city || "",
+        postalCode: address?.zipCode || "",
+      },
+      lockerSize: "medium",
+      size: DEFAULT_PARCEL_SIZE,
     },
   });
+  const { control } = form;
 
-  const handleReject = async (e: FormEvent) => {
-    e.preventDefault();
-
+  const handleReject = () => {
     router.back();
     showToast("Zmiany zostały odrzucone.", "default");
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    startLoading();
-
-    const deliveryPrice = Number(orderDeliveryData?.cost?.amount) || 0;
-    const refundAmount = Number(orderData.refund?.amount?.amount) || 0;
-    const totalToPay = Number(orderSummary.totalToPay.amount);
-    const isCOD = orderData.paymentType === "COD";
-
-    // InPost wymaga, żeby insurance === cod; dla COD nie odejmujemy dostawy/zwrotu
-    const insuranceAmount = isCOD
-      ? totalToPay
-      : totalToPay - deliveryPrice - refundAmount;
-
-    const formData = form.getValues();
-
-    const parcels = formData.parcels.map((parcel) => {
-      if (formData.service === "inpost_courier_standard") {
-        return {
-          dimensions: {
-            // Formularz zbiera cm, ShipX wymaga mm
-            length: Number(parcel.dimensions?.length) * 10,
-            width: Number(parcel.dimensions?.width) * 10,
-            height: Number(parcel.dimensions?.height) * 10,
-            unit: "mm" as const,
-          },
-          weight: {
-            amount: Number(parcel.weight?.amount),
-            unit: "kg" as const,
-          },
-        };
-      }
-
-      return {
-        template: parcel.template,
-      };
-    });
-
-    // Usuń adres odbiorcy dla przesyłek do paczkomatu
-    const receiver = { ...formData.receiver };
-    if (orderDeliveryData.method === "parcelLocker") {
-      delete receiver.address;
-    }
-
-    const data: CreateInpostShipmentData = {
-      ...formData,
-      receiver,
-      parcels,
-      insurance: {
-        amount: insuranceAmount,
-        currency: "PLN",
-      },
-    };
-
-    if (isCOD) {
-      data.cod = {
-        amount: totalToPay,
-        currency: "PLN",
-      };
-    }
-
-    if (orderDeliveryData.method === "parcelLocker") {
-      data.custom_attributes = {
-        target_point: orderDeliveryData.pickupPoint!.name,
-        sending_method: "dispatch_order",
-      };
-    } else {
-      data.custom_attributes = {
-        sending_method: "dispatch_order",
-      };
-    }
-
-    const result = await createInpostShipmentAction({
-      orderId: orderData.id,
-      data,
-    }).catch(() => null);
-    stopLoading();
-    if (!result) {
-      showToast(NO_RESPONSE, "error");
-      return;
-    }
-    if (!result.ok) {
-      showToast(result.error.message, "error");
-      return;
-    }
-
-    reportShipment(result.data, showToast);
-    router.back();
+  const handleSubmit = async () => {
+    const shipment = await createShipment(
+      createInpostShipmentAction(form.getValues()),
+    );
+    if (shipment) router.back();
   };
 
   return (
     <Form {...form}>
       <div className="flex flex-col gap-6 mt-6">
-        <ReceiverAddressField />
-        <PackageDataFormSection />
+        <ReceiverSection>
+          <TextField control={control} name="receiver.firstName" label="Imię" />
+          <TextField
+            control={control}
+            name="receiver.lastName"
+            label="Nazwisko"
+          />
+          <TextField
+            control={control}
+            name="receiver.company"
+            label="Nazwa firmy"
+          />
+          <TextField control={control} name="receiver.street" label="Ulica" />
+          <TextField
+            control={control}
+            name="receiver.buildingNumber"
+            label="Numer budynku"
+          />
+          <TextField control={control} name="receiver.city" label="Miasto" />
+          <TextField
+            control={control}
+            name="receiver.postalCode"
+            label="Kod pocztowy"
+          />
+        </ReceiverSection>
+        <section>
+          <h3 className="font-medium text-lg">Dane przesyłki</h3>
+          <div className="mt-2 flex flex-col gap-3 max-w-md">
+            <TextField
+              control={control}
+              name="reference"
+              label="Numer referencyjny"
+            />
+            {method === "parcelLocker" ? (
+              <FormField
+                control={control}
+                name="lockerSize"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Rozmiar przesyłki</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {LOCKER_SIZES.map((option) => (
+                          <SelectItem
+                            className="text-base"
+                            key={option.value}
+                            value={option.value}
+                          >
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <>
+                <TextField
+                  control={control}
+                  name="size.lengthCm"
+                  label="Długość (cm)"
+                />
+                <TextField
+                  control={control}
+                  name="size.widthCm"
+                  label="Szerokość (cm)"
+                />
+                <TextField
+                  control={control}
+                  name="size.heightCm"
+                  label="Wysokość (cm)"
+                />
+                <TextField
+                  control={control}
+                  name="size.weightKg"
+                  label="Waga (kg)"
+                />
+              </>
+            )}
+          </div>
+        </section>
       </div>
       <div className="flex mt-8 gap-4">
-        <Button onClick={(e) => handleSubmit(e)} className="w-fit">
+        <Button onClick={handleSubmit} className="w-fit">
           Wygeneruj etykietę
         </Button>
-        <Button
-          onClick={(e) => handleReject(e)}
-          className="w-fit"
-          variant="destructive"
-        >
+        <Button onClick={handleReject} className="w-fit" variant="destructive">
           Odrzuć
         </Button>
       </div>

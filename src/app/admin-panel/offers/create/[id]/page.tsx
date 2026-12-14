@@ -3,14 +3,13 @@ import FormWrapper from "@/components/admin/form/FormWrapper";
 import LinkText from "@/components/admin/LinkText";
 import { Button } from "@/components/ui/button";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
-import { ProductWithId, SizingTableWithId } from "@/modules/catalog/schemas";
+import { getProduct, getSizingTable } from "@/modules/catalog/server/queries";
 import PostOfferForm from "@/modules/offers/components/forms/PostOfferForm";
 import {
   getAllegroOfferOptions,
   getOffer,
 } from "@/modules/offers/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getDocumentFromAdminDB } from "@/server/firestore";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -28,25 +27,17 @@ export default async function CreateOfferPage(props: Props) {
 
   const { id } = await props.params;
   const data = await getOffer(actor, id);
-  if (!data) {
+  if (!data?.productId) {
     notFound();
   }
-  const productId = data.productId as string;
-  const productResult = await getDocumentFromAdminDB<ProductWithId>(
-    "products",
-    productId,
-  );
-  const productData = productResult.data;
+  const productData = await getProduct(actor, data.productId);
   if (!productData) {
     notFound();
   }
 
-  const { data: sizingTable } = productData.sizingTableId
-    ? await getDocumentFromAdminDB<SizingTableWithId>(
-        "sizingTables",
-        productData.sizingTableId,
-      )
-    : { data: null };
+  const sizingTable = productData.sizingTableId
+    ? await getSizingTable(actor, productData.sizingTableId)
+    : null;
   const options = await getAllegroOfferOptions(actor).catch(() =>
     redirect("/admin-auth/allegro-connect"),
   );
@@ -56,7 +47,7 @@ export default async function CreateOfferPage(props: Props) {
       <ShortProductInfo product={productData} />
       <Button className="mb-4" asChild>
         <LinkText
-          href={`/admin-panel/create-products/product-data/${productId}`}
+          href={`/admin-panel/create-products/product-data/${productData.id}`}
         >
           Zobacz dane produktu
         </LinkText>

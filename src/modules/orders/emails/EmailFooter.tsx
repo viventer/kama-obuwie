@@ -7,8 +7,9 @@ import {
   Section,
   Text,
 } from "@react-email/components";
+import { publicEnv } from "@/lib/public-env";
 
-export default function EmailFooter({ baseUrl }: { baseUrl: string }) {
+export default function EmailFooter() {
   return (
     <>
       <Section className="py-[20px] px-10">
@@ -19,7 +20,7 @@ export default function EmailFooter({ baseUrl }: { baseUrl: string }) {
           </Column>
           <Column align="right">
             <Img
-              src={`${baseUrl}/branding/logo-banner.png`}
+              src={`${publicEnv.baseUrl}/branding/logo-banner.png`}
               width="200"
               alt="kama-obuwie"
             />
@@ -29,37 +30,37 @@ export default function EmailFooter({ baseUrl }: { baseUrl: string }) {
       <Hr className="border m-0 border-primary/30" />
       <Section className="py-[20px] px-10">
         <Link
-          href={`${baseUrl}/info/contact`}
+          href={`${publicEnv.baseUrl}/info/contact`}
           className="text-text decoration-brand underline mr-4"
         >
           kontakt
         </Link>
         <Link
-          href={`${baseUrl}/info/returns`}
+          href={`${publicEnv.baseUrl}/info/returns`}
           className="text-text decoration-brand underline mr-4"
         >
           zwroty
         </Link>
         <Link
-          href={`${baseUrl}/info/complaints`}
+          href={`${publicEnv.baseUrl}/info/complaints`}
           className="text-text decoration-brand underline mr-4"
         >
           reklamacje
         </Link>
         <Link
-          href={`${baseUrl}/info/about`}
+          href={`${publicEnv.baseUrl}/info/about`}
           className="text-text decoration-brand underline mr-4"
         >
           o nas
         </Link>
         <Link
-          href={`${baseUrl}/info/regulations`}
+          href={`${publicEnv.baseUrl}/info/regulations`}
           className="text-text decoration-brand underline mr-4"
         >
           regulamin
         </Link>
         <Link
-          href={`${baseUrl}/info/privacy`}
+          href={`${publicEnv.baseUrl}/info/privacy`}
           className="text-text decoration-brand underline"
         >
           polityka prywatności

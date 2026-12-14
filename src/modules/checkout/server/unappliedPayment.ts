@@ -2,7 +2,7 @@ import "server-only";
 
 import { sendEmail } from "@/integrations/resend/client";
 import { companyData } from "@/lib/constants";
-import { getOrderAmountInGrosze } from "@/modules/orders/emailData";
+import { toGrosze } from "@/lib/money";
 import type { OrderWithId } from "@/modules/orders/schemas";
 import { logError } from "@/server/errors";
 import { redis } from "@/server/redis";
@@ -43,7 +43,7 @@ export async function reportUnappliedPayment({
         orderNumber: order.number,
         orderStatus: order.fulfillment?.status,
         amountReceived: amount,
-        amountDue: getOrderAmountInGrosze(order),
+        amountDue: toGrosze(order.summary.totalToPay.amount),
         p24OrderId,
       }),
     });

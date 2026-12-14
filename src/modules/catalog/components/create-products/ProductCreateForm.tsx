@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import FormWrapper from "@/components/admin/form/FormWrapper";
-import ImageUploader from "@/components/admin/uploaders/ImageUploader";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,7 @@ import {
   createProductAction,
   updateProductAction,
 } from "@/modules/catalog/actions";
+import ImageUploader from "@/modules/catalog/components/uploaders/ImageUploader";
 import { Product, ProductWithId } from "@/modules/catalog/schemas";
 import AddColorVariants from "../AddColorVariants";
 import { useProductTypeContext } from "../ProductsTypeContext";
@@ -51,9 +51,6 @@ export default function ProductCreateForm({
   useEffect(() => {
     setProductType(oldData?.productType || productType);
   }, [oldData]);
-
-  const colorVariants = form.watch("colorVariants");
-  const purchasePrice = form.watch("purchasePrice");
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,7 +86,6 @@ export default function ProductCreateForm({
       <div className="flex flex-col gap-4">
         <Form {...form}>
           <FormField
-            rules={{ required: "Zdjęcie poglądowe jest wymagane" }}
             control={form.control}
             name="samplePhoto"
             render={({ field }) => (
@@ -119,7 +115,6 @@ export default function ProductCreateForm({
           />
           <FormField
             control={form.control}
-            rules={{ required: "Kod producenta jest wymagany." }}
             name="manufacturerCode"
             render={({ field }) => (
               <FormItem>
@@ -133,7 +128,6 @@ export default function ProductCreateForm({
           <FormField
             control={form.control}
             name="purchasePrice"
-            rules={{ required: "Cena zakupu jest wymagana." }}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Cena zakupu</FormLabel>
@@ -151,7 +145,6 @@ export default function ProductCreateForm({
           <FormField
             control={form.control}
             name="suggestedPrice"
-            rules={{ required: "Sugerowana cena jest wymagana." }}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Sugerowana cena sprzedaży</FormLabel>
@@ -170,10 +163,6 @@ export default function ProductCreateForm({
             <FormField
               control={form.control}
               name="colorVariants"
-              rules={{
-                required:
-                  "Przynajmniej jeden wariant kolorystyczny jest wymagany.",
-              }}
               render={({ field }) => (
                 <AddColorVariants
                   value={field.value}

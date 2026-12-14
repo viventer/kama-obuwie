@@ -3,10 +3,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
 import type { Offer } from "@/modules/offers/schemas";
+import { generateOrderNumber } from "@/modules/orders/orderNumber";
 import type { Order } from "@/modules/orders/schemas";
 import { AppError } from "@/server/errors";
 import { getDocumentFromAdminDB } from "@/server/firestore";
-import { generateOrderNumber } from "@/server/helpers";
+import { getDeliveryCost } from "../delivery";
 import type { PlaceOrder } from "../schemas";
 
 /**
@@ -64,10 +65,7 @@ export async function buildOrder({
     }),
   );
 
-  const totalToPay =
-    totalPrice >= 55
-      ? totalPrice.toFixed(2)
-      : (Number(totalPrice) + 9.99).toFixed(2);
+  const deliveryCost = getDeliveryCost(totalPrice);
 
   const order: Order & { delivery: NonNullable<Order["delivery"]> } = {
     number: generateOrderNumber("DTC"),
@@ -94,7 +92,7 @@ export async function buildOrder({
       // The form keeps a chosen parcel locker after a change to the courier.
       pickupPoint: isCourier ? null : (checkoutData.pickupPoint ?? null),
       cost: {
-        amount: totalPrice >= 55 ? "0.00" : "9.99",
+        amount: deliveryCost.toFixed(2),
         currency: "PLN",
       },
       smart: null,
@@ -104,7 +102,7 @@ export async function buildOrder({
     lineItems: lineItems,
     summary: {
       totalToPay: {
-        amount: totalToPay,
+        amount: (totalPrice + deliveryCost).toFixed(2),
         currency: "PLN",
       },
     },

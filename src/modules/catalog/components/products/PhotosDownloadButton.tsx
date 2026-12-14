@@ -3,9 +3,12 @@
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
 import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
-import { getProductDownloadName, getProductFolderPath } from "@/lib/files";
 import { cn } from "@/lib/utils";
 import { createPhotosArchiveAction } from "@/modules/catalog/actions";
+import {
+  getProductDownloadName,
+  getProductFolderPath,
+} from "@/modules/catalog/files";
 import { ProductWithId } from "@/modules/catalog/schemas";
 
 export default function PhotosDownloadButton({

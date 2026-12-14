@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
+import { getImageUrl } from "@/lib/image-url";
 import LongProductInfo from "@/modules/catalog/components/LongProductInfo";
 import PhotosReorder from "@/modules/catalog/components/PhotosReorder";
 import PhotosDownloadButton from "@/modules/catalog/components/products/PhotosDownloadButton";
 import ShortProductInfo from "@/modules/catalog/components/ShortProductInfo";
-import { EditedPhotoWithUrl } from "@/modules/catalog/schemas";
 import { getProduct, listCategories } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
-import { getImagesUrls } from "@/server/storage-urls";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -39,23 +38,13 @@ export default async function ProductDataPage(props: Props) {
     return foundCategory ? foundCategory.name : "";
   });
 
-  const filePaths = data?.editedPhotos?.map((photo) => photo.filePath);
-  if (!data || !filePaths || !data.editedPhotos) {
+  if (!data.editedPhotos) {
     notFound();
   }
-  const urls = await getImagesUrls(filePaths);
-
-  if (!urls) {
-    console.error("Failed to fetch image URLs");
-    return null;
-  }
-
-  const photosWithUrls: EditedPhotoWithUrl[] = data.editedPhotos.map(
-    (photo, idx) => ({
-      ...photo,
-      url: urls[idx],
-    }),
-  );
+  const photosWithUrls = data.editedPhotos.map((photo) => ({
+    ...photo,
+    url: getImageUrl(photo.filePath),
+  }));
 
   return (
     <div className="flex flex-col gap-4">

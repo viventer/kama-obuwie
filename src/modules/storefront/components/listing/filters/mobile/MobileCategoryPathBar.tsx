@@ -2,21 +2,17 @@
 
 import { ChevronLeft } from "lucide-react";
 import { useMemo } from "react";
-import { RootCategory } from "@/modules/catalog/schemas";
-import { ROOT_CATEGORY_LABELS } from "@/modules/storefront/listingFilters/types";
+import {
+  isShoeRootCategory,
+  RootCategory,
+  SHOE_ROOT_CATEGORIES,
+  SHOE_ROOT_LABELS,
+} from "@/modules/catalog/schemas";
 import FilterChipGroup from "../FilterChipGroup";
 import { useListingFilters } from "../ListingFiltersContext";
 
-const ROOT_ORDER: (keyof typeof ROOT_CATEGORY_LABELS)[] = [
-  "obuwie męskie",
-  "obuwie damskie",
-  "obuwie dziecięce",
-];
-
-const rootLabel = (root: RootCategory | undefined): string | undefined => {
-  if (!root || !(root in ROOT_CATEGORY_LABELS)) return undefined;
-  return ROOT_CATEGORY_LABELS[root as keyof typeof ROOT_CATEGORY_LABELS];
-};
+const rootLabel = (root: RootCategory | undefined): string | undefined =>
+  isShoeRootCategory(root) ? SHOE_ROOT_LABELS[root] : undefined;
 
 export default function MobileCategoryPathBar() {
   const {
@@ -34,17 +30,16 @@ export default function MobileCategoryPathBar() {
   const genderOptions = useMemo(() => {
     const present = new Set<string>();
     for (const product of filteredProducts) {
-      if (
-        product.rootCategory &&
-        product.rootCategory in ROOT_CATEGORY_LABELS
-      ) {
+      if (isShoeRootCategory(product.rootCategory)) {
         present.add(product.rootCategory);
       }
     }
-    return ROOT_ORDER.filter((root) => present.has(root)).map((root) => ({
-      value: root,
-      label: ROOT_CATEGORY_LABELS[root],
-    }));
+    return SHOE_ROOT_CATEGORIES.filter((root) => present.has(root)).map(
+      (root) => ({
+        value: root,
+        label: SHOE_ROOT_LABELS[root],
+      }),
+    );
   }, [filteredProducts]);
 
   if (!enableCategoryFilter) return null;

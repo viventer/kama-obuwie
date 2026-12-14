@@ -56,6 +56,7 @@ export function writeConsentCookie(
   };
 
   const maxAge = CONSENT_MAX_AGE_DAYS * 24 * 60 * 60;
+  // biome-ignore lint/suspicious/noDocumentCookie: not every supported browser has the Cookie Store API
   document.cookie = `${CONSENT_COOKIE_NAME}=${encodeURIComponent(
     JSON.stringify(value),
   )}; path=/; max-age=${maxAge}; SameSite=Lax`;

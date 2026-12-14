@@ -1,28 +1,28 @@
 "use client";
 
 import { logEvent } from "firebase/analytics";
-import { notFound, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import ShippingInfo from "@/components/store/ShippingInfo";
-import TrustmateWidget from "@/components/store/TrustmateWidget";
 import { Button } from "@/components/ui/button";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useToast } from "@/hooks/useToast";
 import { ItemType } from "@/lib/analytics-schemas";
 import { analytics } from "@/lib/firebase-client";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import {
+  applyProductAdsParams,
+  buildProductPagePath,
+} from "@/modules/catalog/productUrl";
 import { CategoryWithId, SizingTableWithId } from "@/modules/catalog/schemas";
 import { ShoppingCartItemType } from "@/modules/checkout/cart-schemas";
 import ShoppingCartPreviewItem from "@/modules/checkout/components/shopping-cart/ShoppingCartPreviewItem";
 import { useShoppingCart } from "@/modules/checkout/components/shopping-cart/ShoppingCartProvider";
+import { isSizeAvailable } from "@/modules/offers/availability";
 import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
+import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
+import TrustmateWidget from "@/modules/storefront/components/layout/TrustmateWidget";
 import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
-import {
-  applyProductAdsParams,
-  buildProductPagePath,
-} from "@/modules/storefront/productUrl";
 import type {
   connectedOfferData,
   StoreProductDataForStore,
@@ -44,7 +44,6 @@ export default function ProductPage({
   aiCoCreatedImageUrls,
   productData,
   category,
-  initialColorVariantName,
   offersData,
   sizingTable,
   choosingSizeImageUrl,
@@ -54,100 +53,30 @@ export default function ProductPage({
   aiCoCreatedImageUrls?: Record<string, string[]>;
   productData: StoreProductDataForStore;
   category: CategoryWithId;
-  initialColorVariantName?: string;
   offersData: Record<string, OfferWithId>;
   sizingTable?: SizingTableWithId;
   choosingSizeImageUrl?: string;
   connectedOffers?: connectedOfferData[];
 }) {
-  const { currentBreakpoint } = useBreakpoint();
-  const [filteredVariants, setFilteredVariants] = useState<VariantToChoose[]>(
-    [],
-  );
   const { offersData: liveOffersData } = useLiveProductAvailability(offersData);
 
-  if (!productData.colorVariants) {
-    console.log(
-      "Brak wariantów kolorystycznych dla produktu o ID:",
-      productData.id,
-    );
-    notFound();
-  }
+  const variantsToChoose: VariantToChoose[] = [
+    ...productData.colorVariants
+      .map(getColorVariantName)
+      .filter((name) => {
+        const offer = liveOffersData[name];
+        return offer && Object.values(offer.availability).some(isSizeAvailable);
+      })
+      .map((name) => ({ name, imageUrl: imagesUrls[name]?.[0] })),
+    ...(connectedOffers ?? []).map((offer) => ({
+      name: offer.colorVariantName,
+      imageUrl: offer.thumbnail,
+    })),
+  ];
 
-  useEffect(() => {
-    const availableVariants = productData.colorVariants.filter((variant) => {
-      const variantName = getColorVariantName(variant);
-      const offer = liveOffersData[variantName];
-      if (!offer || Object.keys(offer.availability).length === 0) return false;
-      const isActive = Object.values(offer.availability).some(
-        (availability) =>
-          availability.value &&
-          availability.value !== "" &&
-          availability.value !== "0",
-      );
-
-      return isActive;
-    });
-
-    let variantsToChoose: VariantToChoose[] = availableVariants.map(
-      (variant) => {
-        const name = getColorVariantName(variant);
-        const imageUrl = imagesUrls[name]?.[0];
-
-        return {
-          name,
-          imageUrl,
-        };
-      },
-    );
-
-    const additionalVariants: VariantToChoose[] | undefined =
-      connectedOffers?.map((offer) => ({
-        name: offer.colorVariantName,
-        imageUrl: offer.thumbnail,
-      }));
-
-    if (additionalVariants) {
-      variantsToChoose = [...variantsToChoose, ...additionalVariants];
-    }
-
-    setFilteredVariants(variantsToChoose);
-  }, [liveOffersData, productData.colorVariants, imagesUrls, connectedOffers]);
-
-  useEffect(() => {
-    if (analytics) {
-      logEvent(analytics, "view_item", {
-        items: [
-          {
-            item_id: offersData[selectedColorVariant]?.SKU || "none",
-            item_name: offersData[selectedColorVariant]?.signature || "none",
-            item_category: category.name,
-            item_brand: productData.brand,
-            price:
-              Number(offersData[selectedColorVariant]?.sellingPrices?.DTC) ||
-              50,
-            size: selectedSize,
-            quantity: 1,
-            item_variant: selectedColorVariant,
-          } as ItemType,
-        ],
-        value:
-          Number(offersData[selectedColorVariant]?.sellingPrices?.DTC) || 50,
-        currency: "PLN",
-      });
-    }
-  }, []);
-
-  const validInitialVariant =
-    initialColorVariantName &&
-    productData.colorVariants.some(
-      (variant) => getColorVariantName(variant) === initialColorVariantName,
-    )
-      ? initialColorVariantName
-      : getColorVariantName(productData.colorVariants[0]);
-
-  const [selectedColorVariant, setSelectedColorVariant] =
-    useState(validInitialVariant);
+  const [selectedColorVariant, setSelectedColorVariant] = useState(
+    getColorVariantName(productData.colorVariants[0]),
+  );
 
   const [selectedSize, setSelectedSize] = useState<string>("");
   const selectedSizeRef = useRef<string>("");
@@ -155,6 +84,30 @@ export default function ProductPage({
   useEffect(() => {
     selectedSizeRef.current = selectedSize;
   }, [selectedSize]);
+
+  const toAnalyticsItem = (): ItemType => {
+    const offer = offersData[selectedColorVariant];
+    return {
+      item_id: offer?.SKU || "none",
+      item_name: offer?.signature || "none",
+      item_category: category.name,
+      item_brand: productData.brand,
+      price: Number(offer?.sellingPrices?.DTC) || 50,
+      size: selectedSize,
+      quantity: 1,
+      item_variant: selectedColorVariant,
+    };
+  };
+
+  useEffect(() => {
+    if (!analytics) return;
+    const item = toAnalyticsItem();
+    logEvent(analytics, "view_item", {
+      items: [item],
+      value: item.price,
+      currency: "PLN",
+    });
+  }, []);
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -209,7 +162,7 @@ export default function ProductPage({
       const selectedOffer = connectedOffers?.find(
         (o) => o.colorVariantName === newVariant,
       );
-      if (!selectedOffer || !selectedOffer?.offerId) {
+      if (!selectedOffer?.offerId) {
         showToast("Nie udało się zmienić wariantu", "error");
         return;
       }
@@ -234,7 +187,7 @@ export default function ProductPage({
     "0";
   const price = Number(priceStr) as number;
 
-  const { openDialog, closeDialog } = useDialogWindow();
+  const { openDialog } = useDialogWindow();
   const { addToCart, findExistingItem } = useShoppingCart();
   const { showToast } = useToast();
 
@@ -252,23 +205,10 @@ export default function ProductPage({
     }
 
     if (analytics) {
+      const item = toAnalyticsItem();
       logEvent(analytics, "add_to_cart", {
-        items: [
-          {
-            item_id: offersData[selectedColorVariant]?.SKU || "none",
-            item_name: offersData[selectedColorVariant]?.signature || "none",
-            item_category: category.name,
-            item_brand: productData.brand,
-            price:
-              Number(offersData[selectedColorVariant]?.sellingPrices?.DTC) ||
-              50,
-            size: selectedSize,
-            quantity: 1,
-            item_variant: selectedColorVariant,
-          } as ItemType,
-        ],
-        value:
-          Number(offersData[selectedColorVariant]?.sellingPrices?.DTC) || 50,
+        items: [item],
+        value: item.price,
         currency: "PLN",
       });
     }
@@ -292,7 +232,7 @@ export default function ProductPage({
           thumbnailUrl: imagesUrls[selectedColorVariant][0],
           categoryName: category.name,
           brand:
-            productData?.brand && productData.brand != "bez marki"
+            productData?.brand && productData.brand !== "bez marki"
               ? productData.brand
               : "",
           price: price,
@@ -347,7 +287,7 @@ export default function ProductPage({
           <ProductInfo className="hidden md:flex" productData={productData} />
         </div>
         <div className="flex flex-col gap-2 md:gap-6 w-full flex-1">
-          {productData?.brand && productData.brand != "bez marki" && (
+          {productData?.brand && productData.brand !== "bez marki" && (
             <h2 className="capitalize font-bold text-xl text-text md:text-2xl md:bg-primary md:px-4 md:py-2 md:rounded-xs md:flex md:flex-col  md:text-white">
               {category.name}
               <span className="font-normal">
@@ -367,12 +307,12 @@ export default function ProductPage({
           />
           <div className="w-full flex flex-col gap-4">
             <SelectProductVariant
-              colorVariants={filteredVariants}
+              colorVariants={variantsToChoose}
               selectedColorVariant={selectedColorVariant}
               onVariantChange={handleVariantChange}
             />
             <section>
-              {liveCurrentOffer && liveCurrentOffer.availability && (
+              {liveCurrentOffer?.availability && (
                 <section>
                   <h3 className="text-lg font-medium"> Rozmiar</h3>
                   <ProductPageSizeSelector
@@ -411,14 +351,7 @@ export default function ProductPage({
                     ),
                     hasCancelButton: false,
                     confirmText: "Dodaj do koszyka",
-                    onConfirm: () => {
-                      // Najpierw zamknij bieżący dialog. Provider czyści config po ~200ms,
-                      // więc otwarcie kolejnego dialogu musi poczekać, żeby nie został nadpisany.
-                      closeDialog();
-                      setTimeout(() => {
-                        handleAddToCart();
-                      }, 250);
-                    },
+                    onConfirm: handleAddToCart,
                     confirmVariant: "important",
                   });
                 }}

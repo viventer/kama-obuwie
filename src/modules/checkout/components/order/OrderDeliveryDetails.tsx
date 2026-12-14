@@ -2,12 +2,12 @@ import { TruckIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { OrderWithId } from "@/modules/orders/schemas";
+import { StoredOrder } from "@/modules/orders/schemas";
 
 export default function OrderDeliveryDetails({
   orderData,
 }: {
-  orderData: OrderWithId;
+  orderData: StoredOrder;
 }) {
   if (!orderData.delivery) {
     return null;

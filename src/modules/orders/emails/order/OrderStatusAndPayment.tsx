@@ -1,12 +1,11 @@
 import { Heading, Link, Section } from "@react-email/components";
+import { publicEnv } from "@/lib/public-env";
 import { EmailOrderData } from "@/modules/orders/schemas";
 
 export default function OrderStatusAndPayment({
   emailOrderData,
-  baseUrl,
 }: {
   emailOrderData: EmailOrderData;
-  baseUrl: string;
 }) {
   return (
     <Section className="py-[20px] px-10">
@@ -22,7 +21,7 @@ export default function OrderStatusAndPayment({
         </Link>
       )}
       <Link
-        href={`${baseUrl}/order/details/${emailOrderData.orderDetails.id}`}
+        href={`${publicEnv.baseUrl}/order/details/${emailOrderData.orderDetails.id}`}
         className="border-primary border-2 text-primary font-medium px-3 py-1 rounded-xs inline-block"
       >
         Szczegóły zamówienia
@@ -33,7 +32,7 @@ export default function OrderStatusAndPayment({
             Płatność się nie powiodła?
           </Heading>
           <Link
-            href={`${baseUrl}/order/details/${emailOrderData.orderDetails.id}`}
+            href={`${publicEnv.baseUrl}/order/details/${emailOrderData.orderDetails.id}`}
             className="bg-primary border-2 border-primary text-white font-medium px-3 py-1 rounded-xs inline-block"
           >
             Ponów płatność

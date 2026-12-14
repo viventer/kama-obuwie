@@ -1,13 +1,6 @@
 import { z } from "zod";
 import { SalesChannelSchema } from "@/lib/other-schemas";
 
-export type RootCategory =
-  | "akcesoria"
-  | "obuwie męskie"
-  | "obuwie damskie"
-  | "obuwie dziecięce"
-  | "akcesoria dziecięce";
-
 export type DescriptionVariable =
   | "rozmiar"
   | "kolor"
@@ -29,13 +22,33 @@ export const DescriptionVariables: DescriptionVariable[] = [
 
 export type ProductType = "obuwie" | "akcesoria";
 
-export const RootCategoryValues = [
+/** The root categories of shoes, in the order the shop shows them. */
+export const SHOE_ROOT_CATEGORIES = [
   "obuwie męskie",
   "obuwie damskie",
   "obuwie dziecięce",
+] as const;
+
+export type ShoeRootCategory = (typeof SHOE_ROOT_CATEGORIES)[number];
+
+export const SHOE_ROOT_LABELS: Record<ShoeRootCategory, string> = {
+  "obuwie męskie": "Męskie",
+  "obuwie damskie": "Damskie",
+  "obuwie dziecięce": "Dziecięce",
+};
+
+export const isShoeRootCategory = (
+  root: string | undefined,
+): root is ShoeRootCategory =>
+  !!root && (SHOE_ROOT_CATEGORIES as readonly string[]).includes(root);
+
+export const RootCategoryValues = [
+  ...SHOE_ROOT_CATEGORIES,
   "akcesoria",
   "akcesoria dziecięce",
 ] as const;
+
+export type RootCategory = (typeof RootCategoryValues)[number];
 
 export const ProductCreationStages = [
   "new",
@@ -149,12 +162,12 @@ export const ProductSchema = z.object({
   manufacturerCode: z.string().max(32),
   productType: z.enum(["obuwie", "akcesoria"]),
   samplePhoto: z.string().optional(),
-  // Zod 3 never applied `.default()` under `.optional()`. Zod 4 would add the default to every product, so there is none.
+  // No `.default()`: it would add the field to every product that is saved without it.
   rawPhotos: z.array(RawPhotoSchema).optional(),
   editedPhotos: z.array(EditedPhotoSchema).optional(),
   colorVariants: z.array(ColorVariantSchema).optional(),
   warrantyPeriod: z.number().max(240).optional(),
-  // `prefault` parses the fallback, so its own defaults apply as they did in Zod 3. `default({})` would skip them.
+  // `prefault` parses the fallback, so its own defaults apply. `default({})` would skip them.
   parameters: ProductParametersSchema.prefault({}),
   matchingCategoriesIds: z.array(z.string()).optional(),
   rangeSizes: z.array(rangeSizeSchema).optional(),
@@ -176,26 +189,10 @@ export const ProductSchema = z.object({
   SKU: z.record(z.string(), z.string()).optional(), // {"red": "AF12"}
 });
 
-// Zod 4 applies the default of a key made optional by `.partial()`, so a partial payload would gain fields.
-// The partial schemas below put these keys back as plain optionals, as Zod 3 treated them.
+// `.partial()` keeps the defaults, so a partial payload would gain fields. The partial schemas below make these keys
+// plain optionals.
 export const ProductPartialSchema = ProductSchema.partial().extend({
   parameters: ProductParametersSchema.optional(),
-});
-
-export const AccessoriesGroupSchema = z.object({
-  id: z.string().optional(),
-  type: z.string().min(3).max(32),
-  brand: z.string().min(3).max(32),
-  productName: z.string().min(3).max(32),
-  samplePhoto: z.string(),
-  connectingParameters: z.array(z.string()),
-});
-
-export const BrandInfoSchema = z.object({
-  id: z.string().optional(),
-  brandName: z.string().min(3).max(32),
-  brandDescription: z.string().min(3).max(256),
-  brandLogo: z.string().optional(),
 });
 
 export const AllegroSizingTableSchema = z.object({
@@ -219,16 +216,10 @@ export const AllegroSizingTableSchema = z.object({
 export type SizingTable = z.infer<typeof SizingTableSchema>;
 export type Category = z.infer<typeof CategorySchema>;
 export type Product = z.infer<typeof ProductSchema>;
-export type AccessoriesGroup = z.infer<typeof AccessoriesGroupSchema>;
-export type BrandInfo = z.infer<typeof BrandInfoSchema>;
 
 export type SizingTableWithId = Omit<SizingTable, "id"> & { id: string };
 export type CategoryWithId = Omit<Category, "id"> & { id: string };
 export type ProductWithId = Omit<Product, "id"> & { id: string };
-export type AccessoriesGroupWithId = Omit<AccessoriesGroup, "id"> & {
-  id: string;
-};
-export type BrandInfoWithId = Omit<BrandInfo, "id"> & { id: string };
 export type CategoryWithAllegroCategoryName = Omit<
   z.infer<typeof CategorySchemaWithAllegroCategoryName>,
   "id"
@@ -250,8 +241,6 @@ export type EditedPhotoWithUrl = z.infer<typeof EditedPhotoWithUrlSchema>;
 
 export type AllegroSizingTable = z.infer<typeof AllegroSizingTableSchema>;
 
-export type ProductWithStatus = ProductWithId & { isReady: boolean };
-
 export const SizingTableUpdateDataSchema = SizingTableSchema.partial()
   .extend({
     sizingAccuracy: SizingTableSchema.shape.sizingAccuracy
@@ -267,13 +256,6 @@ export const CategoryUpdateDataSchema = CategorySchema.partial()
       .optional(),
   })
   .strict();
-
-export const ProductUpdateDataSchema = ProductPartialSchema.strict();
-
-export const AccessoriesGroupUpdateDataSchema =
-  AccessoriesGroupSchema.partial().strict();
-
-export const BrandInfoUpdateDataSchema = BrandInfoSchema.partial().strict();
 
 export type AllegroColorWithShades = {
   color: string;
@@ -335,3 +317,35 @@ export type AllegroProductParameter = {
 export type AllegroProductParametersResponse = {
   [key: string]: AllegroProductParameter;
 };
+
+export const AllegroDescriptionItemSchema = z.object({
+  type: z.enum(["TEXT", "IMAGE"]),
+  content: z.string().optional(),
+  url: z.url().optional(),
+});
+
+export const AllegroDescriptionSectionSchema = z.object({
+  items: z.array(AllegroDescriptionItemSchema).min(1),
+});
+
+export const AllegroOfferDescriptionSchema = z.object({
+  sections: z.array(AllegroDescriptionSectionSchema).min(1),
+});
+
+export const AllegroOfferParametersSchema = z.array(
+  z.object({
+    name: z.string(),
+    values: z.array(ParamValueSchema),
+    valuesIds: z.array(z.string()).optional(),
+  }),
+);
+
+export type AllegroDescriptionSection = z.infer<
+  typeof AllegroDescriptionSectionSchema
+>;
+export type AllegroOfferDescription = z.infer<
+  typeof AllegroOfferDescriptionSchema
+>;
+export type AllegroOfferParameters = z.infer<
+  typeof AllegroOfferParametersSchema
+>;

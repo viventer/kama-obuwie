@@ -1,8 +1,5 @@
-"use client";
-
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
 import { Order } from "../schemas";
 
 export default function OrderItemFromList({
@@ -16,29 +13,14 @@ export default function OrderItemFromList({
 }) {
   const size = item.offer.size;
   const amountPaid = Number(item.price.amount) * item.quantity;
-  const [priceAfterRefund, setPriceAfterRefund] = useState(amountPaid);
-  const [refundedAmount, setRefundedAmount] = useState(0);
-
-  useEffect(() => {
-    if (refund && refund.lineItems) {
-      const refundedItem = refund.lineItems.find(
-        (refunded) => refunded.id === item.id,
-      );
-      const refunded = Number(refundedItem?.value?.amount) || 0;
-
-      setRefundedAmount(refunded);
-
-      if (refundedItem) {
-        setPriceAfterRefund(amountPaid - refunded);
-      }
-    }
-  }, []);
+  const refundedAmount =
+    Number(
+      refund?.lineItems?.find(({ id }) => id === item.id)?.value?.amount,
+    ) || 0;
+  const priceAfterRefund = amountPaid - refundedAmount;
 
   return (
-    <div
-      key={item.id}
-      className="flex items-center gap-3 p-2 border rounded-md"
-    >
+    <div className="flex items-center gap-3 p-2 border rounded-md">
       <div className="w-12 h-12 bg-primary/25 rounded overflow-hidden flex-shrink-0">
         {item.offer.thumbnail ? (
           <Image

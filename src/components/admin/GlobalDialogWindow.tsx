@@ -16,14 +16,15 @@ export default function GlobalDialogWindow() {
 
   if (!config) return null;
 
+  // Close first, so that the callback may open the next dialog.
   const handleConfirm = () => {
-    config.onConfirm?.();
     closeDialog();
+    config.onConfirm?.();
   };
 
   const handleCancel = () => {
-    config.onCancel?.();
     closeDialog();
+    config.onCancel?.();
   };
 
   return (

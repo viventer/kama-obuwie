@@ -15,14 +15,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const placed = await placeOrder(parsed.data);
-    return NextResponse.json(
-      {
-        ...placed,
-        // A tab opened before the deployment reads this after it clears the cart and before it opens the payment.
-        order: { summary: { totalToPay: placed.totalToPay } },
-      },
-      { status: 201 },
-    );
+    return NextResponse.json(placed, { status: 201 });
   } catch (error) {
     return toErrorResponse(
       error,

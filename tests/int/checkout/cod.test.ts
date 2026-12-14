@@ -29,12 +29,10 @@ it("a cash-on-delivery order is created at the offer's price, not the price sent
   const body = await res.json<{ id: string }>();
   const order = await readOrder(body.id);
 
-  const totalToPay = { amount: "199.00", currency: "PLN" };
   expect(body).toEqual({
     id: body.id,
     number: order?.number,
-    totalToPay,
-    order: { summary: { totalToPay } },
+    totalToPay: { amount: "199.00", currency: "PLN" },
   });
   expect(order?.paymentType).toBe("COD");
   expect(order?.fulfillment?.status).toBe("NEW");

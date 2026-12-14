@@ -205,14 +205,14 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | # | Pozycja | Stan | Wątek | Gałąź | Czeka na |
 |---|---|---|---|---|---|
 | 0 | porządki | zrobione, w `main`; commit dokumentów F10 robi wątek F10 | wątek planowania | – | – |
-| 1A | F9 · wdrożenie | nie zaczęte | – | – | start orkiestratora |
-| 1B | F1 · przegląd logiki | nie zaczęte | – | – | start orkiestratora |
+| 1A | F9 · wdrożenie | trwa (od 2026-12-14), TEST_SLOT 0–3 | [F9 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:621a09ac48876e57c30bd2309fbb20dd538c110c08f8f2add8992903fa683323) | `feature/F9-akcje-w-tle` | agent |
+| 1B | F1 · przegląd logiki | trwa (od 2026-12-14) | [F1 · przegląd logiki](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:05f8c310700ccfea2d8376229a5a32a0e165bf2ca47156c12f074634f9745eb5) | `docs/F1-przeglad-logiki` | agent |
 | 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
 | 1D | F5 · porównanie modeli zdjęć | nie zaczęte | – | – | 1E, zdjęcia, limit kosztu |
-| 1E | F0 · projekt | nie zaczęte | – | – | start orkiestratora |
+| 1E | F0 · projekt | trwa (od 2026-12-14), TEST_SLOT 4–5 | [F0 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:cbc5f1ec59f0d822f43f0c19702dc9814492de6953d44a7300a2dc24b64faf77) | `docs/F0-fundament-ai` | użytkownik (formularze) |
 | 1F | F1 · domknięcie projektu | nie zaczęte | – | – | 1B |
 | 1G–1K | F1b, F2–F5 · projekt | nie zaczęte | – | – | §5 etap 1 |
-| 1L | F10 · makieta | spec zaakceptowana, brief makiety do akceptacji | istniejący wątek F10 | `t3/allegro-ai-messaging-ux` (niezacommitowane) | użytkownik |
+| 1L | F10 · makieta | makiety A, B, C zbudowane, wątek czeka na wybór wariantu (A i C wyszły prawie takie same); dokumenty nadal niezacommitowane, gałąź od starego `main` (7e24d09) | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | `t3/allegro-ai-messaging-ux` | użytkownik |
 | 2A–2E | etap 2 | nie zaczęte | – | – | etap 1 |
 | 3A–3G | etap 3 | nie zaczęte | – | – | etap 2 |
 | 4A–4C | etap 4 | nie zaczęte | – | – | etap 3 (4A może wcześniej) |

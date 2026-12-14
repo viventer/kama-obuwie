@@ -1,6 +1,6 @@
 # kama-obuwie: nowa wersja
 
-Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno zmienić, ale każdą zmianę zatwierdza użytkownik (§9, [AGENTS.md](AGENTS.md) §1).
+Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno zmienić, ale każdą zmianę zatwierdza użytkownik (§9, [AGENTS.md](AGENTS.md) §1). Kolejność wdrożenia, wątki i aktualny stan: [wdrozenie.md](wdrozenie.md).
 
 ## 1. Cele
 
@@ -9,7 +9,7 @@ Status: **zaakceptowany 2026-12-09**. Plan jest żywy: projekt UX może go mocno
 3. **Wiele osób naraz**, każda przy swoim etapie, bez nadpisywania sobie pracy.
 4. **Fundament pod kolejne automatyzacje Allegro** (wyróżnienia, zestawy wielowariantowe) bez przebudowy.
 
-Bez zmian: sklep od strony klienta. Panel działa na komputerze, nie musi działać na telefonie.
+Bez zmian: sklep od strony klienta (jedyny wyjątek: strona produktu nie otwiera domyślnie koloru z samymi zerami). Panel działa na komputerze, nie musi działać na telefonie.
 
 ## 2. Zasady produktowe
 
@@ -22,8 +22,8 @@ Bez zmian: sklep od strony klienta. Panel działa na komputerze, nie musi dział
 ## 3. Pojęcia
 
 ```
-Model (np. "Sneakersy X")          opis, tytuł bazowy, parametry wspólne, kategoria
- └─ Wariant kolorystyczny          kolor, zdjęcia (surowe → wycięte → ręczna podmiana → AI), produkt w katalogu Allegro
+Model (marka + kod producenta)     opis, parametry wspólne, kategoria, tabela rozmiarów
+ └─ Wariant kolorystyczny          kolor, tytuł, zdjęcia (surowe → wycięte → ręczna podmiana → AI), produkt w katalogu Allegro
      └─ Oferta (rozmiar)           rozmiar, cena, stan, EAN
 ```
 
@@ -47,13 +47,16 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 - Widzę, kto edytuje dany etap, i nie nadpisuję jego pracy.
 - Po publikacji karta się zamyka, a model ma utworzone produkty w katalogu Allegro i oferty.
 
-**Przepływ:**
-1. Import zdjęć.
-2. Grupowanie po czasie wykonania (bez AI).
-3. Grupy (warianty kolorystyczne) łączone w modele.
-4. Utworzenie wersji roboczych i uruchomienie usuwania tła w tle.
+**Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
+1. Import zdjęć przez przeciągnięcie lub wybór plików. Usuwanie tła startuje od razu.
+2. Grupowanie po czasie wykonania (bez AI), na surowych zdjęciach.
+3. Grupy (warianty kolorystyczne) łączone w modele: marka i kod producenta dla modelu, kolor dla grupy.
+4. Utworzenie wersji roboczych.
 5. Lista wersji roboczych.
-6. Karta modelu z etapami: Zdjęcia, Dane i parametry, Tytuł, Opis, Rozmiary i ceny, Publikacja.
+6. Karta modelu z etapami: Zdjęcia, Dane podstawowe, Parametry, Tytuł, Opis, Wystawienie. Pierwsze pięć kończy przycisk „Gotowe”.
+7. Publikacja wszystkich kolorów i kanałów naraz.
+
+Tylko obuwie. Akcesoria poza tą wersją.
 
 **Szkic implementacji:**
 - Moduł wersji roboczych w `src/modules/*`, wersje robocze w Firestore.
@@ -94,13 +97,13 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 ### F3. Tytuły z AI
 
 - **Story:** AI proponuje kilka tytułów i słowa kluczowe na podstawie podobnych ofert. Wybieram lub poprawiam.
-- **Implementacja:** tytuł bazowy per model, wariant dokłada kolor, limit długości tytułu Allegro walidowany w kodzie.
+- **Implementacja:** tytuł per wariant, kopiowany do pozostałych wariantów z podmianą nazwy koloru, limit długości tytułu Allegro walidowany w kodzie.
 
 ### F4. Opisy z AI
 
-- **Story:** wybieram schemat opisu (domyślny lub inny) i generuję cały opis albo pojedyncze sekcje. Każdą sekcję akceptuję, poprawiam promptem lub generuję ponownie.
+- **Story:** generuję cały opis albo pojedyncze sekcje, z gotowego polecenia (opis sprzedażowy, specyfikacja, zalety) albo z własnego. Opis mogę też zaimportować z innego modelu. Każdą sekcję akceptuję, poprawiam promptem lub generuję ponownie.
 - **Implementacja:**
-  - schematy opisów w Firestore z edytorem,
+  - gotowe polecenia w kodzie, bez ekranu edycji i bez schematów opisu,
   - wynik w obecnej strukturze `DescriptionRow` ze zmienną `kolor`,
   - kontekst z opisów podobnych ofert.
 
@@ -113,6 +116,31 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 - **Story:** zlecam akcję na wielu elementach i robię coś innego. W jednej zakładce widzę, co trwa, co się udało, co nie i dlaczego, oraz ponawiam nieudane.
 - **Implementacja:** wspólny moduł na QStash i Redis oraz zakładka. Korzystają z niego wystawianie, usuwanie tła, zestawy i wyróżnienia. Szczegóły: [F9](features/F9-akcje-w-tle/spec.md).
+
+### F6. Zestawy obuwia
+
+- **Story:** panel wykrywa nowe modele bez zestawu, układa propozycje zestawów elastycznych Allegro z innym obuwiem, a po akceptacji je publikuje.
+- **Implementacja:** publikacja przez F9, bez AI. Szczegóły: [F6](features/F6-zestawy-obuwia/spec.md).
+
+### F7. Wyróżnienia
+
+- **Story:** zakładka dobiera punktacją oferty do wyróżnienia na Allegro i włącza je grupowo.
+- **Implementacja:** bez AI, włączanie przez F9. Szczegóły: [F7](features/F7-wyroznienia/spec.md).
+
+### F8. Zwroty ze sklepu
+
+- **Story:** klient zgłasza zwrot własnym formularzem na kama-obuwie.pl i od razu dostaje kod InPost. Zwroty obsługuje się w panelu.
+- **Implementacja:** InPost Returns API, zwrot wpłaty przez P24. Szczegóły: [F8](features/F8-zwroty-sklep/spec.md).
+
+### F10. Obsługa klienta Allegro
+
+- **Story:** widzę na każdej stronie panelu, że czeka wiadomość, dyskusja albo reklamacja z Allegro. W wątku mam gotową propozycję odpowiedzi z szablonu z danymi z aplikacji albo pytania od AI, wysyłam ją, oznaczam sprawę jako rozwiązaną albo ustawiam przypomnienie. Reklamację uznaję z panelu.
+- **Implementacja:** pobieranie co 15 min (7–21) jako zadanie automatyczne F9, propozycje przez serwis F0, szablony w nowej sekcji „Ustawienia”. Nic nie wychodzi bez kliknięcia człowieka. Szczegóły: [F10](features/F10-wiadomosci-allegro/spec.md).
+
+### F11. Rabaty ilościowe
+
+- **Story:** co noc każda kategoria Allegro ma rabat „−15% na 2. przedmiot” na wszystkie aktywne oferty, bez ręcznego przebudowywania.
+- **Implementacja:** zadanie automatyczne F9, bez AI. Dziś plan: [docs/plans/allegro-rabaty-ilosciowe.md](../plans/allegro-rabaty-ilosciowe.md), spec powstaje w etapie 2.
 
 ## 6. Kolejność i szacunki
 
@@ -131,17 +159,20 @@ Szacunki są orientacyjne. Wąskim gardłem jest czas użytkownika, nie agentów
 | F5 zdjęcia AI | 1 h | 4–6 h | 1–2 h |
 | **Razem** | **~11–16 h** | **~43–65 h** | **~11–16 h** |
 
-**Makiety:** P0, potem F1 (cały przepływ z miejscami na AI), potem szczegóły F2–F5.
+**Kolejność** (szczegóły, wątki i stan: [wdrozenie.md](wdrozenie.md)):
 
-**Implementacja:**
-1. F9 (akcje w tle), bo korzystają z niego F1, F1b i F7.
-2. F1, F0 i F1b równolegle.
-3. Potem F2, F3 i F4 równolegle.
-4. Na końcu F5.
+| Etap | Kod | Projekt równolegle |
+|---|---|---|
+| 1 | F9 | F0, F1 (domknięcie), F1b, F2–F5, makieta F10 |
+| 2 | F0, F7, F1 część 1 (publikacja na serwerze przez F9) | F6, F11 |
+| 3 | F1 część 2 i F1b, potem F2–F5; równolegle F6 | – |
+| 4 | F8, F10, F11 | – |
+
+Szacunki w tabeli wyżej obejmują tylko funkcje z pierwszego planu.
 
 ## 7. Później (poza tą wersją)
 
-Zestawy wielowariantowe i pozostała automatyzacja Allegro. Wyróżnienia Allegro weszły do tej wersji jako [F7](features/F7-wyroznienia/spec.md).
+Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszły później F6, F7, F8, F10 i F11 (§5, §9).
 
 ## 8. Ryzyka i otwarte pytania
 
@@ -157,7 +188,16 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | Data | Zmiana | Powód | Zatwierdził |
 |---|---|---|---|
 | 2026-12-09 | Pierwsza wersja planu | — | użytkownik |
+| 2026-12-10 | F1: usuwanie tła od razu po wgraniu, marka, kod i kolor przy łączeniu w modele, nowy układ etapów (osobne „Dane podstawowe”, ceny w „Wystawieniu”), ręczne „Gotowe”, tylko obuwie | Projekt przepływu F1 | użytkownik |
+| 2026-12-10 | F1: stan 0 przy wystawianiu bez oferty na Allegro, tworzenie oferty po zwiększeniu stanu, poprawki trzech ekranów edycji i jeden wyjątek w sklepie (domyślny kolor) | Brak rozmiaru w dostawie nie może wymuszać fikcyjnego stanu | użytkownik |
+| 2026-12-10 | F1, F4, F5: opis układany z gotowych rodzajów sekcji, specyfikacja jako zwykła sekcja (rozmiar, długość wkładki i kolor wpisane od razu, resztę uzupełnia AI), import opisu z innego modelu, zdjęcia AI tylko jako miniaturka i zdjęcie w użyciu | Wybór makiety D dla F1 | użytkownik |
+| 2026-12-10 | F4: bez edytora schematów, gotowe polecenia AI w kodzie. F1: logika tworzenia i wystawiania ofert oraz kontrakty API zostają, przed implementacją przegląd luk i oddzielenie od interfejsu | Nowa wersja zmienia przepływ użytkownika, nie integrację | użytkownik |
 | 2026-12-11 | F7 (wyróżnienia ofert na Allegro) wchodzi do nowej wersji | plan i makieta D zaakceptowane, bez AI, niezależne od F0 | użytkownik |
 | 2026-12-11 | Akcje grupowe w tle jako zasada dla wszystkich funkcji ([AGENTS.md](AGENTS.md) §6) | pracownik nie czeka na stronie | użytkownik |
 | 2026-12-11 | F9: zakładka „Akcje w tle” i wspólny moduł, przed F1 i F7. Publikacja w F1 korzysta z modułu zamiast własnego zadania | wystawianie najbardziej potrzebuje kontroli przebiegu | użytkownik |
 | 2026-12-11 | F9: plan i makieta D zaakceptowane, gotowe do implementacji | – | użytkownik |
+| 2026-12-14 | F10 (obsługa klienta Allegro: wiadomości, dyskusje, reklamacje z propozycjami AI) wchodzi do nowej wersji, po F0 i F9. Bez automatycznej wysyłki | spec zaakceptowana | użytkownik |
+| 2026-12-14 | F6 (zestawy obuwia), F8 (zwroty ze sklepu) i F11 (rabaty ilościowe) w katalogu funkcji tej wersji | były planowane osobno | użytkownik |
+| 2026-12-14 | Nowa kolejność w czterech etapach ([wdrozenie.md](wdrozenie.md)): F9; F0, F7 i publikacja F1; całe wystawianie z F2–F5 i F6; F8, F10, F11. Projekt kolejnego etapu powstaje w trakcie kodu poprzedniego | zrównoleglenie projektu i kodu | użytkownik |
+| 2026-12-14 | Bez osobnego testu F1 przed funkcjami AI: wystawianie z F1b i F2–F5 odbierane razem | decyzja użytkownika, świadoma utraty punktu kontrolnego | użytkownik |
+| 2026-12-14 | Orkiestracja: jeden wątek orkiestratora, wątek na funkcję, subagenci. Kod pisze Sonnet 5.5, resztę Opus 5.5 | – | użytkownik |

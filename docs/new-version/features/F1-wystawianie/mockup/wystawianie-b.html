@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F1 Wystawianie: wariant B</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="f1.css">
+  <link rel="stylesheet" href="wystawianie-b.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="f1.js"></script>
+</head>
+<body data-variants="wystawianie-a.html,wystawianie-b.html,wystawianie-c.html,wystawianie-d.html">
+<!-- Treść sekcji rysuje wystawianie-b.js. Wspólne są tylko: licznik publikacji, okna i powiadomienie. -->
+<div id="publish-status"></div>
+<main class="panel-main b-main">
+  <section data-screen="Wystawianie"></section>
+  <section data-screen="Import"></section>
+  <section data-screen="Zdjęcia"></section>
+  <section data-screen="Dane podstawowe"></section>
+  <section data-screen="Parametry"></section>
+  <section data-screen="Tytuł"></section>
+  <section data-screen="Opis"></section>
+  <section data-screen="Wystawienie"></section>
+  <section data-screen="Wynik"></section>
+  <section data-screen="Po wystawieniu"></section>
+</main>
+<div id="overlay"></div>
+<div id="toast" role="status"></div>
+<script src="wystawianie-b.js"></script>
+</body>
+</html>

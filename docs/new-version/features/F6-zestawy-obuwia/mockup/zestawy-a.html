@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F6 Zestawy obuwia: wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <script src="../../../shared/mockup.js"></script>
+  <style>
+    .anchor { position: relative; }
+    .anchor > .popover { position: absolute; top: calc(100% + 4px); left: 0; width: 100%; padding: 0.25rem; }
+    .actionbar { position: sticky; top: 0; z-index: 20; padding-block: 0.75rem; background: var(--background); }
+    .proposal { background: var(--card); border-radius: var(--radius-xs); }
+    .proposal-head { display: grid; grid-template-columns: 1rem 3rem minmax(0, 17rem) minmax(0, 1fr) 2.25rem; gap: 1rem; align-items: center; padding: 0.75rem 1rem; }
+    .thumb { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--foreground) 8%, transparent); color: var(--muted-foreground); }
+    .thumb-md { width: 2.25rem; height: 2.25rem; }
+    .with-thumb { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+    .with-thumb > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem 1rem; }
+    .pick { min-width: 0; font-size: 0.875rem; line-height: 1.25rem; }
+    .pick > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flags { grid-column: 3 / 5; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.8125rem; }
+    .flag { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--muted-foreground); }
+    .flag-warn { color: var(--foreground); }
+    .flag-warn > svg { color: var(--accent); }
+    .chev { transition: transform 0.15s; }
+    [aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .proposal-body { padding: 0 1rem 1rem 5rem; }
+    .slot { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding-block: 0.75rem; border-top: 1px solid var(--border); }
+    .slot-models { display: flex; flex-direction: column; gap: 0.75rem; }
+    .model { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: 1rem; align-items: center; min-height: 2rem; }
+    .sizes { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .size { padding: 0.0625rem 0.375rem; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--foreground) 8%, transparent); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .size b { font-weight: 700; }
+    .size-none { background: none; color: var(--muted-foreground); text-decoration: line-through; }
+    .removal { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .picker { max-width: 46rem; }
+    .picker-list { display: flex; flex-direction: column; max-height: 24rem; overflow-y: auto; }
+    .picker-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7rem auto; gap: 1rem; align-items: center; padding-block: 0.625rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1rem; text-align: center; }
+    .progress { height: 0.375rem; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 12%, transparent); overflow: hidden; }
+    .progress > i { display: block; height: 100%; background: var(--primary); }
+    .notice { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: 0.875rem; }
+    .result td { white-space: normal; }
+    .tcheck { width: 6rem; }
+    .list { margin: 0; padding-left: 1.1rem; font-size: 0.875rem; }
+  </style>
+</head>
+<body data-variants="zestawy-a.html">
+<main class="panel-main">
+
+<section data-screen="Propozycje" class="stack gap-4">
+  <div class="row between wrap" style="align-items: flex-end">
+    <div class="stack gap-1">
+      <h1 class="text-2xl font-medium">Zestawy obuwia</h1>
+      <p class="text-sm text-muted">Modele, w których nie wyświetla się żaden Wasz zestaw.</p>
+    </div>
+    <div class="row">
+      <span class="text-sm text-muted">Sezon</span>
+      <div class="anchor" style="width: 9rem">
+        <button class="select" data-open="season-list"><span id="season">Zima</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button>
+        <div class="popover" id="season-list" hidden>
+          <div class="select-item" data-season="Wiosna" data-close>Wiosna</div>
+          <div class="select-item" data-season="Lato" data-close>Lato</div>
+          <div class="select-item" data-season="Jesień" data-close>Jesień</div>
+          <div class="select-item" data-season="Zima" data-close aria-selected="true">Zima</div>
+        </div>
+      </div>
+      <button class="btn"><svg class="icon"><use href="../../../shared/icons.svg#i-refresh-cw"/></svg> Przygotuj propozycje</button>
+    </div>
+  </div>
+
+  <div class="notice" id="season-changed" hidden>
+    <svg class="icon"><use href="../../../shared/icons.svg#i-info"/></svg>
+    <span class="grow">Propozycje są przygotowane dla innego sezonu. Przygotuj je ponownie, żeby zmienić dobór.</span>
+  </div>
+
+  <div data-states="Gotowe,Przed pierwszym użyciem,Sprawdzanie,Wszystko ma zestaw,Błąd,Brak sezonów">
+    <div data-when="Gotowe">
+      <div class="tabs" id="tabs">
+        <div class="actionbar row between">
+          <div class="tabs-list" id="tab-list">
+            <button class="tabs-trigger" data-list="new" data-state="active">Nowe <span data-count="new"></span></button>
+            <button class="tabs-trigger" data-list="old" data-state="inactive">Starsze bez zestawu <span data-count="old"></span></button>
+            <button class="tabs-trigger" data-list="warn" data-state="inactive">Wymagają uwagi <span data-count="warn"></span></button>
+          </div>
+          <div class="row">
+            <span class="text-sm text-muted">Sprawdzono dziś o 9:14</span>
+            <button class="btn btn-important" id="publish"></button>
+          </div>
+        </div>
+      </div>
+      <div class="stack gap-2" id="proposals" style="margin-top: 0.5rem"></div>
+    </div>
+
+    <div data-when="Przed pierwszym użyciem" class="empty">
+      <svg class="icon icon-xl"><use href="../../../shared/icons.svg#i-package"/></svg>
+      <p class="font-medium">Nie ma jeszcze propozycji</p>
+      <p class="text-sm text-muted" style="max-width: 30rem">Sprawdzimy aktywne oferty i zestawy na Allegro, a potem dobierzemy obuwie z sezonu. Nic nie zostanie opublikowane bez Twojej zgody.</p>
+      <button class="btn btn-important">Przygotuj propozycje</button>
+    </div>
+
+    <div data-when="Sprawdzanie" class="empty">
+      <p class="font-medium row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Sprawdzam zestawy na Allegro: 214 z 388</p>
+      <div class="progress" style="width: 24rem"><i style="width: 55%"></i></div>
+      <p class="text-sm text-muted">Możesz wyjść z tej strony. Propozycje będą tu czekać.</p>
+    </div>
+
+    <div data-when="Wszystko ma zestaw" class="empty">
+      <svg class="icon icon-xl"><use href="../../../shared/icons.svg#i-check-check"/></svg>
+      <p class="font-medium">Wszystkie modele mają już zestaw</p>
+      <p class="text-sm text-muted">Sprawdzono dziś o 9:14.</p>
+    </div>
+
+    <div data-when="Błąd" class="empty">
+      <svg class="icon icon-xl text-destructive"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+      <p class="font-medium">Nie udało się pobrać wszystkich zestawów z Allegro</p>
+      <p class="text-sm text-muted" style="max-width: 32rem">Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na modele bez zestawu. Spróbuj ponownie za kilka minut.</p>
+      <button class="btn">Spróbuj ponownie</button>
+    </div>
+
+    <div data-when="Brak sezonów">
+      <div class="notice">
+        <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+        <span class="grow">4 kategorie nie mają ustawionego sezonu, więc nie trafią do zestawów: mokasyny, espadryle, japonki, obuwie robocze.</span>
+        <a class="btn btn-sm btn-outline" href="#sezony-kategorii">Ustaw sezony</a>
+      </div>
+      <p class="mockup-note" style="margin-top: 1rem">Pasek pojawia się nad listą propozycji. Lista pod nim wygląda jak w stanie „Gotowe”.</p>
+    </div>
+  </div>
+</section>
+
+<section data-screen="Wynik" class="stack gap-4">
+  <div data-states="W trakcie,Wszystko gotowe,Część nieudana" data-initial="Część nieudana">
+    <div data-when="W trakcie" class="stack">
+      <h1 class="text-2xl font-medium">Publikuję zestawy: 3 z 6</h1>
+      <div class="progress"><i style="width: 50%"></i></div>
+      <p class="text-sm text-muted">Nie zamykaj tej strony. Jeśli ją zamkniesz, pozostałe zestawy nie powstaną, a te modele wrócą na listę przy następnym sprawdzeniu.</p>
+      <div class="table-container"><table class="table result"><tbody>
+        <tr><td>Półbuty męskie Norvik 415</td><td class="text-success">Opublikowany</td></tr>
+        <tr><td>Botki damskie Lavora 2207</td><td class="text-success">Opublikowany</td></tr>
+        <tr><td>Kapcie damskie Domisia 118</td><td class="text-success">Opublikowany</td></tr>
+        <tr><td>Śniegowce dziecięce Pikolo 77</td><td><span class="row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Publikuję…</span></td></tr>
+        <tr><td>Trzewiki męskie Norvik 820</td><td class="text-muted">Czeka</td></tr>
+      </tbody></table></div>
+    </div>
+    <div data-when="Wszystko gotowe" class="empty">
+      <svg class="icon icon-xl text-success"><use href="../../../shared/icons.svg#i-check-check"/></svg>
+      <h1 class="text-2xl font-medium">Opublikowano 6 zestawów</h1>
+      <p class="text-sm text-muted">Usunięto 2 automatyczne zestawy Allegro. Trzewiki męskie Norvik 812 nie mają teraz zestawu i pojawią się przy następnym sprawdzeniu.</p>
+      <a class="btn" href="#propozycje">Wróć do propozycji</a>
+    </div>
+    <div data-when="Część nieudana" class="stack">
+      <div class="row between">
+        <h1 class="text-2xl font-medium">Opublikowano 4 z 6 zestawów</h1>
+        <a class="btn btn-outline" href="#propozycje">Wróć do propozycji</a>
+      </div>
+      <div class="table-container"><table class="table result">
+        <thead><tr><th>Model</th><th>Wynik</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Śniegowce dziecięce Pikolo 77, zestaw 2 z 2</td><td><span class="text-destructive">Nie powstał.</span> Allegro: dwie oferty dotyczą tego samego produktu.</td><td class="row end"><a class="btn btn-sm" href="#propozycje">Popraw propozycję</a></td></tr>
+          <tr><td>Trzewiki męskie Norvik 820</td><td><span class="text-destructive">Nie powstał.</span> W międzyczasie ktoś dodał zestaw do tego modelu.</td><td></td></tr>
+          <tr><td>Botki damskie Lavora 2207</td><td>Zestaw powstał, ale <span class="text-destructive">automatyczny zestaw Allegro nie został usunięty.</span></td><td class="row end"><button class="btn btn-sm">Usuń ponownie</button></td></tr>
+          <tr><td>Półbuty męskie Norvik 415</td><td class="text-success">Opublikowany, usunięto 1 automatyczny zestaw</td><td></td></tr>
+          <tr><td>Kapcie damskie Domisia 118</td><td class="text-success">Opublikowany</td><td></td></tr>
+          <tr><td>Śniegowce dziecięce Pikolo 77, zestaw 1 z 2</td><td class="text-success">Opublikowany</td><td></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<section data-screen="Sezony kategorii" class="stack gap-4">
+  <p class="mockup-note">Do wyboru. Tabela zbiorcza wystarcza na jednorazowe ustawienie wszystkich kategorii. Pole w formularzu wymaga otwarcia każdej kategorii osobno.</p>
+  <div data-states="Tabela zbiorcza,Pole w formularzu" data-states-label="Rozwiązanie">
+    <div data-when="Tabela zbiorcza" class="stack">
+      <div class="row between">
+        <div class="stack gap-1">
+          <h1 class="text-2xl font-medium">Sezony kategorii</h1>
+          <p class="text-sm text-muted">Kategoria trafia do zestawów tylko w zaznaczonych sezonach.</p>
+        </div>
+        <button class="btn btn-important">Zapisz</button>
+      </div>
+      <div class="table-container"><table class="table" id="season-table">
+        <thead><tr><th>Kategoria</th><th class="tcheck">Wiosna</th><th class="tcheck">Lato</th><th class="tcheck">Jesień</th><th class="tcheck">Zima</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+    <div data-when="Pole w formularzu" class="stack" style="max-width: 32rem">
+      <h1 class="text-2xl font-medium">Edytuj kategorię</h1>
+      <div class="field"><label class="label" for="cn">Nazwa</label><input class="input" id="cn" value="trzewiki"></div>
+      <div class="field"><span class="label">Kategoria główna</span><button class="select"><span>obuwie męskie</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button></div>
+      <div class="field"><span class="label">Kategoria Allegro</span><button class="select"><span>Trzewiki</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button></div>
+      <div class="field"><span class="label">Sezony w zestawach</span>
+        <div class="toggle-group" data-multiple style="justify-content: flex-start">
+          <button class="toggle toggle-outline">Wiosna</button><button class="toggle toggle-outline">Lato</button><button class="toggle toggle-outline" data-state="on">Jesień</button><button class="toggle toggle-outline" data-state="on">Zima</button>
+        </div>
+        <span class="field-description">Bez sezonu kategoria nie trafia do zestawów.</span>
+      </div>
+      <button class="btn btn-outline" style="width: fit-content">Zapisz</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="dialog-overlay" id="picker" hidden>
+  <div class="dialog picker" role="dialog" aria-labelledby="picker-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="picker-title"></h2>
+      <p class="dialog-description" id="picker-desc"></p>
+    </div>
+    <input class="input" id="picker-search" placeholder="Szukaj modelu" aria-label="Szukaj modelu" style="max-width: none">
+    <div class="picker-list" id="picker-list"></div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="confirm" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="confirm-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="confirm-title"></h2>
+      <p class="dialog-description">Zestawy będą bez rabatu i wyświetlą się tylko w ofertach nowych modeli.</p>
+    </div>
+    <div id="confirm-body" class="stack gap-2 text-sm"></div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>Anuluj</button>
+      <button class="btn btn-important" data-close data-go>Opublikuj</button>
+    </div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<script>
+// Dane fikcyjne. s = pary w rozmiarach, o = liczba ofert, n = w ilu zestawach model już jest.
+const RANGE = { m: [41,42,43,44,45,46], d: [36,37,38,39,40,41], k: [25,26,27,28,29,30], y: [31,32,33,34,35,36] };
+const M = (name, root, pairs, colors = 1, n = 0) => ({ name, root, colors, n,
+  s: Object.fromEntries(RANGE[root].map((r, i) => [r, pairs[i]])), o: pairs.filter(Boolean).length * colors });
+const CATALOG = {
+  m: {
+    Trzewiki: [M("Norvik 812", "m", [8,12,14,11,9,4], 2, 1), M("Tamaro 63", "m", [5,7,9,9,6,2], 1, 2), M("Norvik 790", "m", [0,3,4,2,0,0], 1, 0)],
+    Sneakersy: [M("Tamaro Runa", "m", [6,10,12,10,7,3], 3, 2), M("Velto 21", "m", [4,6,6,5,3,2], 1, 1)],
+    Kapcie: [M("Domisia Filc", "m", [0,4,6,5,0,0], 1, 1), M("Domisia 340", "m", [3,5,7,0,4,0], 2, 3)],
+    Śniegowce: [M("Norvik Alp", "m", [3,6,8,7,5,2], 1, 0), M("Velto Snow", "m", [2,2,4,3,1,1], 2, 1)],
+    Półbuty: [M("Norvik 402", "m", [5,8,9,9,6,3], 2, 2)],
+  },
+  d: {
+    Botki: [M("Lavora 2190", "d", [6,9,14,12,8,3], 2, 1), M("Lavora 2144", "d", [2,4,6,5,2,0], 1, 2)],
+    Kozaki: [M("Lavora Nela", "d", [4,7,9,8,5,2], 2, 0), M("Tamaro Iga", "d", [3,3,5,4,2,1], 1, 2)],
+    Sneakersy: [M("Velto Mia", "d", [7,11,15,13,9,4], 3, 1)],
+    Kapcie: [M("Domisia 205", "d", [5,9,12,10,6,3], 2, 2), M("Domisia Miś", "d", [4,6,8,8,4,2], 2, 1)],
+    Śniegowce: [M("Lavora Frost", "d", [3,5,8,7,4,2], 1, 1)],
+  },
+  k: {
+    Trzewiki: [M("Pikolo 54", "k", [4,5,6,6,5,3], 2, 1), M("Pikolo Leo", "k", [2,3,4,4,2,1], 1, 0)],
+    Kapcie: [M("Domisia Kotek", "k", [5,7,8,7,6,4], 2, 2), M("Pikolo Dino", "k", [3,4,4,5,3,2], 1, 1)],
+    Trampki: [M("Velto Kid", "k", [4,6,7,7,5,4], 3, 1)],
+    Halówki: [M("Velto Hala", "k", [0,0,3,4,4,3], 2, 0), M("Pikolo Gol", "k", [1,0,2,0,2,2], 1, 1)],
+    Śniegowce: [M("Pikolo Zima", "k", [3,4,6,6,4,3], 2, 0)],
+  },
+  y: {
+    Trampki: [M("Velto Junior", "y", [2,4,5,5,3,2], 2, 1), M("Pikolo Rap", "y", [0,2,3,3,1,0], 1, 0)],
+    Sandały: [M("Pikolo Lato", "y", [3,4,4,5,3,1], 2, 1)],
+    Klapki: [M("Domisia Fala", "y", [2,3,5,4,4,2], 1, 0)],
+  },
+};
+const OFF_SEASON = ["Sandały", "Klapki"];
+const ROOT = { m: "męskie", d: "damskie", k: "dziecięce", y: "dziecięce" };
+const pick = (root, spec) => spec.map(([cat, ...ix]) => ({ cat, models: ix.map((i) => CATALOG[root][cat][i]) }));
+const P = [
+  { list: "new", cat: "Półbuty", date: "8 gru", model: M("Norvik 415", "m", [10,12,12,12,10,6], 3), slots: pick("m", [["Trzewiki",0],["Sneakersy",1],["Kapcie",1,0],["Śniegowce",0]]),
+    removal: { with: "pasta do butów czarna 75 ml", others: ["Trzewiki męskie Norvik 812"] } },
+  { list: "new", cat: "Botki", date: "8 gru", model: M("Lavora 2207", "d", [8,10,12,12,10,6], 2), slots: pick("d", [["Kozaki",0],["Sneakersy",0],["Kapcie",1],["Śniegowce",0]]),
+    removal: { with: "wkładki żelowe damskie", others: [] } },
+  { list: "new", cat: "Kapcie", date: "7 gru", model: M("Domisia 118", "d", [6,8,10,10,8,4], 1), slots: pick("d", [["Botki",0],["Kozaki",0],["Sneakersy",0],["Śniegowce",0]]) },
+  { list: "new", cat: "Śniegowce", date: "5 gru", model: M("Pikolo 77", "k", [5,6,6,6,6,5], 6), slots: pick("k", [["Trzewiki",1],["Kapcie",1],["Trampki",0],["Halówki",0,1]]), split: 2 },
+  { list: "new", cat: "Trzewiki", date: "5 gru", model: M("Norvik 820", "m", [6,9,10,9,7,4], 2), slots: pick("m", [["Śniegowce",0],["Sneakersy",1],["Kapcie",1,0]]) },
+  { list: "old", cat: "Sneakersy", date: "14 paź", model: M("Velto Trek", "m", [2,4,5,3,0,1], 1), slots: pick("m", [["Trzewiki",1],["Śniegowce",0],["Kapcie",1],["Półbuty",0]]) },
+  { list: "old", cat: "Kozaki", date: "2 paź", model: M("Lavora Ada", "d", [1,3,4,4,2,0], 1), slots: pick("d", [["Botki",1],["Kapcie",0],["Sneakersy",0],["Śniegowce",0]]) },
+  { list: "warn", cat: "Halówki", date: "4 gru", model: M("Pikolo Set", "y", [3,4,5,4,5,3], 1), slots: pick("y", [["Trampki",0]]) },
+  { list: "warn", cat: "Półbuty", date: "28 lis", model: M("Norvik 398", "m", [0,0,0,0,5,4], 1), slots: pick("m", [["Trzewiki",0],["Sneakersy",0],["Śniegowce",0]]), partial: "41–44" },
+].map((p) => ({ ...p, checked: p.list === "new", open: false }));
+
+const $ = (id) => document.getElementById(id);
+const icon = (n, c = "") => `<svg class="icon ${c}"><use href="../../../shared/icons.svg#i-${n}"/></svg>`;
+const thumb = (size) => `<span class="thumb thumb-${size}">${icon("image")}</span>`;
+const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
+const bundles = (p) => p.split ?? 1;
+const cats = (p) => 1 + p.slots.length;
+const ready = (p) => cats(p) >= 3;
+const sizes = (m) => Object.entries(m.s).map(([r, n]) => n ? `<span class="size"><b>${r}</b> ${plural(n, "para", "pary", "par")}</span>` : `<span class="size size-none">${r}</span>`).join("");
+const meta = (m) => `${plural(m.colors, "kolor", "kolory", "kolorów")}, ${plural(m.o, "oferta", "oferty", "ofert")}`;
+let tab = "new", target = null;
+
+function flags(p) {
+  const out = [];
+  if (!ready(p)) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Za mało kategorii z sezonu: ${cats(p)} z 3. Dodaj kategorię, żeby opublikować.</span>`);
+  if (p.partial) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Rozmiary ${p.partial} mają już Wasz zestaw. Ten obejmie tylko pozostałe.</span>`);
+  if (p.removal) out.push(`<span class="flag">${icon("trash-2", "icon-sm")} Usunie automatyczny zestaw Allegro</span>`);
+  if (p.split) out.push(`<span class="flag">${icon("info", "icon-sm")} Powstaną ${p.split} zestawy, bo model ma ${p.model.o} ofert, a limit to 30</span>`);
+  return out.length ? `<div class="flags">${out.join("")}</div>` : "";
+}
+
+function body(p, i) {
+  const slots = p.slots.map((s, si) => `<div class="slot"><div class="stack gap-1"><span class="font-medium">${s.cat}</span></div>
+    <div class="slot-models">${s.models.map((m, mi) => `<div class="model">
+      <div class="with-thumb">${thumb("md")}<div><div class="text-sm font-medium">${m.name}</div><div class="text-xs text-muted">${meta(m)}</div></div></div>
+      <div class="sizes">${sizes(m)}</div>
+      <div class="row gap-1"><button class="btn btn-sm btn-ghost" data-act="change" data-at="${i},${si},${mi}">Zmień</button>
+        <button class="btn btn-sm btn-ghost" data-act="remove" data-at="${i},${si},${mi}" aria-label="Usuń ${m.name}">${icon("trash-2")}</button></div></div>`).join("")}
+      ${s.models.length < 2 && CATALOG[p.model.root][s.cat].length > s.models.length ? `<button class="btn btn-sm btn-ghost" style="width: fit-content; margin-left: -0.625rem" data-act="add" data-at="${i},${si}">${icon("plus")} Dodaj drugi model</button>` : ""}
+    </div></div>`).join("");
+  const r = p.removal;
+  return `<div class="proposal-body">
+    <div class="slot"><div class="stack gap-1"><span class="font-medium">${p.cat}</span><span class="text-xs text-muted">Nowy model</span></div>
+      <div class="slot-models"><div class="model"><div class="with-thumb">${thumb("md")}<div><div class="text-sm font-medium">${p.model.name}</div><div class="text-xs text-muted">${meta(p.model)}</div></div></div>
+      <div class="sizes">${sizes(p.model)}</div><span class="text-xs text-muted">Zestaw widać tylko tutaj</span></div>
+      ${p.split ? `<p class="text-sm text-muted">Zestaw 1: czarny, granatowy, szary. Zestaw 2: różowy, bordowy, beżowy. Dobrane obuwie jest w obu takie samo.</p>` : ""}</div></div>
+    ${slots}
+    ${cats(p) < 5 ? `<div class="slot"><span></span><button class="btn btn-sm" style="width: fit-content" data-act="addcat" data-at="${i}">${icon("plus")} Dodaj kategorię</button></div>` : ""}
+    ${r ? `<div class="removal"><p><span class="font-medium">Do usunięcia:</span> automatyczny zestaw Allegro z produktem „${r.with}”.</p>
+      ${r.others.length ? `<p class="text-muted">Wyświetla się też w: ${r.others.join(", ")}. Ten model zostanie bez zestawu i pojawi się przy następnym sprawdzeniu.</p>` : ""}</div>` : ""}
+  </div>`;
+}
+
+function render() {
+  for (const l of ["new", "old", "warn"]) document.querySelector(`[data-count="${l}"]`).textContent = P.filter((p) => p.list === l).length;
+  $("proposals").innerHTML = P.map((p, i) => p.list !== tab ? "" : `<article class="proposal">
+    <div class="proposal-head">
+      <input type="checkbox" class="checkbox" data-check="${i}" ${p.checked ? "checked" : ""} ${ready(p) ? "" : "disabled"} aria-label="Zaznacz ${p.model.name}">
+      <span class="thumb">${icon("image", "icon-lg")}</span>
+      <div style="min-width: 0"><div class="font-medium">${p.model.name}</div><div class="text-sm text-muted">${p.cat} ${ROOT[p.model.root]}, od ${p.date}</div></div>
+      <div class="picks">${p.slots.map((s) => `<div class="pick"><span class="text-muted">${s.cat}</span><span title="${s.models.map((m) => m.name).join(", ")}">${s.models.map((m) => m.name).join(", ")}</span></div>`).join("")}</div>
+      <button class="btn btn-icon btn-ghost" data-toggle="${i}" aria-expanded="${p.open}" aria-label="Szczegóły ${p.model.name}">${icon("chevron-down", "chev")}</button>
+      ${flags(p)}
+    </div>${p.open ? body(p, i) : ""}</article>`).join("");
+  const n = P.filter((p) => p.checked).reduce((a, p) => a + bundles(p), 0);
+  $("publish").textContent = n ? `Opublikuj ${plural(n, "zestaw", "zestawy", "zestawów")}` : "Opublikuj";
+  $("publish").disabled = !n;
+}
+
+function picker(mode, at) {
+  const [i, si, mi] = at, p = P[i], root = p.model.root;
+  target = { mode, i, si, mi };
+  const used = new Set(p.slots.flatMap((s) => s.models));
+  const inCats = mode === "addcat" ? Object.keys(CATALOG[root]).filter((c) => c !== p.cat && !p.slots.some((s) => s.cat === c)) : [p.slots[si].cat];
+  target.options = inCats.flatMap((cat) => CATALOG[root][cat].filter((m) => !used.has(m)).map((m) => ({ cat, m }))).sort((a, b) => OFF_SEASON.includes(a.cat) - OFF_SEASON.includes(b.cat) || b.m.o / b.m.colors - a.m.o / a.m.colors || a.m.n - b.m.n);
+  $("picker-title").textContent = mode === "addcat" ? "Dodaj kategorię" : `${mode === "change" ? "Zmień" : "Dodaj"} model: ${inCats[0]}`;
+  $("picker-desc").textContent = `Obuwie ${ROOT[root]}. ${mode === "addcat" ? "Kategorie spoza sezonu są na końcu." : "Na górze najlepiej dostępne w rozmiarach nowego modelu."}`;
+  $("picker-search").value = "";
+  pickerList("");
+  $("picker").hidden = false;
+}
+function pickerList(q) {
+  const rows = target.options.map((o, k) => ({ ...o, k })).filter((o) => `${o.cat} ${o.m.name}`.toLowerCase().includes(q.toLowerCase()));
+  $("picker-list").innerHTML = rows.map(({ cat, m, k }) => `<div class="picker-row"><div class="with-thumb">${thumb("md")}<div><div class="font-medium">${m.name}</div><div class="text-xs text-muted">${cat}${OFF_SEASON.includes(cat) ? " (poza sezonem)" : ""}, ${meta(m)}</div></div></div>
+    <div class="sizes">${sizes(m)}</div><span class="text-xs text-muted">${m.n ? `w ${plural(m.n, "zestawie", "zestawach", "zestawach")}` : "w żadnym zestawie"}</span><button class="btn btn-sm" data-choose="${k}">Wybierz</button></div>`).join("")
+    || `<p class="text-sm text-muted" style="padding-block: 1.5rem">Brak innych dostępnych modeli.</p>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target, act = t.closest("[data-act]"), tog = t.closest("[data-toggle]"), tr = t.closest("[data-list]"), ch = t.closest("[data-choose]"), se = t.closest("[data-season]");
+  if (tr) { tab = tr.dataset.list; document.querySelectorAll("[data-list]").forEach((b) => (b.dataset.state = b === tr ? "active" : "inactive")); render(); }
+  if (tog) { const p = P[tog.dataset.toggle]; p.open = !p.open; render(); }
+  if (se) { $("season").textContent = se.dataset.season; document.querySelectorAll("[data-season]").forEach((b) => b.setAttribute("aria-selected", b === se)); $("season-changed").hidden = se.dataset.season === "Zima"; }
+  if (act) {
+    const at = act.dataset.at.split(",").map(Number), p = P[at[0]];
+    if (act.dataset.act === "remove") { const s = p.slots[at[1]]; s.models.splice(at[2], 1); if (!s.models.length) p.slots.splice(at[1], 1); if (!ready(p)) p.checked = false; render(); }
+    else picker(act.dataset.act, at);
+  }
+  if (ch) {
+    const { cat, m } = target.options[ch.dataset.choose], p = P[target.i];
+    if (target.mode === "addcat") p.slots.push({ cat, models: [m] });
+    else if (target.mode === "add") p.slots[target.si].models.push(m);
+    else p.slots[target.si].models[target.mi] = m;
+    $("picker").hidden = true; render();
+  }
+  if (t.closest("#publish")) {
+    const sel = P.filter((p) => p.checked), n = sel.reduce((a, p) => a + bundles(p), 0), rem = sel.filter((p) => p.removal), others = rem.flatMap((p) => p.removal.others);
+    $("confirm-title").textContent = `Opublikować ${plural(n, "zestaw", "zestawy", "zestawów")}?`;
+    $("confirm-body").innerHTML = `<p>Dotyczy ${plural(sel.length, "modelu", "modeli", "modeli")}.</p>` + (rem.length ? `<p class="font-medium">Usuniemy ${plural(rem.length, "automatyczny zestaw", "automatyczne zestawy", "automatycznych zestawów")} Allegro z modeli:</p><ul class="list">${rem.map((p) => `<li>${p.model.name}</li>`).join("")}</ul>` : "")
+      + (others.length ? `<p>Bez zestawu ${others.length === 1 ? "zostanie" : "zostaną"} też: ${others.join(", ")}.</p>` : "") + (rem.length ? `<p class="text-muted">Usuniętych zestawów nie da się przywrócić.</p>` : "");
+    $("confirm").hidden = false;
+  }
+  if (t.closest("[data-go]")) location.hash = "wynik";
+});
+document.addEventListener("change", (e) => { if (e.target.dataset.check) { P[e.target.dataset.check].checked = e.target.checked; render(); } });
+$("picker-search").addEventListener("input", (e) => pickerList(e.target.value));
+
+$("season-table").tBodies[0].innerHTML = [["Obuwie męskie"],["półbuty",1,1,1,1],["trzewiki",0,0,1,1],["sneakersy",1,1,1,1],["klapki",0,1,0,0],["kapcie",0,0,1,1],["Obuwie damskie"],["botki",0,0,1,1],["baleriny",1,1,0,0],["czółenka",1,1,1,0],["espadryle",0,0,0,0],["kozaki",0,0,1,1],["Obuwie dziecięce"],["trampki",1,1,1,1],["kalosze",1,0,1,0],["halówki",1,1,1,1],["śniegowce",0,0,0,1]]
+  .map(([c, ...v]) => v.length ? `<tr><td>${c}${v.some(Boolean) ? "" : ` <span class="text-muted">brak sezonu, nie trafia do zestawów</span>`}</td>${v.map((x, i) => `<td class="tcheck"><input type="checkbox" class="checkbox" ${x ? "checked" : ""} aria-label="${c}, ${["wiosna","lato","jesień","zima"][i]}"></td>`).join("")}</tr>` : `<tr><th colspan="5">${c}</th></tr>`).join("");
+render();
+</script>
+</body>
+</html>

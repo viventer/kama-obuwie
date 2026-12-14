@@ -34,7 +34,7 @@ import { useItemSearch } from "./useItemSearch";
 export type ActionsSource = {
   data: BackgroundActionsResponse | undefined;
   error: boolean;
-  refresh: () => void;
+  refresh: (options?: { now?: boolean }) => void;
   /** All items of one action (`GET ?id=`): for expanding an action whose items the poll does not carry. */
   loadAction: (id: string) => Promise<ActionItem[]>;
 };
@@ -207,7 +207,11 @@ export default function ActionsScreen({
     });
 
   if (!data) {
-    return error ? <ReadErrorState onRetry={refresh} /> : <LoadingState />;
+    return error ? (
+      <ReadErrorState onRetry={() => refresh({ now: true })} />
+    ) : (
+      <LoadingState />
+    );
   }
 
   const counts = Object.fromEntries(
@@ -301,7 +305,7 @@ export default function ActionsScreen({
         onChange={change}
         onClear={clear}
       />
-      {error && <StaleBanner onRetry={refresh} />}
+      {error && <StaleBanner onRetry={() => refresh({ now: true })} />}
       {search.failed && (
         <p role="alert" className="mb-4 text-sm text-muted-foreground">
           Nie udało się przeszukać elementów. Wyniki mogą być niepełne.

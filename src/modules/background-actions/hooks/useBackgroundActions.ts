@@ -36,10 +36,10 @@ export type BackgroundActionsState = {
   /** The last read failed: "Nie udało się odczytać stanu akcji." */
   error: boolean;
   /**
-   * Reads now (an action was started, "Spróbuj ponownie"). At most once per 15 s, also after a failed read: a read that
-   * came too early is made when the 15 s have passed.
+   * Reads now (an action was started). At most once per 15 s, also after a failed read: a read that came too early is
+   * made when the 15 s have passed. `{ now: true }` skips the gap: "Spróbuj ponownie" is a deliberate click.
    */
-  refresh(): void;
+  refresh(options?: { now?: boolean }): void;
   /** All items of one action (`?id=`), for the rows that are expanded. Throws when the read fails. */
   loadAction(actionId: string): Promise<ActionItem[]>;
   /** Whether the open page of an action already shows the result of this one, so it gets no end-of-action message. */
@@ -98,7 +98,7 @@ export function useBackgroundActionsPoll() {
   const pages = useRef(new Set<PageRegistration>());
   const latest = useRef<BackgroundActionsResponse>(undefined);
   // The poll lives in one effect; these hold what it exposes to the rest of the hook.
-  const request = useRef<() => void>(() => {});
+  const request = useRef<(now?: boolean) => void>(() => {});
   const navigated = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -193,8 +193,8 @@ export function useBackgroundActionsPoll() {
     }
 
     /** A read on an event: at once, but not more often than every 15 s. A read that came too early waits for the gap. */
-    function requestRead(mustHaveItems = false) {
-      const wait = lastFetchAt + MIN_FETCH_GAP_MS - Date.now();
+    function requestRead(mustHaveItems = false, now = false) {
+      const wait = now ? 0 : lastFetchAt + MIN_FETCH_GAP_MS - Date.now();
       const itemsMissing = mustHaveItems && wantsItems() && !hadItems;
       clearTimeout(trailing);
       trailing = undefined;
@@ -234,7 +234,7 @@ export function useBackgroundActionsPoll() {
       }
     };
 
-    request.current = () => requestRead();
+    request.current = (now) => requestRead(false, now);
     navigated.current = () => requestRead(true);
 
     const activity = [
@@ -280,7 +280,7 @@ export function useBackgroundActionsPoll() {
     () => ({
       data,
       error,
-      refresh: () => request.current(),
+      refresh: (options) => request.current(options?.now),
       async loadAction(actionId) {
         const response = await fetch(
           `${ENDPOINT}?id=${encodeURIComponent(actionId)}`,

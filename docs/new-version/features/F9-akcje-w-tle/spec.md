@@ -193,6 +193,8 @@ Silnik jest w `src/server/background-actions` (kolejka, próby, stany, blokady),
 | jest element pominięty | zatrzymana |
 | w pozostałych przypadkach | udana |
 
+**Blokada elementu** trwa, dopóki element czeka, jest w toku, jest ponawiany albo wymaga sprawdzenia (§10). Nowa akcja na takim elemencie dostaje odmowę ze wskazaniem akcji, w której jest element.
+
 **Pilnowanie utkniętych akcji.** Każda akcja ma opóźnioną wiadomość kontrolną, co 15 min aż do końca. Wykrywa elementy, których wiadomość nie dotarła albo których worker padł w trakcie. Bez tego akcja mogłaby „trwać” bez końca, jak dziś może utknąć synchronizacja ofert. Akcja bez żadnego postępu przez godzinę kończy się: niewykonane elementy są nieudane, niepewne wymagają sprawdzenia.
 
 **Jeden element ma najwyżej 4 min.** Serwer (Cloud Run) domyślnie przerywa żądanie po 5 min, a ustawienia App Hosting tego nie zmieniają. Dłuższą pracę funkcja dzieli na elementy.
@@ -313,6 +315,7 @@ Start po scaleniu etapu 5 refaktoru z lokalnym `main`: ustala reguły zależnoś
 | Załatwiona ręcznie | jej elementy nadal można ponowić |
 | Ustalenia agenta do makiety D ([plan-d.md](plan-d.md) §3) | przyjęte |
 | Ustalenia agenta do wdrożenia | przyjęte: akcja bez postępu przez godzinę kończy się; element w innej trwającej akcji blokuje nową; na start 3 zadania automatyczne, a „Ponów” uruchamia całe zadanie |
+| Blokada przy „Wymaga sprawdzenia” (2026-12-14) | element czekający na sprawdzenie nadal blokuje nowe akcje na tym samym elemencie, do „Wykonało się”, „Nie wykonało się, ponów” albo usunięcia akcji po 7 dniach od końca. „Oznacz jako załatwione” blokady nie zdejmuje. Chroni przed drugą opłatą lub duplikatem |
 | P1–P5 (odstępy odświeżania, „Zakończone”, jeden wpis na powtarzającą się awarię, Merchant Center bez czekania, kolejność starszych funkcji) | przyjęte |
 
 ## 11. Zmiany w innych dokumentach

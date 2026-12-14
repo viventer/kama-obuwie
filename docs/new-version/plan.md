@@ -109,6 +109,11 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 - **Story:** dla wariantu generuję zdjęcie w użyciu i opcjonalnie miniaturę. Domyślnie 0–2 zdjęcia AI na wariant, można wygenerować więcej. Porównuję wynik z oryginałem, poprawiam promptem i akceptuję.
 - **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu.
 
+### F10. Obsługa klienta Allegro
+
+- **Story:** widzę na każdej stronie panelu, że czeka wiadomość, dyskusja albo reklamacja z Allegro. W wątku mam gotową propozycję odpowiedzi z szablonu z danymi z aplikacji albo pytania od AI, wysyłam ją, oznaczam sprawę jako rozwiązaną albo ustawiam przypomnienie. Reklamację uznaję z panelu.
+- **Implementacja:** pobieranie co 15 min (7–21) jako zadanie automatyczne F9, propozycje przez serwis F0, szablony w nowej sekcji „Ustawienia”. Nic nie wychodzi bez kliknięcia człowieka. Szczegóły: [F10](features/F10-wiadomosci-allegro/spec.md).
+
 ### F9. Akcje w tle
 
 - **Story:** zlecam akcję na wielu elementach i robię coś innego. W jednej zakładce widzę, co trwa, co się udało, co nie i dlaczego, oraz ponawiam nieudane.
@@ -161,3 +166,5 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-11 | Akcje grupowe w tle jako zasada dla wszystkich funkcji ([AGENTS.md](AGENTS.md) §6) | pracownik nie czeka na stronie | użytkownik |
 | 2026-12-11 | F9: zakładka „Akcje w tle” i wspólny moduł, przed F1 i F7. Publikacja w F1 korzysta z modułu zamiast własnego zadania | wystawianie najbardziej potrzebuje kontroli przebiegu | użytkownik |
 | 2026-12-11 | F9: plan i makieta D zaakceptowane, gotowe do implementacji | – | użytkownik |
+| 2026-12-14 | F10 (obsługa klienta Allegro: wiadomości, dyskusje, reklamacje z propozycjami AI) wchodzi do nowej wersji, po F0 i F9. Bez automatycznej wysyłki | spec zaakceptowana | użytkownik |
+| 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |

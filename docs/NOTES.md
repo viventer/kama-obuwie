@@ -63,7 +63,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 - **VAT na potwierdzeniu zwrotu jest liczony źle.** `refundDocumentHtml` w `src/modules/returns/server/documents.ts` liczy VAT jako 23% kwoty brutto: dla 123 zł brutto wychodzi VAT 28,29 zł i netto 94,71 zł. Powinno być 23/123, czyli VAT 23,00 zł i netto 100,00 zł. Właściciel potwierdził błąd (2026-12-11), naprawa odłożona razem z resztą. Z dokumentu pochodzi „Zmniejszenie kwoty podatku PTU”, więc przy naprawie ustal z księgową, co z już wystawionymi dokumentami.
 - **„Razem” w oświadczeniu o odstąpieniu pomija liczbę sztuk.** `returnFormHtml` w tym samym pliku sumuje `price.amount` bez mnożenia przez `quantity`, więc 2 pary po 100 zł dają „Razem 100,00 PLN”. Propozycja: mnożyć. Najpierw potwierdź w dokumentacji Allegro, że cena pozycji zwrotu jest za sztukę (lista zwrotów w panelu tak ją pokazuje).
-- **Jedno zamówienie, jeden zwrot wpłaty.** Po częściowym zwrocie `getRefundMethod` (`src/modules/returns/refund-method.ts`) odmawia następnego, a kolejny robi się w panelu Allegro. Propozycja: zostawić. Zmiana wymaga listy zwrotów zamiast jednego pola `refund` i innego ID w `refundAttempts`.
+- **Jedno zamówienie, jeden zwrot wpłaty.** Po częściowym zwrocie `getRefundMethod` (`src/modules/returns/refund-method.ts`) odmawia następnego, a kolejny robi się w panelu Allegro. Propozycja: zostawić. Zmiana wymaga listy zwrotów zamiast jednego pola `refund` i innego ID w `refundAttempts`. **F10 (obsługa klienta Allegro) trafi na ten limit** (2026-12-14): zwrot po reklamacji w zamówieniu, które ma już zwrot za brakujący rozmiar, prowadzi do Sales Center. Właściciel zgodził się na to na start. Jeśli to okaże się niewygodne, wróć do zniesienia limitu.
 
 ### Oferty Allegro i Google
 

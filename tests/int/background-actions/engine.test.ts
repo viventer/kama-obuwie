@@ -81,8 +81,18 @@ async function deliver(message: JobMessage): Promise<number> {
   return res.status;
 }
 
+/** A retrying item takes no message before its time: the clock moves to `nextAttemptAt`. */
+async function untilDue(actionId: string, key: string) {
+  const due = (await item(actionId, key)).nextAttemptAt;
+  if (due === undefined || due <= Date.now()) return;
+  if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(due);
+}
+
+/** Delivers the next message of each key when it is due. */
 async function run(actionId: string, ...keys: string[]) {
   for (const key of keys) {
+    await untilDue(actionId, key);
     expect(await deliver({ kind: "item", actionId, type: "test", key })).toBe(
       200,
     );
@@ -103,10 +113,11 @@ async function states(actionId: string): Promise<Record<string, ItemState>> {
 
 /** A worker that claimed the item and died: its claim expired 5 minutes ago. */
 async function deadWorker(actionId: string, key: string) {
-  const past = Date.now() - 10 * MINUTE;
+  await untilDue(actionId, key);
+  const now = Date.now();
   const claim = await claimItem({ id: actionId, type: "test" }, key, {
-    now: past,
-    deadline: past + 5 * MINUTE,
+    now,
+    deadline: now - 5 * MINUTE,
     claimId: randomUUID(),
   });
   expect(claim.status).toBe("claimed");
@@ -179,7 +190,7 @@ describe("background actions engine", () => {
     ]);
   });
 
-  it("repeats a surely failed attempt after 1 and 5 minutes and a data error never (K4)", async () => {
+  it("repeats a surely failed attempt after 1 and 5 minutes, not sooner, and a data error never (K4)", async () => {
     const id = await start(["transient-1", "data-2"]);
     const cases = [
       { state: "retrying", attempts: 1, delay: 1 * MINUTE },
@@ -210,6 +221,16 @@ describe("background actions engine", () => {
         state: "data_error",
         attempts: 1,
       });
+      // A spare message before the time (a QStash redelivery, a resend after lost messages) changes nothing.
+      expect(
+        await deliver({
+          kind: "item",
+          actionId: id,
+          type: "test",
+          key: "transient-1",
+        }),
+      ).toBe(200);
+      expect(await item(id, "transient-1")).toEqual(transient);
     }
   });
 
@@ -360,6 +381,12 @@ describe("background actions engine", () => {
 
     const outcome = await runSkipped(anna, { actionId: id });
     expect(outcome.retried.sort()).toEqual(["ok-3", "transient-2"]);
+    // Their first run, not a retry by a person.
+    for (const key of outcome.retried) {
+      const started = await item(id, key);
+      expect(started.retriedAt).toBeUndefined();
+      expect(started.retriedBy).toBeUndefined();
+    }
     // The uncertain item is verified before anything runs again: verify finds it done.
     await run(id, "ok-3", "aborted-4");
     expect(await states(id)).toMatchObject({

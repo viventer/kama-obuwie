@@ -26,10 +26,19 @@ const entries = async () =>
 // The rule "one repeat per run, not per redelivery" of the offers and GMC syncs is checked in store.test.ts: their real
 // services cannot fail here (the offers listing swallows Allegro errors, Google is not faked).
 describe("automatic task reports", () => {
-  it("a failed import of Allegro orders is one entry, one repeat per call, and a good import removes it", async () => {
+  it("a failed import of Allegro orders is one entry, one repeat per QStash message, and a good import removes it", async () => {
     fake.mode.allegroEvents = "down";
-    expect(await importAllegroOrders()).toBe(500);
-    expect(await importAllegroOrders()).toBe(500);
+    // QStash delivers a failed message 3 times (retries: 2) with the same id: one run, "3 próby".
+    for (const retried of [0, 1, 2])
+      expect(await importAllegroOrders({ messageId: "msg-1", retried })).toBe(
+        500,
+      );
+    const [first] = await readItems("system:allegro-orders");
+    expect(first?.attempts).toBe(3);
+    // The next night is a new message.
+    expect(await importAllegroOrders({ messageId: "msg-2", retried: 0 })).toBe(
+      500,
+    );
     expect(await entries()).toEqual([
       {
         id: "system:allegro-orders",
@@ -39,6 +48,7 @@ describe("automatic task reports", () => {
       },
     ]);
     const [item] = await readItems("system:allegro-orders");
+    expect(item).toMatchObject({ attempts: 1 });
     expect(item?.reason).toContain("Błąd podczas pobierania zdarzeń z Allegro");
 
     fake.mode.allegroEvents = "ok";

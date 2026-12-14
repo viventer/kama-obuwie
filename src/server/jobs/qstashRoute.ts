@@ -7,6 +7,21 @@ import { withRedisCommandLog } from "@/server/redis";
 type AppRouteHandler = (req: NextRequest) => Promise<Response>;
 type PostHandler = (req: NextRequest | Request) => Promise<Response>;
 
+/**
+ * Which QStash message this is and its delivery number from 1. QStash keeps the message id across its retries and
+ * counts them in `Upstash-Retried`. A call without the headers (local dev without QStash) has no id.
+ */
+export function qstashDelivery(req: Request): {
+  messageId: string | null;
+  attempt: number;
+} {
+  const retried = Number(req.headers.get("upstash-retried") ?? 0);
+  return {
+    messageId: req.headers.get("upstash-message-id"),
+    attempt: (Number.isInteger(retried) && retried > 0 ? retried : 0) + 1,
+  };
+}
+
 export function qstashPostHandler(
   label: string,
   handler: AppRouteHandler,

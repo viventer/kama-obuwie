@@ -98,7 +98,8 @@ export async function runItem(
           ref,
           operation,
           message.key,
-          `attempt:${claim.item.retriedAt ?? 0}:${claim.item.attempts}`,
+          // One claim sends one next attempt; attempts count from 0 again after a retry or "Uruchom pominięte".
+          `attempt:${claimId}`,
           outcome.nextAttemptAt - Date.now(),
         ),
       ],

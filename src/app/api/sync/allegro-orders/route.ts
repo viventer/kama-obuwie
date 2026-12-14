@@ -7,11 +7,11 @@ import {
   reportTaskFailure,
   reportTaskSuccess,
 } from "@/server/background-actions/system-tasks";
-import { qstashPostHandler } from "@/server/jobs/qstashRoute";
+import { qstashDelivery, qstashPostHandler } from "@/server/jobs/qstashRoute";
 
-async function handler(_req: NextRequest) {
-  // Every call is a run of its own, so the repeat counter grows once per call.
-  const runId = randomUUID();
+async function handler(req: NextRequest) {
+  // One QStash message is one run: its retries keep the message id, so the repeat counter grows once per message.
+  const delivery = qstashDelivery(req);
   try {
     console.log(
       "[CRON] Rozpoczynam automatyczną synchronizację zamówień z Allegro...",
@@ -38,7 +38,8 @@ async function handler(_req: NextRequest) {
       title: AUTOMATIC_TASKS.allegroOrders.title,
       reason:
         error instanceof Error ? error.message : "Nieznany błąd synchronizacji",
-      runId,
+      runId: delivery.messageId ?? randomUUID(),
+      attempts: delivery.attempt,
     });
 
     return NextResponse.json(

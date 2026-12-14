@@ -9,7 +9,7 @@ import {
 import { logError } from "@/server/errors";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import { getQstashClient } from "@/server/jobs/qstash";
-import { qstashPostHandler } from "@/server/jobs/qstashRoute";
+import { qstashDelivery, qstashPostHandler } from "@/server/jobs/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
@@ -23,12 +23,13 @@ const runIdOf = (state: SyncJobState) =>
   state.jobId ?? state.queued ?? state.started ?? "unknown";
 
 // Reading the run id can fail too, and a failed report must never change the result of the sync.
-async function reportFailure(reason: string) {
+async function reportFailure(req: NextRequest, reason: string) {
   try {
     await reportTaskFailure(AUTOMATIC_TASKS.allegroOffers.key, {
       title: AUTOMATIC_TASKS.allegroOffers.title,
       reason,
       runId: runIdOf(await getSyncJobState(ALLEGRO_SYNC_KEY)),
+      attempts: qstashDelivery(req).attempt,
     });
   } catch (error) {
     logError("backgroundActions.reportTaskFailure", error);
@@ -122,7 +123,10 @@ async function handler(req: NextRequest) {
       if (hasAnySuccess) {
         await reportTaskSuccess(AUTOMATIC_TASKS.allegroOffers.key);
       } else {
-        await reportFailure("Synchronizacja nie zakończyła się powodzeniem");
+        await reportFailure(
+          req,
+          "Synchronizacja nie zakończyła się powodzeniem",
+        );
       }
       console.log("✅ QStash worker: All batches completed!");
     }
@@ -145,6 +149,7 @@ async function handler(req: NextRequest) {
       error: error instanceof Error ? error.message : "Unknown error",
     });
     await reportFailure(
+      req,
       error instanceof Error ? error.message : "Nieznany błąd synchronizacji",
     );
 

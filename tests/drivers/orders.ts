@@ -64,11 +64,22 @@ export async function offerSizeAvailability(
   return value == null ? null : String(value);
 }
 
-/** The cron call that imports the Allegro orders, signed like QStash does. Returns the status. */
-export async function importAllegroOrders(): Promise<number> {
+/**
+ * The cron call that imports the Allegro orders, signed like QStash does. `delivery` names the QStash message and how
+ * many times it was delivered before. Returns the status.
+ */
+export async function importAllegroOrders(delivery?: {
+  messageId: string;
+  retried: number;
+}): Promise<number> {
   const { status } = await callRouteWithRequest(
     allegroOrdersCron as RouteHandler,
-    signedQstashRequest("http://localhost:3000/api/sync/allegro-orders", {}),
+    signedQstashRequest(
+      "http://localhost:3000/api/sync/allegro-orders",
+      {},
+      undefined,
+      delivery,
+    ),
   );
   return status;
 }

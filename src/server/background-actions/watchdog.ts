@@ -138,7 +138,8 @@ async function endActiveItems(
       deadline: now + CLAIM_MS,
       claimId,
     });
-    if (claim.status === "busy") busy += 1;
+    // An early retry stays: its own message or the next check comes back for it.
+    if (claim.status === "busy" || claim.status === "early") busy += 1;
     if (claim.status !== "claimed") continue;
     await saveItemResult(
       ref,

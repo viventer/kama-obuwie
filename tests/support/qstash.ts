@@ -5,11 +5,15 @@ import { buildRequest } from "./route";
 const encode = (value: unknown): string =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
 
-/** POST signed like QStash does: HS256 JWT in `Upstash-Signature` with a body hash claim. A different `signingKey` makes the signature wrong. */
+/**
+ * POST signed like QStash does: HS256 JWT in `Upstash-Signature` with a body hash claim. A different `signingKey` makes
+ * the signature wrong. `delivery` adds the headers QStash sends with every delivery of one message.
+ */
 export function signedQstashRequest(
   url: string,
   body: unknown,
   signingKey: string = process.env.QSTASH_CURRENT_SIGNING_KEY ?? "",
+  delivery?: { messageId: string; retried: number },
 ): NextRequest {
   const raw = JSON.stringify(body);
   const now = Math.floor(Date.now() / 1000);
@@ -36,6 +40,12 @@ export function signedQstashRequest(
     headers: {
       "content-type": "application/json",
       "upstash-signature": `${unsigned}.${signature}`,
+      ...(delivery
+        ? {
+            "upstash-message-id": delivery.messageId,
+            "upstash-retried": String(delivery.retried),
+          }
+        : {}),
     },
   });
 }

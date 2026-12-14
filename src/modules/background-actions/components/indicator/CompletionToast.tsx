@@ -60,7 +60,7 @@ function CompletionToast({
       ) : (
         <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
       )}
-      <p className="grow text-sm">
+      <p className="min-w-0 grow text-sm">
         <b className="font-medium">{action.title}</b>
         <br />
         {failed
@@ -68,13 +68,13 @@ function CompletionToast({
           : `gotowe, ${countLabel(action.total, noun)}`}
       </p>
       {failed ? (
-        <Button asChild size="sm">
+        <Button asChild size="sm" className="shrink-0">
           <Link href={actionHref(action.id)} onClick={close}>
             Zobacz nieudane
           </Link>
         </Button>
       ) : action.result && succeeded > 0 ? (
-        <Button asChild size="sm">
+        <Button asChild size="sm" className="shrink-0">
           <a href={action.result.href} onClick={close}>
             <Download />
             {resultButtonLabel(action.result, succeeded)}
@@ -109,6 +109,9 @@ export function showCompletionToast(
     {
       id: `background-action-${action.id}`,
       duration: Number.POSITIVE_INFINITY,
+      // The toaster is 356 px wide: too narrow for the title and two buttons (mockup D: 29rem, the title in one line).
+      // Wider to the left, from the right edge where the toasts stand.
+      style: { width: "29rem", maxWidth: "calc(100vw - 2rem)", left: "auto" },
     },
   );
 }

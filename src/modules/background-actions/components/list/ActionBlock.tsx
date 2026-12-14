@@ -11,6 +11,7 @@ import type {
 import { ActionBand } from "./ActionBand";
 import { ActionDetails } from "./ActionDetails";
 import { ItemRow, type RowContext, SharedReasonRow, stepsId } from "./CaseRows";
+import { decisionNotice } from "./dialogNotice";
 import { NumberDialog, RepeatRiskDialog, StopDialog } from "./dialogs";
 import {
   buildRows,
@@ -86,9 +87,11 @@ export default function ActionBlock({
   const [message, setMessage] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [compact, setCompact] = useState(false);
+  // The window and the item as it was when the window opened: the window stays whatever the reads bring (K18).
   const [dialog, setDialog] = useState<{
     dialog: BlockDialog;
     opener: HTMLElement;
+    item?: ActionItem;
   } | null>(null);
   // Where the focus goes when the window closes: where the person clicked, or the row that changed.
   const closeFocus = useRef<string | null>(null);
@@ -172,6 +175,7 @@ export default function ActionBlock({
     previous.current = new Map(items.map((item) => [item.key, item.state]));
   }, [items]);
 
+  const itemOf = (key: string) => known.find((item) => item.key === key);
   const focusById = (id: string) =>
     document.getElementById(id)?.focus({ preventScroll: true });
   const ctx: RowContext = {
@@ -181,7 +185,11 @@ export default function ActionBlock({
     now: Date.now(),
     openDialog: (next, opener) => {
       closeFocus.current = null;
-      setDialog({ dialog: next, opener });
+      setDialog({
+        dialog: next,
+        opener,
+        item: next.kind === "stop" ? undefined : itemOf(next.key),
+      });
     },
     focusSteps: (rowKey) => focusById(stepsId(action.id, rowKey)),
     manyTransient: action.counts.transient_error > 1,
@@ -196,12 +204,18 @@ export default function ActionBlock({
   const onCloseAutoFocus = (event: Event) => {
     event.preventDefault();
     if (closeFocus.current) focusById(closeFocus.current);
-    else dialog?.opener.focus({ preventScroll: true });
+    // The button that opened the window may be gone after a change: the buttons of its row take the focus.
+    else if (dialog?.opener.isConnected)
+      dialog.opener.focus({ preventScroll: true });
+    else if (dialog?.dialog.kind !== "stop" && dialog)
+      focusById(stepsId(action.id, dialog.dialog.key));
   };
-  const itemOf = (key: string) => known.find((item) => item.key === key);
   const open = dialog?.dialog;
-  const dialogItem =
-    open && open.kind !== "stop" ? itemOf(open.key) : undefined;
+  const dialogItem = dialog?.item;
+  const notice =
+    open && open.kind !== "stop"
+      ? decisionNotice(itemOf(open.key), viewerId, items !== undefined)
+      : undefined;
 
   const renderRow = (row: Row) =>
     row.kind === "item" ? (
@@ -310,8 +324,9 @@ export default function ActionBlock({
           itemNoun={itemNoun}
           onCancel={() => closeDialog()}
           onConfirm={async () => {
-            closeDialog(titleId);
-            await ops.stop();
+            const refusal = await ops.stop();
+            if (!refusal) closeDialog(titleId);
+            return refusal;
           }}
           onCloseAutoFocus={onCloseAutoFocus}
         />
@@ -320,10 +335,12 @@ export default function ActionBlock({
         <RepeatRiskDialog
           item={dialogItem}
           check={dialogItem.check}
+          notice={notice}
           onCancel={() => closeDialog()}
           onConfirm={async () => {
-            closeDialog(stepsId(action.id, dialogItem.key));
-            await ops.retry([dialogItem.key]);
+            const refusal = await ops.retryDecided(dialogItem.key);
+            if (!refusal) closeDialog(stepsId(action.id, dialogItem.key));
+            return refusal;
           }}
           onCloseAutoFocus={onCloseAutoFocus}
         />
@@ -332,6 +349,7 @@ export default function ActionBlock({
         <NumberDialog
           item={dialogItem}
           check={dialogItem.check}
+          notice={notice}
           onCancel={() => closeDialog()}
           onSubmit={async (number) => {
             const error = await ops.confirm(dialogItem.key, number);

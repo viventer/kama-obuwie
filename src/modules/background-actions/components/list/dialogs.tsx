@@ -7,7 +7,7 @@ import {
   SkipForward,
   TriangleAlert,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -38,6 +38,63 @@ import { BAD, fullName, GOOD, SPIN, tally } from "./status";
 /** Called when a dialog closes, to put the focus where the person works next. */
 type CloseFocus = (event: Event) => void;
 
+/**
+ * A decision sent from a window: once at a time (a second click while it is on its way is ignored), and a refusal of
+ * the server stays in the window instead of closing it. The window is closed by its owner when the decision is accepted.
+ */
+function useDecision(run: () => Promise<string | null>) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string>();
+  const inFlight = useRef(false);
+  const start = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSending(true);
+    setError(undefined);
+    const refusal = await run();
+    if (refusal) {
+      setError(refusal);
+      setSending(false);
+      inFlight.current = false;
+    }
+  };
+  return { sending, error, start };
+}
+
+/** What happened to the item while the window was open (K18): the window stays, but it can only be closed. */
+function Notice({ text }: { text: string }) {
+  return (
+    <p
+      role="alert"
+      className="flex items-start gap-2 rounded-xs border bg-muted px-3 py-2 text-sm"
+    >
+      <TriangleAlert className={`mt-0.5 size-4 shrink-0 ${BAD}`} aria-hidden />
+      {text}
+    </p>
+  );
+}
+
+const Refusal = ({ text }: { text: string }) => (
+  <p role="alert" className={`text-sm ${BAD}`}>
+    {text}
+  </p>
+);
+
+/**
+ * When the notice appears the submit button is gone for good, so the focus moves to the close button, unless the
+ * person types somewhere in the window.
+ */
+function useNoticeFocus(
+  notice: string | undefined,
+  submit: React.RefObject<HTMLButtonElement | null>,
+  close: React.RefObject<HTMLButtonElement | null>,
+) {
+  useEffect(() => {
+    if (notice && document.activeElement === submit.current)
+      close.current?.focus();
+  }, [notice, submit, close]);
+}
+
 /** Spec §3.4: a stop skips what waits. The words "Wykonane i będące w toku zostaną" are the point of the window. */
 export function StopDialog({
   action,
@@ -52,9 +109,11 @@ export function StopDialog({
   /** "zamówienie", "zamówienia", "zamówień": what the counts below count. */
   itemNoun?: readonly [one: string, few: string, many: string];
   onCancel: () => void;
-  onConfirm: () => void;
+  /** The text of the refusal, or null when the stop was accepted. */
+  onConfirm: () => Promise<string | null>;
   onCloseAutoFocus: CloseFocus;
 }) {
+  const decision = useDecision(onConfirm);
   const numbers = tally(action);
   const items = (count: number) => countLabel(count, itemNoun);
   return (
@@ -86,11 +145,17 @@ export function StopDialog({
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {decision.error && <Refusal text={decision.error} />}
         <AlertDialogFooter>
           <Button type="button" onClick={onCancel} autoFocus>
             Nie zatrzymuj
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm}>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={decision.sending}
+            onClick={decision.start}
+          >
             Zatrzymaj
           </Button>
         </AlertDialogFooter>
@@ -123,16 +188,25 @@ export { ServiceLink };
 export function RepeatRiskDialog({
   item,
   check,
+  notice,
   onCancel,
   onConfirm,
   onCloseAutoFocus,
 }: {
+  /** The item as it was when the window opened. */
   item: ActionItem;
   check: ItemCheck;
+  /** The item changed in the background: the window can only be closed. */
+  notice?: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  /** The text of the refusal, or null when the retry was accepted. */
+  onConfirm: () => Promise<string | null>;
   onCloseAutoFocus: CloseFocus;
 }) {
+  const decision = useDecision(onConfirm);
+  const submit = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  useNoticeFocus(notice, submit, close);
   return (
     <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
@@ -151,16 +225,26 @@ export function RepeatRiskDialog({
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {notice && <Notice text={notice} />}
+        {!notice && decision.error && <Refusal text={decision.error} />}
         <AlertDialogFooter className="sm:items-center">
           <ServiceLink check={check} item={item} variant="ghost" />
-          <Button type="button" size="sm" onClick={onCancel} autoFocus>
-            Anuluj
+          <Button
+            ref={close}
+            type="button"
+            size="sm"
+            onClick={onCancel}
+            autoFocus
+          >
+            {notice ? "Zamknij" : "Anuluj"}
           </Button>
           <Button
+            ref={submit}
             type="button"
             size="sm"
             variant="destructive"
-            onClick={onConfirm}
+            disabled={decision.sending || Boolean(notice)}
+            onClick={decision.start}
           >
             Nie wykonało się, ponów
           </Button>
@@ -177,12 +261,16 @@ export function RepeatRiskDialog({
 export function NumberDialog({
   item,
   check,
+  notice,
   onCancel,
   onSubmit,
   onCloseAutoFocus,
 }: {
+  /** The item as it was when the window opened. */
   item: ActionItem;
   check: ItemCheck;
+  /** The item changed in the background: the typed number stays, but the window can only be closed. */
+  notice?: string;
   onCancel: () => void;
   /** The text of the refusal, or null when the number was accepted. */
   onSubmit: (number: string) => Promise<string | null>;
@@ -192,10 +280,15 @@ export function NumberDialog({
   const [value, setValue] = useState("");
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useNoticeFocus(notice, submitButton, closeButton);
   if (!field) return null;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (inFlight.current || notice) return;
     const number = value.replace(/\s/g, "");
     const problem = !number
       ? `Podaj ${field.label.toLowerCase()}.`
@@ -203,9 +296,11 @@ export function NumberDialog({
         ? `${field.label} ma ${field.format}. Sprawdź, czy przepisany jest cały.`
         : undefined;
     if (problem) return setError(problem);
+    inFlight.current = true;
     setSending(true);
     setError((await onSubmit(value.trim())) ?? undefined);
     setSending(false);
+    inFlight.current = false;
   };
 
   return (
@@ -246,16 +341,23 @@ export function NumberDialog({
               {error ?? field.format}
             </p>
           </div>
+          {notice && <Notice text={notice} />}
           <DialogFooter className="sm:items-center">
             <ServiceLink check={check} item={item} variant="ghost" />
-            <Button type="button" size="sm" onClick={onCancel}>
-              Anuluj
+            <Button
+              ref={closeButton}
+              type="button"
+              size="sm"
+              onClick={onCancel}
+            >
+              {notice ? "Zamknij" : "Anuluj"}
             </Button>
             <Button
+              ref={submitButton}
               type="submit"
               size="sm"
               variant="important"
-              disabled={sending}
+              disabled={sending || Boolean(notice)}
             >
               {sending && <LoaderCircle className={SPIN} aria-hidden />}
               Zapisz

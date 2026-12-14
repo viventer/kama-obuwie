@@ -56,6 +56,18 @@ export default function AppSidebar({
       </SidebarHeader>
       <SidebarContent className="px-3 scrollbar">
         <SidebarGroup>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <LinkText
+                href="/admin-panel/background-actions"
+                onClick={handleLinkClick}
+              >
+                Akcje w tle
+              </LinkText>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        <SidebarGroup>
           <SidebarGroupLabel>Produkty</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>

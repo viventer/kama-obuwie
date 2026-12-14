@@ -25,4 +25,5 @@ export const policy: Record<string, Access> = {
   "POST /api/sync/allegro-orders": "QSTASH",
   "POST /api/sync/gmc/availability": "QSTASH",
   "POST /api/sync/gmc/availability/worker": "QSTASH",
+  "POST /api/jobs/background-actions": "QSTASH",
 };

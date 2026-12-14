@@ -98,11 +98,14 @@ function reasonText(item: ActionItem, now: number): string {
           `Oznaczone jako wykonane: ${item.confirmedBy.name}, ${clock(item.confirmedAt)}.`,
         item.result?.text,
         !item.confirmedBy &&
+          item.retriedBy &&
           item.retriedAt &&
           `Ponowione o ${clock(item.retriedAt)}`,
       ];
       return parts.filter(Boolean).join(" ");
     }
+    case "warning":
+      return item.warning?.text ?? item.reason ?? "";
     case "skipped":
       return "zatrzymane przed rozpoczęciem";
     case "transient_error": {
@@ -128,7 +131,9 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
   const busy = ops.pending.has(item.key);
   const name = fullName(item);
   const label = (text: string) => `${text}: ${name}`;
+  // Only a retry by a person counts: an item that ran for the first time after "Uruchom pominięte" was not retried.
   const repeated =
+    item.retriedBy !== undefined &&
     item.retriedAt !== undefined &&
     failed &&
     item.updatedAt > item.retriedAt &&
@@ -379,7 +384,9 @@ export function SharedReasonRow({
   // "Ponów poprawione" went through, but no read shows the items running yet: the row says they wait.
   const queued = !active.length && failed.some((i) => ops.awaiting.has(i.key));
   const stillWrong = failed.length > 0 && !active.length && !queued;
-  const retried = failed.find((item) => item.retriedAt !== undefined);
+  const retried = failed.find(
+    (item) => item.retriedBy !== undefined && item.retriedAt !== undefined,
+  );
   const repeated =
     stillWrong && retried?.retriedAt && retried.updatedAt > retried.retriedAt
       ? `, ponowione o ${clock(retried.retriedAt)}, wynik ten sam`

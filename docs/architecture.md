@@ -6,9 +6,9 @@ Obowiązuje dla każdej zmiany w `src/`. Gdy kod i ten plik się różnią, popr
 
 ```
 src/app/            # trasy: strony, layouty, route handlery. Bez logiki biznesowej
-src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront
+src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, background-actions
 src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend. Nie znają modułów
-src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy
+src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle
 src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
 src/hooks, src/lib  # wspólne hooki i czyste funkcje, bez wiedzy o modułach
 ```
@@ -42,6 +42,13 @@ Moduł ma tylko te pliki, których potrzebuje:
 - Wyjątek: `stats` czyta schematy i zapytania `orders` oraz `returns`, a moduły zamówień i zwrotów wołają serwis `stats`.
 - Pilnuje tego Biome (`noRestrictedImports`, `noImportCycles`). Nie wyłączaj reguły, przenieś kod.
 
+### Akcje w tle (F9)
+
+Dwa miejsca, bo zależności idą w jedną stronę:
+
+- `src/server/background-actions` to **silnik**: zapis w Redis (`store.ts`, jedyny kod, który dotyka kluczy `bg:*`), zlecanie, wykonanie elementu, pilnowanie, zgłaszanie awarii zadań automatycznych. Nie zna żadnej funkcji. Moduł zleca akcję przez `service.ts` i rzuca błędy z `errors.ts`, a typy bierze z `types.ts`. `store.ts`, `run-item.ts` i `watchdog.ts` są dostępne tylko dla modułu `background-actions`.
+- `src/modules/background-actions` to **rejestr operacji** (`server/operations.ts` importuje operacje z `server/service.ts` funkcji), akcje panelu, odczyty, zakładka i wskaźnik. Jest na samej górze: importuje go tylko `src/app`, a jego komponenty także strony innych funkcji.
+
 ## Zapis: jedna czynność użytkownika = jedna akcja
 
 Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActions.ts`.
@@ -53,7 +60,7 @@ Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActi
 5. Kolejność: walidacja → zapis → skutki uboczne (Allegro, GMC, e-mail). Skutek, który się nie uda po zapisie, wraca w `warnings` jako gotowe polskie zdanie, a nie jako błąd. Przy pieniądzach i płatnych przesyłkach odwrotnie: najpierw rezerwacja, potem usługa, wzór w `returns/server/service.ts`.
 6. Oczekiwana odmowa to `AppError` z polskim komunikatem dla użytkownika. Resztę loguje `logError`. Nie loguj całego obiektu błędu.
 
-Route handler powstaje tylko dla: gościa w sklepie, webhooka, OAuth i zadania QStash. Panel używa akcji.
+Route handler powstaje tylko dla: gościa w sklepie, webhooka, OAuth i zadania QStash. Panel używa akcji. Jedyny wyjątek to odczyt w punkcie niżej.
 
 Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts`): ciało `{ message }`, status z kodu `AppError`, reszta to log i 500. Trasy zadań QStash tego nie robią: odpowiadają zawsze 500, żeby QStash ponowił zadanie.
 
@@ -64,6 +71,7 @@ Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts
 - Stare dokumenty w Firestore nie pasują do dzisiejszych schematów. Przy odczycie używaj `readDocument` i typów z opcjonalnymi polami (wzór: `StoredOrder`), bez `parse`, które odrzuci dokument. Przy zapisie waliduj.
 - Po zmianie oferty lub produktu odśwież sklep funkcjami z `src/server/storefront-cache.ts`.
 - Strony sklepu są statyczne (ISR, 24 godziny).
+- **Wyjątek: stan akcji w tle** panel odpytuje przez `GET /api/background-actions` (z `guardRoute`), a nie akcją. Przeglądarka wysyła akcje serwera po kolei, więc odpytywanie, które się zawiesi, wstrzymałoby kliknięcia pracownika. Tylko odczyt: każda zmiana stanu to zwykła akcja przez `createAction` i `useRunAction`.
 
 ## Uprawnienia
 

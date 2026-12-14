@@ -14,6 +14,8 @@ interface Mode {
   lookup: "ok" | "down";
   emails: "ok" | "down";
   allegro: "ok" | "down";
+  /** The order events read by the orders import. */
+  allegroEvents: "ok" | "down";
   /** ok refunds; lost refunds and drops the response; reject refuses. */
   allegroRefund: "ok" | "lost" | "reject";
   inpostLabel: "ok" | "down";
@@ -57,6 +59,7 @@ function initialState() {
       lookup: "ok",
       emails: "ok",
       allegro: "ok",
+      allegroEvents: "ok",
       allegroRefund: "ok",
       inpostLabel: "ok",
     } as Mode,
@@ -155,6 +158,8 @@ async function startFakeServices(): Promise<FakeServices> {
       return send(204, {});
     }
     if (req.method === "GET" && url.startsWith("/order/events?")) {
+      if (fake.mode.allegroEvents === "down")
+        return send(503, { errors: [{ message: "Service unavailable" }] });
       const events = [...fake.allegroOrders.keys()].flatMap((id, index) =>
         [0, 1].map((n) => ({
           id: `event-${index}-${n}`,

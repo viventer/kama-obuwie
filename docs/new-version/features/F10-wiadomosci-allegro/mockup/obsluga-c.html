@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>F10 Obsługa klienta Allegro: wariant C</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="obsluga-c.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="f10.js"></script>
+  <script src="obsluga-c.js" defer></script>
+</head>
+<!-- Wariant C: kolejka spraw. Panele stanów są puste: obsluga-c.js rysuje w aktywnym panelu stronę
+     w danym momencie pracy, a w #rama to, co jest na każdej stronie panelu (menu, wskaźniki, okna). -->
+<body data-variants="obsluga-a.html,obsluga-b.html,obsluga-c.html,obsluga-d.html">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Ikony lucide 0.494.0 spoza shared/icons.svg (przy implementacji: dopisać do icons.svg). -->
+  <symbol id="c-message-square" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="c-paperclip" viewBox="0 0 24 24"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></symbol>
+  <symbol id="c-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="c-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="c-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+</svg>
+<div id="rama"></div>
+<main class="panel-main">
+  <section data-screen="Wiadomości">
+    <div data-states="propozycja gotowa (E1: rozmiar dostępny&#8218; Pani z zamówienia),generowanie,pytania AI,pytania wypełnione → propozycja,bez szablonu,błąd AI,limit AI,nic do zrobienia,wszystkie z 30 dni,ktoś inny w wątku,nowa wiadomość w międzyczasie,błąd wysyłki,po wysłaniu,brak uprawnień Allegro">
+      <div data-when="propozycja gotowa (E1: rozmiar dostępny&#8218; Pani z zamówienia)"></div>
+      <div data-when="generowanie"></div>
+      <div data-when="pytania AI"></div>
+      <div data-when="pytania wypełnione → propozycja"></div>
+      <div data-when="bez szablonu"></div>
+      <div data-when="błąd AI"></div>
+      <div data-when="limit AI"></div>
+      <div data-when="nic do zrobienia"></div>
+      <div data-when="wszystkie z 30 dni"></div>
+      <div data-when="ktoś inny w wątku"></div>
+      <div data-when="nowa wiadomość w międzyczasie"></div>
+      <div data-when="błąd wysyłki"></div>
+      <div data-when="po wysłaniu"></div>
+      <div data-when="brak uprawnień Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Dyskusje">
+    <div data-states="brak zwrotu: wariant z danych (A1),wybór wariantu przez człowieka (B),po wysłaniu: wybór Rozwiązane/Przypomnij,przypomnienie z notatką na dziś,starsza dyskusja z „Poproś o zakończenie”,zakończona w Allegro">
+      <div data-when="brak zwrotu: wariant z danych (A1)"></div>
+      <div data-when="wybór wariantu przez człowieka (B)"></div>
+      <div data-when="po wysłaniu: wybór Rozwiązane/Przypomnij"></div>
+      <div data-when="przypomnienie z notatką na dziś"></div>
+      <div data-when="starsza dyskusja z „Poproś o zakończenie”"></div>
+      <div data-when="zakończona w Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Reklamacje">
+    <div data-states="lista (sortowanie&#8218; filtry),termin za 2 dni,wątek z wadą,okno uznania bez odesłania,okno z odesłaniem (darmowy zwrot dostępny),darmowy zwrot niedostępny,po uznaniu: „Zwróć wpłatę”,zamówienie ma już zwrot (Sales Center),częściowa porażka „Dokończ”,rozwiązana bez decyzji z ostrzeżeniem">
+      <div data-when="lista (sortowanie&#8218; filtry)"></div>
+      <div data-when="termin za 2 dni"></div>
+      <div data-when="wątek z wadą"></div>
+      <div data-when="okno uznania bez odesłania"></div>
+      <div data-when="okno z odesłaniem (darmowy zwrot dostępny)"></div>
+      <div data-when="darmowy zwrot niedostępny"></div>
+      <div data-when="po uznaniu: „Zwróć wpłatę”"></div>
+      <div data-when="zamówienie ma już zwrot (Sales Center)"></div>
+      <div data-when="częściowa porażka „Dokończ”"></div>
+      <div data-when="rozwiązana bez decyzji z ostrzeżeniem"></div>
+    </div>
+  </section>
+  <section data-screen="Wskaźnik">
+    <div data-states="nic nie czeka,kilka spraw,pilna reklamacja,rozwinięty podgląd,brak aktualnych danych z Allegro">
+      <div data-when="nic nie czeka"></div>
+      <div data-when="kilka spraw"></div>
+      <div data-when="pilna reklamacja"></div>
+      <div data-when="rozwinięty podgląd"></div>
+      <div data-when="brak aktualnych danych z Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Szablony odpowiedzi">
+    <div data-states="lista szablonów ze statystyką,edycja wariantu,nieznane pole danych,zmiana zapisana">
+      <div data-when="lista szablonów ze statystyką"></div>
+      <div data-when="edycja wariantu"></div>
+      <div data-when="nieznane pole danych"></div>
+      <div data-when="zmiana zapisana"></div>
+    </div>
+  </section>
+  <section data-screen="Zasady dla AI">
+    <div data-states="lista zasad,edycja">
+      <div data-when="lista zasad"></div>
+      <div data-when="edycja"></div>
+    </div>
+  </section>
+</main>
+<div id="ogloszenia" class="tylko-czytnik" aria-live="polite"></div>
+</body>
+</html>

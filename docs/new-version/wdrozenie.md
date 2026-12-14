@@ -1,0 +1,237 @@
+# Wdrożenie nowej wersji: etapy, wątki i stan
+
+Kolejność zaakceptowana przez użytkownika 2026-12-14. Ten plik jest jedyną pamięcią orkiestratora: wątek orkiestratora można w każdej chwili zamknąć i otworzyć nowy z promptem z §8, a on odtworzy stan z §7.
+
+Katalog funkcji: [plan.md](plan.md) §5. Zasady pracy agentów: [AGENTS.md](AGENTS.md).
+
+## 1. Wątki
+
+Trzy poziomy. Użytkownik rozmawia z poziomem 1 i 2, nigdy nie musi uruchamiać poziomu 3.
+
+| Poziom | Kto | Model | Gdzie pracuje | Co robi | Czego nie robi |
+|---|---|---|---|---|---|
+| 1 | **Orkiestrator**, jeden wątek na całe wdrożenie | Opus 5.5 | główny checkout (`main`) | pilnuje kolejności i warunków startu, uruchamia wątki poziomu 2 z gotowym promptem, zbiera „co czeka na użytkownika”, scala do `main` po akceptacji, prowadzi §7 | nie pisze kodu ani spec, nie odpowiada za użytkownika na pytania wątków |
+| 2 | **Wątek funkcji**: koordynator wdrożenia, projektant albo badacz | Opus 5.5 | własny worktree i gałąź | koordynator: dzieli pracę według `implementation.md`, uruchamia subagentów, scala ich gałęzie, przygotowuje odbiór. Projektant: prowadzi projekt z użytkownikiem (formularze z pytaniami). Badacz: sprawdza coś bez użytkownika i zapisuje wynik | nie scala do `main` |
+| 3 | **Subagenci** koordynatora | kod: Sonnet 5.5, reszta: Opus 5.5 (§2) | własny worktree | jedna część z `implementation.md` | nie rozmawiają z użytkownikiem |
+
+**Dlaczego jeden orkiestrator, a nie jeden wątek na wszystko.** Wątek, który sam projektuje i koduje kilka funkcji, po kilku dniach traci szczegóły przy streszczaniu kontekstu, a pytania z różnych funkcji mieszają się w jednej rozmowie. Tu każda funkcja ma swój wątek z pełnym kontekstem, a orkiestrator trzyma tylko stan w tym pliku. Gdy jego rozmowa robi się długa, zaczynasz nowy wątek tym samym promptem.
+
+**Jak orkiestrator uruchamia wątki.** `t3_thread_launch` z `modelSelection` Opus 5.5, `workspaceStrategy: worktree` od lokalnego `main` (`startFromOrigin: false`, bo `main` nie jest wypychany) i gałęzią z §3. Wątek dostaje prompt z §6 i ma tytuł `<ID> · <rodzaj>`, np. `F9 · wdrożenie`. Link do każdego nowego wątku orkiestrator wpisuje do §7 i podaje użytkownikowi.
+
+**Jak koordynator uruchamia subagentów.** `delegate_task` z `isolation: worktree` i `target.model` według §2, jeden subagent na część z `implementation.md`. Subagent dostaje brief według „Brief dla każdego agenta” z `implementation.md` danej funkcji.
+
+**Gdzie padają pytania.** W wątku, który ich potrzebuje, formularzem. Orkiestrator na „Status” pokazuje, które wątki czekają na odpowiedź, z linkami.
+
+## 2. Modele
+
+| Praca | Model |
+|---|---|
+| pisanie kodu i testów | Sonnet 5.5 |
+| orkiestracja, koordynacja, projekt, spec, badania, review, weryfikacja w aplikacji | Opus 5.5 |
+
+Wyjątek, który zostaje z zaakceptowanych `implementation.md`: kod, w którym błąd oznacza podwójną opłatę albo utratę danych, pisze Opus. To części oznaczone tam jako Opus: kontrakty fali 0 (A1) w każdej funkcji, silnik F9 (S1) i włączanie wyróżnień w F7 (S3). Nowe `implementation.md` oznaczają takie części tak samo i uzasadniają je jednym zdaniem.
+
+## 3. Wspólne zasady
+
+**Gałęzie.** Wdrożenie: `feature/<ID>-<nazwa>`, subagenci `feature/<ID>-<część>`. Projekt i badania: `docs/<ID>-<nazwa>`. Bez push i bez PR. Do `main` scala tylko orkiestrator, po akceptacji użytkownika, po jednej gałęzi naraz, a po każdym scaleniu `npm run check` na `main`. Gałąź, która nie jest aktualna względem `main`, najpierw scala `main` do siebie (robi to jej wątek).
+
+**Zasoby maszyny.**
+- Docker ma limit 7,5 GB (`docs/dev-stack.md`). **Najwyżej dwa dev-stacki naraz.** Koordynator przed `up` sprawdza `docker ps` i pyta orkiestratora przez użytkownika, jeśli działają już dwa.
+- Ciężkie polecenia (`typecheck`, `build`, `check`, testy int) przez `flock /tmp/kama-heavy.lock`.
+- `TEST_SLOT` różny dla każdego agenta i różny od `DEV_SLOT` działających stacków. Orkiestrator przydziela koordynatorom zakresy: F9 0–3, F0 4–5, F7 6–9, F1 10–13, pozostałe 14–15 (zakresy zwalniają się po scaleniu funkcji).
+
+**Wspólny sandbox Allegro.**
+- Każdy wątek tworzy tylko własne oferty testowe z przedrostkiem `[TEST <ID>]` w tytule i kończy je po testach.
+- Bez operacji masowych i bez synchronizacji ofert (`docs/NOTES.md`).
+- Testy, które zmieniają stan cudzych ofert, są zabronione.
+
+**Odbiór przez użytkownika.** Najwyżej dwie funkcje naraz czekają na odbiór. Koordynator, który kończy jako trzeci, czeka z przygotowaniem stacku do odbioru.
+
+**Reguły właściciela** (wpisywane do każdego briefu): mało testów i jak najmniej atrap; kod, komentarze i tytuły testów po angielsku, dokumenty i odpowiedzi po polsku; bez GitHub Actions; Node 22; istotne decyzje należą do użytkownika ([AGENTS.md](AGENTS.md) §1).
+
+**Produkcja.** Wdrożenie na produkcję nie należy do żadnego wątku. Orkiestrator na polecenie „Produkcja” przygotowuje listę: co weszło do `main` od ostatniego wdrożenia, nowe klucze i zmienne, uprawnienia Allegro, skrypty danych, harmonogramy QStash. Fast-forward gałęzi `production` robi dopiero po wyraźnym „tak”.
+
+## 4. Krótkie polecenia do orkiestratora
+
+| Polecenie | Co się dzieje |
+|---|---|
+| `Dalej` | orkiestrator czyta §7 i wątki, uruchamia wszystko, czego warunki startu są spełnione, i pokazuje status |
+| `Status` | tabela: trwa, czeka na Ciebie (z linkami), zablokowane i dlaczego, następne do uruchomienia |
+| `Akceptuję <ID>` | scalenie gałęzi do `main`, `npm run check`, aktualizacja §7 i `plan.md`, zwolnienie stacku i slotów, uruchomienie tego, co czekało na tę funkcję |
+| `Poprawki <ID>: …` | orkiestrator przekazuje treść do wątku funkcji (`t3_thread_send`) |
+| `Wstrzymaj <ID>` / `Wznów <ID>` | przerwanie albo wznowienie wątku, wpis w §7 |
+| `Produkcja` | lista z §3 „Produkcja” i pytanie o zgodę |
+
+Etapy nie są sztywną granicą: pozycja startuje, gdy spełni swój warunek z §5. Kolejność etapów mówi, czego pilnować najpierw.
+
+## 5. Etapy
+
+### Etap 0: porządki (zrobione w wątku planowania 2026-12-14)
+
+- Do gałęzi z tym planem scalone dokumenty F1 (`t3/offer-creation-ux-flow`), F6 (`t3/allegro-automated-shoe-sets`) i rabatów (`t3/automate-allegro-discounts`). `HANDOFF.md` z F1 usunięty, jego „następne kroki” są w etapie 1.
+- **Zostaje dla orkiestratora, za zgodą użytkownika:**
+  - dokumenty F10 są niezacommitowane w worktree `t3/allegro-ai-messaging-ux`. Commit robi wątek F10 (1L), zanim pójdzie dalej. Wpis F10 w `plan.md` jest już w tym planie: przy scaleniu zostaje wersja z `main`.
+  - worktree `t3/allegro-ai-support-ux` ma tylko stary szkic F10 z etapu 1, zastąpiony przez powyższy. Do usunięcia (`git worktree remove --force`, gałąź `-D`) po potwierdzeniu.
+
+### Etap 1: F9 w kodzie, projekt wszystkiego, co potrzebne do F0–F5 i F10
+
+| # | Wątek | Rodzaj | Start | Wynik |
+|---|---|---|---|---|
+| 1A | F9 · wdrożenie | koordynator | od razu | F9 gotowe do odbioru według `F9/implementation.md` |
+| 1B | F1 · przegląd logiki | badacz, bez użytkownika | od razu | `features/F1-wystawianie/przeglad-logiki.md` według spec F1 §7, na kodzie po refaktorze (`src/modules/offers`, `src/integrations/allegro`). Ścieżki ze spec są sprzed refaktoru |
+| 1C | F1b · porównanie technik | badacz | od razu, gdy użytkownik wskaże ok. 20 zdjęć | `features/F1b-usuwanie-tla/porownanie.md`: 2–4 techniki (modele ONNX na otwartej licencji, płatne API), jakość na naszych zdjęciach, czas, koszt na zdjęcie, licencja. Płatne wywołania tylko w limicie zatwierdzonym przez użytkownika |
+| 1D | F5 · porównanie modeli zdjęć | badacz | po 1E (klucz AI Gateway), gdy użytkownik wskaże zdjęcia i limit kosztu | `features/F5-zdjecia-ai/porownanie.md`: modele z AI Gateway kontra obecne zdjęcia z ChatGPT, koszt na zdjęcie, zgodność z produktem |
+| 1E | F0 · projekt | projektant | od razu, **pierwszy w kolejce użytkownika** | spec F0 (DoR) i `implementation.md` |
+| 1F | F1 · domknięcie projektu | projektant | po 1B | spec F1 (DoR): P7–P13, wynik przeglądu, zmiany z F9 spec §11, aktualne ścieżki, pola P7 i P8 w makiecie D. `implementation.md` z dwoma częściami: **K1** publikacja na serwerze przez F9 (spec F1 §13 krok 1) i **K2** reszta (kroki 2–6) |
+| 1G | F1b · projekt | projektant | po 1C i 1F | spec F1b (DoR) i `implementation.md` |
+| 1H | F2 · projekt | projektant | po 1E i 1F | spec F2, `implementation.md` |
+| 1I | F3 · projekt | projektant | po 1H | spec F3, `implementation.md` |
+| 1J | F4 · projekt | projektant | po 1I | spec F4, `implementation.md` |
+| 1K | F5 · projekt | projektant | po 1D i 1J | spec F5, `implementation.md` |
+| 1L | F10 · makieta | istniejący wątek F10 | od razu (najpierw commit dokumentów) | makieta zaakceptowana, spec DoR, `implementation.md` |
+
+**Równolegle:** 1A, 1B i 1C pracują bez użytkownika obok siebie. Wąskim gardłem jest użytkownik, dlatego wątki projektowe idą w kolejności 1E → 1F → 1G → 1H → 1I → 1J → 1K → 1L, a **najwyżej dwa naraz czekają na odpowiedzi**. Gdy jeden czeka na pracę agenta (np. budowę makiety), orkiestrator może uruchomić następny.
+
+**F2–F5 jako osobne wątki**, bo każda ma inną makietę pól i inne prompty. Zależą od F0 (komponent „propozycja AI”, limity) i od danych wersji roboczej z F1, stąd start po 1E i 1F.
+
+**Wyjście z etapu:** F9 w `main` po odbiorze. Spec F0, F1, F1b, F2–F5 i F10 ze statusem „gotowa do implementacji” i z `implementation.md` z promptem w §11, scalone do `main`.
+
+### Etap 2: F0, F7 i publikacja F1 w kodzie, projekt F6 i F11
+
+| # | Wątek | Rodzaj | Start | Wynik |
+|---|---|---|---|---|
+| 2A | F0 · wdrożenie | koordynator | F9 w `main`, spec F0 gotowa | serwis AI, limity, dziennik, komponent propozycji |
+| 2B | F7 · wdrożenie | koordynator | F9 w `main` | F7 według `F7/implementation.md`. Odpowiedzi na Q1–Q3 z jego §2 orkiestrator zbiera od użytkownika przy starcie |
+| 2C | F1 · K1 publikacja | koordynator | F9 w `main`, spec F1 gotowa | publikacja modelu na serwerze jako akcja F9, jedna oferta na element, identyfikator zapisany od razu. Obecny formularz wystawiania korzysta już z nowej publikacji |
+| 2D | F6 · domknięcie projektu | projektant | od razu w etapie 2 | testy na sandboxie ze spec F6 §6, dostosowanie do [AGENTS.md](AGENTS.md) §6 (bez własnego ekranu „Wynik”), `implementation.md` |
+| 2E | F11 · projekt rabatów | projektant | od razu w etapie 2 | spec w `features/F11-rabaty-ilosciowe/` z planu `docs/plans/allegro-rabaty-ilosciowe.md` (plan usunąć w tym samym commicie), nocne zadanie jako zadanie automatyczne F9, test na sandboxie (etap 1 planu), `implementation.md` |
+
+**Kolizje i jak je rozwiązać:**
+- **F7 i K1** dotykają ofert. Właścicielem `src/modules/offers` i istniejących plików `src/integrations/allegro` jest K1. F7 dodaje tylko nowe pliki (`integrations/allegro/promotions.ts`, `promo-options.ts`, moduł `promotions`). Odczyt, którego F7 potrzebuje z modułu ofert, zamawia przez orkiestratora u K1. Warunek 3 z `F7/implementation.md` §1 jest przez to złagodzony: orkiestrator mówi o tym koordynatorowi F7 w prompcie.
+- Wspólne drobne pliki: menu panelu (`AppSidebar.tsx`), `tests/int/auth-matrix/policy.ts`, `src/server/env.ts`, `package.json`, `components/ui`. Konflikty rozwiązuje gałąź scalana jako druga.
+- Trzy wdrożenia naraz, ale dwa dev-stacki: F0 nie ma własnego ekranu i większość sprawdzi testami, więc dostaje stack ostatni.
+- Sandbox: F7 (do 3 ofert), K1 (publikacja testowych modeli), F6 i F11 (ok. 12 ofert). Każdy na swoich ofertach (§3).
+
+**Wyjście z etapu:** F0, F7 i K1 w `main` po odbiorze. Spec F6 i F11 gotowe.
+
+### Etap 3: wystawianie (F1 K2, F1b, F2–F5) i F6
+
+| # | Wątek | Rodzaj | Start | Wynik |
+|---|---|---|---|---|
+| 3A | F1 · K2 wystawianie | koordynator, **właściciel całego wystawiania** | K1 w `main` | wersje robocze, import, lista, karta modelu, wystawienie z wynikiem, nowy kolor, stan 0. Gałąź `feature/F1-wystawianie` |
+| 3B | F1b · wdrożenie | koordynator | po fali 0 w 3A (schemat zdjęć wersji roboczej) | usuwanie tła w tle, wersje zdjęcia, podmiana |
+| 3C | F2 · wdrożenie | koordynator | po fali z kartą modelu w 3A, F0 w `main` | parametry z AI |
+| 3D | F3 · wdrożenie | koordynator | jak 3C | tytuły z AI |
+| 3E | F4 · wdrożenie | koordynator | po scaleniu 3C albo 3D | opisy z AI |
+| 3F | F5 · wdrożenie | koordynator | po scaleniu 3C albo 3D | zdjęcia z AI |
+| 3G | F6 · wdrożenie | koordynator | spec F6 gotowa | zestawy obuwia, publikacja przez F9 |
+
+**Jak to złożyć.**
+- 3B–3F wychodzą z gałęzi `feature/F1-wystawianie`, nie z `main`, i do niej są scalane przez koordynatora 3A. 3A jest jedynym właścicielem karty modelu. F2–F5 są właścicielami tylko swoich etapów karty (komponent etapu, akcje AI, prompty) i miejsca na AI, które daje K2.
+- Do `main` trafia całe wystawianie naraz, po jednym odbiorze przez użytkownika (zrezygnowano z osobnego testu F1 bez AI, plan.md §9).
+- **Najwyżej dwie funkcje AI naraz** (3C i 3D, potem 3E i 3F). Więcej obciąża odbiór i dev-stack bez zysku na czasie.
+- 3G (F6) idzie obok, we własnym module, z `main`. Dev-stack: jeden dla wystawiania, drugi dla F6.
+
+**Wyjście z etapu:** wystawianie i F6 w `main` po odbiorze, decyzja o produkcji.
+
+### Etap 4: F8, F10 i F11
+
+| # | Wątek | Rodzaj | Start | Uwagi |
+|---|---|---|---|---|
+| 4A | F8 · wdrożenie | koordynator | od razu | według `F8/implementation.md`. Bez kluczy InPost Returns API integracja z InPost zostaje niesprawdzona (jego §8). Klucze załatwia użytkownik |
+| 4B | F10 · wdrożenie | koordynator | F0 i F9 w `main` | wymaga zakresów `allegro:api:messaging` i `allegro:api:disputes` (F10 spec §11) |
+| 4C | F11 · wdrożenie | koordynator | F9 w `main` | przejęcie obecnych rabatów na produkcji to osobna decyzja |
+
+**Kolizje:** F8 zmienia moduł `returns`, a F10 tylko otwiera istniejący formularz zwrotu wpłaty, więc F10 nie zmienia `returns`. F11 nie używa `getAllAllegroOffers` (plan F11, „Ryzyka”), może użyć ścisłego pobierania ofert z F7. Trzy wdrożenia, dwa stacki, dwa odbiory naraz: kolejność odbioru F8 → F11 → F10.
+
+**F8 nie zależy od niczego.** Jeśli zwroty staną się pilne, orkiestrator może uruchomić 4A wcześniej, gdy jest wolny stack i miejsce w odbiorach.
+
+## 6. Prompty dla wątków
+
+Orkiestrator wypełnia `<…>` i dokleja **stopkę**.
+
+**Koordynator wdrożenia** (gdy funkcja ma gotowy prompt w `implementation.md` §11, używa go i dokleja stopkę):
+
+```text
+Wdróż <ID> <nazwa>. Jesteś koordynatorem (poziom 2 w docs/new-version/wdrozenie.md §1).
+Przeczytaj główny AGENTS.md, docs/new-version/AGENTS.md, docs/new-version/wdrozenie.md §1–§3
+oraz spec.md i implementation.md w docs/new-version/features/<katalog>/.
+Pracuj według implementation.md: warunki startu, pytania na start (zadaj je raz, razem),
+fale, review, sprawdzenie w aplikacji, odbiór.
+```
+
+**Projektant:**
+
+```text
+Dokończ projekt <ID> <nazwa> do statusu „gotowa do implementacji”.
+Przeczytaj główny AGENTS.md, docs/new-version/AGENTS.md (§1 i §3), docs/new-version/plan.md,
+docs/new-version/wdrozenie.md §1–§3 i wszystko w docs/new-version/features/<katalog>/.
+Użyj skilla ux-plan. Pytania zadawaj formularzem, małe decyzje zbierz w jedną listę domyślnych.
+Do zrobienia: <lista z §5 dla tej pozycji>.
+Wynik: spec spełniająca Definition of Ready, zaakceptowana makieta (jeśli funkcja ma ekran)
+i implementation.md w układzie jak features/F9-akcje-w-tle/implementation.md: warunki startu,
+pytania na start, warianty zrównoleglenia z rekomendacją, fale, własność plików, kontrakty,
+scalenie i odbiór, prompt w §11. Modele według wdrozenie.md §2.
+Kodu aplikacji nie zmieniasz. Commit na swojej gałęzi, do main scala orkiestrator.
+```
+
+**Badacz:**
+
+```text
+Zbadaj <temat> dla <ID>. Bez rozmowy o decyzjach: zbierz fakty i zapisz je w <plik>.
+Przeczytaj główny AGENTS.md, docs/new-version/AGENTS.md i <dokumenty>.
+Kodu aplikacji nie zmieniasz. Płatne wywołania tylko w limicie: <kwota>. Gdy go zabraknie, przerwij i zapytaj.
+Na końcu: wnioski w 10 punktach, pytania do użytkownika z rekomendacją, commit na swojej gałęzi.
+```
+
+**Stopka** (do każdego promptu):
+
+```text
+Kontekst wdrożenia (wdrozenie.md): etap <N>, gałąź <gałąź>, TEST_SLOT <zakres>.
+Równolegle pracują: <wątki i ich pliki>. Pliki, których nie zmieniasz: <lista z §5>.
+Zgadzam się na: subagentów w osobnych worktree (kod Sonnet 5.5, reszta Opus 5.5, wyjątki z §2),
+lokalne commity i scalanie na swoich gałęziach, jeden dev-stack z własną bazą (najwyżej dwa naraz
+na maszynie, sprawdź docker ps), testowe oferty na sandboxie Allegro według wdrozenie.md §3.
+Nie zgadzam się na: push, PR, scalenie do main, wdrożenie, operacje masowe na wspólnej bazie
+i sandboxie. Mało testów, jak najmniej atrap. Kod po angielsku, odpowiedzi po polsku.
+Istotne decyzje spoza spec należą do mnie: zbieraj pytania i zadawaj je razem.
+Na koniec: co zrobione, jak to sprawdzić, odstępstwa, drobne decyzje, ryzyka.
+```
+
+## 7. Stan
+
+Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
+
+| # | Pozycja | Stan | Wątek | Gałąź | Czeka na |
+|---|---|---|---|---|---|
+| 0 | porządki | zrobione, poza F10 (§5 etap 0) | wątek planowania | `t3/audit-feature-implementation-status` | scalenie do `main` |
+| 1A | F9 · wdrożenie | nie zaczęte | – | – | scalenie tego planu |
+| 1B | F1 · przegląd logiki | nie zaczęte | – | – | jw. |
+| 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
+| 1D | F5 · porównanie modeli zdjęć | nie zaczęte | – | – | 1E, zdjęcia, limit kosztu |
+| 1E | F0 · projekt | nie zaczęte | – | – | scalenie tego planu |
+| 1F | F1 · domknięcie projektu | nie zaczęte | – | – | 1B |
+| 1G–1K | F1b, F2–F5 · projekt | nie zaczęte | – | – | §5 etap 1 |
+| 1L | F10 · makieta | spec zaakceptowana, brief makiety do akceptacji | istniejący wątek F10 | `t3/allegro-ai-messaging-ux` (niezacommitowane) | użytkownik |
+| 2A–2E | etap 2 | nie zaczęte | – | – | etap 1 |
+| 3A–3G | etap 3 | nie zaczęte | – | – | etap 2 |
+| 4A–4C | etap 4 | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
+
+## 8. Prompt orkiestratora
+
+Wątek w głównym checkoucie, Opus 5.5. Wklejasz raz, potem wystarczają polecenia z §4.
+
+```text
+Jesteś orkiestratorem wdrożenia nowej wersji kama-obuwie (poziom 1).
+Przeczytaj główny AGENTS.md, docs/new-version/AGENTS.md, docs/new-version/plan.md
+i całe docs/new-version/wdrozenie.md. Ten plik to Twoja jedyna pamięć: stan trzymasz w §7
+i aktualizujesz go commitem na main po każdej zmianie.
+
+Pracujesz według wdrozenie.md: uruchamiasz wątki z §5, gdy spełnią warunek startu,
+z promptami z §6 (t3_thread_launch, Opus 5.5, worktree od lokalnego main), pilnujesz
+zasad z §3 i kolizji z §5, scalasz do main po mojej akceptacji. Sam nie piszesz kodu ani spec.
+Gdy wątek pyta o coś, co należy do mnie, nie odpowiadasz za mnie: podajesz mi link.
+
+Odczytaj stan z §7 i z wątków, popraw §7, jeśli się nie zgadza, i wykonaj „Dalej”.
+Dalej słuchasz poleceń z §4.
+```

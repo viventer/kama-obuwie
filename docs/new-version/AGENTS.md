@@ -1,6 +1,6 @@
 # Zasady dla agentów: nowa wersja
 
-Czytaj przed każdą pracą nad nową wersją. Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: [docs/architecture.md](../architecture.md). Testy: [docs/testing.md](../testing.md).
+Czytaj przed każdą pracą nad nową wersją. Kolejność wdrożenia, wątki i aktualny stan: [wdrozenie.md](wdrozenie.md). Plan i katalog funkcji: [plan.md](plan.md). Makiety: [mockups.md](mockups.md). Architektura kodu: [docs/architecture.md](../architecture.md). Testy: [docs/testing.md](../testing.md).
 
 ## 1. Decyzje należą do użytkownika
 

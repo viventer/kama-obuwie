@@ -7,10 +7,10 @@ import ActionsScreen from "./ActionsScreen";
 
 /**
  * The "Akcje w tle" tab: reads the state from the panel's polling hook and shows it. A link from the indicator or a
- * message points at an action with `?akcja=<id>`.
+ * message points at an action with `?action=<id>`.
  */
 export default function ActionsView() {
   const source = useBackgroundActions();
-  const focusActionId = useSearchParams().get("akcja") ?? undefined;
+  const focusActionId = useSearchParams().get("action") ?? undefined;
   return <ActionsScreen {...source} focusActionId={focusActionId} />;
 }

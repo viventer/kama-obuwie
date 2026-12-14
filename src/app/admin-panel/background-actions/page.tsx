@@ -8,7 +8,7 @@ export default async function BackgroundActionsPage() {
   return (
     <>
       <SubpageHeading text="Akcje w tle" />
-      {/* The view reads `?akcja=<id>`, the link from the indicator and from the end-of-action message. */}
+      {/* The view reads `?action=<id>`, the link from the indicator and from the end-of-action message. */}
       <Suspense>
         <ActionsView />
       </Suspense>

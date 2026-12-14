@@ -119,14 +119,3 @@ export const SECTIONS: Array<{ id: Section; title: string }> = [
 
 export const sectionOf = ({ state }: ActionSummary): Section =>
   state === "failed" ? "failed" : state === "running" ? "running" : "finished";
-
-/** Titles of these kinds are only the name of a model or an import, so the tab says what happened. */
-const PREFIXED_TYPES = ["listing", "background-removal"];
-
-export const actionTitle = (
-  { type, title }: ActionSummary,
-  labels: Record<string, string>,
-) =>
-  PREFIXED_TYPES.includes(type) && labels[type]
-    ? `${labels[type]}: ${title}`
-    : title;

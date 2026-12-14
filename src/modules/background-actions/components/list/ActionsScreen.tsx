@@ -26,7 +26,7 @@ import {
   ReadErrorState,
   StaleBanner,
 } from "./PageStates";
-import { actionTitle, SECTIONS, type Section, sectionOf } from "./status";
+import { SECTIONS, type Section, sectionOf } from "./status";
 import { useItemSearch } from "./useItemSearch";
 
 /** What the tab reads from the polling hook of the panel (`useBackgroundActions`). The tab does not poll itself. */
@@ -252,7 +252,7 @@ export default function ActionsScreen({
                     narrowed ? search.matched?.[actionId] : itemsOf(action)
                   }
                   viewerId={viewerId}
-                  title={actionTitle(action, labels)}
+                  title={action.title}
                   expanded={expanded.has(actionId)}
                   onExpandedChange={(open) => toggle(actionId, open)}
                   onChanged={refresh}

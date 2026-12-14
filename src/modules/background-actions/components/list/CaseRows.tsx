@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   clock,
   countLabel,
-  ITEM_FORMS,
   inMinutes,
   pluralForm,
 } from "@/modules/background-actions/format";
@@ -43,6 +42,8 @@ export type RowContext = {
   /** More than one item waits for "Ponów": the buttons of the single ones are the main step. */
   manyTransient: boolean;
   announce: (message: string) => void;
+  /** The noun of one item of this kind of action. */
+  itemNoun: readonly [one: string, few: string, many: string];
 };
 
 export const stepsId = (actionId: string, rowKey: string) =>
@@ -118,9 +119,12 @@ function reasonText(item: ActionItem, now: number): string {
 /** One item that needs a look: what it is, what happened, what to do. */
 export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
   const { action, viewerId, ops, now } = ctx;
-  const kind = CASES[item.state];
+  // The call went through but no read shows its result yet: the row shows what is coming, not the old state.
+  const coming = ops.awaiting.get(item.key);
+  const shownState = coming ?? item.state;
+  const kind = CASES[shownState];
   const Icon = kind.icon;
-  const failed = FAILED_STATES.includes(item.state);
+  const failed = !coming && FAILED_STATES.includes(item.state);
   const busy = ops.pending.has(item.key);
   const name = fullName(item);
   const label = (text: string) => `${text}: ${name}`;
@@ -143,6 +147,16 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
   };
 
   const steps = () => {
+    if (coming === "waiting")
+      return (
+        <Status icon={<Clock className="size-4" aria-hidden />}>czeka</Status>
+      );
+    if (coming === "succeeded")
+      return (
+        <Status icon={<Check className={`size-4 ${GOOD}`} aria-hidden />}>
+          udane
+        </Status>
+      );
     const other =
       isActive(item) && item.retriedBy && item.retriedBy.id !== viewerId
         ? item.retriedBy
@@ -278,12 +292,12 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
     }
   };
 
-  const text = reasonText(item, now);
-  const quiet = ["waiting", "running", "succeeded"].includes(item.state);
+  const text = coming ? "" : reasonText(item, now);
+  const quiet = ["waiting", "running", "succeeded"].includes(shownState);
   const iconClass =
-    item.state === "succeeded"
+    shownState === "succeeded"
       ? GOOD
-      : item.state === "running"
+      : shownState === "running"
         ? SPIN
         : failed
           ? BAD
@@ -320,7 +334,7 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
         {text && (
           <p className={quiet ? "text-muted-foreground" : undefined}>{text}</p>
         )}
-        {item.state === "needs_check" && item.check && (
+        {!coming && item.state === "needs_check" && item.check && (
           <p>{item.check.repeatRisk}</p>
         )}
       </div>
@@ -351,7 +365,7 @@ export function SharedReasonRow({
   const sizes = shown.every((item) => item.name.startsWith("Rozmiar "));
   const heading = sizes
     ? `${shown.length} ${pluralForm(shown.length, SIZE_FORMS)}`
-    : countLabel(shown.length, ITEM_FORMS);
+    : countLabel(shown.length, ctx.itemNoun);
   const groups = [...new Set(shown.map((item) => item.group))];
   const lines = groups.map((name) => {
     const names = shown
@@ -362,7 +376,9 @@ export function SharedReasonRow({
   const busy = failed.some((item) => ops.pending.has(item.key));
   const label = (text: string) => `${text}: ${heading}`;
   const id = stepsId(action.id, `shared:${group.fixKey}`);
-  const stillWrong = failed.length > 0 && !active.length;
+  // "Ponów poprawione" went through, but no read shows the items running yet: the row says they wait.
+  const queued = !active.length && failed.some((i) => ops.awaiting.has(i.key));
+  const stillWrong = failed.length > 0 && !active.length && !queued;
   const retried = failed.find((item) => item.retriedAt !== undefined);
   const repeated =
     stillWrong && retried?.retriedAt && retried.updatedAt > retried.retriedAt
@@ -374,8 +390,20 @@ export function SharedReasonRow({
     document.getElementById(id)?.focus({ preventScroll: true });
   };
 
-  const Icon = active.length ? LoaderCircle : stillWrong ? Pencil : Check;
-  const iconClass = active.length ? SPIN : stillWrong ? BAD : GOOD;
+  const Icon = queued
+    ? Clock
+    : active.length
+      ? LoaderCircle
+      : stillWrong
+        ? Pencil
+        : Check;
+  const iconClass = queued
+    ? "text-muted-foreground"
+    : active.length
+      ? SPIN
+      : stillWrong
+        ? BAD
+        : GOOD;
   return (
     <RowShell>
       <Icon className={`size-5 justify-self-center ${iconClass}`} aria-hidden />
@@ -392,7 +420,13 @@ export function SharedReasonRow({
       </div>
       <div className="min-w-0">
         <p className="font-medium">
-          {active.length ? "Ponawianie" : stillWrong ? "Do poprawy" : "Udane"}
+          {queued
+            ? "Czeka na ponowienie"
+            : active.length
+              ? "Ponawianie"
+              : stillWrong
+                ? "Do poprawy"
+                : "Udane"}
           {repeated && (
             <span className="text-muted-foreground">{repeated}</span>
           )}
@@ -411,7 +445,9 @@ export function SharedReasonRow({
         )}
       </div>
       <Steps id={id}>
-        {active.length ? (
+        {queued ? (
+          <Status icon={<Clock className="size-4" aria-hidden />}>czeka</Status>
+        ) : active.length ? (
           <Status
             icon={<LoaderCircle className={`size-4 ${SPIN}`} aria-hidden />}
           >

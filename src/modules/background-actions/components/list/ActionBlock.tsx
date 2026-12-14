@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ITEM_FORMS } from "@/modules/background-actions/format";
 import type {
   ActionItem,
   ActionSummary,
@@ -41,6 +42,8 @@ export type ActionBlockProps = {
   items: ActionItem[] | undefined;
   /** The viewer, for "Anna już to ponawia". */
   viewerId: string;
+  /** The noun of one item in the forms for 1, 2–4 and 5 and more: "zamówienie", "zamówienia", "zamówień". */
+  itemNoun?: readonly [one: string, few: string, many: string];
   title: string;
   /** The heading level of the title in the page it stands in. */
   headingLevel?: "h2" | "h3";
@@ -70,6 +73,7 @@ export default function ActionBlock({
   action,
   items,
   viewerId,
+  itemNoun = ITEM_FORMS,
   title,
   headingLevel = "h3",
   expanded,
@@ -88,7 +92,11 @@ export default function ActionBlock({
   } | null>(null);
   // Where the focus goes when the window closes: where the person clicked, or the row that changed.
   const closeFocus = useRef<string | null>(null);
-  const ops = useBlockOperations(action, { onChanged, announce: setMessage });
+  const ops = useBlockOperations(action, {
+    onChanged,
+    announce: setMessage,
+    items,
+  });
 
   const [layout, setLayout] = useState<Layout>({
     version: layoutVersion,
@@ -126,9 +134,8 @@ export default function ActionBlock({
   const rows = buildRows(current.rows, known, !narrowed);
   const collapsed = action.state === "resolved" && !expanded && !narrowed;
   const shownRows = collapsed ? [] : rows;
-  const visible =
-    narrowed || showAll ? shownRows : shownRows.slice(0, VISIBLE_ROWS);
-  const rest = narrowed || showAll ? [] : shownRows.slice(VISIBLE_ROWS);
+  const visible = narrowed ? shownRows : shownRows.slice(0, VISIBLE_ROWS);
+  const rest = narrowed ? [] : shownRows.slice(VISIBLE_ROWS);
   const hiddenFailed = rest.flatMap(rowItems).filter(isFailed).length;
   const failedRows = shownRows.filter((row) =>
     rowItems(row).some(isFailed),
@@ -179,6 +186,7 @@ export default function ActionBlock({
     focusSteps: (rowKey) => focusById(stepsId(action.id, rowKey)),
     manyTransient: action.counts.transient_error > 1,
     announce: setMessage,
+    itemNoun,
   };
 
   const closeDialog = (focusId?: string) => {
@@ -273,35 +281,23 @@ export default function ActionBlock({
         </p>
       )}
       {rest.length > 0 && (
+        // One button in one place: the focus stays on it when it opens and closes the rest.
         <div className="border-t px-3.5 py-1.5 pl-10">
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            aria-expanded={false}
-            onClick={() => setShowAll(true)}
+            aria-expanded={showAll}
+            onClick={() => setShowAll(!showAll)}
           >
-            <ChevronDown aria-hidden />
-            Pokaż pozostałe ({hiddenFailed || rest.length})
+            <ChevronDown className={showAll ? "rotate-180" : ""} aria-hidden />
+            {showAll ? "Ukryj" : "Pokaż"} pozostałe (
+            {hiddenFailed || rest.length})
           </Button>
         </div>
       )}
-      {showAll && !narrowed && shownRows.length > VISIBLE_ROWS && (
-        <div className="border-t px-3.5 py-1.5 pl-10">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            aria-expanded
-            onClick={() => setShowAll(false)}
-          >
-            <ChevronDown className="rotate-180" aria-hidden />
-            Ukryj pozostałe (
-            {shownRows.slice(VISIBLE_ROWS).flatMap(rowItems).filter(isFailed)
-              .length || shownRows.length - VISIBLE_ROWS}
-            )
-          </Button>
-        </div>
+      {showAll && rest.length > 0 && (
+        <ul className="m-0 list-none p-0">{rest.map(renderRow)}</ul>
       )}
       <p role="status" className="sr-only">
         {message}
@@ -311,6 +307,7 @@ export default function ActionBlock({
         <StopDialog
           action={action}
           title={title}
+          itemNoun={itemNoun}
           onCancel={() => closeDialog()}
           onConfirm={async () => {
             closeDialog(titleId);

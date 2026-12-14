@@ -5,25 +5,27 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import type { ActionSummary } from "@/server/background-actions/types";
 import {
-  actionHref,
-  failedItems,
-  ITEMS,
-  pluralForm,
-  resultLabel,
-  succeededItems,
-} from "./logic";
+  countLabel,
+  ITEM_FORMS,
+  resultButtonLabel,
+} from "@/modules/background-actions/format";
+import type { ActionSummary } from "@/server/background-actions/types";
+import { actionHref, failedItems, succeededItems } from "./logic";
 
 /** A success goes away by itself after this long, but not from under the cursor or the focus. */
 const SUCCESS_VISIBLE_MS = 10_000;
 
+type Forms = readonly [one: string, few: string, many: string];
+
 function CompletionToast({
   toastId,
   action,
+  noun,
 }: {
   toastId: string | number;
   action: ActionSummary;
+  noun: Forms;
 }) {
   const failed = failedItems(action);
   const succeeded = succeededItems(action);
@@ -63,7 +65,7 @@ function CompletionToast({
         <br />
         {failed
           ? `udane ${succeeded} z ${action.total}, do załatwienia: ${failed}`
-          : `gotowe, ${action.total} ${pluralForm(action.total, ITEMS)}`}
+          : `gotowe, ${countLabel(action.total, noun)}`}
       </p>
       {failed ? (
         <Button asChild size="sm">
@@ -75,7 +77,7 @@ function CompletionToast({
         <Button asChild size="sm">
           <a href={action.result.href} onClick={close}>
             <Download />
-            {resultLabel(action.result, succeeded)}
+            {resultButtonLabel(action.result, succeeded)}
           </a>
         </Button>
       ) : null}
@@ -92,10 +94,18 @@ function CompletionToast({
   );
 }
 
-/** The end of an action of mine. A failure stays until it is closed; messages of several actions stack. */
-export function showCompletionToast(action: ActionSummary): void {
+/**
+ * The end of an action of mine. A failure stays until it is closed; messages of several actions stack. `noun` is the
+ * item noun of the action type ("3 zamówienia").
+ */
+export function showCompletionToast(
+  action: ActionSummary,
+  noun: Forms = ITEM_FORMS,
+): void {
   toast.custom(
-    (toastId) => <CompletionToast toastId={toastId} action={action} />,
+    (toastId) => (
+      <CompletionToast toastId={toastId} action={action} noun={noun} />
+    ),
     {
       id: `background-action-${action.id}`,
       duration: Number.POSITIVE_INFINITY,

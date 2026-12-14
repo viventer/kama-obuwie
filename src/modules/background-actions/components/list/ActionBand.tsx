@@ -10,12 +10,13 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { onlyWarnings } from "@/modules/background-actions/components/indicator/logic";
 import {
   dayAndClock,
   resultButtonLabel,
 } from "@/modules/background-actions/format";
 import type { ActionSummary } from "@/server/background-actions/types";
-import { ACTION_ICONS, FOCUS_TARGET, onlyWarnings, tally } from "./status";
+import { ACTION_ICONS, FOCUS_TARGET, tally } from "./status";
 import type { BlockOperations } from "./useBlockOperations";
 
 /** The two lines of the result column: what the action came to, and the numbers behind it. */

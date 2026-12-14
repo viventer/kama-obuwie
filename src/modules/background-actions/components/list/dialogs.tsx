@@ -42,18 +42,21 @@ type CloseFocus = (event: Event) => void;
 export function StopDialog({
   action,
   title,
+  itemNoun = ITEM_FORMS,
   onCancel,
   onConfirm,
   onCloseAutoFocus,
 }: {
   action: ActionSummary;
   title: string;
+  /** "zamówienie", "zamówienia", "zamówień": what the counts below count. */
+  itemNoun?: readonly [one: string, few: string, many: string];
   onCancel: () => void;
   onConfirm: () => void;
   onCloseAutoFocus: CloseFocus;
 }) {
   const numbers = tally(action);
-  const items = (count: number) => countLabel(count, ITEM_FORMS);
+  const items = (count: number) => countLabel(count, itemNoun);
   return (
     <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
       <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
@@ -141,8 +144,8 @@ export function RepeatRiskDialog({
               <div className="space-y-1">
                 <p className="font-medium">{check.repeatRisk}</p>
                 <p>
-                  Najpierw sprawdź w usłudze, czy operacja już się nie wykonała.
-                  Zapiszemy, kto ponowił.
+                  Najpierw sprawdź {check.serviceIn ?? "w usłudze"}, czy
+                  operacja już się nie wykonała. Zapiszemy, kto ponowił.
                 </p>
               </div>
             </div>
@@ -219,7 +222,8 @@ export function NumberDialog({
           <DialogHeader>
             <DialogTitle>Wykonało się: {fullName(item)}</DialogTitle>
             <DialogDescription>
-              Przepisz {field.label.toLowerCase()} z usługi. {field.hint}
+              Przepisz {field.label.toLowerCase()}{" "}
+              {check.serviceFrom ?? "z usługi"}. {field.hint}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

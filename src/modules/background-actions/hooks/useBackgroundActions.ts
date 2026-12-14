@@ -28,6 +28,7 @@ import type {
 } from "@/server/background-actions/types";
 
 const ENDPOINT = "/api/background-actions";
+const MOUSE_THROTTLE_MS = 1_000;
 
 export type BackgroundActionsState = {
   /** The last read. Stays while the next one fails; `undefined` until the first read. */
@@ -35,8 +36,8 @@ export type BackgroundActionsState = {
   /** The last read failed: "Nie udało się odczytać stanu akcji." */
   error: boolean;
   /**
-   * Reads now (an action was started, "Spróbuj ponownie"). At most once per 15 s, except after a failed read: a read
-   * that came too early is made when the 15 s have passed.
+   * Reads now (an action was started, "Spróbuj ponownie"). At most once per 15 s, also after a failed read: a read that
+   * came too early is made when the 15 s have passed.
    */
   refresh(): void;
   /** All items of one action (`?id=`), for the rows that are expanded. Throws when the read fails. */
@@ -104,8 +105,10 @@ export function useBackgroundActionsPoll() {
     let lastFetchAt = 0;
     let lastBody = "";
     let hadItems = false;
-    let failed = false;
     let inFlight = false;
+    // The read in flight did not ask for the items, and a page that needs them opened meanwhile: read again after it.
+    let flightLacksItems = false;
+    let readAgain = false;
     let idle = false;
     let lastActivity = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -118,10 +121,15 @@ export function useBackgroundActionsPoll() {
 
     async function load() {
       // A hidden tab never asks the server (K14).
-      if (stopped || inFlight || !visible()) return;
+      if (stopped || !visible()) return;
+      if (inFlight) {
+        if (wantsItems() && flightLacksItems) readAgain = true;
+        return;
+      }
       inFlight = true;
       lastFetchAt = Date.now();
       const withItems = wantsItems();
+      flightLacksItems = !withItems;
       aborter = new AbortController();
       try {
         const response = await fetch(
@@ -134,7 +142,6 @@ export function useBackgroundActionsPoll() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const text = await response.text();
         hadItems = withItems;
-        failed = false;
         setError(false);
         // The same state again changes nothing on the screen, so the list does not redraw.
         if (text !== lastBody) {
@@ -148,10 +155,13 @@ export function useBackgroundActionsPoll() {
           (caught instanceof DOMException && caught.name === "AbortError")
         )
           return;
-        failed = true;
         setError(true);
       } finally {
         inFlight = false;
+        if (readAgain) {
+          readAgain = false;
+          void load().then(schedule);
+        }
       }
     }
 
@@ -188,7 +198,7 @@ export function useBackgroundActionsPoll() {
       const itemsMissing = mustHaveItems && wantsItems() && !hadItems;
       clearTimeout(trailing);
       trailing = undefined;
-      if (wait > 0 && !failed && !itemsMissing) {
+      if (wait > 0 && !itemsMissing) {
         trailing = setTimeout(() => {
           trailing = undefined;
           void load().then(schedule);
@@ -198,8 +208,12 @@ export function useBackgroundActionsPoll() {
       void load().then(schedule);
     }
 
-    const wake = () => {
-      lastActivity = Date.now();
+    const wake = (event: Event) => {
+      const now = Date.now();
+      // Moving the mouse fires dozens of events a second: one a second tells as much.
+      if (event.type === "mousemove" && now - lastActivity < MOUSE_THROTTLE_MS)
+        return;
+      lastActivity = now;
       if (idle) {
         idle = false;
         requestRead();
@@ -228,6 +242,7 @@ export function useBackgroundActionsPoll() {
       "keydown",
       "scroll",
       "touchstart",
+      "mousemove",
     ] as const;
     for (const name of activity)
       window.addEventListener(name, wake, { passive: true, capture: true });

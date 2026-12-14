@@ -2,10 +2,7 @@
  * Pure rules of the indicator, its preview and the end-of-action messages (spec §3.1, §3.2, §5.4). No React, so the
  * rules are tested without a browser.
  */
-import type {
-  ActionSummary,
-  ResultButton,
-} from "@/server/background-actions/types";
+import type { ActionSummary } from "@/server/background-actions/types";
 
 export const PREVIEW_LIMIT = 6;
 
@@ -30,7 +27,10 @@ export const succeededItems = (a: ActionSummary) =>
 export const doneItems = (a: ActionSummary) =>
   a.total - a.counts.waiting - a.counts.running - a.counts.retrying;
 
-/** Everything ran, but something is left to do: not "Nieudana", the action "Wymaga uwagi". */
+/**
+ * Spec §3.1, "Akcja tylko z ostrzeżeniami": no item failed or needs a check, and at least one succeeded with a warning.
+ * Everything ran, but something is left to do: not "Nieudana", the action "Wymaga uwagi".
+ */
 export const onlyWarnings = (a: ActionSummary) =>
   a.state === "failed" &&
   a.counts.data_error + a.counts.transient_error + a.counts.needs_check === 0 &&
@@ -121,53 +121,6 @@ export function finishedMine(
       before.get(a.id)?.state === "running" &&
       (a.state === "succeeded" || a.state === "failed"),
   );
-}
-
-// ---------- Texts ----------
-
-/** Polish plural: 1 → one, 2–4 (not 12–14) → few, the rest → many. */
-export function pluralForm(
-  n: number,
-  [one, few, many]: [string, string, string],
-): string {
-  const lastTwo = n % 100;
-  const last = n % 10;
-  if (n === 1) return one;
-  return last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)
-    ? few
-    : many;
-}
-
-/** "Pobierz 10 etykiet": the verb, the number of succeeded items and the noun in the form for that number. */
-export const resultLabel = (result: ResultButton, count: number) =>
-  `${result.verb} ${count} ${pluralForm(count, result.noun)}`;
-
-export const ITEMS: [string, string, string] = [
-  "element",
-  "elementy",
-  "elementów",
-];
-
-const WARSAW = "Europe/Warsaw";
-const dayOf = (ms: number) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: WARSAW }).format(ms);
-
-/** "dziś, 10:12", "wczoraj, 14:30", "9.12, 11:20" in the time of the shop. */
-export function formatWhen(ms: number, now: number): string {
-  const time = new Intl.DateTimeFormat("pl-PL", {
-    timeZone: WARSAW,
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(ms);
-  const day = dayOf(ms);
-  if (day === dayOf(now)) return `dziś, ${time}`;
-  if (day === dayOf(now - 24 * 60 * 60 * 1000)) return `wczoraj, ${time}`;
-  const date = new Intl.DateTimeFormat("pl-PL", {
-    timeZone: WARSAW,
-    day: "numeric",
-    month: "numeric",
-  }).format(ms);
-  return `${date}, ${time}`;
 }
 
 // ---------- Polling (spec §5.4) ----------

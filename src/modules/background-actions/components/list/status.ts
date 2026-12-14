@@ -12,6 +12,11 @@ import {
   SkipForward,
   TriangleAlert,
 } from "lucide-react";
+import {
+  doneItems,
+  failedItems,
+  succeededItems,
+} from "@/modules/background-actions/components/indicator/logic";
 import type {
   ActionItem,
   ActionState,
@@ -81,18 +86,15 @@ export const ACTION_ICONS: Record<
 };
 
 /** The numbers the band and the dialogs talk about, read from the counters of the summary. */
-export function tally({ counts, total }: ActionSummary) {
+export function tally(action: ActionSummary) {
+  const { counts, total } = action;
   return {
     total,
     /** Has a result, whatever it is. */
-    done: total - counts.waiting - counts.running - counts.retrying,
-    succeeded: counts.succeeded + counts.warning,
+    done: doneItems(action),
+    succeeded: succeededItems(action),
     /** An error, "needs check" or a warning: what a person has to look at. */
-    failed:
-      counts.data_error +
-      counts.transient_error +
-      counts.needs_check +
-      counts.warning,
+    failed: failedItems(action),
     transient: counts.transient_error,
     skipped: counts.skipped,
     /** Items a stop would skip. */
@@ -100,14 +102,6 @@ export function tally({ counts, total }: ActionSummary) {
     running: counts.running,
   };
 }
-
-/** Only warnings are left: everything ran, but something has to be finished by hand. */
-export const onlyWarnings = (action: ActionSummary) =>
-  action.state === "failed" &&
-  action.counts.data_error +
-    action.counts.transient_error +
-    action.counts.needs_check ===
-    0;
 
 export type Section = "failed" | "running" | "finished";
 

@@ -18,6 +18,12 @@ export const countLabel = (count: number, forms: Forms): string =>
 
 export const ITEM_FORMS: Forms = ["element", "elementy", "elementów"];
 
+/** The noun of one item of an action type (`BackgroundActionsResponse.nouns`); "element" when the type has none. */
+export const itemNounOf = (
+  nouns: Record<string, Forms> | undefined,
+  type: string,
+): Forms => nouns?.[type] ?? ITEM_FORMS;
+
 /** The text of the result button: "Pobierz 1 etykietę", "Pobierz 3 etykiety", "Pobierz 10 etykiet". */
 export const resultButtonLabel = (
   { verb, noun }: ResultButton,

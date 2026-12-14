@@ -231,3 +231,16 @@ F9 spec §4 i §11 ustala: publikacja to jedna akcja na model, grupy to kolory, 
 | Q6 | Odmiana `{kolor}` w opisie i tytule (luka 11) | (a) prompty F3/F4 unikają odmiany, „Kopiuj do pozostałych kolorów” podmienia tylko formę podstawową, (b) słownik form koloru | (a). K15 („poprawna forma”) trzeba wtedy przeformułować |
 | Q7 | Kolizja SKU przy awarii Redis (N10): poprawić w F1? | (a) tak, w K1, (b) wpis do NOTES, poza F1 | (a), bo K1 i tak zmienia nadawanie SKU (N2) |
 | Q8 | Kiedy produkt jest „done” przy częściowej publikacji (luka 3)? | (a) po pierwszej udanej ofercie, (b) po pełnym sukcesie | (a): od tej chwili zmiany treści muszą iść na Allegro. Wersja robocza i tak znika dopiero po pełnym sukcesie |
+
+## 12. Decyzje użytkownika (2026-12-14)
+
+Do wprowadzenia w spec F1 przez wątek 1F.
+
+| # | Decyzja |
+|---|---|
+| Q1 | Układ „dwa teksty” w sekcji opisu znika z edytora opisu (makieta D i spec §2). Allegro nie przyjmuje dwóch tekstów obok siebie. Sprawdzenie na sandboxie niepotrzebne |
+| Q2 | Oferta jest wystawiona po odpowiedzi Allegro 201 albo 202 |
+| Q3 | Dwa kolory jednego modelu o tej samej nazwie: odmowa przy imporcie i publikacji, bez zmiany klucza |
+| Q4 | Zwrot zostaje jak dziś. Zasada: zmiana stanu z 0 na więcej wznawia ofertę, a gdy jej nie ma, tworzy ją. Po F1 ma działać tak samo. Doprecyzowanie w toku (fakt: dziś tworzy ją tylko ręczna zmiana stanu, zwrot tylko wznawia istniejącą) |
+| Q5 | Tabela rozmiarów bez odpowiednika na Allegro blokuje publikację |
+| Q6–Q8 | do wyjaśnienia |

@@ -8,6 +8,7 @@ import {
   emptyCounts,
   type ItemOutcome,
   markActionResolved,
+  type NewAction,
   purgeOldActions,
   RETENTION_MS,
   readItems,
@@ -21,10 +22,10 @@ import {
   taskActionId,
 } from "@/server/background-actions/store";
 import type {
-  ActionItem,
   ActionState,
   ActionSummary,
   ItemState,
+  NewItem,
 } from "@/server/background-actions/types";
 import { flushRedis } from "../../support/redis";
 
@@ -45,25 +46,12 @@ function newAction(
     id: options.id ?? randomUUID(),
     type: options.type ?? `test-${randomUUID()}`,
   };
-  const summary: ActionSummary = {
-    ...ref,
-    title: "Test",
-    author: ANNA,
-    startedAt: now,
-    progressAt: now,
-    state: "running",
-    counts: { ...emptyCounts(), waiting: keys.length },
-    total: keys.length,
-  };
-  const items: ActionItem[] = keys.map((key, index) => ({
+  const action: NewAction = { ...ref, title: "Test", author: ANNA };
+  const items: NewItem[] = keys.map((key) => ({
     key,
-    index,
     name: `Zamówienie ${key}`,
-    state: "waiting",
-    attempts: 0,
-    updatedAt: now,
   }));
-  return { ref, record: { summary, items, settings: { tags: [] } } };
+  return { ref, record: { action, items, settings: { tags: [] }, now } };
 }
 
 async function startAction(
@@ -126,6 +114,7 @@ const outcome = (state: ItemOutcome["state"]): ItemOutcome => ({
 describe("background action store", () => {
   it("runs an item once for double starts, duplicate messages and two workers at once (K3)", async () => {
     const { ref, record } = newAction(["1042", "1057"]);
+    record.action.groups = [];
 
     // A double click: the same id twice at once creates one action; a later start returns it as it is.
     const starts = await Promise.all([
@@ -138,11 +127,23 @@ describe("background action store", () => {
     ]);
     const again = await createActionRecord({
       ...newAction(["9999"], { id: ref.id, type: ref.type }).record,
-      summary: { ...record.summary, title: "Other" },
+      action: { ...record.action, title: "Other" },
     });
     expect(again).toMatchObject({
       status: "exists",
       summary: { title: "Test" },
+    });
+    // The script sets the counters and the state, and stores no empty array (cjson would turn it into {}).
+    expect(await readSummary(ref.id)).toStrictEqual({
+      id: ref.id,
+      type: ref.type,
+      title: "Test",
+      author: ANNA,
+      startedAt: T0,
+      progressAt: T0,
+      state: "running",
+      counts: { ...emptyCounts(), waiting: 2 },
+      total: 2,
     });
 
     // Another action with a locked item: CONFLICT with its name, and nothing of it is saved.
@@ -244,6 +245,24 @@ describe("background action store", () => {
     expect(retried).toEqual(["1057"]);
     expect(told).toHaveLength(1);
     expect(told[0]?.by).toBeDefined();
+
+    // Meanwhile another action took the failed item: the retry is a CONFLICT and changes nothing.
+    await finish(ref, "1057", outcome("data_error"));
+    const taker = await startAction(["1057"], { type: ref.type });
+    expect(
+      await retryItems(ref, {
+        keys: ["1057"],
+        from: ["data_error"],
+        by: ANNA,
+        now: T0,
+      }),
+    ).toEqual({
+      status: "conflict",
+      key: "1057",
+      name: "Zamówienie 1057",
+      actionId: taker.id,
+    });
+    expect((await readItems(ref.id))[1]?.state).toBe("data_error");
     await expectConsistent(ref);
   });
 
@@ -317,8 +336,16 @@ describe("background action store", () => {
       verifyFirst: true,
       retriedBy: ANNA,
     });
+    expect(
+      await retryItems(ref, {
+        keys: [],
+        from: ["skipped"],
+        by: KASIA,
+        now: T0 + 2,
+      }),
+    ).toMatchObject({ status: "ok", retried: [] });
     const skipped = await retryItems(ref, {
-      keys: [],
+      keys: "all",
       from: ["skipped"],
       by: KASIA,
       now: T0 + 2,
@@ -343,12 +370,17 @@ describe("background action store", () => {
       ref,
       "a",
       { state: "succeeded", result: { text: "Numer 123" } },
-      { states: ["needs_check"] },
+      { states: ["needs_check"], by: ANNA },
       T0,
     );
     expect(confirm).toMatchObject({
       status: "saved",
-      item: { state: "succeeded", result: { text: "Numer 123" } },
+      item: {
+        state: "succeeded",
+        result: { text: "Numer 123" },
+        confirmedBy: ANNA,
+        confirmedAt: T0,
+      },
     });
     expect(
       (
@@ -356,7 +388,7 @@ describe("background action store", () => {
           ref,
           "a",
           outcome("succeeded"),
-          { states: ["needs_check"] },
+          { states: ["needs_check"], by: KASIA },
           T0,
         )
       ).status,
@@ -431,19 +463,38 @@ describe("background action store", () => {
         purged: false,
       },
       "resolved 7 days ago": {
-        end: () => ended("data_error", T0, old),
+        end: () => ended("data_error", T0, (ref) => resolve(ref, old)),
         purged: true,
       },
       "failed long ago, resolved 6 days ago": {
-        end: () => ended("data_error", T0, fresh),
+        end: () => ended("data_error", T0, (ref) => resolve(ref, fresh)),
+        purged: false,
+      },
+      "failed 8 days ago, warning settled today": {
+        end: () =>
+          ended("warning", now - 8 * DAY, (ref) =>
+            saveItemResult(
+              ref,
+              "x",
+              { state: "succeeded" },
+              { states: ["warning"], by: ANNA },
+              now,
+            ),
+          ),
         purged: false,
       },
     };
-    async function ended(state: ItemState, at: number, resolvedAt?: number) {
+    const resolve = (ref: ActionRef, at: number) =>
+      markActionResolved(ref.id, ANNA, at);
+    async function ended(
+      state: ItemState,
+      at: number,
+      then?: (ref: ActionRef) => Promise<unknown>,
+    ) {
       const ref = await startAction(["x"], { now: at });
       if (state === "skipped") await stopActionItems(ref, ANNA, at);
       else await finish(ref, "x", outcome(state as ItemOutcome["state"]), at);
-      if (resolvedAt) await markActionResolved(ref.id, ANNA, resolvedAt);
+      await then?.(ref);
       return ref;
     }
     const refs = new Map<string, ActionRef>();

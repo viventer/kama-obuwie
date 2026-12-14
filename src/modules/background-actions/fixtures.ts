@@ -14,6 +14,7 @@ import type {
   ItemState,
   NumberField,
   Person,
+  ResultButton,
 } from "@/server/background-actions/types";
 
 export const FIXTURE_VIEWER: Person = { id: "user-me", name: "Marta" };
@@ -35,6 +36,12 @@ export const FIXTURE_LABELS: Record<string, string> = {
 const at = (day: string, time: string) =>
   Date.parse(`2026-12-${day}T${time}:00+01:00`);
 const TODAY = (time: string) => at("11", time);
+
+const LABELS_RESULT: ResultButton = {
+  verb: "Pobierz",
+  noun: ["etykietę", "etykiety", "etykiet"],
+  href: "#",
+};
 
 const NUMBERS: Record<"labels" | "listing", NumberField> = {
   labels: {
@@ -253,7 +260,7 @@ function labels(
       startedAt: TODAY("09:42"),
       finishedAt: TODAY("09:44"),
       state: "failed",
-      result: { label: "Pobierz 10 etykiet", href: "#" },
+      result: LABELS_RESULT,
       ...overrides,
     },
     orders(LABEL_ORDERS, {
@@ -449,7 +456,7 @@ export function fixtureActions(): FixtureAction[] {
         startedAt: at("08", "10:03"),
         finishedAt: at("08", "10:05"),
         state: "succeeded",
-        result: { label: "Pobierz 9 etykiet", href: "#" },
+        result: LABELS_RESULT,
       },
       orders([
         "A2PLK83",
@@ -599,9 +606,9 @@ export const FIXTURE_SCENARIOS: Record<string, () => FixtureAction[]> = {
             },
             N5QWE12: {
               state: "succeeded",
-              result: {
-                text: "Oznaczone jako wykonane: Anna, 10:18. Numer przesyłki: 620999512345678901234567",
-              },
+              confirmedBy: ANNA,
+              confirmedAt: TODAY("10:18"),
+              result: { text: "Numer przesyłki: 620999512345678901234567" },
             },
           },
           { state: "running", finishedAt: undefined },

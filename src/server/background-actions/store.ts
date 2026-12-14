@@ -21,6 +21,7 @@ import type {
   ItemResult,
   ItemState,
   ItemWarning,
+  NewItem,
   Person,
   RetryOutcome,
 } from "./types";
@@ -68,12 +69,22 @@ local ACTIVE = { waiting = true, running = true, retrying = true }
 local PROBLEM = { data_error = true, transient_error = true, needs_check = true, warning = true }
 local META = "${META_FIELD}"
 
+local STATES = cjson.decode('${JSON.stringify(ITEM_STATES)}')
+
 local function reply(t) return cjson.encode(t) end
 local function decode(raw) if raw then return cjson.decode(raw) end return nil end
 local function getSummary(id) return decode(redis.call("HGET", KEYS[1], id)) end
 local function putSummary(s) redis.call("HSET", KEYS[1], s.id, cjson.encode(s)) end
 local function getItem(key) return decode(redis.call("HGET", KEYS[2], key)) end
 local function putItem(item) redis.call("HSET", KEYS[2], item.key, cjson.encode(item)) end
+
+-- cjson decodes [] into an empty table and encodes it back as {}: never store one.
+local function strip(t)
+  for k, v in pairs(t) do
+    if type(v) == "table" and next(v) == nil then t[k] = nil end
+  end
+  return t
+end
 
 local function move(s, from, to)
   s.counts[from] = s.counts[from] - 1
@@ -89,8 +100,9 @@ local function refresh(s, now)
   elseif c.data_error + c.transient_error + c.needs_check + c.warning > 0 then state = "failed"
   elseif c.skipped > 0 then state = "stopped"
   else state = "succeeded" end
+  -- Every change to a final state starts the retention again, e.g. failed, then settled by a person.
   if state == "running" then s.finishedAt = nil
-  elseif s.state == "running" or not s.finishedAt then s.finishedAt = now end
+  elseif state ~= s.state or not s.finishedAt then s.finishedAt = now end
   s.state = state
 end
 
@@ -108,9 +120,9 @@ end
 
 const script = (body: string) => `${PRELUDE}\n${body}`;
 
-// KEYS: actions, items, locks. ARGV: summary, meta, items.
+// KEYS: actions, items, locks. ARGV: new action, meta, new items, now.
 const CREATE = script(`
-local s = cjson.decode(ARGV[1])
+local s = strip(cjson.decode(ARGV[1]))
 local existing = getSummary(s.id)
 if existing then return reply({ status = "exists", summary = existing }) end
 local items = cjson.decode(ARGV[3])
@@ -120,7 +132,20 @@ for _, item in ipairs(items) do
     return reply({ status = "conflict", key = item.key, name = item.name, actionId = holder })
   end
 end
-for _, item in ipairs(items) do
+local now = tonumber(ARGV[4])
+s.counts = {}
+for _, state in ipairs(STATES) do s.counts[state] = 0 end
+s.counts.waiting = #items
+s.total = #items
+s.state = "running"
+s.startedAt = now
+s.progressAt = now
+for index, item in ipairs(items) do
+  strip(item)
+  item.index = index - 1
+  item.state = "waiting"
+  item.attempts = 0
+  item.updatedAt = now
   redis.call("HSET", KEYS[3], item.key, s.id)
   putItem(item)
 end
@@ -185,6 +210,9 @@ item.check = outcome.check
 item.result = outcome.result
 item.nextAttemptAt = outcome.nextAttemptAt
 item.verifyFirst = outcome.verifyFirst
+-- A person's decision ("Wykonało się", the warning button) records who made it; a worker's result clears it.
+item.confirmedBy = guard.by
+if guard.by then item.confirmedAt = now else item.confirmedAt = nil end
 item.deadline = nil
 item.claimId = nil
 item.updatedAt = now
@@ -196,19 +224,20 @@ putSummary(s)
 return reply({ status = "saved", item = item, summary = s })
 `);
 
-// KEYS: actions, items, locks. ARGV: id, type, now, keys (empty: every item), from states, by, runSkipped.
+// KEYS: actions, items, locks. ARGV: id, type, now, keys ("all" or a JSON array), from states, by, runSkipped.
 const RETRY = script(`
 local s = load(ARGV[1], ARGV[2])
 if not s then return reply({ status = "missing" }) end
 local now = tonumber(ARGV[3])
-local keys = cjson.decode(ARGV[4])
+local everyItem = ARGV[4] == "all"
+local keys = everyItem and {} or cjson.decode(ARGV[4])
 local from = {}
 for _, state in ipairs(cjson.decode(ARGV[5])) do from[state] = true end
 local by = cjson.decode(ARGV[6])
 local runSkipped = ARGV[7] == "1"
 
 local candidates, active = {}, {}
-if #keys == 0 then
+if everyItem then
   local all = redis.call("HGETALL", KEYS[2])
   for i = 1, #all, 2 do
     if all[i] ~= META then
@@ -246,6 +275,8 @@ for _, item in ipairs(candidates) do
   item.warning = nil
   item.check = nil
   item.result = nil
+  item.confirmedBy = nil
+  item.confirmedAt = nil
   item.nextAttemptAt = nil
   item.updatedAt = now
   redis.call("HSET", KEYS[3], item.key, s.id)
@@ -311,7 +342,6 @@ if s.state ~= "succeeded" and s.state ~= "stopped" and s.state ~= "resolved" the
   return reply({ status = "kept" })
 end
 local ended = s.finishedAt or s.startedAt
-if s.resolved and s.resolved.at > ended then ended = s.resolved.at end
 if ended > tonumber(ARGV[2]) then return reply({ status = "kept" }) end
 redis.call("HDEL", KEYS[1], s.id)
 redis.call("DEL", KEYS[2])
@@ -377,16 +407,24 @@ export type CreateResult =
   | { status: "created" | "exists"; summary: ActionSummary }
   | Conflict;
 
+/** The fields of a new action given by the caller. The script sets the counters, the state and the times. */
+export type NewAction = Pick<
+  ActionSummary,
+  "id" | "type" | "title" | "author" | "groups" | "result"
+>;
+
 /**
- * Saves a new action with its items and locks them. An item locked by another action: `conflict` and nothing is saved.
- * The same id again: `exists` with the stored summary, whatever the input.
+ * Saves a new action with its items and locks them: the items wait, in the given order, the action runs. An item
+ * locked by another action: `conflict` and nothing is saved. The same id again: `exists` with the stored summary,
+ * whatever the input.
  */
 export async function createActionRecord(input: {
-  summary: ActionSummary;
-  items: ActionItem[];
+  action: NewAction;
+  items: NewItem[];
   settings: unknown;
+  now: number;
 }): Promise<CreateResult> {
-  const { summary, items, settings } = input;
+  const { action, items, settings, now } = input;
   const keys = new Set(items.map((item) => item.key));
   if (items.length === 0 || keys.size !== items.length)
     throw new Error("An action needs items with unique keys");
@@ -394,8 +432,8 @@ export async function createActionRecord(input: {
     throw new Error('An item key must not start with "@"');
   return run<CreateResult>(
     CREATE,
-    [ACTIONS_KEY, itemsKey(summary.id), locksKey(summary.type)],
-    [json(summary), json({ settings }), json(items)],
+    [ACTIONS_KEY, itemsKey(action.id), locksKey(action.type)],
+    [json(action), json({ settings }), json(items), String(now)],
   );
 }
 
@@ -460,8 +498,10 @@ export type ItemOutcome = {
   verifyFirst?: boolean;
 };
 
-/** A worker saves only its own claim; a decision of a person names the states it applies to. */
-export type SaveGuard = { claimId: string } | { states: ItemState[] };
+/** A worker saves only its own claim; a decision of a person names the states it applies to and who made it. */
+export type SaveGuard =
+  | { claimId: string }
+  | { states: ItemState[]; by: Person };
 
 export type SaveResult =
   | { status: "saved"; item: ActionItem; summary: ActionSummary }
@@ -490,7 +530,7 @@ export type RetryResult =
   | { status: "missing" };
 
 /**
- * Starts items again: those of `keys` (or, with no keys, every item) that are in one of the `from` states become
+ * Starts items again: those of `keys` (or of the whole action with "all") that are in one of the `from` states become
  * `waiting` with attempts from 0, locked again and marked with who retried. From `needs_check` it also records who
  * decided. Removes the "resolved" mark. An item locked by another action: `conflict` and nothing changes. Items of
  * `keys` that are already active come back in `alreadyActive`.
@@ -498,7 +538,8 @@ export type RetryResult =
 export async function retryItems(
   ref: ActionRef,
   input: {
-    keys: string[];
+    /** An empty array retries nothing. */
+    keys: string[] | "all";
     from: ItemState[];
     by: Person;
     now: number;
@@ -506,6 +547,8 @@ export async function retryItems(
     runSkipped?: boolean;
   },
 ): Promise<RetryResult> {
+  if (ref.type === SYSTEM_TYPE)
+    throw new Error("An automatic task is run again by its SystemTask");
   const result = await run<RetryResult>(
     RETRY,
     [ACTIONS_KEY, itemsKey(ref.id), locksKey(ref.type)],
@@ -513,7 +556,7 @@ export async function retryItems(
       ref.id,
       ref.type,
       String(input.now),
-      json(input.keys),
+      input.keys === "all" ? "all" : json(input.keys),
       json(input.from),
       json(input.by),
       input.runSkipped ? "1" : "0",
@@ -570,10 +613,7 @@ export async function purgeOldActions(now: number): Promise<string[]> {
   const cutoff = now - RETENTION_MS;
   const purged: string[] = [];
   for (const summary of await readSummaries()) {
-    const ended = Math.max(
-      summary.finishedAt ?? summary.startedAt,
-      summary.resolved?.at ?? 0,
-    );
+    const ended = summary.finishedAt ?? summary.startedAt;
     if (summary.state === "running" || summary.state === "failed") continue;
     if (ended > cutoff) continue;
     const result = await run<{ status: string }>(

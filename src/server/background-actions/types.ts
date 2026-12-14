@@ -3,6 +3,7 @@
  * Types only: the panel imports this file with `import type`. Times are milliseconds since the epoch.
  */
 import type { z } from "zod";
+import type { Actor } from "@/server/auth/permissions";
 
 /** Spec §5.2, "Stan akcji": the first matching row wins (see `actionStateOf` in store.ts). */
 export type ActionState =
@@ -35,8 +36,16 @@ export type ItemCounts = Record<ItemState, number>;
 /** Who did something. `id` is the users document id, or "system" with the name "System". */
 export type Person = { id: string; name: string };
 
-/** A button of the whole action, e.g. "Pobierz 10 etykiet". */
-export type ResultButton = { label: string; href: string };
+/**
+ * A button of the whole action. The panel writes `verb`, the number of succeeded items and `noun` in the form for that
+ * number: "Pobierz 1 etykietę", "Pobierz 3 etykiety", "Pobierz 10 etykiet".
+ */
+export type ResultButton = {
+  verb: string;
+  /** The forms for 1, for 2–4 (22–24…) and for 5 and more. */
+  noun: [one: string, few: string, many: string];
+  href: string;
+};
 
 /** One row of the list and of the indicator. `bg:actions` holds one per action. */
 export type ActionSummary = {
@@ -128,6 +137,9 @@ export type ActionItem = {
   retriedAt?: number;
   /** Who chose "Nie wykonało się, ponów"; `perform` gets it to record it in the feature's own data. */
   decidedBy?: Person;
+  /** Who settled the item by hand ("Wykonało się", the warning button) and when. Cleared by the next attempt. */
+  confirmedBy?: Person;
+  confirmedAt?: number;
   updatedAt: number;
 };
 
@@ -220,6 +232,16 @@ export type BackgroundOperation<SettingsSchema extends z.ZodType = z.ZodType> =
       >,
     ): Promise<void>;
   };
+
+/**
+ * An automatic task (spec §3.6), shown as the failed action `system:<key>` with one item. "Ponów" of such an action goes
+ * only through `getSystemTask(key).rerun`, never through `retryItems`: the store refuses the `system` type.
+ */
+export type SystemTask = {
+  key: string;
+  title: string;
+  rerun(actor: Actor): Promise<void>;
+};
 
 /** A QStash message to `POST /api/jobs/background-actions`. */
 export type JobMessage =

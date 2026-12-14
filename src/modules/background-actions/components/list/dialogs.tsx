@@ -298,10 +298,15 @@ export function NumberDialog({
     if (problem) return setError(problem);
     inFlight.current = true;
     setSending(true);
-    setError((await onSubmit(value.trim())) ?? undefined);
+    const refusal = (await onSubmit(value.trim())) ?? undefined;
+    setError(refusal);
     setSending(false);
     inFlight.current = false;
+    // The disabled submit button lost the focus; a refusal sends the person back to the number.
+    if (refusal) document.getElementById("background-action-number")?.focus();
   };
+  // The notice says it already: a refusal of the same change under the field would repeat it.
+  const shownError = notice ? undefined : error;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
@@ -329,16 +334,16 @@ export function NumberDialog({
               autoComplete="off"
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              aria-invalid={Boolean(error)}
+              aria-invalid={Boolean(shownError)}
               aria-describedby="background-action-number-hint"
               className="tabular-nums"
             />
             <p
               id="background-action-number-hint"
-              role={error ? "alert" : undefined}
-              className={`text-sm ${error ? BAD : "text-muted-foreground"}`}
+              role={shownError ? "alert" : undefined}
+              className={`text-sm ${shownError ? BAD : "text-muted-foreground"}`}
             >
-              {error ?? field.format}
+              {shownError ?? field.format}
             </p>
           </div>
           {notice && <Notice text={notice} />}

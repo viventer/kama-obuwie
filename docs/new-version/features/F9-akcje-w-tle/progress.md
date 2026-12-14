@@ -8,15 +8,12 @@ Gałąź główna: `feature/F9-akcje-w-tle`. TEST_SLOT: koordynator 0, S1 1, U1 
 |---|---|---|---|
 | warunki startu | – | spełnione 2026-12-14 (build wymaga `.env.local` z `dev-stack.sh setup`) | – |
 | A1 podstawy | `feature/F9-podstawy`, `fix/F9-podstawy-r1` | scalone po R1 | fb7be67 |
-| S1 silnik | `feature/F9-silnik` | scalone | 5d74f0d |
-| P1 wskaźnik | `feature/F9-wskaznik` | scalone | d785bf6 |
-| U1 zakładka | `feature/F9-zakladka` | scalone, E2E pomocnik poprawiony (a42df87) | 5db85fd |
-| R1 serwer | – | nie scalać: STOP/RETRY bez verify (krytyczne), resolveWarning 2×, blokada po purge | – |
-| R2 ekran | – | nie scalać: zakładka bez `useActionsPageOpen`, znikające elementy, pending, fokus | – |
-| poprawki serwera | `feature/F9-poprawki-serwer` | w toku (S1, Opus) | – |
-| poprawki ekranu | `feature/F9-poprawki-ekran` | w toku (Sonnet) | – |
-| E2E | – | 5/6, test F9 czeka na poprawki ekranu | – |
-| V1 | – | czeka | – |
+| S1, P1, U1 | `feature/F9-silnik`, `-wskaznik`, `-zakladka` | scalone | 5d74f0d, d785bf6, 5db85fd |
+| poprawki po R1, R2 | `feature/F9-poprawki-serwer`, `-ekran` | scalone | 1c9643c, 56e1552 |
+| V1 | – | raport `v1-raport.md`, B1–B7 | 41e8887 |
+| poprawki po V1 | `feature/F9-v1-serwer`, `-ekran` | scalone, potwierdzone przez V1 (§7 raportu) | d8edb7b, 211f95a |
+| check, E2E | – | zielone na 430cf6e | – |
+| odbiór | – | czeka na logowanie użytkownika | – |
 
 ## Decyzje użytkownika (2026-12-14)
 

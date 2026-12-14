@@ -19,6 +19,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { dayAndClock, itemNounOf } from "@/modules/background-actions/format";
 import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
 import type { ActionSummary } from "@/server/background-actions/types";
 import { showCompletionToast } from "./CompletionToast";
@@ -28,7 +29,6 @@ import {
   countActions,
   doneItems,
   finishedMine,
-  formatWhen,
   onlyWarnings,
   pickPreview,
   progressLabel,
@@ -62,7 +62,7 @@ function PreviewEntry({
   const meta = [
     progressLabel(action),
     action.author.name,
-    formatWhen(action.startedAt, now),
+    dayAndClock(action.startedAt, now),
   ].join(" · ");
   return (
     <li>
@@ -122,7 +122,8 @@ export default function BackgroundActions() {
       data.actions,
       data.viewerId,
     )) {
-      if (!pageShows(action)) showCompletionToast(action);
+      if (!pageShows(action))
+        showCompletionToast(action, itemNounOf(data.nouns, action.type));
     }
     previous.current = data.actions;
   }, [data, pageShows]);

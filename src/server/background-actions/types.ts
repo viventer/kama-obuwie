@@ -95,6 +95,10 @@ export type NumberField = {
 export type ItemCheck = {
   serviceLabel: string;
   serviceHref: string;
+  /** "w InPost": the service in the form that follows "w", for "Najpierw sprawdź w InPost…". */
+  serviceIn?: string;
+  /** "z InPostu": the service in the form that follows "z", for "Przepisz numer przesyłki z InPostu". */
+  serviceFrom?: string;
   /** "Jeśli przesyłka już istnieje, zapłacisz za drugą." */
   repeatRisk: string;
   /** Present when "Wykonało się" asks for a number. */
@@ -192,6 +196,8 @@ export type BackgroundOperation<SettingsSchema extends z.ZodType = z.ZodType> =
     type: string;
     /** For the "Rodzaj" filter, e.g. "Wyróżnienia". */
     label: string;
+    /** The noun of one item in the forms for 1, 2–4 and 5 and more, e.g. ["zamówienie", "zamówienia", "zamówień"]. Default: "element". */
+    itemNoun?: [one: string, few: string, many: string];
     settings: SettingsSchema;
     /** QStash parallelism for this type: the feature knows the limits of its service. */
     parallelism: number;
@@ -258,6 +264,8 @@ export type BackgroundActionsResponse = {
   items?: Record<string, ActionItem[]>;
   /** type → label, for the "Rodzaj" filter. */
   labels: Record<string, string>;
+  /** type → the noun of one item (`BackgroundOperation.itemNoun`); a missing type reads as "element", "elementy", "elementów". */
+  nouns: Record<string, [one: string, few: string, many: string]>;
 };
 
 /** Result of `searchItems`: the matching items of each action, newest action first. */

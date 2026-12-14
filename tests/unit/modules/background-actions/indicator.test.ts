@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   finishedMine,
   pickPreview,
-  pluralForm,
   pollInterval,
-  resultLabel,
   stateLabel,
 } from "@/modules/background-actions/components/indicator/logic";
+import {
+  countLabel,
+  itemNounOf,
+  pluralForm,
+  resultButtonLabel,
+} from "@/modules/background-actions/format";
 import type {
   ActionState,
   ActionSummary,
@@ -125,7 +129,7 @@ describe("texts and polling", () => {
       href: "/x",
     };
     expect(
-      [1, 2, 4, 5, 12, 14, 22, 25].map((n) => resultLabel(button, n)),
+      [1, 2, 4, 5, 12, 14, 22, 25].map((n) => resultButtonLabel(button, n)),
     ).toEqual([
       "Pobierz 1 etykietę",
       "Pobierz 2 etykiety",
@@ -137,6 +141,14 @@ describe("texts and polling", () => {
       "Pobierz 25 etykiet",
     ]);
     expect(pluralForm(0, ["a", "b", "c"])).toBe("c");
+  });
+
+  it("an item is counted with the noun of its kind of action, „element” when the kind gives none", () => {
+    const nouns = { labels: ["zamówienie", "zamówienia", "zamówień"] as const };
+    expect(countLabel(3, itemNounOf(nouns, "labels"))).toBe("3 zamówienia");
+    expect(countLabel(5, itemNounOf(nouns, "labels"))).toBe("5 zamówień");
+    expect(countLabel(2, itemNounOf(nouns, "other"))).toBe("2 elementy");
+    expect(countLabel(1, itemNounOf(undefined, "other"))).toBe("1 element");
   });
 
   it("the pause between reads follows spec §5.4", () => {

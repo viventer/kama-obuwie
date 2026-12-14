@@ -2,7 +2,10 @@
 
 import { useSearchParams } from "next/navigation";
 // Written by P1 (indicator): the single polling hook of the whole panel. The tab does not poll on its own.
-import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
+import {
+  useActionsPageOpen,
+  useBackgroundActions,
+} from "@/modules/background-actions/hooks/useBackgroundActions";
 import ActionsScreen from "./ActionsScreen";
 
 /**
@@ -11,6 +14,8 @@ import ActionsScreen from "./ActionsScreen";
  */
 export default function ActionsView() {
   const source = useBackgroundActions();
+  // Tells the poll that this page shows the actions: reads every 5 s with the items, and no end-of-action messages.
+  useActionsPageOpen();
   const focusActionId = useSearchParams().get("action") ?? undefined;
   return <ActionsScreen {...source} focusActionId={focusActionId} />;
 }

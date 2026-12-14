@@ -3,6 +3,7 @@
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { itemNounOf } from "@/modules/background-actions/format";
 import type {
   ActionItem,
   ActionSummary,
@@ -74,6 +75,9 @@ export default function ActionsScreen({
   const [loaded, setLoaded] = useState<
     Record<string, { signature: string; items: ActionItem[] }>
   >({});
+  // The last items the poll carried for each action: they stay when the action leaves "failed" and "running" and the
+  // poll stops carrying them, so rows do not vanish under the cursor while the full read is on its way (K18).
+  const [seen, setSeen] = useState<Record<string, ActionItem[]>>({});
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const loading = useRef(new Set<string>());
 
@@ -82,7 +86,8 @@ export default function ActionsScreen({
   const viewerId = data?.viewerId ?? "";
   const search = useItemSearch(
     filters.query,
-    actions.map((a) => `${a.id}:${signatureOf(a)}`).join("|"),
+    // Counters change all the time; what the answer depends on is which actions exist and in which state.
+    actions.map((a) => `${a.id}:${a.state}`).join("|"),
   );
 
   const kindLabel = (action: ActionSummary) =>
@@ -123,6 +128,8 @@ export default function ActionsScreen({
   const changed = Boolean(layout) && !ENTRIES_EQUAL(arranged(), entries);
 
   const lay = () => {
+    // The highlight scrolls to the block and takes the focus: not when the list is laid out from the filter.
+    setHighlighted(null);
     setLayout((now) => ({
       key: layoutKey,
       version: (now?.version ?? 0) + 1,
@@ -160,14 +167,19 @@ export default function ActionsScreen({
     });
   }, [highlighted, layout?.version]);
 
-  // Items of an expanded action the poll does not carry: read them when it expands and when the action changes.
   useEffect(() => {
-    for (const id of expanded) {
-      const action = byId.get(id);
-      if (!action) continue;
-      const have = data?.items?.[id];
+    if (data?.items) setSeen((now) => ({ ...now, ...data.items }));
+  }, [data]);
+
+  // Items the poll does not carry: of an expanded action, and of one that was shown and has left "failed" and
+  // "running". Read when they are needed and again when the action changes.
+  useEffect(() => {
+    for (const action of actions) {
+      const id = action.id;
+      const polled = data?.items?.[id];
+      if (polled && polled.length >= action.total) continue;
+      if (!expanded.has(id) && (polled || !seen[id])) continue;
       const signature = signatureOf(action);
-      if (have && have.length >= action.total) continue;
       if (loaded[id]?.signature === signature || loading.current.has(id))
         continue;
       loading.current.add(id);
@@ -178,12 +190,12 @@ export default function ActionsScreen({
         .catch(() => undefined)
         .finally(() => loading.current.delete(id));
     }
-  }, [expanded, data]);
+  }, [expanded, data, seen, loaded]);
 
   const itemsOf = (action: ActionSummary): ActionItem[] | undefined => {
     const polled = data?.items?.[action.id];
     if (polled && polled.length >= action.total) return polled;
-    return loaded[action.id]?.items ?? polled;
+    return loaded[action.id]?.items ?? seen[action.id] ?? polled;
   };
 
   const toggle = (id: string, open: boolean) =>
@@ -252,6 +264,7 @@ export default function ActionsScreen({
                     narrowed ? search.matched?.[actionId] : itemsOf(action)
                   }
                   viewerId={viewerId}
+                  itemNoun={itemNounOf(data.nouns, action.type)}
                   title={action.title}
                   expanded={expanded.has(actionId)}
                   onExpandedChange={(open) => toggle(actionId, open)}

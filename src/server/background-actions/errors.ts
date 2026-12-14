@@ -23,3 +23,24 @@ export class RetryableError extends Error {
     this.reason = reason;
   }
 }
+
+const MAX_REASON_LENGTH = 300;
+const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/gi;
+/** Polish numbers: 9 digits, optionally in groups and after +48 or 0048, not part of a longer number. */
+const PHONE =
+  /(?<![\d+])(?:(?:\+|00)48[\s-]?)?\d{3}[\s-]?\d{3}[\s-]?\d{3}(?!\d)/g;
+
+/**
+ * A reason from a service before it is saved (spec §5.3): without e-mails and phone numbers of customers, at most
+ * 300 characters.
+ */
+export function sanitizeReason(reason: string): string {
+  const clean = reason
+    .replace(EMAIL, "[e-mail]")
+    .replace(PHONE, "[telefon]")
+    .replace(/\s+/g, " ")
+    .trim();
+  return clean.length > MAX_REASON_LENGTH
+    ? `${clean.slice(0, MAX_REASON_LENGTH - 1)}…`
+    : clean;
+}

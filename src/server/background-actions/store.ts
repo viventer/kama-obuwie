@@ -3,7 +3,8 @@
  *
  * - `bg:actions`: hash, action id → ActionSummary (JSON),
  * - `bg:items:<id>`: hash, item key → ActionItem (JSON), plus the field "@action" with the settings of the action,
- * - `bg:locks:<type>`: hash, item key → id of the action whose item is active (waiting, running or retrying).
+ * - `bg:locks:<type>`: hash, item key → id of the action whose item is active (waiting, running or retrying) or
+ *   waits for a person's check (`needs_check`): its outcome is unknown, so another action must not touch it.
  *
  * Every change of an item changes its state, the counters, the state of the action and the lock in ONE Lua script, so
  * parallel workers cannot make them disagree. The scripts follow the tables of spec §5.2 and declare every key they use.
@@ -66,6 +67,8 @@ export type ActionRef = { id: string; type: string };
 
 const PRELUDE = `
 local ACTIVE = { waiting = true, running = true, retrying = true }
+-- States that hold the lock: active ones, and needs_check until a person decides.
+local LOCKED = { waiting = true, running = true, retrying = true, needs_check = true }
 local PROBLEM = { data_error = true, transient_error = true, needs_check = true, warning = true }
 local META = "${META_FIELD}"
 
@@ -106,7 +109,7 @@ local function refresh(s, now)
   s.state = state
 end
 
--- The lock of an item is held while it is active.
+-- The lock of an item is held while its state is LOCKED.
 local function release(s, key)
   if redis.call("HGET", KEYS[3], key) == s.id then redis.call("HDEL", KEYS[3], key) end
 end
@@ -216,7 +219,7 @@ if guard.by then item.confirmedAt = now else item.confirmedAt = nil end
 item.deadline = nil
 item.claimId = nil
 item.updatedAt = now
-if not ACTIVE[item.state] then release(s, item.key) end
+if not LOCKED[item.state] then release(s, item.key) end
 putItem(item)
 s.progressAt = now
 refresh(s, now)
@@ -334,7 +337,7 @@ putSummary(s)
 return reply({ status = "ok", summary = s })
 `);
 
-// KEYS: actions, items. ARGV: id, cutoff.
+// KEYS: actions, items, locks. ARGV: id, cutoff.
 const PURGE = script(`
 local s = getSummary(ARGV[1])
 if not s then return reply({ status = "missing" }) end
@@ -343,6 +346,10 @@ if s.state ~= "succeeded" and s.state ~= "stopped" and s.state ~= "resolved" the
 end
 local ended = s.finishedAt or s.startedAt
 if ended > tonumber(ARGV[2]) then return reply({ status = "kept" }) end
+-- A resolved action may still hold locks of items that wait for a check.
+for _, key in ipairs(redis.call("HKEYS", KEYS[2])) do
+  if key ~= META then release(s, key) end
+end
 redis.call("HDEL", KEYS[1], s.id)
 redis.call("DEL", KEYS[2])
 return reply({ status = "purged" })
@@ -509,7 +516,7 @@ export type SaveResult =
   | { status: "rejected"; item: ActionItem }
   | { status: "missing" };
 
-/** Saves the outcome of an attempt or of a decision. Leaving an active state releases the lock. */
+/** Saves the outcome of an attempt or of a decision. A state other than active or `needs_check` releases the lock. */
 export function saveItemResult(
   ref: ActionRef,
   key: string,
@@ -608,7 +615,7 @@ export function markActionResolved(
   );
 }
 
-/** Removes succeeded, stopped and resolved actions that ended more than 7 days ago. Returns their ids. */
+/** Removes succeeded, stopped and resolved actions that ended more than 7 days ago, with their locks. Returns their ids. */
 export async function purgeOldActions(now: number): Promise<string[]> {
   const cutoff = now - RETENTION_MS;
   const purged: string[] = [];
@@ -618,7 +625,7 @@ export async function purgeOldActions(now: number): Promise<string[]> {
     if (ended > cutoff) continue;
     const result = await run<{ status: string }>(
       PURGE,
-      [ACTIONS_KEY, itemsKey(summary.id)],
+      [ACTIONS_KEY, itemsKey(summary.id), locksKey(summary.type)],
       [summary.id, String(cutoff)],
     );
     if (result.status === "purged") purged.push(summary.id);
@@ -711,7 +718,7 @@ export async function readSettings(actionId: string): Promise<unknown> {
   return meta?.settings;
 }
 
-/** item key → action id, for the active items of a type. */
+/** item key → action id, for the items of a type that are active or wait for a check. */
 export async function readLocks(type: string): Promise<Record<string, string>> {
   const all = await redis.hgetall<Record<string, unknown>>(locksKey(type));
   return Object.fromEntries(

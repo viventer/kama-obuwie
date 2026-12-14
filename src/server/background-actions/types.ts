@@ -13,7 +13,7 @@ export type ActionState =
   | "stopped" // zatrzymana: skipped items, nothing failed
   | "succeeded"; // udana
 
-/** Spec §3.4. `waiting`, `running` and `retrying` are active: they hold the item's lock. */
+/** Spec §3.4. `waiting`, `running` and `retrying` are active. They and `needs_check` hold the item's lock. */
 export type ItemState =
   | "waiting" // czeka
   | "running" // w toku: claimed by a worker until `deadline`

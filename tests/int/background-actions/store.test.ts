@@ -81,7 +81,7 @@ async function finish(
   expect(saved.status).toBe("saved");
 }
 
-/** Counters equal the items counted by state, and exactly the active items hold a lock of this action. */
+/** Counters equal the items counted by state, and exactly the active and needs_check items hold a lock of this action. */
 async function expectConsistent(ref: ActionRef): Promise<ActionSummary> {
   const [summary, items, locks] = await Promise.all([
     readSummary(ref.id),
@@ -94,7 +94,9 @@ async function expectConsistent(ref: ActionRef): Promise<ActionSummary> {
   expect(summary.counts).toEqual(counted);
   expect(summary.total).toBe(items.length);
   const active = items
-    .filter((item) => ["waiting", "running", "retrying"].includes(item.state))
+    .filter((item) =>
+      ["waiting", "running", "retrying", "needs_check"].includes(item.state),
+    )
     .map((item) => item.key)
     .sort();
   const locked = Object.entries(locks)
@@ -462,8 +464,8 @@ describe("background action store", () => {
         end: () => ended("retrying", T0),
         purged: false,
       },
-      "resolved 7 days ago": {
-        end: () => ended("data_error", T0, (ref) => resolve(ref, old)),
+      "resolved 7 days ago, an item still to check": {
+        end: () => ended("needs_check", T0, (ref) => resolve(ref, old)),
         purged: true,
       },
       "failed long ago, resolved 6 days ago": {
@@ -517,7 +519,10 @@ describe("background action store", () => {
       ),
     );
     for (const [name, ref] of refs)
-      if (cases[name]?.purged) expect(await readItems(ref.id)).toEqual([]);
+      if (cases[name]?.purged) {
+        expect(await readItems(ref.id)).toEqual([]);
+        expect(Object.values(await readLocks(ref.type))).not.toContain(ref.id);
+      }
   });
 
   it("keeps one entry per failing automatic task and removes it after a success", async () => {

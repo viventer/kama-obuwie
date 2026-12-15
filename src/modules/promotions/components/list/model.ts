@@ -160,12 +160,14 @@ export type RowView = {
   fallbackSize: string | undefined;
 };
 
-/** Which sizes the row shows and which are chosen. Mirrors the rules of the mockup: chosen, remembered, in action, best. */
+/** Which sizes the row shows and which are chosen. Mirrors the rules of the mockup: chosen, remembered, proposed, in action, best. */
 export function rowView(
   model: ColourModel,
   choice: Choice | undefined,
   states: OfferStates | undefined,
   bestSize: () => ScoredOffer,
+  /** The size the page proposes for this colour, when it does. Shown until the person picks another. */
+  proposedSize?: string,
 ): RowView {
   const { colour } = model;
   const all = model.scored.map((s): RowOffer => {
@@ -186,6 +188,11 @@ export function rowView(
   if (shown.length === 0 && choice) {
     shown = all.filter(
       (s) => choice.sizes.includes(s.offer.size) && free.has(s.offer.size),
+    );
+  }
+  if (shown.length === 0 && proposedSize !== undefined) {
+    shown = all.filter(
+      (s) => s.offer.size === proposedSize && s.mark === "free",
     );
   }
   if (shown.length === 0) shown = all.filter((s) => s.state !== undefined);

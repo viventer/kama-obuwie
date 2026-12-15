@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PromotionColour, PromotionView } from "../schemas";
 import type { OfferStates, SelectedOffer } from "./contract";
 import {
+  afterRead,
   type Choices,
   multipleSet,
   selectedOffers,
@@ -53,9 +54,9 @@ const proposedOffers = (
 
 /**
  * Chosen offers, at first the proposals. Lives only in the state of the page. Reading the data again keeps the choice:
- * only NEW data from Allegro brings new chosen proposals, and only in colours never proposed or touched. The page is also
- * read after an action ends: the proposals then move up, and choosing them would undo "the choice is empty after
- * sending".
+ * the page is also read after an action ends, and choosing the proposals again would undo "the choice is empty after
+ * sending". Only NEW data from Allegro (another `fetchedAt`) replaces the proposals the person never touched with the
+ * new ones; what the person touched stays.
  */
 export function useSelection(
   view: PromotionView,
@@ -72,7 +73,7 @@ export function useSelection(
   if (seen !== fetchedAt) {
     setSeen(fetchedAt);
     setChoices((current) =>
-      withProposals(current, proposedOffers(view, index)),
+      afterRead(current, seen, fetchedAt, proposedOffers(view, index)),
     );
   }
 

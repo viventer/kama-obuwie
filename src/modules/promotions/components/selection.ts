@@ -22,6 +22,8 @@ export type Choice = {
   checked: boolean;
   /** "Kilka rozmiarów": more than one size of the colour may be chosen. */
   multiple: boolean;
+  /** Added from a proposal and not touched by the person since. New data from Allegro replaces such entries. */
+  auto: boolean;
 };
 
 /** By colour id. */
@@ -89,9 +91,27 @@ export function withProposals(
       sizes: [size],
       checked: true,
       multiple: false,
+      auto: true,
     });
   }
   return next;
+}
+
+/**
+ * The page was read again. The same `fetchedAt` is the same data (an action ended, a refresh polled): the choice stays.
+ * New data brings new proposals: the entries added automatically and never touched are replaced by them, the touched
+ * ones (checked, unchecked, another size) stay.
+ */
+export function afterRead(
+  choices: Choices,
+  previousFetchedAt: string | undefined,
+  fetchedAt: string | undefined,
+  proposals: { colourId: string; size: string }[],
+): Choices {
+  if (previousFetchedAt === fetchedAt) return choices;
+  const touched = new Map<string, Choice>();
+  for (const [id, choice] of choices) if (!choice.auto) touched.set(id, choice);
+  return withProposals(touched, proposals);
 }
 
 /**
@@ -106,7 +126,7 @@ export function toggled(
 ): Choices {
   const choice = choices.get(colour.id);
   if (choice && chosenOffers(colour, choice, states).length > 0) {
-    return set(choices, colour.id, { ...choice, checked: false });
+    return set(choices, colour.id, { ...choice, checked: false, auto: false });
   }
   const free = selectableOffers(colour, states).map((o) => o.size);
   const remembered = choice?.sizes.filter((size) => free.includes(size)) ?? [];
@@ -121,6 +141,7 @@ export function toggled(
     sizes,
     checked: true,
     multiple: choice?.multiple ?? false,
+    auto: false,
   });
 }
 
@@ -138,12 +159,14 @@ export function sizeClicked(
       sizes: [size],
       checked: true,
       multiple: false,
+      auto: false,
     });
   }
   if (choice.multiple) {
     if (!chosen.includes(size)) {
       return set(choices, colour.id, {
         ...choice,
+        auto: false,
         sizes: sizeOrder(colour, [...chosen, size]),
       });
     }
@@ -152,16 +175,16 @@ export function sizeClicked(
       choices,
       colour.id,
       left.length === 0
-        ? { ...choice, sizes: chosen, checked: false }
-        : { ...choice, sizes: left },
+        ? { ...choice, sizes: chosen, checked: false, auto: false }
+        : { ...choice, sizes: left, auto: false },
     );
   }
   return set(
     choices,
     colour.id,
     chosen.length === 1 && chosen[0] === size
-      ? { ...choice, checked: false }
-      : { ...choice, sizes: [size] },
+      ? { ...choice, checked: false, auto: false }
+      : { ...choice, sizes: [size], auto: false },
   );
 }
 
@@ -175,13 +198,21 @@ export function multipleSet(
 ): Choices {
   const choice = choices.get(colour.id);
   if (!choice) return choices;
-  if (multiple) return set(choices, colour.id, { ...choice, multiple });
+  if (multiple)
+    return set(choices, colour.id, { ...choice, multiple, auto: false });
   const chosen = chosenOffers(colour, choice, states).map((o) => o.size);
+  // One size stays, also when the other one is busy now (it would come back as a second size when it frees up).
+  const pool = chosen.length > 0 ? chosen : choice.sizes;
   const kept =
-    chosen.length > 1
-      ? [chosen.reduce((best, size) => (rank(size) > rank(best) ? size : best))]
-      : choice.sizes;
-  return set(choices, colour.id, { ...choice, multiple, sizes: kept });
+    pool.length > 1
+      ? [pool.reduce((best, size) => (rank(size) > rank(best) ? size : best))]
+      : pool;
+  return set(choices, colour.id, {
+    ...choice,
+    multiple,
+    sizes: kept,
+    auto: false,
+  });
 }
 
 /** Offers dropped from the choice: removed in the confirmation, or sent to a background action. */
@@ -197,8 +228,12 @@ export function without(
       next,
       colourId,
       choice.sizes.length > 1
-        ? { ...choice, sizes: choice.sizes.filter((s) => s !== size) }
-        : { ...choice, checked: false },
+        ? {
+            ...choice,
+            sizes: choice.sizes.filter((s) => s !== size),
+            auto: false,
+          }
+        : { ...choice, checked: false, auto: false },
     );
   }
   return next;

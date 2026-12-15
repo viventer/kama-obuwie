@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CRITERIA,
@@ -141,6 +142,90 @@ describe("mandatory conditions", () => {
   });
 });
 
+describe("thresholds", () => {
+  const ended = (days: number) =>
+    colour("edge", {
+      sizes: strongSizes(0).map((s) => ({ ...s, visits: 60 })),
+      orders: 0,
+      highlight: { state: "ended", endedOn: daysAgo(days), sales: 3 },
+    });
+
+  it("counts the effect of a highlight in full for 30 days and not at all from the 90th", () => {
+    const points = (days: number) =>
+      score(ended(days), "38").criteria.find((c) => c.name === EFFECT)
+        ?.points ?? NaN;
+    const full = points(0);
+    expect(full).toBeGreaterThan(0);
+    expect(points(30)).toBe(full);
+    expect(points(31)).toBeLessThan(full);
+    expect(points(89)).toBeGreaterThan(0);
+    expect(points(90)).toBe(0);
+  });
+
+  it("proposes a proven colour from the score of 45", () => {
+    // Taken from the same colour: the effect fades with the days, so the score falls by steps (45 on day 75, 44 on day 76).
+    const table: [number, number, boolean][] = [
+      [75, 45, true],
+      [76, 44, false],
+    ];
+    for (const [days, expectedScore, proposed] of table) {
+      const c = ended(days);
+      expect(score(c, "38").score, `${days} days`).toBe(expectedScore);
+      expect(proposedOffers([c]).length > 0, `${days} days`).toBe(proposed);
+    }
+  });
+
+  it("keeps a new colour with no orders waiting while the season index is below 0.3", () => {
+    const sandals = (date: string) =>
+      colour("sandal", {
+        category: SANDALS,
+        highlight: null,
+        createdOn: addDays(date, -1),
+        sizes: strongSizes(0),
+      });
+    // Women's sandals in January: 0.294 on the 26th, exactly 0.3 on the 27th.
+    const table: [string, number, boolean][] = [
+      ["2027-01-26", 0.294, true],
+      ["2027-01-27", 0.3, false],
+    ];
+    for (const [date, index, waiting] of table) {
+      expect(seasonIndex(SANDALS, date), date).toBeCloseTo(index, 9);
+      expect(
+        score(sandals(date), "38", date).waiting?.reason === "season",
+        date,
+      ).toBe(waiting);
+    }
+  });
+
+  it("puts a new colour first from the 15th day of waiting", () => {
+    const waiting = colour("waiting", {
+      category: NO_SEASON,
+      highlight: null,
+      createdOn: NEW_QUEUE_START,
+      sizes: strongSizes(0),
+    });
+    const stronger = (date: string) =>
+      colour("stronger", {
+        category: NO_SEASON,
+        highlight: null,
+        createdOn: addDays(date, -3),
+        sizes: strongSizes(3),
+      });
+    // [days the colour has waited, first in the queue]
+    const table: [number, string][] = [
+      [14, "stronger"],
+      [15, "waiting"],
+    ];
+    for (const [days, first] of table) {
+      const date = addDays(NEW_QUEUE_START, days);
+      expect(
+        pickProposals([stronger(date), waiting], date).fresh.map(colourOf)[0],
+        `${days} days`,
+      ).toBe(first);
+    }
+  });
+});
+
 describe("score", () => {
   it("ranks 3 orders above none even when it is the last pair", () => {
     const c = colour("pairs", {
@@ -270,6 +355,26 @@ describe("season", () => {
     }
     for (const a of categoryAssignments())
       expect(rows.has(a.row), `${a.ours} → ${a.row}`).toBe(true);
+  });
+
+  it("keeps the popularity table equal to the sheet it was copied from", () => {
+    const file = new URL(
+      "../../../../docs/new-version/features/F7-wyroznienia/ocena/popularnosc-kategorii.csv",
+      import.meta.url,
+    );
+    let group = "";
+    const sheet = readFileSync(file, "utf8")
+      .split(/\r?\n/)
+      .slice(1)
+      .filter((line) => line.trim() !== "")
+      .map((line): [string, number[]] => {
+        const [first, category, ...months] = line.split(",");
+        if (first) group = first;
+        return [`${group} ${category}`, months.map(Number)];
+      });
+    expect(POPULARITY.map(([key, months]) => [key, [...months]])).toEqual(
+      sheet,
+    );
   });
 
   it("counts days on whole Warsaw dates", () => {

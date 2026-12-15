@@ -155,6 +155,27 @@ export default function HighlightsScreen({
     () => new Set([...proposals.fresh, ...proposals.proven]),
     [proposals],
   );
+  const proposedSizes = useMemo(() => {
+    const sizeOf = new Map<string, string>();
+    for (const { colour } of models) {
+      for (const { offerId, size } of colour.sizes) {
+        if (offerId !== null) sizeOf.set(offerId, size);
+      }
+    }
+    const sizes = new Map<string, string>();
+    for (const offerId of [...view.proposals.fresh, ...view.proposals.proven]) {
+      const colourId = colourOfOffer.get(offerId);
+      const size = sizeOf.get(offerId);
+      if (
+        colourId !== undefined &&
+        size !== undefined &&
+        !sizes.has(colourId)
+      ) {
+        sizes.set(colourId, size);
+      }
+    }
+    return sizes;
+  }, [models, colourOfOffer, view.proposals]);
 
   // ---------- Filter, order and groups ----------
 
@@ -245,7 +266,7 @@ export default function HighlightsScreen({
     statesByColour,
     minimum,
     sortField: sort.field,
-    proposedIds,
+    proposedSizes,
     markProposed: first === "chosen",
     expandedId,
     date: view.date,

@@ -11,7 +11,8 @@ export type RowContext = {
   statesByColour: ReadonlyMap<string, OfferStates>;
   minimum: number;
   sortField: SortField;
-  proposedIds: ReadonlySet<string>;
+  /** Colour id → the size proposed for it. */
+  proposedSizes: ReadonlyMap<string, string>;
   markProposed: boolean;
   expandedId: string | null;
   date: string;
@@ -42,7 +43,8 @@ function Rows({
       states={context.statesByColour.get(model.colour.id)}
       minimum={context.minimum}
       sortField={context.sortField}
-      proposed={context.proposedIds.has(model.colour.id)}
+      proposed={context.proposedSizes.has(model.colour.id)}
+      proposedSize={context.proposedSizes.get(model.colour.id)}
       markProposed={context.markProposed}
       expanded={context.expandedId === model.colour.id}
       date={context.date}
@@ -155,10 +157,15 @@ const table =
 
 /** Width of one size in the grid; the labels and the padding of the cell come on top. */
 const SIZE_PX = 26;
+/** More sizes than this scroll inside the cell of the grid, so the name keeps its width (about 180 px at 1366 px). */
+const MAX_SIZES_IN_VIEW = 10;
 
 function Columns({ maxSizes }: { maxSizes: number }) {
   // The mockup's 23.6% holds up to 7 sizes at 1366 px. More need a fixed width: a fixed table ignores max() with a percent.
-  const width = maxSizes <= 7 ? "23.6%" : `${69 + 16 + maxSizes * SIZE_PX}px`;
+  const width =
+    maxSizes <= 7
+      ? "23.6%"
+      : `${69 + 16 + Math.min(maxSizes, MAX_SIZES_IN_VIEW) * SIZE_PX}px`;
   return (
     <colgroup>
       <col className="w-[34px]" />

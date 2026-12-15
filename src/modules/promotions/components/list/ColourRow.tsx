@@ -52,6 +52,8 @@ export type ColourRowProps = {
   sortField: SortField;
   /** The colour has a proposal. */
   proposed: boolean;
+  /** The size proposed for the colour: the row shows it until the person picks another. */
+  proposedSize: string | undefined;
   /** Marks proposed colours: shown when the list starts with the chosen ones. */
   markProposed: boolean;
   expanded: boolean;
@@ -175,14 +177,19 @@ function ColourRowView({
   minimum,
   sortField,
   proposed,
+  proposedSize,
   markProposed,
   expanded,
   date,
   handlers,
 }: ColourRowProps) {
   const { colour } = model;
-  const view = rowView(model, choice, states, () =>
-    bestOffer(model, states, minimum, sortField),
+  const view = rowView(
+    model,
+    choice,
+    states,
+    () => bestOffer(model, states, minimum, sortField),
+    proposedSize,
   );
   const { shown, all } = view;
   const checked = view.chosen.size > 0;
@@ -191,7 +198,9 @@ function ColourRowView({
   const failed =
     !checked &&
     shown.some(
-      (o) => o.state === "data_error" || o.state === "transient_error",
+      (o) =>
+        o.mark === "free" &&
+        (o.state === "data_error" || o.state === "transient_error"),
     );
   const untouched = all.every((o) => o.mark === "free");
   const reasonTexts = [...new Set(shown.flatMap((o) => reasons(o, proposed)))];

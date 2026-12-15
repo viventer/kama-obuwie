@@ -201,6 +201,8 @@ export default function ConfirmHighlightsDialog({
             ? document.getElementById(STATUS_ID)
             : opener.current;
           target?.focus({ preventScroll: true });
+          // Sent from deep in the list: the block of the action is at the top of the page and must be seen.
+          if (startedHere.current) window.scrollTo({ top: 0 });
         }}
         onEscapeKeyDown={(event) => sending && event.preventDefault()}
         onInteractOutside={(event) => sending && event.preventDefault()}

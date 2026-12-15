@@ -43,7 +43,7 @@ export default function SizeGrid({
     <div
       role="group"
       aria-label={`Rozmiary: ${colour.model}, ${colour.colour}`}
-      className="flex text-[0.8125rem] leading-4 tabular-nums"
+      className="flex overflow-x-auto text-[0.8125rem] leading-4 tabular-nums"
     >
       <div
         aria-hidden="true"
@@ -73,16 +73,19 @@ export default function SizeGrid({
             disabled={!offer || mark !== "free"}
             onClick={() => onSize(colour, size.size)}
             className={cn(
-              "relative grid min-w-[1.625rem] max-w-[58px] flex-1 grid-rows-[1.25rem_repeat(5,1rem)] items-center rounded-xs border border-transparent px-0 py-px text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 enabled:cursor-pointer enabled:hover:border-brand",
+              "relative grid min-w-[1.625rem] max-w-[58px] flex-1 grid-rows-[1.25rem_repeat(5,1rem)] items-center rounded-xs border border-transparent px-0 py-px text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset enabled:cursor-pointer enabled:hover:border-brand",
               isChosen && "border-brand bg-brand/30",
               isShown &&
                 !isChosen &&
                 mark === "free" &&
                 "border-dashed border-secondary",
-              "disabled:cursor-not-allowed disabled:text-muted-foreground",
+              "disabled:cursor-not-allowed",
+              // A highlighted or busy size is disabled, but its text keeps the full colour inside the green frame.
               mark === "highlighted" &&
-                "border-success bg-success/30 text-foreground",
-              mark === "busy" && "border-dashed border-success text-foreground",
+                "border-success bg-success/30 text-foreground disabled:text-foreground",
+              mark === "busy" &&
+                "border-dashed border-success text-foreground disabled:text-foreground",
+              (!offer || mark === "free") && "disabled:text-muted-foreground",
             )}
           >
             {warning && (

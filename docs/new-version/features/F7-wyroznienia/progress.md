@@ -16,8 +16,11 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 | S3 | `feature/F7-S3` | scalone | `2d77311a` |
 | U1 | `feature/F7-U1` | scalone | `d5a68fc8` |
 | U2 | `feature/F7-U2` | scalone | `0576b354` |
-| R1, R2 | recenzje gałęzi głównej | w toku | |
-| V1 | dev-stack z własną bazą | po recenzjach | |
+| R2 | recenzja strony | zrobione, poprawki U1 scalone | `e14f4f05` |
+| R1 | recenzja serwera | zrobione, brak drogi do drugiej opłaty | kontrakt `dc5c91f4` |
+| poprawki S3 po R1 | `feature/F7-S3-poprawki` | w toku | |
+| poprawki S1 po R1 | `feature/F7-S1-poprawki` | w toku | |
+| V1 | dev-stack z własną bazą | po scaleniu poprawek, `npm run check` i e2e | |
 
 **Oferty testowe na sandboxie** (zakończyć na koniec): `7782722174` (wyróżniona do 25.12), `7782722175`, `7782722176` (nieaktywna).
 
@@ -30,11 +33,19 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 
 - Rozliczenia: A0 potwierdził na sandboxie `GET /billing/billing-entries` → 200. Na produkcji uprawnienie doda użytkownik i połączy konto ponownie.
 
+- Zamówienia starej oferty po ponownym wystawieniu: dopasowane też po sygnaturze, tylko w pamięci.
+
+**Dev-stack:** `kama-obuwie-f7-wyroznienia`, https://f7-wyroznienia-dev.kama-obuwie.pl (lokalnie http://localhost:21170), baza `e2e-f7-wyroznienia`.
+
+**V1 sprawdza też:** przewinięcie na górę po wysłaniu, czy wystarcza link „Otwórz ofertę na Allegro”, odczyt „Odśwież” na żywo.
+
 ## Na odbiór
 
 - Konwersja: spec §4 mówi sztuki / wizyty, makieta i zatwierdzony skrypt zamówienia / wizyty. Przyjęte zamówienia.
 - Data `NEW_QUEUE_START`, mapa kategorii, teksty spoza makiety, koszt 5,90 zł (sandbox naliczył 19,00 zł).
 - Czekanie nowych liczone od daty dodania, także poza sezonem (jak w `ocena.mts`).
+- Kolory bez aktywnej oferty nie są na liście. Okresy z przerwą do 1 h liczą się jako jeden. Ponad 2% niepołączonych ofert widać tylko w logu.
+- Faktyczne wygaśnięcie po 10 dniach niesprawdzone.
 
 ## Otwarte pytania
 

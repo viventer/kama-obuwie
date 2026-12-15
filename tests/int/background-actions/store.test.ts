@@ -382,8 +382,9 @@ describe("background action store", () => {
       now: T0 + 2,
       runSkipped: true,
     });
-    expect(skipped).toMatchObject({ status: "ok", retried: ["b", "c"] });
     if (skipped.status !== "ok") throw new Error(skipped.status);
+    // "all" takes the keys in Redis hash order, which is not fixed.
+    expect([...skipped.retried].sort()).toEqual(["b", "c"]);
     expect(skipped.summary.stopped).toBeUndefined();
     await expectConsistent(ref);
 

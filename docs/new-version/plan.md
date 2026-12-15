@@ -115,11 +115,6 @@ Tylko obuwie. Akcesoria poza tą wersją.
 - **Story:** dla wariantu generuję zdjęcie w użyciu i opcjonalnie miniaturę. Domyślnie 0–2 zdjęcia AI na wariant, można wygenerować więcej. Porównuję wynik z oryginałem, poprawiam promptem i akceptuję.
 - **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu.
 
-### F10. Obsługa klienta Allegro
-
-- **Story:** widzę na każdej stronie panelu, że czeka wiadomość, dyskusja albo reklamacja z Allegro. W wątku mam gotową propozycję odpowiedzi z szablonu z danymi z aplikacji albo pytania od AI, wysyłam ją, oznaczam sprawę jako rozwiązaną albo ustawiam przypomnienie. Reklamację uznaję z panelu.
-- **Implementacja:** pobieranie co 15 min (7–21) jako zadanie automatyczne F9, propozycje przez serwis F0, szablony w nowej sekcji „Ustawienia”. Nic nie wychodzi bez kliknięcia człowieka. Szczegóły: [F10](features/F10-wiadomosci-allegro/spec.md).
-
 ### F9. Akcje w tle
 
 - **Story:** zlecam akcję na wielu elementach i robię coś innego. W jednej zakładce widzę, co trwa, co się udało, co nie i dlaczego, oraz ponawiam nieudane.

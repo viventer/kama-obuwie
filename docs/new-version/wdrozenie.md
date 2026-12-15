@@ -205,17 +205,22 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | # | Pozycja | Stan | Wątek | Gałąź | Czeka na |
 |---|---|---|---|---|---|
 | 0 | porządki | zrobione, w `main` | wątek planowania | – | – |
-| 1A | F9 · wdrożenie | gotowe do odbioru 2026-12-15, stack `f9-akcje-w-tle` z własną bazą działa, TEST_SLOT 0–3 | [F9 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:621a09ac48876e57c30bd2309fbb20dd538c110c08f8f2add8992903fa683323) | `feature/F9-akcje-w-tle` | odbiór przez użytkownika |
-| 1B | F1 · przegląd logiki | zrobione, decyzje Q1–Q8 w §12 pliku; otwarte dla 1F: odmiana koloru w tytule (K15), wpis o Q7 do `docs/NOTES.md` | [F1 · przegląd logiki](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:05f8c310700ccfea2d8376229a5a32a0e165bf2ca47156c12f074634f9745eb5) | `docs/F1-przeglad-logiki` (bez konfliktów z `main`) | akceptacja scalenia |
+| 1A | F9 · wdrożenie | zrobione, odebrane i w `main` 2026-12-15 (`2d9bb264`, `npm run check` zielone). Stack zatrzymany, sloty 0–3 wolne. Przed produkcją: F9 `implementation.md` §8 (Eviction w Upstash) | [F9 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:621a09ac48876e57c30bd2309fbb20dd538c110c08f8f2add8992903fa683323) | scalone | – |
+| 1B | F1 · przegląd logiki | zrobione, w `main` 2026-12-15 | [F1 · przegląd logiki](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:05f8c310700ccfea2d8376229a5a32a0e165bf2ca47156c12f074634f9745eb5) | scalone | – |
 | 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
 | 1D | F5 · porównanie modeli zdjęć | nie zaczęte | – | – | klucz dev AI Gateway (F0 spec D1: zespół Vercel, budżet na kluczu 15 USD, wpis w `.env.dev`), zdjęcia, limit kosztu; warunek z F0: obraz najwyżej ok. 0,10 USD |
-| 1E | F0 · projekt | gotowa do implementacji, `implementation.md` z promptem w §11, bez makiety (D6); konflikt z `main` w `plan.md` i `docs/NOTES.md` | [F0 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:cbc5f1ec59f0d822f43f0c19702dc9814492de6953d44a7300a2dc24b64faf77) | `docs/F0-fundament-ai` | akceptacja scalenia; gałąź najpierw scala `main` do siebie |
-| 1F | F1 · domknięcie projektu | nie zaczęte | – | – | 1B |
+| 1E | F0 · projekt | w `main` 2026-12-15, ale wątek zadał dwa pytania po porównaniu z kodem F9: powtórzenia QStash i treść rozmów F10 w Redis. Po odpowiedziach drugie scalenie | [F0 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:cbc5f1ec59f0d822f43f0c19702dc9814492de6953d44a7300a2dc24b64faf77) | `docs/F0-fundament-ai` | odpowiedzi użytkownika |
+| 1F | F1 · domknięcie projektu | trwa (od 2026-12-15), TEST_SLOT 10–13 | [F1 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7a22c1ed22914fc4bf719ad835deefbcf1fc6116804035c01e35413b5a943db9) | `docs/F1-domkniecie` | agent, potem użytkownik (formularze) |
 | 1G–1K | F1b, F2–F5 · projekt | nie zaczęte | – | – | §5 etap 1 |
-| 1L | F10 · makieta | zrobione, w `main` (makieta D, spec, `implementation.md`); w spec do poprawki: propozycje w `aiProposals` według F0 P3 | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | scalone | poprawka spec według F0 P3 |
-| 2A–2E | etap 2 | nie zaczęte | – | – | etap 1 |
+| 1L | F10 · makieta | w `main`; trwa poprawka spec według F0 P3 (zaakceptowana 2026-12-15), cztery pytania. Pytanie o treść rozmów w Redis jest to samo co w F0: odpowiedź musi być jednakowa | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | `t3/allegro-ai-messaging-ux` | odpowiedzi użytkownika |
+| 2A | F0 · wdrożenie | nie zaczęte, F9 w `main` | – | – | odpowiedzi w 1E i drugie scalenie spec; klucz dev AI Gateway dopiero do V1 |
+| 2B | F7 · wdrożenie | nie zaczęte, F9 w `main` | – | – | odpowiedzi użytkownika na Q1–Q3 |
+| 2C | F1 · K1 publikacja | nie zaczęte, F9 w `main` | – | – | 1F |
+| 2D–2E | F6, F11 · projekt | nie zaczęte | – | – | miejsce w kolejce użytkownika (najwyżej dwa wątki projektowe naraz) |
 | 3A–3G | etap 3 | nie zaczęte | – | – | etap 2 |
 | 4A–4C | etap 4 | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
+
+**`npm run check` na `main`** orkiestrator uruchamia w osobnym worktree `~/.t3/worktrees/kama-obuwie/orchestrator-main-check` (`git checkout --detach main`, `TEST_SLOT=15`). W głównym checkoucie lint pada, bo w `.claude/worktrees/` leży obcy worktree z własnym `biome.json` (`chore/prod-data-check`).
 
 ## 8. Prompt orkiestratora
 

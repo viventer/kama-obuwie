@@ -38,12 +38,16 @@ export interface AllegroRequest {
   /** What failed, in Polish: "Błąd podczas pobierania oferty". The Allegro messages follow it. */
   errorMessage: string;
   timeoutMs?: number;
+  /** Cancels the request. It fails like one that Allegro did not answer, and it is never sent after the abort. */
+  signal?: AbortSignal;
 }
 
 /** The only way to call the Allegro REST API. It does not check the panel session: the calling service authorizes. */
 export async function allegroRequest<T>(request: AllegroRequest): Promise<T> {
   const response = await send(request);
-  const text = await response.text();
+  const text = await response.text().catch(() => {
+    throw noAnswer(request.errorMessage);
+  });
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
@@ -51,8 +55,15 @@ export async function allegroRequest<T>(request: AllegroRequest): Promise<T> {
 export async function allegroRequestFile(
   request: AllegroRequest,
 ): Promise<Buffer> {
-  return Buffer.from(await (await send(request)).arrayBuffer());
+  const response = await send(request);
+  const content = await response.arrayBuffer().catch(() => {
+    throw noAnswer(request.errorMessage);
+  });
+  return Buffer.from(content);
 }
+
+const noAnswer = (errorMessage: string) =>
+  new AllegroError(`${errorMessage}: brak odpowiedzi Allegro`, 0);
 
 async function send({
   method = "GET",
@@ -62,6 +73,7 @@ async function send({
   headers,
   errorMessage,
   timeoutMs = 60_000,
+  signal,
 }: AllegroRequest): Promise<Response> {
   const url = new URL(
     `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}${path}`,
@@ -70,23 +82,27 @@ async function send({
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
   const token = await getAllegroUserAccessToken();
+  // A token refresh takes no signal, because an interrupted one could lose the refresh token.
+  if (signal?.aborted) throw noAnswer(errorMessage);
 
+  const timeout = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
     response = await fetch(url, {
       method,
       headers: { ...getSingleAllegroHeaders(token), ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       cache: "no-store",
     });
   } catch {
-    throw new AllegroError(`${errorMessage}: brak odpowiedzi Allegro`, 0);
+    throw noAnswer(errorMessage);
   }
   if (response.ok) return response;
 
   if (response.status === 401) invalidateAllegroTokenCacheInternal();
   const errors = readErrors(await response.json().catch(() => null));
+  if (signal?.aborted) throw noAnswer(errorMessage);
   throw new AllegroError(
     errors.length
       ? formatAllegroError(errorMessage, errors)

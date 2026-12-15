@@ -15,7 +15,10 @@ import { buildGmcProducts } from "./offerProducts";
 const CONCURRENCY = 10;
 
 /** Adds every size of the offer, then marks the offer as added. */
-export async function addOfferToGmc(offer: OfferWithId): Promise<void> {
+export async function addOfferToGmc(
+  offer: OfferWithId,
+  signal?: AbortSignal,
+): Promise<void> {
   const products = await buildGmcProducts(offer);
   if (products.length === 0) {
     throw new AppError(
@@ -35,7 +38,9 @@ export async function addOfferToGmc(offer: OfferWithId): Promise<void> {
       `Nieprawidłowy payload produktu Merchant Center (offerId: ${product.offerId}): ${issues.join("; ")}`,
     );
   }
-  await mapWithConcurrency(products, CONCURRENCY, insertGmcProduct);
+  await mapWithConcurrency(products, CONCURRENCY, (product) =>
+    insertGmcProduct(product, signal),
+  );
   await patchOffer(offer.id, { isAddedToMerchantCenter: true });
 }
 

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>F10 Obsługa klienta Allegro: wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="obsluga-a.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="f10.js"></script>
+  <script src="obsluga-a.js" defer></script>
+</head>
+<!-- Wariant A „Kolejka z kontrolą danych”. Panele stanów są puste: obsluga-a.js rysuje w aktywnym
+     stronę w danym momencie pracy, a w #rama to, co jest na każdej stronie panelu: menu, wskaźniki, okna. -->
+<body data-variants="obsluga-a.html,obsluga-b.html,obsluga-c.html,obsluga-d.html">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- lucide-react 0.494.0: brakuje ich w shared/icons.svg, do dopisania przy wyborze wariantu -->
+  <symbol id="i-message-square-text" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+</svg>
+<div id="rama"></div>
+<main class="panel-main">
+  <section data-screen="Wiadomości">
+    <div data-states="propozycja gotowa,generowanie,pytania AI,pytania wypełnione → propozycja,bez szablonu,błąd AI,limit AI,nic do zrobienia,wszystkie z 30 dni,ktoś inny w wątku,nowa wiadomość w międzyczasie,błąd wysyłki,po wysłaniu,brak uprawnień Allegro">
+      <div data-when="propozycja gotowa"></div>
+      <div data-when="generowanie"></div>
+      <div data-when="pytania AI"></div>
+      <div data-when="pytania wypełnione → propozycja"></div>
+      <div data-when="bez szablonu"></div>
+      <div data-when="błąd AI"></div>
+      <div data-when="limit AI"></div>
+      <div data-when="nic do zrobienia"></div>
+      <div data-when="wszystkie z 30 dni"></div>
+      <div data-when="ktoś inny w wątku"></div>
+      <div data-when="nowa wiadomość w międzyczasie"></div>
+      <div data-when="błąd wysyłki"></div>
+      <div data-when="po wysłaniu"></div>
+      <div data-when="brak uprawnień Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Dyskusje">
+    <div data-states="brak zwrotu: wariant z danych (A1),wybór wariantu przez człowieka (B),po wysłaniu: wybór Rozwiązane/Przypomnij,przypomnienie z notatką na dziś,starsza dyskusja z „Poproś o zakończenie”,zakończona w Allegro">
+      <div data-when="brak zwrotu: wariant z danych (A1)"></div>
+      <div data-when="wybór wariantu przez człowieka (B)"></div>
+      <div data-when="po wysłaniu: wybór Rozwiązane/Przypomnij"></div>
+      <div data-when="przypomnienie z notatką na dziś"></div>
+      <div data-when="starsza dyskusja z „Poproś o zakończenie”"></div>
+      <div data-when="zakończona w Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Reklamacje">
+    <div data-states="lista,termin za 2 dni,wątek z wadą,okno uznania bez odesłania,okno z odesłaniem (darmowy zwrot dostępny),darmowy zwrot niedostępny,po uznaniu: „Zwróć wpłatę”,zamówienie ma już zwrot (Sales Center),częściowa porażka „Dokończ”,rozwiązana bez decyzji z ostrzeżeniem">
+      <div data-when="lista"></div>
+      <div data-when="termin za 2 dni"></div>
+      <div data-when="wątek z wadą"></div>
+      <div data-when="okno uznania bez odesłania"></div>
+      <div data-when="okno z odesłaniem (darmowy zwrot dostępny)"></div>
+      <div data-when="darmowy zwrot niedostępny"></div>
+      <div data-when="po uznaniu: „Zwróć wpłatę”"></div>
+      <div data-when="zamówienie ma już zwrot (Sales Center)"></div>
+      <div data-when="częściowa porażka „Dokończ”"></div>
+      <div data-when="rozwiązana bez decyzji z ostrzeżeniem"></div>
+    </div>
+  </section>
+  <section data-screen="Wskaźnik">
+    <div data-states="nic nie czeka,kilka spraw,pilna reklamacja,rozwinięty podgląd,brak aktualnych danych z Allegro">
+      <div data-when="nic nie czeka"></div>
+      <div data-when="kilka spraw"></div>
+      <div data-when="pilna reklamacja"></div>
+      <div data-when="rozwinięty podgląd"></div>
+      <div data-when="brak aktualnych danych z Allegro"></div>
+    </div>
+  </section>
+  <section data-screen="Szablony odpowiedzi">
+    <div data-states="lista szablonów ze statystyką,edycja wariantu,nieznane pole danych,zmiana zapisana">
+      <div data-when="lista szablonów ze statystyką"></div>
+      <div data-when="edycja wariantu"></div>
+      <div data-when="nieznane pole danych"></div>
+      <div data-when="zmiana zapisana"></div>
+    </div>
+  </section>
+  <section data-screen="Zasady dla AI">
+    <div data-states="lista zasad,edycja">
+      <div data-when="lista zasad"></div>
+      <div data-when="edycja"></div>
+    </div>
+  </section>
+</main>
+<div id="ogloszenia" class="tylko-czytnik" aria-live="polite"></div>
+</body>
+</html>

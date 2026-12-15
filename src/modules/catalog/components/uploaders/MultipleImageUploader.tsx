@@ -69,11 +69,8 @@ export default function MultipleImageUploader({
 
       const uploadPromises = acceptedFiles.map(async (file) => {
         try {
-          const buffer = Buffer.from(await file.arrayBuffer());
-          const newName = getNewFileName(file.name);
-          const base64 = buffer.toString("base64");
-          const filePath = `${folderPath}/${newName}`;
-          const url = await uploadImageToStorage(base64, filePath, file.type);
+          const filePath = `${folderPath}/${getNewFileName(file.name)}`;
+          const url = await uploadImageToStorage(file, filePath);
           return { filePath, url };
         } catch (err) {
           console.error(err);

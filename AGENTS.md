@@ -59,7 +59,8 @@ Firebase App Hosting deploys automatically on push. Branch `production` is the l
 
 - Every T3 thread works in its own git worktree with its own Docker stack (`docs/dev-stack.md`).
 - The stack is not running by default. Ask before `scripts/dev-stack.sh up`; `scripts/dev-stack.sh info` prints the URL.
-- Never use production keys or the production Firebase project. Sandbox keys come from `.env.dev` in the main checkout (ignored by git).
+- Never use production keys. Sandbox keys come from `.env.dev` in the main checkout (ignored by git).
+- The local `gcloud` account is an owner of the production project `kama-obuwie-prod`. Read or change production data (Firestore, logs, any other resource of that project) only with the owner's explicit consent, given for that specific task. Consent to read is not consent to change. Without it, work on the dev project only.
 - All stacks share one Firestore database in the dev project. Do not run bulk operations on it without asking (`rebuild-sales-daily`, full syncs, mass updates). If a task changes the data schema, orders, sales stats or syncs, ask for an isolated database first.
 - The Allegro and Przelewy24 sandboxes are shared by every stack. No bulk operations on sandbox offers without asking.
 - Test integrations against the sandboxes, not stubs. Mocks only in automated tests, and only where the real call is impossible or non-deterministic.

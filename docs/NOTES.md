@@ -60,7 +60,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 - **VAT na potwierdzeniu zwrotu jest liczony źle.** `refundDocumentHtml` w `src/modules/returns/server/documents.ts` liczy VAT jako 23% kwoty brutto: dla 123 zł brutto wychodzi VAT 28,29 zł i netto 94,71 zł. Powinno być 23/123, czyli VAT 23,00 zł i netto 100,00 zł. Właściciel potwierdził błąd (2026-12-11), naprawa odłożona razem z resztą. Z dokumentu pochodzi „Zmniejszenie kwoty podatku PTU”, więc przy naprawie ustal z księgową, co z już wystawionymi dokumentami.
 - **„Razem” w oświadczeniu o odstąpieniu pomija liczbę sztuk.** `returnFormHtml` w tym samym pliku sumuje `price.amount` bez mnożenia przez `quantity`, więc 2 pary po 100 zł dają „Razem 100,00 PLN”. Propozycja: mnożyć. Najpierw potwierdź w dokumentacji Allegro, że cena pozycji zwrotu jest za sztukę (lista zwrotów w panelu tak ją pokazuje).
-- **Jedno zamówienie, jeden zwrot wpłaty.** Po częściowym zwrocie `getRefundMethod` (`src/modules/returns/refund-method.ts`) odmawia następnego, a kolejny robi się w panelu Allegro. Propozycja: zostawić. Zmiana wymaga listy zwrotów zamiast jednego pola `refund` i innego ID w `refundAttempts`.
+- **Jedno zamówienie, jeden zwrot wpłaty.** Po częściowym zwrocie `getRefundMethod` (`src/modules/returns/refund-method.ts`) odmawia następnego, a kolejny robi się w panelu Allegro. Propozycja: zostawić. Zmiana wymaga listy zwrotów zamiast jednego pola `refund` i innego ID w `refundAttempts`. **F10 (obsługa klienta Allegro) trafi na ten limit** (2026-12-14): zwrot po reklamacji w zamówieniu, które ma już zwrot za brakujący rozmiar, prowadzi do Sales Center. Właściciel zgodził się na to na start. Jeśli to okaże się niewygodne, wróć do zniesienia limitu.
 
 ### Oferty Allegro i Google
 
@@ -100,6 +100,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **React Compiler** (etap 6 refaktoru) właściciel odłożył na czas po wdrożeniu. Reguły kompilatora dawały w etapie 2 32 błędy.
 - **Powiązanie produktu z ofertą jest zapisane w kilku miejscach**: `offer.productId`, `product.offersIds`, `product.SKU`, sygnatura. Sklep łączy przez `offersIds`, a `updatePublished` w `product-content.ts` szuka po `SKU`, więc przy rozjeździe edycja produktu nie zmieni pokazywanej oferty. Jedno źródło to zmiana danych: decyzja właściciela przed F6.
 - **Kasa**: drugi koszyk, cztery kopie obiektu analityki i podwójna walidacja w `OrderSummary.tsx`. Ruszać tylko razem z poprawkami kasy z `docs/code-review-proposals.md`.
+- **Duże dane do server action tylko jako `File`/`Blob`/`FormData`** (2026-12-15, sprawdzone w logach produkcji i źródłach Next 16.5.1): React odrzuca argumenty akcji, które razem mają ponad 1e6 elementów tablic, a string w liście argumentów liczy się swoją długością (`Maximum array nesting exceeded`). Limitu nie da się zmienić w Next. Tak padało wgrywanie zdjęć w base64 powyżej ok. 750 kB. Blob się nie liczy.
 - **Formularze produktu** powtarzają pola (`ProductCreateForm`, `EditProductParametersForm`), a `rules` w pierwszym nigdy nie działają. Scalić przy najbliższej zmianie formularza.
 
 ## Środowisko i testy

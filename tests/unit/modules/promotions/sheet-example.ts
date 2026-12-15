@@ -1,22 +1,46 @@
 import { NEW_QUEUE_START } from "@/modules/promotions/rules/config";
-import type { ScoringColour } from "@/modules/promotions/rules/score";
+import type { PromotionColour } from "@/modules/promotions/schemas";
 import { daysAgo, size } from "./build";
 
 // The example colours of docs/new-version/features/F7-wyroznienia/ocena/ocena.mts, the reference of the scoring.
 // Colours never highlighted are new: they are listed on the queue start day so they stay in the queue.
-const unique = (c: ScoringColour): ScoringColour => ({
-  ...c,
-  sizes: c.sizes.map((s) => ({ ...s, offerId: `${c.id} ${s.size}` })),
-});
+// Offer ids are "<model> <colour> <size>", the way the reference prints them.
+function sheetColour(
+  id: string,
+  model: string,
+  category: NonNullable<PromotionColour["category"]>,
+  createdOn: string,
+  highlight: PromotionColour["highlight"],
+  sizes: PromotionColour["sizes"],
+  runningSize: string | null,
+): PromotionColour {
+  return {
+    id,
+    model,
+    name: model,
+    colour: id,
+    imageUrl: null,
+    category,
+    createdOn,
+    orders: sizes.reduce((total, s) => total + s.orders, 0),
+    visits: sizes.reduce((total, s) => total + s.visits, 0),
+    highlight,
+    sizes: sizes.map((s) => ({
+      ...s,
+      offerId: `${id} ${s.size}`,
+      highlighted: s.size === runningSize,
+    })),
+  };
+}
 
-export const SHEET_COLOURS: ScoringColour[] = [
-  {
-    id: "Botki Lea czarny",
-    model: "Botki Lea",
-    category: { rootCategory: "obuwie damskie", name: "botki/kozaki" },
-    addedOn: daysAgo(45),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 5 },
-    sizes: [
+export const SHEET_COLOURS: PromotionColour[] = [
+  sheetColour(
+    "Botki Lea czarny",
+    "Botki Lea",
+    { rootCategory: "obuwie damskie", name: "botki/kozaki" },
+    daysAgo(45),
+    { state: "ended", endedOn: daysAgo(8), sales: 5 },
+    [
       size("36", 2, 0, 40, 2),
       size("37", 3, 3, 120, 9),
       size("38", 4, 1, 90, 7),
@@ -24,185 +48,172 @@ export const SHEET_COLOURS: ScoringColour[] = [
       size("40", 2, 1, 35, 2),
       size("41", 0, 0, 10, 0),
     ],
-  },
-  {
-    id: "Botki Lea beżowy",
-    model: "Botki Lea",
-    category: { rootCategory: "obuwie damskie", name: "botki/kozaki" },
-    addedOn: daysAgo(45),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 2 },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Botki Lea beżowy",
+    "Botki Lea",
+    { rootCategory: "obuwie damskie", name: "botki/kozaki" },
+    daysAgo(45),
+    { state: "ended", endedOn: daysAgo(8), sales: 2 },
+    [
       size("36", 1, 0, 20, 1),
       size("37", 4, 2, 70, 5),
       size("38", 3, 1, 50, 4),
       size("39", 3, 0, 40, 2),
       size("40", 0, 0, 12, 0),
     ],
-  },
-  {
-    id: "Trapery Norden brązowy",
-    model: "Trapery Norden",
-    category: { rootCategory: "obuwie męskie", name: "zimowe" },
-    addedOn: daysAgo(30),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 3 },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Trapery Norden brązowy",
+    "Trapery Norden",
+    { rootCategory: "obuwie męskie", name: "zimowe" },
+    daysAgo(30),
+    { state: "ended", endedOn: daysAgo(8), sales: 3 },
+    [
       size("41", 2, 0, 30, 1),
       size("42", 1, 3, 95, 6),
       size("43", 6, 0, 70, 5),
       size("44", 3, 0, 40, 2),
     ],
-  },
-  {
-    id: "Kapcie Filc szary",
-    model: "Kapcie Filc",
-    category: { rootCategory: "obuwie damskie", name: "kapcie" },
-    addedOn: daysAgo(60),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 0 },
-    sizes: [
-      size("37", 3, 1, 45, 2),
-      size("38", 5, 2, 60, 3),
-      size("39", 4, 1, 50, 2),
-    ],
-  },
-  {
-    id: "Kozaki Mira czarny",
-    model: "Kozaki Mira",
-    category: { rootCategory: "obuwie damskie", name: "botki/kozaki" },
-    addedOn: daysAgo(50),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 0 },
-    sizes: [
-      size("37", 4, 0, 80, 3),
-      size("38", 4, 0, 95, 4),
-      size("39", 4, 0, 70, 2),
-    ],
-  },
-  {
-    id: "Sneakersy Volt białe",
-    model: "Sneakersy Volt",
-    category: { rootCategory: "obuwie męskie", name: "sportowe" },
-    addedOn: daysAgo(40),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 1 },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Kapcie Filc szary",
+    "Kapcie Filc",
+    { rootCategory: "obuwie damskie", name: "kapcie" },
+    daysAgo(60),
+    { state: "ended", endedOn: daysAgo(8), sales: 0 },
+    [size("37", 3, 1, 45, 2), size("38", 5, 2, 60, 3), size("39", 4, 1, 50, 2)],
+    null,
+  ),
+  sheetColour(
+    "Kozaki Mira czarny",
+    "Kozaki Mira",
+    { rootCategory: "obuwie damskie", name: "botki/kozaki" },
+    daysAgo(50),
+    { state: "ended", endedOn: daysAgo(8), sales: 0 },
+    [size("37", 4, 0, 80, 3), size("38", 4, 0, 95, 4), size("39", 4, 0, 70, 2)],
+    null,
+  ),
+  sheetColour(
+    "Sneakersy Volt białe",
+    "Sneakersy Volt",
+    { rootCategory: "obuwie męskie", name: "sportowe" },
+    daysAgo(40),
+    { state: "ended", endedOn: daysAgo(8), sales: 1 },
+    [
       size("41", 2, 0, 40, 3),
       size("42", 0, 2, 110, 8),
       size("43", 4, 1, 75, 5),
       size("44", 3, 0, 50, 2),
       size("45", 2, 0, 20, 1),
     ],
-  },
-  {
-    id: "Śniegowce Yeti granatowy",
-    model: "Śniegowce Yeti",
-    category: { rootCategory: "obuwie dziecięce", name: "śniegowce" },
-    addedOn: NEW_QUEUE_START,
-    highlight: { status: "never" },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Śniegowce Yeti granatowy",
+    "Śniegowce Yeti",
+    { rootCategory: "obuwie dziecięce", name: "śniegowce" },
+    NEW_QUEUE_START,
+    null,
+    [
       size("27", 2, 0, 25, 2),
       size("28", 3, 1, 40, 4),
       size("29", 3, 0, 35, 3),
       size("30", 2, 0, 18, 1),
     ],
-  },
-  {
-    id: "Kapcie Miś brązowy",
-    model: "Kapcie Miś",
-    category: { rootCategory: "obuwie męskie", name: "kapcie" },
-    addedOn: NEW_QUEUE_START,
-    highlight: { status: "never" },
-    sizes: [
-      size("42", 3, 0, 8, 0),
-      size("43", 4, 0, 11, 1),
-      size("44", 3, 0, 6, 0),
-    ],
-  },
-  {
-    id: "Półbuty Classic czarny",
-    model: "Półbuty Classic",
-    category: { rootCategory: "obuwie męskie", name: "półbuty" },
-    addedOn: NEW_QUEUE_START,
-    highlight: { status: "never" },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Kapcie Miś brązowy",
+    "Kapcie Miś",
+    { rootCategory: "obuwie męskie", name: "kapcie" },
+    NEW_QUEUE_START,
+    null,
+    [size("42", 3, 0, 8, 0), size("43", 4, 0, 11, 1), size("44", 3, 0, 6, 0)],
+    null,
+  ),
+  sheetColour(
+    "Półbuty Classic czarny",
+    "Półbuty Classic",
+    { rootCategory: "obuwie męskie", name: "półbuty" },
+    NEW_QUEUE_START,
+    null,
+    [
       size("41", 2, 0, 9, 0),
       size("42", 2, 0, 14, 1),
       size("43", 2, 0, 12, 1),
       size("44", 1, 0, 5, 0),
     ],
-  },
-  {
-    id: "Sandały Rio beżowy",
-    model: "Sandały Rio",
-    category: { rootCategory: "obuwie damskie", name: "sandały" },
-    addedOn: daysAgo(190),
-    highlight: { status: "ended", endedOn: daysAgo(140), sales: 6 },
-    sizes: [
-      size("37", 4, 1, 20, 3),
-      size("38", 5, 0, 15, 2),
-      size("39", 4, 0, 12, 1),
-    ],
-  },
-  {
-    id: "Sandały Sol złoty",
-    model: "Sandały Sol",
-    category: { rootCategory: "obuwie damskie", name: "sandały" },
-    addedOn: daysAgo(190),
-    highlight: { status: "ended", endedOn: daysAgo(5), sales: 4 },
-    sizes: [
-      size("37", 4, 2, 60, 6),
-      size("38", 5, 4, 90, 9),
-      size("39", 4, 1, 50, 4),
-    ],
-  },
-  {
-    id: "Espadryle Lato granatowy",
-    model: "Espadryle Lato",
-    category: { rootCategory: "obuwie damskie", name: "espadryle" },
-    addedOn: NEW_QUEUE_START,
-    highlight: { status: "never" },
-    sizes: [
-      size("37", 3, 0, 4, 0),
-      size("38", 3, 0, 6, 0),
-      size("39", 3, 0, 3, 0),
-    ],
-  },
-  {
-    id: "Trekkingi Alp zielony",
-    model: "Trekkingi Alp",
-    category: { rootCategory: "obuwie męskie", name: "trekkingowe" },
-    addedOn: daysAgo(35),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 2 },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Sandały Rio beżowy",
+    "Sandały Rio",
+    { rootCategory: "obuwie damskie", name: "sandały" },
+    daysAgo(190),
+    { state: "ended", endedOn: daysAgo(140), sales: 6 },
+    [size("37", 4, 1, 20, 3), size("38", 5, 0, 15, 2), size("39", 4, 0, 12, 1)],
+    null,
+  ),
+  sheetColour(
+    "Sandały Sol złoty",
+    "Sandały Sol",
+    { rootCategory: "obuwie damskie", name: "sandały" },
+    daysAgo(190),
+    { state: "ended", endedOn: daysAgo(5), sales: 4 },
+    [size("37", 4, 2, 60, 6), size("38", 5, 4, 90, 9), size("39", 4, 1, 50, 4)],
+    null,
+  ),
+  sheetColour(
+    "Espadryle Lato granatowy",
+    "Espadryle Lato",
+    { rootCategory: "obuwie damskie", name: "espadryle" },
+    NEW_QUEUE_START,
+    null,
+    [size("37", 3, 0, 4, 0), size("38", 3, 0, 6, 0), size("39", 3, 0, 3, 0)],
+    null,
+  ),
+  sheetColour(
+    "Trekkingi Alp zielony",
+    "Trekkingi Alp",
+    { rootCategory: "obuwie męskie", name: "trekkingowe" },
+    daysAgo(35),
+    { state: "ended", endedOn: daysAgo(8), sales: 2 },
+    [
       size("41", 0, 1, 30, 1),
       size("42", 3, 2, 60, 4),
       size("43", 2, 1, 45, 3),
       size("44", 0, 0, 12, 0),
     ],
-  },
-  {
-    id: "Trekkingi Alp szary",
-    model: "Trekkingi Alp",
-    category: { rootCategory: "obuwie męskie", name: "trekkingowe" },
-    addedOn: daysAgo(35),
-    highlight: { status: "ended", endedOn: daysAgo(8), sales: 2 },
-    sizes: [
+    null,
+  ),
+  sheetColour(
+    "Trekkingi Alp szary",
+    "Trekkingi Alp",
+    { rootCategory: "obuwie męskie", name: "trekkingowe" },
+    daysAgo(35),
+    { state: "ended", endedOn: daysAgo(8), sales: 2 },
+    [
       size("40", 3, 2, 50, 3),
       size("41", 0, 0, 15, 0),
       size("42", 2, 0, 30, 1),
       size("43", 3, 1, 40, 2),
     ],
-  },
-  {
-    id: "Śniegowce Polar czarny",
-    model: "Śniegowce Polar",
-    category: { rootCategory: "obuwie dziecięce", name: "śniegowce" },
-    addedOn: daysAgo(25),
-    highlight: { status: "active", size: "29", sales: 5 },
-    sizes: [
-      size("28", 3, 2, 50, 4),
-      size("29", 3, 2, 90, 6),
-      size("30", 4, 1, 45, 3),
-    ],
-  },
-].map(unique);
+    null,
+  ),
+  sheetColour(
+    "Śniegowce Polar czarny",
+    "Śniegowce Polar",
+    { rootCategory: "obuwie dziecięce", name: "śniegowce" },
+    daysAgo(25),
+    { state: "running", endsOn: null, sales: 5 },
+    [size("28", 3, 2, 50, 4), size("29", 3, 2, 90, 6), size("30", 4, 1, 45, 3)],
+    "29",
+  ),
+];
 
 /** Scores of every offer with pairs in the reference script, "<model> <colour> <size>": score. */
 export const SHEET_SCORES: Record<string, number> = {

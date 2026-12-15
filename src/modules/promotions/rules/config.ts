@@ -1,3 +1,5 @@
+import { addDays } from "./dates";
+
 // Every point value and threshold of the highlight rules (spec F7 §2). Tune the rules here, nowhere else.
 // Dates are calendar dates in Europe/Warsaw, written as "YYYY-MM-DD".
 
@@ -9,6 +11,11 @@ export const NEW_QUEUE_START = "2026-12-22";
  * Older colours that were never highlighted are proven colours without points for the highlight effect.
  */
 export const NEW_QUEUE_BACKLOG_DAYS = 30;
+/** The oldest listing date of a colour that may be new. */
+export const NEW_QUEUE_CUTOFF = addDays(
+  NEW_QUEUE_START,
+  -NEW_QUEUE_BACKLOG_DAYS,
+);
 
 /** Default number of proposals and the part of them reserved for new colours (spec §2.4). */
 export const PROPOSAL_COUNT = 20;

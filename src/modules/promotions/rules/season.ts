@@ -1,24 +1,23 @@
+import type { PromotionColour } from "../schemas";
 import { addDays, monthOf } from "./dates";
 import { popularityRowFor } from "./popularity";
 
-export type SeasonIndex = {
-  /** Popularity over the next 10 days divided by the category's yearly average. 1 = an average month. */
-  index: number;
-  /** False when the category has no row in the popularity sheet: the index is 1 and the caller shows a warning. */
-  assigned: boolean;
-};
-
 const WINDOW_DAYS = 10;
 
+/**
+ * The popularity of the category in the next 10 days against its yearly average: 1 is an average month. Null when the
+ * category is not in the sheet (the score then counts it as 1).
+ */
 export const seasonIndex = (
-  category: { rootCategory: string; name: string },
+  category: PromotionColour["category"],
   date: string,
-): SeasonIndex => {
-  const row = popularityRowFor(category);
-  if (!row) return { index: 1, assigned: false };
+): number | null => {
+  const row = category ? popularityRowFor(category) : null;
+  if (!row) return null;
   const average = row.months.reduce((a, b) => a + b, 0) / 12;
   let sum = 0;
-  for (let i = 0; i < WINDOW_DAYS; i++)
+  for (let i = 0; i < WINDOW_DAYS; i++) {
     sum += row.months[monthOf(addDays(date, i))];
-  return { index: sum / WINDOW_DAYS / average, assigned: true };
+  }
+  return sum / WINDOW_DAYS / average;
 };

@@ -1,45 +1,26 @@
+import type { PromotionColour } from "../schemas";
 import {
   MIN_PROVEN_SCORE,
   NEW_PRIORITY_AFTER_DAYS,
   NEW_SHARE,
   PROPOSAL_COUNT,
 } from "./config";
-import { daysBetween } from "./dates";
-import { type OfferScore, type ScoringColour, scoreColour } from "./score";
-
-export type Proposal = {
-  colourId: string;
-  offerId: string;
-  size: string;
-  score: number;
-};
-
-export type Proposals = {
-  /** Colours never highlighted, in the order of the proposal list. */
-  fresh: Proposal[];
-  /** Colours highlighted before, in the order of the proposal list. */
-  proven: Proposal[];
-};
+import { colourFacts, type OfferScore, scoreColour } from "./score";
 
 /** One colour that may be proposed: its eligible sizes, best first, and what decides its place in the queue. */
 type Candidate = {
-  colour: ScoringColour;
-  offers: OfferScore[];
+  colour: PromotionColour;
+  offers: { offerId: string; size: string; score: OfferScore }[];
   priority: boolean;
 };
 
-const bySizeOrder = (colour: ScoringColour) =>
-  new Map(colour.sizes.map((s, i) => [s.size, i]));
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const byQueue = (a: Candidate, b: Candidate): number =>
   Number(b.priority) - Number(a.priority) ||
-  b.offers[0].score - a.offers[0].score ||
-  (a.colour.addedOn < b.colour.addedOn
-    ? -1
-    : a.colour.addedOn > b.colour.addedOn
-      ? 1
-      : 0) ||
-  (a.colour.id < b.colour.id ? -1 : a.colour.id > b.colour.id ? 1 : 0);
+  b.offers[0].score.score - a.offers[0].score.score ||
+  compare(a.colour.createdOn ?? "", b.colour.createdOn ?? "") ||
+  compare(a.colour.id, b.colour.id);
 
 /**
  * Picks one size per colour (spec §2.4 and §2.5). New colours first, up to NEW_SHARE of the slots, then proven ones
@@ -47,34 +28,41 @@ const byQueue = (a: Candidate, b: Candidate): number =>
  * different sizes when another eligible size exists, also across the two groups.
  */
 export const pickProposals = (
-  colours: ScoringColour[],
+  colours: PromotionColour[],
   date: string,
-): Proposals => {
+): { fresh: string[]; proven: string[] } => {
   const fresh: Candidate[] = [];
   const proven: Candidate[] = [];
   for (const colour of colours) {
-    const order = bySizeOrder(colour);
-    const scores = scoreColour(colour, date).filter(
-      (s) => s.unmet.length === 0,
-    );
-    if (scores.length === 0) continue;
-    const isNew = scores[0].isNew;
-    if (isNew && scores[0].waiting) continue;
-    const offers = scores
-      .filter((s) => isNew || s.score >= MIN_PROVEN_SCORE)
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          (order.get(a.size) ?? 0) - (order.get(b.size) ?? 0),
-      );
+    const facts = colourFacts(colour, date);
+    if (facts.waitingForSeason) continue;
+    const offers = scoreColour(colour, date)
+      .filter(
+        ({ score }) =>
+          score.unmet.length === 0 &&
+          (facts.isNew || score.score >= MIN_PROVEN_SCORE),
+      )
+      .map(({ size, score }) => ({
+        offerId: size.offerId,
+        size: size.size,
+        score,
+      }))
+      // The sort is stable, so equal scores keep the order of the size run.
+      .sort((a, b) => b.score.score - a.score.score);
     if (offers.length === 0) continue;
     const priority =
-      isNew && daysBetween(colour.addedOn, date) > NEW_PRIORITY_AFTER_DAYS;
-    (isNew ? fresh : proven).push({ colour, offers, priority });
+      facts.isNew &&
+      facts.daysSinceCreated !== null &&
+      facts.daysSinceCreated > NEW_PRIORITY_AFTER_DAYS;
+    (facts.isNew ? fresh : proven).push({ colour, offers, priority });
   }
 
-  const picked: { candidate: Candidate; offer: OfferScore; isNew: boolean }[] =
-    [];
+  const picked: {
+    candidate: Candidate;
+    offerId: string;
+    size: string;
+    isNew: boolean;
+  }[] = [];
   const fill = (group: Candidate[], isNew: boolean, upTo: number) => {
     const chosen = new Set<string>();
     // First pass: only models that are not in this group yet. Second pass: everything that is left.
@@ -86,29 +74,25 @@ export const pickProposals = (
           (p) => p.candidate.colour.model === candidate.colour.model,
         );
         if (strict && sameModel.some((p) => p.isNew === isNew)) continue;
-        const taken = new Set(sameModel.map((p) => p.offer.size));
+        const taken = new Set(sameModel.map((p) => p.size));
         const offer =
           candidate.offers.find((o) => !taken.has(o.size)) ??
           candidate.offers[0];
         chosen.add(candidate.colour.id);
-        picked.push({ candidate, offer, isNew });
+        picked.push({
+          candidate,
+          offerId: offer.offerId,
+          size: offer.size,
+          isNew,
+        });
       }
     }
   };
   fill(fresh.sort(byQueue), true, Math.floor(PROPOSAL_COUNT * NEW_SHARE));
   fill(proven.sort(byQueue), false, PROPOSAL_COUNT);
 
-  const toProposal = ({
-    candidate,
-    offer,
-  }: (typeof picked)[number]): Proposal => ({
-    colourId: candidate.colour.id,
-    offerId: offer.offerId,
-    size: offer.size,
-    score: offer.score,
-  });
   return {
-    fresh: picked.filter((p) => p.isNew).map(toProposal),
-    proven: picked.filter((p) => !p.isNew).map(toProposal),
+    fresh: picked.filter((p) => p.isNew).map((p) => p.offerId),
+    proven: picked.filter((p) => !p.isNew).map((p) => p.offerId),
   };
 };

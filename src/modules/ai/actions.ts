@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { createAction } from "@/server/action";
 import {
   AcceptDemoSchema,
@@ -24,6 +25,8 @@ export const acceptDemoAction = createAction(
   AcceptDemoSchema,
   async (actor, input) => {
     await acceptDemo(actor, input);
+    // Else "Back" shows the page kept in the browser, with the text from before the acceptance.
+    refresh();
   },
 );
 

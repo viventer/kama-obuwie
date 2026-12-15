@@ -129,8 +129,8 @@ export default function AiProposalBar({
 }
 
 /**
- * The one place a screen reader hears what changes by itself: that a version is being made, the end of it, an error and
- * a limit. It stays in the tree, because a region that appears with its text is not always read.
+ * The one place a screen reader hears what changes by itself: that a version is being made, the end of it, an acceptance,
+ * an error and a limit. It stays in the tree, because a region that appears with its text is not always read.
  */
 function Announcement({
   proposal,
@@ -149,6 +149,8 @@ function Announcement({
     } else if (wasBusy.current) {
       wasBusy.current = false;
       setReady(state === "PROPOSAL");
+    } else if (state === "ACCEPTED") {
+      setReady(false);
     }
   }, [state]);
 
@@ -161,9 +163,11 @@ function Announcement({
           ? limitMessage(limit, limits)
           : state === "ERROR"
             ? ERROR_TEXT
-            : ready
-              ? READY_TEXT
-              : "";
+            : state === "ACCEPTED" && proposal.accepted
+              ? acceptedText(proposal.accepted)
+              : ready
+                ? READY_TEXT
+                : "";
   return (
     <div className="sr-only" role="status" aria-live="polite" aria-atomic>
       {text}
@@ -216,7 +220,7 @@ function Controls({
         tabIndex={-1}
         className="flex items-center gap-2 text-sm text-muted-foreground outline-none"
       >
-        <LoaderCircle className="size-4 animate-spin" aria-hidden />
+        <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden />
         {state === "FIXING"
           ? fixingText(proposal.instruction)
           : GENERATING_TEXT}

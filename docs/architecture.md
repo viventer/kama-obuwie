@@ -78,8 +78,8 @@ Wynik AI to propozycja: silnik zapisuje go tylko w `aiProposals`. Do danych funk
 1. Opisuje wywołanie przez `defineAiTask` w swoim module, eksportuje je ze swojego `server/service.ts` i dopisuje do `src/modules/ai/server/tasks.ts`. Bez wpisu zlecenie kończy się stanem „Błąd”. Model i ceny dopisuje do `AI_MODELS`, po zgodzie właściciela na koszt. Wynik nie może mieć tablicy bezpośrednio w tablicy, bo Firestore jej nie zapisze, a wywołanie będzie już opłacone.
 2. Teksty z katalogu i od klientów wkłada do promptu przez `untrusted`. Stałe wejście sprawdza `expectPromptSnapshot` (`tests/support/aiPrompts.ts`), a każda zmiana treści wymaga podbicia `version`.
 3. Akcja generowania czyta dane na serwerze i woła `requestProposal(actor, task, subjectKey, input, fix?)`. Odmowa z powodu limitu to wynik `LIMIT`, a nie błąd.
-4. Akcja akceptacji czyta wersję przez `getProposalVersion`, zapisuje wynik u siebie i na końcu woła `markProposalAccepted` z `edited`. To jedyna droga wyniku AI do danych funkcji.
-5. Strona czyta stan przez `getProposals` i przekazuje go do `useAiProposal`, a treść propozycji i przycisk akceptacji rysuje w `children` paska `AiProposalBar`. Gdy to samo miejsce zmienia pole (np. tytuł innego koloru), daj paskowi i treści `key={subjectKey}`. Po akceptacji wywołaj `refresh()`.
+4. Akcja akceptacji czyta wersję przez `getProposalVersion`, zapisuje wynik u siebie i na końcu woła `markProposalAccepted` z `edited`. To jedyna droga wyniku AI do danych funkcji. Akcja kończy się `refresh()` z `next/cache`, inaczej po „Wstecz” pole pokaże treść sprzed akceptacji.
+5. Strona czyta stan przez `getProposals` i przekazuje go do `useAiProposal`, a treść propozycji i przycisk akceptacji rysuje w `children` paska `AiProposalBar`. Gdy to samo miejsce zmienia pole (np. tytuł innego koloru), daj paskowi i treści `key={subjectKey}`. Po akceptacji wywołaj `refresh()` z hooka. Na czas zapisu przycisk akceptacji dostaje `aria-disabled`, a nie `disabled`, bo straciłby fokus.
 6. `onResult` jest pomocą, a nie gwarancją: nie zostanie wywołane, gdy worker zginie.
 
 Wzór: `src/modules/ai/tasks/test-task.ts`, `server/service.ts` i `components/DemoFields.tsx`.

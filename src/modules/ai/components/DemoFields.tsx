@@ -69,6 +69,7 @@ function ProposalField({
   });
 
   async function accept(n: number, value: string) {
+    if (accepting) return;
     setAccepting(true);
     const result = await run(acceptDemoAction({ n, text: value }));
     setAccepting(false);
@@ -94,12 +95,12 @@ function ProposalField({
           onChange={(event) => setText(event.target.value)}
         />
         <AiProposalBar proposal={proposal} label="Zaproponuj tekst">
-          {(version, { busy }) =>
+          {(version) =>
             proposal.state === "ACCEPTED" ? null : (
               <ProposalDraft
                 key={version.n}
                 output={version.output}
-                disabled={busy || accepting}
+                accepting={accepting}
                 onAccept={(value) => accept(version.n, value)}
               />
             )
@@ -113,11 +114,11 @@ function ProposalField({
 /** The proposal of one version and its accept button. The text can be changed first, which the accept action records. */
 function ProposalDraft({
   output,
-  disabled,
+  accepting,
   onAccept,
 }: {
   output: unknown;
-  disabled: boolean;
+  accepting: boolean;
   onAccept(text: string): void;
 }) {
   const parsed = DemoOutputSchema.safeParse(output);
@@ -142,7 +143,9 @@ function ProposalDraft({
           type="button"
           size="sm"
           variant="important"
-          disabled={disabled || draft.trim() === ""}
+          disabled={draft.trim() === ""}
+          // Not `disabled` while it saves: the button would lose the focus before the bar can take it over.
+          aria-disabled={accepting || undefined}
           onClick={() => onAccept(draft)}
         >
           <Check aria-hidden />

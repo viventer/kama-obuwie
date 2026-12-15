@@ -112,7 +112,7 @@ A1 dopisuje do `docs/architecture.md`: `src/server/ai` i `src/modules/ai` w ukł
 
 | Agent | Zakres | Pliki | Kryteria (spec §8) |
 |---|---|---|---|
-| **S1. Silnik** | klient Gateway, rezerwacje i rozliczenie (Lua), odtworzenie liczników z dziennika, `requestProposal`, worker `executeJob` z limitem czasu i sprawdzeniem wyniku, zapis wersji i obrazów, `markProposalAccepted`, dziennik, `untrusted`, `estimateCost`, rejestr i zadanie testowe, `findSimilarProducts`, testy promptów (wzór i `prompts.lock.json`) | `klient/*`, `silnik/*`, `modul/server/*`, `modul/tasks/test-task.ts`, nowa funkcja w `src/modules/catalog/server/queries.ts`, `tests/fixtures/ai/*`, testy | K1–K15, K17, K18 |
+| **S1. Silnik** | klient Gateway, rezerwacje i rozliczenie (Lua), odtworzenie liczników z dziennika, `requestProposal`, worker `executeJob` z limitem czasu i sprawdzeniem wyniku, zapis wersji i obrazów, `markProposalAccepted`, dziennik, `untrusted`, `estimateCost`, rejestr i zadanie testowe, `findSimilarProducts`, testy promptów (wzór i `prompts.lock.json`) | `klient/*`, `silnik/*`, `modul/server/*`, `modul/tasks/test-task.ts`, nowa funkcja w `src/modules/offers/server/queries.ts` (D18), `tests/fixtures/ai/*`, testy | K1–K15, K17, K18 |
 | **U1. Pasek** | `AiProposalBar` we wszystkich stanach spec §4, `useAiProposal` (odczyt co 2 s tylko w trakcie generowania, przełącznik wersji, poprawka, ponowne generowanie, stan limitu), strona demonstracyjna z zadaniem testowym: jedno pole tekstowe z akceptacją i drugie z podglądem stanów z `fixtures.ts` | `modul/components/*`, `modul/hooks/*`, `modul/actions.ts` (akcje strony demonstracyjnej), `src/app/admin-panel/dev/ai/page.tsx` | K19 (strona), K20 |
 
 **S1, zasady:**

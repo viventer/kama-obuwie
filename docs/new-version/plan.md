@@ -41,10 +41,10 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 **User stories:**
 - Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
-- Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie, i filtruję to, co czeka na mój etap.
+- Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie i co zrobić dalej.
 - Jako osoba wystawiająca otwieram kilka modeli w kartach i przełączam się między nimi. Wewnątrz karty swobodnie przechodzę między etapami.
 - Nie tracę pracy: każda zmiana zapisuje się automatycznie.
-- Widzę, kto edytuje dany etap, i nie nadpisuję jego pracy.
+- Widzę, kto edytuje dany model, i nie nadpisuję jego pracy.
 - Po publikacji karta się zamyka, a model ma utworzone produkty w katalogu Allegro i oferty.
 
 **Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
@@ -61,21 +61,23 @@ Tylko obuwie. Akcesoria poza tą wersją.
 **Szkic implementacji:**
 - Moduł wersji roboczych w `src/modules/*`, wersje robocze w Firestore.
 - Każdy etap zapisuje tylko swoje pola. Autozapis z opóźnieniem.
-- Blokada etapu w Redis z TTL. Otwarte karty zapamiętane per użytkownik.
+- Blokada całego modelu w Redis z TTL. Otwarte karty zapamiętane w przeglądarce.
 - Zdjęcia w Storage.
 - Publikacja:
   - walidacja,
   - produkt w katalogu Allegro per wariant,
   - oferty per rozmiar,
-  - wszystko przez serwis z obsługą częściowej porażki.
-- Migracja produktów z obecnych `creationStage`.
+  - wszystko jako jedna akcja w tle (F9), z ponawianiem i poprawką błędnego pola.
+- Bez migracji produktów z obecnych `creationStage`: przy wdrożeniu nie będzie modeli w trakcie wystawiania. Stare ekrany tworzenia i wystawiania znikają, więc nowych akcesoriów nie da się wystawić w panelu do czasu osobnej funkcji.
 
 ### F1b. Usuwanie tła
 
 - **Story:** zdjęcia po imporcie same się wycinają. Złe wycięcie podmieniam własnym plikiem wyciętym ręcznie.
 - **Implementacja:**
-  - nowy kod w TS (obecny skrypt w Pythonie nie jest bazą) jako job w tle (QStash),
-  - technika (model ONNX na otwartej licencji albo płatne API) do wyboru w spec po porównaniu na naszych zdjęciach,
+  - skrypt właściciela ([obrobka.py](features/F1b-usuwanie-tla/skrypt-wlasciciela/obrobka.py) z ustawieniami) dopracowany i przepisany na TypeScript, jako akcja w tle F9,
+  - program działa u nas, bez płatnych usług i bez generatywnego AI,
+  - wycinanie lokalnym modelem, na start BiRefNet ze skryptu (rembg). Próba na naszych zdjęciach może wskazać inny lokalny model,
+  - znane wady skryptu: ucina jasne części buta, zostawia podstawkę, zostawia tło wokół odstających elementów,
   - wersje zdjęcia: surowe, wycięte automatycznie, podmienione.
 
 ### F0. Fundament AI (techniczny, bez osobnego ekranu)
@@ -112,11 +114,6 @@ Tylko obuwie. Akcesoria poza tą wersją.
 
 - **Story:** dla wariantu generuję zdjęcie w użyciu i opcjonalnie miniaturę. Domyślnie 0–2 zdjęcia AI na wariant, można wygenerować więcej. Porównuję wynik z oryginałem, poprawiam promptem i akceptuję.
 - **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu.
-
-### F10. Obsługa klienta Allegro
-
-- **Story:** widzę na każdej stronie panelu, że czeka wiadomość, dyskusja albo reklamacja z Allegro. W wątku mam gotową propozycję odpowiedzi z szablonu z danymi z aplikacji albo pytania od AI, wysyłam ją, oznaczam sprawę jako rozwiązaną albo ustawiam przypomnienie. Reklamację uznaję z panelu.
-- **Implementacja:** pobieranie co 15 min (7–21) jako zadanie automatyczne F9, propozycje przez serwis F0, szablony w nowej sekcji „Ustawienia”. Nic nie wychodzi bez kliknięcia człowieka. Szczegóły: [F10](features/F10-wiadomosci-allegro/spec.md).
 
 ### F9. Akcje w tle
 
@@ -183,8 +180,8 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 ## 8. Ryzyka i otwarte pytania
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
-- Usuwanie tła: jakość do porównania przed wyborem techniki, licencje bibliotek do sprawdzenia (np. AGPL).
-- **Model do zdjęć AI nieustalony.** Dziś zdjęcia powstają w ChatGPT (domyślnie model „6.2 Sol”, w trudnych przypadkach „6.2 Astra”), ale nie wiadomo, który model obrazów jest pod spodem. W spec F5: wybór modelu dostępnego w AI Gateway, porównanie jakości z obecnymi zdjęciami, koszt na zdjęcie i weryfikacja, że mieści się w budżecie: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
+- Usuwanie tła: jakość do sprawdzenia na naszych zdjęciach. Przy BiRefNet także pamięć i czas na serwerze oraz licencja modelu i bibliotek.
+- **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Nie wiadomo, który dokładnie model działa w ChatGPT, więc wynik może się różnić. Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji. Spec F5 sprawdza koszt: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
 - Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
 
 ## 9. Zmiany planu
@@ -210,3 +207,7 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F0: spec gotowa do implementacji, bez makiety. Limit osoby w dolarach i wywołaniach, generowanie jako zlecenie QStash, historia wersji w `aiProposals`, ZDR tylko dla F10, bez widoku zużycia na start | projekt F0 | użytkownik |
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-15 | F1: blokada całego modelu zamiast etapu, bez filtra „mój etap”, otwarte karty pamiętane w przeglądarce, publikacja jako akcja w tle F9, bez migracji `creationStage` i z usunięciem starych ekranów (akcesoria bez ścieżki wystawiania) | domknięcie projektu F1, decyzje P7–P13 | użytkownik |
+| 2026-12-15 | F5: bez porównania modeli zdjęć przed wdrożeniem. Start z modelem obrazów OpenAI, jakość oceniana na produkcji, w dev bez testów jakości | porównanie w dev nie jest potrzebne, każde zdjęcie i tak zatwierdza człowiek | użytkownik |
+| 2026-12-15 | F1b: bazą jest skrypt właściciela przepisany na TypeScript. Bez płatnych usług i bez generatywnego AI. Zastępuje porównanie technik i zapis, że skrypt nie jest bazą | skrypt wymaga tylko lekkiego dopracowania | użytkownik |
+| 2026-12-15 | F1b: wycinanie lokalnym modelem (BiRefNet ze skryptu albo lepszy), nie klasycznym algorytmem | skrypt już z niego korzysta, resztę błędów poprawia ręczna podmiana zdjęcia | użytkownik |

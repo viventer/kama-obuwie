@@ -24,24 +24,27 @@ import { hasAllegroOffers, publishModel } from "./publication/model";
 import { requireOffer } from "./queries";
 import { patchOffer, saveConnections } from "./store";
 
-// Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings.
+// Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings. They get the
+// offer read again after the save: a background publication may have saved an Allegro id since the first read. One saved
+// later is not missed either, because `connectSizeOffer` then sends the current stock and price itself.
 
 export async function editOffer(
   actor: Actor,
   { offerId, ...values }: EditOffer,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const offer = await requireOffer(offerId);
+  const before = await requireOffer(offerId);
   const terms = buildSaleTerms(values);
 
   await patchOffer(offerId, {
     ...values,
-    sellingPrices: keepAL2(values.sellingPrices, offer.sellingPrices),
-    shippingRates: keepAL2(values.shippingRates, offer.shippingRates),
-    returnPolicy: keepAL2(values.returnPolicy, offer.returnPolicy),
-    warranty: keepAL2(values.warranty, offer.warranty),
-    impliedWarranty: keepAL2(values.impliedWarranty, offer.impliedWarranty),
+    sellingPrices: keepAL2(values.sellingPrices, before.sellingPrices),
+    shippingRates: keepAL2(values.shippingRates, before.shippingRates),
+    returnPolicy: keepAL2(values.returnPolicy, before.returnPolicy),
+    warranty: keepAL2(values.warranty, before.warranty),
+    impliedWarranty: keepAL2(values.impliedWarranty, before.impliedWarranty),
   });
+  const offer = await requireOffer(offerId);
 
   const warnings =
     publicEnv.nodeEnv === "production" ? await updateGmc(offer) : [];
@@ -49,7 +52,7 @@ export async function editOffer(
     ...terms,
     name: size === "null" ? values.title : `${values.title} ${size}`.trim(),
   }));
-  await publishAfterFirstOffer(offerId);
+  await publishAfterFirstOffer(before);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
@@ -61,14 +64,15 @@ export async function setAvailability(
   const invalid = validateAvailability(availability);
   if (invalid) throw new AppError("INVALID", invalid.message);
 
-  const offer = { ...(await requireOffer(offerId)), availability };
+  const before = await requireOffer(offerId);
   await patchOffer(offerId, { availability });
+  const offer = await requireOffer(offerId);
 
   const warnings = await updateGmc(offer);
   const failed = await updateSizeOffers(offer, (size) =>
-    getStockPatch(Number(availability[size].value) || 0),
+    getStockPatch(Number(offer.availability[size].value) || 0),
   );
-  await publishAfterFirstOffer(offerId);
+  await publishAfterFirstOffer(before);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
@@ -78,16 +82,17 @@ export async function changePrices(
   { offerId, DTC, AL1, POS, sizePrices }: ChangePrices,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const offer = await requireOffer(offerId);
+  const before = await requireOffer(offerId);
 
   const allegroIndividualPrices: Offer["allegroIndividualPrices"] = {};
   for (const [size, { value }] of Object.entries(sizePrices)) {
     if (value !== undefined) allegroIndividualPrices[size] = { value };
   }
   await patchOffer(offerId, {
-    sellingPrices: { ...offer.sellingPrices, DTC, AL1, POS },
+    sellingPrices: { ...before.sellingPrices, DTC, AL1, POS },
     allegroIndividualPrices,
   });
+  const offer = await requireOffer(offerId);
 
   const warnings = await Promise.all(
     Object.keys(offer.availability).map(async (size) => {
@@ -141,17 +146,19 @@ function listOthers(group: Set<string>): Map<string, string[]> {
 
 /**
  * "Popraw" of a failed publication leads here, so this edit may have created the first Allegro offer of a model that
- * is not in the shop yet. A model that already is stays as it is.
+ * waits for its publication. A product at an earlier stage is not finished and stays out of the shop. `before` is the
+ * offer from before the edit: the creation links an old offer without a product to one found by its code, and that
+ * product was never sent to publication.
  */
-async function publishAfterFirstOffer(offerId: string): Promise<void> {
-  const offer = await requireOffer(offerId);
-  if (!offer.productId || !hasAllegroOffers(offer)) return;
+async function publishAfterFirstOffer(before: OfferWithId): Promise<void> {
+  const { id, productId } = before;
+  if (!productId || !hasAllegroOffers(await requireOffer(id))) return;
   const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
-    offer.productId,
+    productId,
   );
-  if (!product || product.creationStage === "done") return;
-  await publishModel(offer.productId, offerId);
+  if (product?.creationStage !== "postOffer") return;
+  await publishModel(productId, id);
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

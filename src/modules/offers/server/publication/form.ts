@@ -8,14 +8,13 @@ import type {
 } from "@/modules/offers/action-schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { getActiveItems } from "@/server/background-actions/service";
+import { getAction } from "@/server/background-actions/service";
 import { AppError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import { readOffer } from "../queries";
 import { insertOffer } from "../store";
-import { PUBLICATION_TYPE } from "./model";
 import { prepareModelOffers } from "./prepare";
-import { startModelPublication } from "./start";
+import { refuseEndedAction, startModelPublication } from "./start";
 
 /** The offer of a product that waits for "Wystaw ofertę". Creates it when there is none. */
 export async function createOfferDraft(
@@ -39,10 +38,11 @@ export async function postOffer(
   const productId = (await readOffer(offerId))?.productId;
   if (!productId) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
 
-  // The second click of a double one: the action already works on the saved offers.
-  const active = await getActiveItems(PUBLICATION_TYPE);
-  if (Object.values(active).includes(actionId)) {
-    return startModelPublication(actor, { actionId, productId });
+  // A repeated click of the same form: its action works on the saved offers or has published them all.
+  const action = await getAction(actionId);
+  if (action) {
+    refuseEndedAction(action);
+    return { warnings: [] };
   }
 
   const { colorVariants = [] } = await requireProduct(actor, productId);

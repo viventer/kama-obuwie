@@ -111,7 +111,8 @@ export async function buildProductOffer(
     },
     external: {
       id: buildExternalId({
-        signature: buildSignature(product, colorVariantName),
+        // The saved one first: the code may have been corrected since the other sizes were published.
+        signature: offer.signature || buildSignature(product, colorVariantName),
         SKU,
         size,
       }),

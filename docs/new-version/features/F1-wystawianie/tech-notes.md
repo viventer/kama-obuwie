@@ -32,6 +32,14 @@ Dwa przebiegi na sandboxie przez `createMissingSizeOffer`: 13 ofert dwóch kolor
 - Lista przez chwilę podaje stan 0, choć wysłano 2 (2 z 7 ofert pierwszego przebiegu). Dlatego podłączana oferta zawsze dostaje nasz stan, a lista nie służy do jego odczytu.
 - **Wniosek dla P1:** „nie znaleziono” zaraz po próbie to „nie wiadomo”. `verify` nie zna czasu poprzedniej próby, więc gdy nic nie znajdzie, czeka ok. 30 s (zapas na produkcję, wartość przyjęta, nie zmierzona), szuka drugi raz i dopiero wtedy odpowiada `not_done`.
 
+### Z czego powstaje `external.id`
+
+`{offer.signature} [{SKU}r{rozmiar}]`, oba pola z **zapisanej oferty**. Z produktu tylko wtedy, gdy oferta nie ma sygnatury. Ta sama reguła obowiązuje przy tworzeniu, szukaniu i ręcznym podaniu numeru.
+
+- Sygnatura i SKU koloru powstają raz i już się nie zmieniają: ani przez „Popraw”, ani przez ponowne „Wystaw”, ani po pierwszej ofercie. Inaczej poprawiona marka lub kod ukryłyby ofertę, która powstała bez odpowiedzi, i powstałaby druga.
+- Nie ma stanu, który dowodzi, że żadna oferta nie powstała (element po odmowie mógł mieć wcześniej próbę bez odpowiedzi, a akcje znikają po 7 dniach), więc nie ma wyjątku od tej reguły.
+- Skutek: po poprawieniu kodu oferta, koszyk i zamówienia nadal pokazują starą sygnaturę. Parametry oferty na Allegro i strona produktu biorą kod z produktu.
+
 ### Zmiana świeżej oferty
 
 Dwie oferty, `PATCH` stanu, statusu i ceny ok. 0,5 s po odpowiedzi 202 na utworzenie:

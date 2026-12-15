@@ -15,6 +15,7 @@ import {
   readLocks,
   readSettings,
   readSummaries,
+  readSummary,
   SYSTEM_PERSON,
   SYSTEM_TYPE,
 } from "./store";
@@ -87,6 +88,11 @@ export async function getActiveItems(
   type: string,
 ): Promise<Record<string, string>> {
   return readLocks(type);
+}
+
+/** The action with this id, or null when there is none (or it ended over 7 days ago). */
+export async function getAction(id: string): Promise<ActionSummary | null> {
+  return readSummary(id);
 }
 
 /** The failed actions of a type with their settings, so a feature finds the one that its new action replaces. */

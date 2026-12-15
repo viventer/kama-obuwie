@@ -48,7 +48,9 @@ export type PreparedOffers = Record<
  * `findPublicationProblems` finds anything.
  *
  * Repeating it gives the same documents (K35). Each color keeps the offer and the SKU it already has, or gets those of
- * `ids`, or new ones once. The SKU is a part of `external.id`: a new one would hide an offer that Allegro already has.
+ * `ids`, or new ones once. The SKU and the signature are `external.id`: a new one of either would hide an offer that
+ * Allegro already has. So a saved signature stays even when the brand or the code was corrected: an earlier try may
+ * have made an offer without an answer, and no saved state proves that it did not.
  *
  * A color that may already be selling is kept as it is, with its stock, prices and title: it is in the shop, has an
  * Allegro offer, or a size of it is being published or waits for a check. The form may be old, and its stock would
@@ -140,7 +142,10 @@ export async function prepareModelOffers(
       prepared[name] = { offerId: id, SKU, isKept: false };
       writes.push({
         ref: offers.doc(id),
-        data: buildOffer(product, name, SKU, sizes, values),
+        data: {
+          ...buildOffer(product, name, SKU, sizes, values),
+          signature: existing?.signature || buildSignature(product, name),
+        },
         isNew: !existing,
       });
     }
@@ -172,13 +177,12 @@ function buildOffer(
   SKU: string,
   sizes: string[],
   values: ModelOfferValues,
-): Offer {
+): Omit<Offer, "signature"> {
   const { sellingPrices, addToMerchantCenter } = values;
   const title = values.title[name];
   return {
     title,
     productId: product.id,
-    signature: buildSignature(product, name),
     colorVariantName: name,
     thumbnail: product.editedPhotos?.find(
       (photo) => photo.colorVariantName === name,

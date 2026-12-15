@@ -8,7 +8,6 @@ import {
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { updateProduct } from "@/modules/catalog/server/service";
 import type { OfferWithId } from "@/modules/offers/schemas";
-import { buildSignature } from "@/modules/offers/signature";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -70,8 +69,9 @@ export function pickColorOffers(
  * an attempt may have ended between the saved id and this write. Only the first call changes the product. No access
  * check: it runs in a background action, and the calling service authorizes.
  *
- * `offerId` is the color that was just published. "Popraw" may have replaced its photos or its code after the offer
- * was saved, and the old photo is deleted from the storage, so both are copied again.
+ * `offerId` is the color that was just published. "Popraw" may have replaced its photos after the offer was saved, and
+ * the old photo is deleted from the storage, so the thumbnail is copied again. The signature never is: it is a part of
+ * `external.id`.
  */
 export async function publishModel(
   productId: string,
@@ -90,7 +90,7 @@ export async function publishModel(
   for (const [name, offer] of offers) {
     if (!offer.SKU) continue;
     if (offer.id === offerId || offersIds[name] !== offer.id) {
-      await copyProductData(product, name, offer);
+      await copyThumbnail(product, name, offer);
     }
     if (offersIds[name] !== offer.id || SKU[name] !== offer.SKU) {
       isPublished = false;
@@ -108,19 +108,13 @@ export async function publishModel(
   revalidateProductPage(productId);
 }
 
-async function copyProductData(
+async function copyThumbnail(
   product: ProductWithId,
   name: string,
   offer: OfferWithId,
 ): Promise<void> {
-  const signature = buildSignature(product, name);
   const [image] = getVariantImages(product.editedPhotos, name);
-  const isSame =
-    offer.signature === signature &&
-    (!image || (offer.thumbnail && getImageUrl(offer.thumbnail) === image));
-  if (isSame) return;
-  await patchOffer(offer.id, {
-    signature,
-    ...(image ? { thumbnail: image } : {}),
-  });
+  if (!image) return;
+  if (offer.thumbnail && getImageUrl(offer.thumbnail) === image) return;
+  await patchOffer(offer.id, { thumbnail: image });
 }

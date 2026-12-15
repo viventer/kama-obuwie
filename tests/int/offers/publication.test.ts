@@ -6,7 +6,10 @@ import {
   retryItems,
 } from "@/modules/background-actions/server/service";
 import type { ProductWithId } from "@/modules/catalog/schemas";
-import { editOfferAction } from "@/modules/offers/actions";
+import {
+  editOfferAction,
+  saveProductParametersAction,
+} from "@/modules/offers/actions";
 import type {
   OfferWithId,
   PostOfferFormValues,
@@ -31,12 +34,15 @@ import {
   postOfferAsAdmin,
   readStored,
   runPublication,
+  setAvailabilityAsVerified,
 } from "../../drivers/offers";
 import { connectFakeAllegro } from "../../drivers/orders";
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
+import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
 import {
   seedCategory,
+  seedOffer,
   seedProduct,
   seedSizingTable,
 } from "../../fixtures/seed";
@@ -168,6 +174,26 @@ const loseWorker = (actionId: string, key: string) =>
     claimId: randomUUID(),
   });
 
+/** Allegro creates the offer, but its answer never arrives and the worker is gone. */
+async function loseAnswer(actionId: string, key: string): Promise<void> {
+  await loseWorker(actionId, key);
+  const cutOff = new AbortController();
+  fake.mode.allegroCreate = "stalled";
+  fake.beforeAllegroCreate = async () => {
+    setTimeout(() => cutOff.abort(), 200);
+  };
+  const [offerId, size] = key.split(":");
+  await createMissingSizeOffer(offerId, size, {
+    signal: cutOff.signal,
+    lockOwner: `${actionId}:${key}`,
+  }).catch(() => {});
+  fake.mode.allegroCreate = "ok";
+  fake.beforeAllegroCreate = null;
+}
+
+const saveParameters = (productId: string, product: Partial<ProductWithId>) =>
+  asRole("ADMIN", () => saveProductParametersAction({ productId, product }));
+
 it("only sizes in stock get an offer, and after the first one the whole model is in the shop", async () => {
   const productId = await seedModel();
 
@@ -241,28 +267,20 @@ it("a worker lost after any step leaves no second offer, and the model still get
   const productId = await seedModel();
   const { actionId } = await post(productId, { availability: stock("1", "0") });
   const [black, white] = await readItems(actionId);
-  const create = (key: string, signal: AbortSignal) =>
-    createMissingSizeOffer(key.split(":")[0], "38", {
-      signal,
-      lockOwner: `${actionId}:${key}`,
-    });
 
   // Lost between the saved id and the write of the product.
   await loseWorker(actionId, black.key);
-  await create(black.key, new AbortController().signal);
+  await createMissingSizeOffer(black.key.split(":")[0], "38", {
+    signal: new AbortController().signal,
+    lockOwner: `${actionId}:${black.key}`,
+  });
   expect((await readProduct(productId))?.creationStage).toBe("postOffer");
   await runPublication(actionId, [black.key]);
   expect((await readProduct(productId))?.creationStage).toBe("done");
   expect(waits).toBe(0);
 
   // Lost before the id was saved, and Allegro lists the offer only after the first search.
-  await loseWorker(actionId, white.key);
-  const cutOff = new AbortController();
-  fake.mode.allegroCreate = "stalled";
-  fake.beforeAllegroCreate = async () => {
-    setTimeout(() => cutOff.abort(), 200);
-  };
-  await create(white.key, cutOff.signal).catch(() => {});
+  await loseAnswer(actionId, white.key);
   const [[id, offer]] = [...fake.allegroOffers].slice(-1);
   fake.allegroOffers.delete(id);
   duringWait = () => fake.allegroOffers.set("3333333333", offer);
@@ -354,6 +372,11 @@ it("before the model is in the shop the form replaces the saved offers, except a
     .doc(before[WHITE].id)
     .update({ allegroOffersIds: { AL1: { "38": "1111111111" } } });
 
+  // An earlier try may have made an offer without an answer, so a corrected code does not change the signature.
+  expect(
+    await saveParameters(productId, { manufacturerCode: "MC-002" }),
+  ).toMatchObject({ ok: true });
+
   // The entries of Merchant Center still wait for the model and must not stop the correction.
   expect(await states(first.actionId)).toMatchObject({
     "czarny, Merchant Center": "retrying",
@@ -379,6 +402,7 @@ it("before the model is in the shop the form replaces the saved offers, except a
   expect(after[BLACK]).toMatchObject({
     id: before[BLACK].id,
     SKU: before[BLACK].SKU,
+    signature: "Marka MC-001 czarny",
     title: "Poprawiony tytuł modelu",
     priceHistory: { DTC: [{ price: "199.00" }] },
   });
@@ -536,6 +560,132 @@ it("an offer that may exist blocks a new publication until a person gives its nu
     sellingMode: { price: { amount: "219.00" } },
   });
   expect((await readSummary(actionId))?.state).toBe("succeeded");
+});
+
+it("a code corrected during the publication does not hide the offers that Allegro already has", async () => {
+  const productId = await seedModel();
+  const { actionId } = await post(productId, { availability: stock("1", "1") });
+  const [black38, black39, white38, white39] = await readItems(actionId);
+  for (const [{ key }, number] of [
+    [black38, "1111111111"],
+    [white38, "2222222222"],
+  ] as const) {
+    await loseAnswer(actionId, key);
+    const [[fakeId, offer]] = [...fake.allegroOffers].slice(-1);
+    fake.allegroOffers.delete(fakeId);
+    fake.allegroOffers.set(number, offer);
+  }
+
+  await saveParameters(productId, { manufacturerCode: "MC-002" });
+  fake.mode.allegroSearch = "down";
+  await runPublication(actionId, [black38.key]);
+  fake.mode.allegroSearch = "ok";
+  await withRequest({}, () =>
+    confirmItem(anna, { actionId, key: black38.key, number: "1111111111" }),
+  );
+  await runPublication(actionId, [white38.key, black39.key, white39.key]);
+
+  expect((await readSummary(actionId))?.counts.succeeded).toBe(4);
+  expect(creations()).toBe(4);
+  const offers = await readOffers(productId);
+  expect(offers[BLACK].allegroOffersIds?.AL1["38"]).toBe("1111111111");
+  expect(offers[WHITE].allegroOffersIds?.AL1["38"]).toBe("2222222222");
+  for (const name of [BLACK, WHITE]) {
+    expect(offers[name].signature).toBe(`Marka MC-001 ${name}`);
+    expect(
+      [...fake.allegroOffers.values()].map(({ external }) => external),
+    ).toContainEqual({
+      id: `Marka MC-001 ${name} [${offers[name].SKU}r39]`,
+    });
+  }
+});
+
+it("parameters saved from a form opened before the first offer leave the model in the shop", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  const { actionId } = await post(productId);
+  await runPublication(actionId);
+
+  const saved = await saveParameters(productId, {
+    otherInfo: "Nowy opis",
+    creationStage: "postOffer",
+  });
+
+  expect(saved.ok).toBe(true);
+  expect(await readProduct(productId)).toMatchObject({
+    otherInfo: "Nowy opis",
+    creationStage: "done",
+  });
+});
+
+it("the same form sent again is refused before any write when its action failed, and passes when it runs or succeeded", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  const availability = stock("1", "0");
+  fake.refusedOffers.add(`${TITLES[BLACK]} 38`);
+  const { actionId } = await post(productId, { availability });
+  const repeat = () =>
+    post(
+      productId,
+      { availability, title: { [BLACK]: "Inny tytuł tego modelu" } },
+      actionId,
+    );
+  const success = { ok: true, data: { warnings: [] } };
+
+  expect((await repeat()).result).toEqual(success);
+  await runPublication(actionId);
+  expect((await repeat()).result).toMatchObject({
+    ok: false,
+    error: {
+      code: "CONFLICT",
+      message: expect.stringContaining("„Akcje w tle”"),
+    },
+  });
+  fake.refusedOffers.clear();
+  const [{ key }] = await readItems(actionId);
+  await retryItems(anna, { actionId, keys: [key] });
+  await runPublication(actionId);
+  expect((await repeat()).result).toEqual(success);
+
+  expect((await readOffers(productId))[BLACK].title).toBe(TITLES[BLACK]);
+  expect(await readSummaries()).toHaveLength(1);
+});
+
+it("an old offer edited after its product was started again does not put the unfinished product in the shop", async () => {
+  for (const [creationStage, isLinked] of [
+    ["photos", false],
+    ["photos", true],
+    ["postOffer", false],
+  ] as const) {
+    await wipeAll();
+    await connectFakeAllegro();
+    fake.allegroOffers.clear();
+    fake.allegroOffers.set("old-38", {});
+    const productId = await seedModel({
+      creationStage,
+      colorVariants: [{ color: BLACK }],
+    });
+    const offerId = await seedOffer(
+      buildOffer({
+        productId: isLinked ? productId : null,
+        SKU: "AB2C",
+        sellingPrices: { AL1: "219.00" },
+        shippingRates: { AL1: { allegroId: "rates-1" } },
+        returnPolicy: { AL1: "return-1" },
+        impliedWarranty: { AL1: "implied-1" },
+        availability: stock("2", "0"),
+        allegroOffersIds: { AL1: { "38": "old-38" } },
+      }),
+    );
+
+    const result = await setAvailabilityAsVerified({
+      offerId,
+      availability: stock("2", "3"),
+    });
+
+    expect(result).toMatchObject({ ok: true, data: { warnings: [] } });
+    const product = await readProduct(productId);
+    expect(product?.creationStage).toBe(creationStage);
+    expect(product?.offersIds ?? {}).toEqual({});
+  }
 });
 
 it("'Popraw' and 'Ponów' publish the corrected product, also in our offer", async () => {

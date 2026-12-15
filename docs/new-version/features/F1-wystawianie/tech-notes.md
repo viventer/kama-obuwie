@@ -30,7 +30,20 @@ Dwa przebiegi na sandboxie przez `createMissingSizeOffer`: 13 ofert dwóch kolor
 - Przerwane żądanie (przerwane po 150 ms) **w obu próbach utworzyło ofertę**. Ponowne wywołanie ją podłączyło, bez drugiej.
 - Szukanie jest dokładne: początek `external.id` i zapis małymi literami nic nie znajdują. Podwójne spacje zostają i też działają.
 - Lista przez chwilę podaje stan 0, choć wysłano 2 (2 z 7 ofert pierwszego przebiegu). Dlatego podłączana oferta zawsze dostaje nasz stan, a lista nie służy do jego odczytu.
-- **Wniosek dla P1:** „nie znaleziono” zaraz po próbie to „nie wiadomo”. `verify` odpowiada `not_done` dopiero, gdy od próby minęło co najmniej 30 s (zapas na produkcję, wartość przyjęta, nie zmierzona). Przerwy silnika (1 i 5 min) to spełniają. Nie spełnia tego `verify` wołany od razu po trzeciej próbie ani szybkie „Ponów”.
+- **Wniosek dla P1:** „nie znaleziono” zaraz po próbie to „nie wiadomo”. `verify` nie zna czasu poprzedniej próby, więc gdy nic nie znajdzie, czeka ok. 30 s (zapas na produkcję, wartość przyjęta, nie zmierzona), szuka drugi raz i dopiero wtedy odpowiada `not_done`.
+
+### Zmiana świeżej oferty
+
+Dwie oferty, `PATCH` stanu, statusu i ceny ok. 0,5 s po odpowiedzi 202 na utworzenie:
+
+| Wysłane | Wynik |
+|---|---|
+| stan 1, `ACTIVE`, nowa cena | 202, odczyt od razu pokazuje nowy stan i cenę. Status `INACTIVE` przez co najmniej 7 s, po 23 s `ACTIVE` |
+| stan 0, `ENDED`, nowa cena | 202, odczyt od razu pokazuje stan 0 i nową cenę. Oferta nie trafiła do sprzedaży: po minucie nadal `INACTIVE`, czyli szkic, który można usunąć |
+
+- Ten sam `PATCH` wysłany drugi raz, także ze stanem 0 i ceną, jest przyjmowany.
+- **Zakończenie aktywnej oferty działa z opóźnieniem.** `PATCH` z samym `ENDED` dostał 202 i `retry-after: 120`, a oferta była `ACTIVE` jeszcze ponad minutę po kolejnym takim żądaniu. W innym przebiegu była `ENDED` po 15 s, ale lista `/sale/offers` nadal pokazywała `ACTIVE`. Dlatego `findAllegroOfferByExternalId` może przez chwilę zwrócić ofertę, którą właśnie zakończono.
+- Zakończenia aktywnej oferty razem ze stanem 0 nie zmierzono.
 
 ### Ścieżki w odmowach
 

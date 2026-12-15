@@ -40,19 +40,19 @@ export async function patchAllegroOffer(
 }
 
 /**
- * The offer with exactly this `external.id` that is not ended, or null. An `external.id` holds our SKU and size, so
+ * The id of the offer with exactly this `external.id` that is not ended, or null. An `external.id` holds our SKU and size, so
  * there should be one. When an old mistake left more, they are all logged and the one on sale wins, then the first on
  * the list: the caller needs one to connect, and a person has to end the others.
+ *
+ * The list follows a creation by about a second, so null right after a request without an answer proves nothing. The
+ * stock on it can be 0 for a moment too, so it is not returned.
  */
 export async function findAllegroOfferByExternalId(
   externalId: string,
   signal?: AbortSignal,
-): Promise<{ id: string; available: number } | null> {
+): Promise<string | null> {
   const { offers } = await allegroRequest<{
-    offers: Pick<
-      AllegroOfferFromListing,
-      "id" | "external" | "publication" | "stock"
-    >[];
+    offers: Pick<AllegroOfferFromListing, "id" | "external" | "publication">[];
   }>({
     path: "/sale/offers",
     query: { "external.id": externalId, limit: 100 },
@@ -71,7 +71,7 @@ export async function findAllegroOfferByExternalId(
   const offer =
     found.find(({ publication }) => publication.status === "ACTIVE") ??
     found[0];
-  return offer ? { id: offer.id, available: offer.stock.available } : null;
+  return offer?.id ?? null;
 }
 
 export async function createAllegroOffer(

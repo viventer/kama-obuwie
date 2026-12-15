@@ -135,8 +135,8 @@ export async function createMissingSizeOffer(
     return prepared;
   }
 
-  const { allegroOffer, found } = prepared;
-  let allegroId = found?.id;
+  const { allegroOffer, foundId } = prepared;
+  let allegroId = foundId;
   if (!allegroId) {
     try {
       allegroId = await createAllegroOffer(allegroOffer, signal);
@@ -160,7 +160,8 @@ export async function createMissingSizeOffer(
     offerId,
     size,
     allegroId,
-    found?.available ?? allegroOffer.stock.available,
+    // Nobody knows with what stock a found offer was created.
+    foundId ? undefined : allegroOffer.stock.available,
     signal,
   );
   await release();
@@ -176,7 +177,7 @@ async function prepareSizeOffer(
   | { allegroId: string | null }
   | {
       allegroOffer: AllegroOffer & { external: { id: string } };
-      found: Awaited<ReturnType<typeof findAllegroOfferByExternalId>>;
+      foundId: string | null;
     }
 > {
   const offer = await requireOffer(offerId);
@@ -190,8 +191,8 @@ async function prepareSizeOffer(
   const { external, ...content } = await buildSizeOffer(offer, size, signal);
   if (!external) refuse("Brak external.id oferty.");
   // Always, and right before the creation: an interrupted attempt of anyone may have left an offer without a saved id.
-  const found = await findAllegroOfferByExternalId(external.id, signal);
-  return { allegroOffer: { ...content, external, ...SALE_TERMS }, found };
+  const foundId = await findAllegroOfferByExternalId(external.id, signal);
+  return { allegroOffer: { ...content, external, ...SALE_TERMS }, foundId };
 }
 
 /** Runs a step before the creation: whatever fails in it, except our own refusal, can be tried again. */
@@ -227,7 +228,7 @@ async function sendChangedStock(
   offerId: string,
   size: string,
   allegroId: string,
-  sent: number,
+  sent: number | undefined,
   signal: AbortSignal,
 ): Promise<string | undefined> {
   try {

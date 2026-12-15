@@ -1,3 +1,4 @@
+import { FieldPath } from "firebase-admin/firestore";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { createMissingSizeOffer } from "@/modules/offers/server/allegro/sizeOffers";
@@ -69,6 +70,12 @@ const create = (
   signal = new AbortController().signal,
 ) => createMissingSizeOffer(offerId, size, { signal, lockOwner });
 
+const sellInShop = (offerId: string, size: string, left: string) =>
+  adminDB
+    .collection("offers")
+    .doc(offerId)
+    .update(new FieldPath("availability", size, "value"), left);
+
 const idsOf = async (offerId: string) =>
   (await readStored<OfferWithId>("offers", offerId))?.allegroOffersIds;
 
@@ -139,6 +146,8 @@ it("an offer whose creation was cut off before its id was saved is connected, no
     const someoneElse = await create(offerId, size, "edit").catch(
       (error) => error,
     );
+    // The shop sold two pairs in the meantime.
+    await sellInShop(offerId, size, "1");
     if (nextOwner === "edit") {
       await testRedis().del(`offer-create:${offerId}:${size}`); // it expired
     }
@@ -147,15 +156,16 @@ it("an offer whose creation was cut off before its id was saved is connected, no
       cutOff,
       failedSearch instanceof RetryableError,
       someoneElse instanceof RetryableError,
-      allegroId !== null && fake.allegroOffers.has(allegroId),
+      fake.allegroOffers.get(allegroId ?? "")?.stock,
       (await idsOf(offerId))?.AL1?.[size] === allegroId,
     ]);
   }
 
   const noAnswer = expect.objectContaining({ name: "AllegroError", status: 0 });
+  const connected = { available: 1, unit: "PAIR" };
   expect(results).toEqual([
-    [noAnswer, true, true, true, true],
-    [noAnswer, true, true, true, true],
+    [noAnswer, true, true, connected, true],
+    [noAnswer, true, true, connected, true],
   ]);
   expect(creations()).toBe(2);
 });
@@ -164,10 +174,7 @@ it("a stock changed during the creation reaches Allegro, and a lock taken over b
   const offerId = await seedColor();
   const lockKey = `offer-create:${offerId}:38`;
   fake.beforeAllegroCreate = async () => {
-    await adminDB
-      .collection("offers")
-      .doc(offerId)
-      .update({ "availability.38.value": "0" });
+    await sellInShop(offerId, "38", "0");
     await testRedis().set(lockKey, "someone-else");
   };
 

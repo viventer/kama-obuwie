@@ -146,7 +146,7 @@ export function refuseEndedAction({ state }: ActionSummary): void {
   if (state === "running" || state === "succeeded") return;
   throw new AppError(
     "CONFLICT",
-    "To wystawianie już się zakończyło, ale nie wszystkie oferty powstały. Popraw je i ponów w zakładce „Akcje w tle” albo otwórz formularz od nowa.",
+    "To wystawianie już się zakończyło i nie ruszy drugi raz. Sprawdź jego wynik w zakładce „Akcje w tle” albo otwórz formularz od nowa.",
   );
 }
 

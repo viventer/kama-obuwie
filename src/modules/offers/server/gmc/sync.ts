@@ -52,17 +52,18 @@ export async function addOfferToGmc(
   const changed = Object.entries(availability).filter(
     ([size, { value }]) => value !== offer.availability[size]?.value,
   );
-  await syncGmcAvailability(SKU, Object.fromEntries(changed));
+  await syncGmcAvailability(SKU, Object.fromEntries(changed), signal);
 }
 
 export async function syncGmcAvailability(
   SKU: string,
   availability: Offer["availability"] | undefined,
+  signal?: AbortSignal,
 ): Promise<void> {
   await mapWithConcurrency(
     Object.entries(availability ?? {}),
     CONCURRENCY,
-    ([size, { value }]) => syncGmcSizeAvailability(SKU, size, value),
+    ([size, { value }]) => syncGmcSizeAvailability(SKU, size, value, signal),
   );
 }
 
@@ -70,6 +71,11 @@ export async function syncGmcSizeAvailability(
   SKU: string,
   size: string,
   value: string,
+  signal?: AbortSignal,
 ): Promise<void> {
-  await patchGmcAvailability(`${SKU}r${size}`, getGmcSizeAvailability(value));
+  await patchGmcAvailability(
+    `${SKU}r${size}`,
+    getGmcSizeAvailability(value),
+    signal,
+  );
 }

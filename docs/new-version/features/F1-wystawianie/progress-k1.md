@@ -5,7 +5,7 @@ Znika przy scaleniu do `main`.
 - Warunki startu: spełnione 2026-12-15.
 - Fala 0 i 1: A1, P1 i E1 scalone na `feature/F1-publikacja`. Pełny `npm run check` zielony na `aab9628b` (72 unit, 106 int, build).
 - Review R1: uwagi 1-6 i 8 poprawione (`a08eb9c2`), scalone w `77a2d35d`. Na tym stanie typy, lint i unit są zielone. **Int i build niesprawdzone**: Docker Desktop padł 2026-12-15 o 17:29 (OOM maszyny). Powtórzyć pełny check, gdy Docker wróci.
-- Ponowne, wąskie review poprawek: w toku.
+- Wąskie review poprawek: bez blokera, tylko z czytania kodu (Docker nie działał). Uwagi B, C, D poprawione przez koordynatora, uwaga A w `docs/NOTES.md`. Po powrocie Dockera: int, build i asercja dla B.
 - Dev-stack: pierwszeństwo do następnego wolnego miejsca (orkiestrator, 2026-12-15). Nie uruchamiać trzeciego, czekać na wiadomość.
 - Zostało: check, wynik review, E2E, V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
 
@@ -26,7 +26,7 @@ Przed danymi: E2E (czyści bazę i Redis stacka). Potem `allegro-token`, użytko
 ## Pytania do użytkownika przy odbiorze
 
 1. Oferta bez zapisanego numeru sprzedaje ostatnią parę, a zamówienie nie dotarło jeszcze do panelu: ponowienie może wysłać stary stan. Propozycja: notatka w `docs/NOTES.md` i osobne zadanie.
-2. Sygnatura zostaje po poprawce kodu producenta (lista ofert, zamówienia, e-maile do klientów). Propozycja: zostawić, bo chroni przed drugą ofertą.
+2. Sygnatura zostaje po poprawce kodu producenta (lista ofert, zamówienia, e-maile do klientów). Po pomyłkowym kodzie innego modelu synchronizacja może pomylić ich rozmiary (notatka w `docs/NOTES.md`). Propozycja: zostawić, bo chroni przed drugą ofertą.
 
 ## Do podsumowania
 

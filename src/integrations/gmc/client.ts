@@ -46,10 +46,11 @@ export async function insertGmcProduct(
   );
 }
 
-/** `offerId` is the Merchant Center one: `{SKU}r{size}`. */
+/** `offerId` is the Merchant Center one: `{SKU}r{size}`. An aborted `signal` sends nothing more. */
 export async function patchGmcAvailability(
   offerId: string,
   availability: MerchantCenterAvailability,
+  signal?: AbortSignal,
 ) {
   return send(() => {
     const name = getGmcProductInputName(offerId);
@@ -67,7 +68,7 @@ export async function patchGmcAvailability(
           productAttributes: { availability },
         },
       },
-      REQUEST_OPTIONS,
+      signal ? withSignal(signal) : REQUEST_OPTIONS,
     );
   });
 }

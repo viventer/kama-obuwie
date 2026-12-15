@@ -148,11 +148,12 @@ function listOthers(group: Set<string>): Map<string, string[]> {
  * "Popraw" of a failed publication leads here, so this edit may have created the first Allegro offer of a model that
  * waits for its publication. A product at an earlier stage is not finished and stays out of the shop. `before` is the
  * offer from before the edit: the creation links an old offer without a product to one found by its code, and that
- * product was never sent to publication.
+ * product was never sent to publication. Such an offer stays out later too: it had Allegro offers before the edit.
  */
 async function publishAfterFirstOffer(before: OfferWithId): Promise<void> {
   const { id, productId } = before;
-  if (!productId || !hasAllegroOffers(await requireOffer(id))) return;
+  if (!productId || hasAllegroOffers(before)) return;
+  if (!hasAllegroOffers(await requireOffer(id))) return;
   const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
     productId,

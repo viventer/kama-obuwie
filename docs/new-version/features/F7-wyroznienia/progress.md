@@ -26,6 +26,8 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 - Zamówienia: opłacone i wszystkie anulowane (spec §11). Kolejka nowych: 30 dni wstecz (spec §8).
 - `client.ts` nie przyjmuje `signal` i F7 go nie zmienia. S3 sprawdza token i czas przed płatnym żądaniem. Docelowo `signal` powinien dodać właściciel pliku (K1).
 
+- Rozliczenia: A0 potwierdził na sandboxie `GET /billing/billing-entries` → 200. Na produkcji uprawnienie doda użytkownik i połączy konto ponownie.
+
 ## Na odbiór
 
 - Konwersja: spec §4 mówi sztuki / wizyty, makieta i zatwierdzony skrypt zamówienia / wizyty. Przyjęte zamówienia.

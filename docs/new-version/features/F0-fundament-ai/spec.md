@@ -132,6 +132,7 @@ const AiProposal = z.object({
   feature: z.enum(["F2", "F3", "F4", "F5", "F10", "DEMO"]),
   generating: z.object({
     jobId: z.string(), startedAt: z.string(), by: z.string(),
+    expiresAt: z.string(),                     // startedAt + limit czasu zadania + 60 s, potem „Błąd” (D14)
     instruction: z.string().max(500).nullable(), basedOn: z.number().int().nullable(),
   }).nullable(),
   error: z.object({ reason: z.enum(["FAILED", "INVALID_OUTPUT", "TIMEOUT"]), at: z.string() }).nullable(),
@@ -180,7 +181,7 @@ Bez treści promptów, odpowiedzi i danych osobowych. Kilka tysięcy wpisów mie
 
 - **Rezerwacja** w jednym skrypcie Lua: rozliczone + rezerwacje w toku + nowa rezerwacja ≤ limit, dla osoby i firmy naraz. Po wywołaniu skrypt usuwa rezerwację i dodaje prawdziwy koszt. Rezerwacja po terminie liczy się jak wydana w całości (ostrożnie: wywołanie mogło się odbyć).
 - **Najwyższy możliwy koszt:** tekst: szacowane tokeny wejścia (znaki / 3 plus stała na obraz wejściowy) × cena wejścia + `maxOutputTokens` × cena wyjścia; obraz: cena za obraz × liczba obrazów. Ceny w konfiguracji modelu (§9). Prawdziwy koszt: `providerMetadata.gateway.cost`, a gdy go brak, szacunek z tokenów i `costSource: "ESTIMATE"`.
-- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, skrypt odtwarza go sumą z `aiUsage` (agregacja `sum` w Firestore) i zapisuje warunkowo (NX). Usuwanie kluczy (eviction) w Redis sklepu ma być wyłączone, użytkownik potwierdza to w panelu Upstash przy uruchomieniu F9 (F9 `implementation.md` §8), więc to zabezpieczenie na awarię.
+- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, serwer odtwarza go sumą `costUsd` z `aiUsage` (odczyt samych kwot i sumowanie w kodzie, D13) i zapisuje warunkowo (NX). Usuwanie kluczy (eviction) w Redis sklepu ma być wyłączone, użytkownik potwierdza to w panelu Upstash przy uruchomieniu F9 (F9 `implementation.md` §8), więc to zabezpieczenie na awarię.
 - Czas polski: dzień i miesiąc liczone w `Europe/Warsaw`.
 
 ### 5.4. Wejścia akcji i odczyt
@@ -304,3 +305,6 @@ Dwa miejsca w kodzie, jak w F9, bo moduły zależą od siebie w jedną stronę:
 | 2026-12-14 | P5. Konfiguracja na start (użytkownik, §8 implementation.md): polityki TTL Firestore dla `aiProposals.expireAt` i `aiUsage.expireAt`, reguła cyklu życia Storage `ai-proposals/` 40 dni. Bez nich dane się tylko gromadzą, nic nie psują | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | D11. Doręczenie jak w F9: `retries: 3`, a przed drugim płatnym wywołaniem chroni zajęcie zlecenia (`GETDEL`). Zastępuje `retries: 0`. Nieudane wywołanie modelu nadal nie wraca do kolejki | użytkownik |
 | 2026-12-15 | D12. Treść rozmowy z F10 może leżeć w `ai:job:{jobId}` do 10 minut, zwykle kilka sekund. To jedyny wyjątek od zakazu F10: nadal nie trafia do Firestore, logów, dziennika ani treści wiadomości QStash. Zapis w dokumentach F10 trzeba do tego dostosować | użytkownik |
+| 2026-12-15 | D13. Liczniki odtwarza suma w kodzie z samych kwot `costUsd`, bez agregacji `sum`: w Firestore wymaga ona dwóch indeksów w każdej bazie | użytkownik |
+| 2026-12-15 | D14. Nowe pole `generating.expiresAt` w `aiProposals`: termin, po którym wiszące generowanie jest pokazywane jako „Błąd” | użytkownik |
+| 2026-12-15 | D15. Na razie tylko darmowe kredyty Vercel (5 USD miesięcznie), bez zakupu 20 USD. Zmienia D1 w części o kredytach i budżecie klucza dev (budżet 5 USD, jego ustawienie niepotwierdzone). Skutki: tylko modele z darmowego poziomu, niższe limity zapytań (429), ZDR raczej niedostępne, modele obrazów niedostępne (403, sprawdzone) | użytkownik (przekazane przez wątek przygotowujący klucz) |

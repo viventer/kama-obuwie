@@ -6,9 +6,9 @@ Obowiązuje dla każdej zmiany w `src/`. Gdy kod i ten plik się różnią, popr
 
 ```
 src/app/            # trasy: strony, layouty, route handlery. Bez logiki biznesowej
-src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, background-actions
-src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend. Nie znają modułów
-src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle
+src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, background-actions, ai
+src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai. Nie znają modułów
+src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle, silnik AI
 src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
 src/hooks, src/lib  # wspólne hooki i czyste funkcje, bez wiedzy o modułach
 ```
@@ -63,6 +63,16 @@ Dwa miejsca, bo zależności idą w jedną stronę:
 
 Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
+### AI (F0)
+
+**Model woła tylko silnik F0.** Pakiet `ai` i `@ai-sdk/*` wolno importować tylko w `src/integrations/ai` i `src/server/ai`, pilnuje tego Biome. Wywołanie z innego miejsca omijałoby budżet i dziennik. Układ jak w akcjach w tle:
+
+- `src/integrations/ai` to klient AI Gateway. Importuje go tylko silnik.
+- `src/server/ai` to **silnik**: limity i rezerwacje w Redis, zlecenie, worker, zapis propozycji, dziennik. Nie zna żadnej funkcji. Moduł używa `service.ts` (`requestProposal`, `markProposalAccepted`), `task.ts` (`defineAiTask`), `untrusted.ts`, `models.ts` oraz `types.ts` i `schemas.ts`. `store.ts`, `limits.ts`, `usage.ts` i `job.ts` są dostępne tylko dla modułu `ai`.
+- `src/modules/ai` to **rejestr zadań** (`server/tasks.ts` importuje zadania z `server/service.ts` funkcji), odczyt stanu, pasek i hook. Jest na samej górze: importuje go tylko `src/app`, a jego komponenty i hook także komponenty innych funkcji.
+
+Wynik AI to propozycja: silnik zapisuje go tylko w `aiProposals`. Do danych funkcji trafia wyłącznie przez jej akcję akceptacji, po kliknięciu człowieka.
+
 ## Zapis: jedna czynność użytkownika = jedna akcja
 
 Wzór: `src/modules/orders/actions.ts`, `server/service.ts`, `hooks/useOrderActions.ts`.
@@ -85,7 +95,7 @@ Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts
 - Stare dokumenty w Firestore nie pasują do dzisiejszych schematów. Przy odczycie używaj `readDocument` i typów z opcjonalnymi polami (wzór: `StoredOrder`), bez `parse`, które odrzuci dokument. Przy zapisie waliduj.
 - Po zmianie oferty lub produktu odśwież sklep funkcjami z `src/server/storefront-cache.ts`.
 - Strony sklepu są statyczne (ISR, 24 godziny).
-- **Wyjątek: stan akcji w tle** panel odpytuje przez `GET /api/background-actions` (z `guardRoute`), a nie akcją. Przeglądarka wysyła akcje serwera po kolei, więc odpytywanie, które się zawiesi, wstrzymałoby kliknięcia pracownika. Tylko odczyt: każda zmiana stanu to zwykła akcja przez `createAction` i `useRunAction`.
+- **Wyjątek: stan akcji w tle i propozycji AI** panel odpytuje przez `GET /api/background-actions` i `GET /api/ai/proposals` (z `guardRoute`), a nie akcją. Przeglądarka wysyła akcje serwera po kolei, więc odpytywanie, które się zawiesi, wstrzymałoby kliknięcia pracownika. Tylko odczyt: każda zmiana stanu to zwykła akcja przez `createAction` i `useRunAction`.
 
 ## Uprawnienia
 

@@ -179,6 +179,7 @@ export async function seedIntent(
     startsAt: null,
     endsAt: null,
     expiryConfirmed: false,
+    expiryConfirmedAt: null,
     source: "panel",
     costGrosze: null,
     actionId: id.split("_")[0],

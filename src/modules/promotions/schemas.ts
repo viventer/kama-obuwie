@@ -196,6 +196,11 @@ export const PromotionHighlightSchema = z.object({
   endsAt: TimeSchema.nullable(),
   /** Allegro confirmed that the highlight ends without a renewal. */
   expiryConfirmed: z.boolean(),
+  /**
+   * When Allegro last confirmed it. A renewal found by a refresh that started before this moment is out of date. A later
+   * refresh can find the renewal switched on again at Allegro, so `expiryConfirmed` alone hides nothing.
+   */
+  expiryConfirmedAt: TimeSchema.nullable(),
   source: z.enum(["panel", "allegro", "billing"]),
   costGrosze: CountSchema.nullable(),
   /** The background action. Null outside the panel. */

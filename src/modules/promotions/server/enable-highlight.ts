@@ -410,6 +410,7 @@ function intentOf(
     startsAt: null,
     endsAt: null,
     expiryConfirmed: false,
+    expiryConfirmedAt: null,
     source: "panel",
     costGrosze: null,
     actionId,

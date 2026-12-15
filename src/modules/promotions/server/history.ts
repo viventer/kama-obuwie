@@ -189,6 +189,7 @@ export async function syncHistory(input: {
         found.source === "billing"
           ? found.end !== null && found.end <= now
           : found.confirmed,
+      expiryConfirmedAt: null,
       source: found.source,
       costGrosze: found.costGrosze,
       actionId: null,

@@ -231,7 +231,10 @@ async function startFakeServices(): Promise<FakeServices> {
         responsibleProducers: [{ id: "p-1", name: "Producent" }],
       });
     if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
-      return send(200, { images: ["https://example.invalid/allegro.jpg"] });
+      return send(200, {
+        images: ["https://example.invalid/allegro.jpg"],
+        ...fake.allegroOffers.get(url.split("/")[3]),
+      });
     if (req.method === "POST" && url === "/payments/refunds") {
       if (fake.mode.allegroRefund === "reject")
         return send(422, { errors: [{ code: "ERROR", message: "refused" }] });

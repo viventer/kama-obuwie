@@ -272,7 +272,7 @@ async function buildNewOffer(
  * The `external.id` that `buildSizeOffer` gives to this size. Null when the offer has no data for it, so nothing could
  * have been created. It needs nothing else, so an incomplete or a legacy offer without stock is not refused.
  */
-async function readExternalId(
+export async function readExternalId(
   offer: OfferWithId,
   size: string,
 ): Promise<string | null> {

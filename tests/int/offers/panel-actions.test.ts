@@ -1,11 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { ProductWithId } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { fake } from "../../drivers/fakeServices";
 import {
   changePricesAsAdmin,
   getPublicOffer,
-  postOfferAsAdmin,
   readStored,
   setAvailabilityAsVerified,
 } from "../../drivers/offers";
@@ -28,7 +26,6 @@ beforeEach(async () => {
   await connectFakeAllegro();
 });
 
-const TITLE = "Sneakersy Marka czarne";
 const terms = {
   sellingPrices: { DTC: "199.00", AL1: "219.00", POS: "189.00" },
   shippingRates: { AL1: { allegroId: "rates-1" } },
@@ -145,50 +142,6 @@ it("new prices are saved with the price history and sent to Allegro by size", as
   });
   expect(fake.allegroOffers.get("al1-38")).toEqual({
     sellingMode: { price: { amount: "159.00", currency: "PLN" } },
-  });
-});
-
-it("posting an offer keeps the sizes Allegro took, and can be repeated when it refused the first one", async () => {
-  const productId = await seedTestProduct("postOffer");
-  const offerId = await seedOffer({ productId } as OfferWithId);
-  const post = () =>
-    postOfferAsAdmin({
-      actionId: crypto.randomUUID(),
-      offerId,
-      values: {
-        ...terms,
-        title: { czarny: TITLE },
-        availability: stock({ "38": "1", "39": "2" }),
-        addToMerchantCenter: false,
-      },
-    });
-
-  fake.refusedOffers.add(`${TITLE} 38`);
-  expect(await post()).toMatchObject({
-    ok: false,
-    error: { code: "EXTERNAL" },
-  });
-  expect(fake.allegroOffers.size).toBe(0);
-  expect(await readStored<ProductWithId>("products", productId)).toMatchObject({
-    creationStage: "postOffer",
-  });
-
-  fake.refusedOffers = new Set([`${TITLE} 39`]);
-  expect(await post()).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("czarny, rozmiar 39")] },
-  });
-  const offer = await readStored<OfferWithId>("offers", offerId);
-  const allegroId = offer?.allegroOffersIds?.AL1?.["38"] ?? "";
-  expect(Object.keys(offer?.allegroOffersIds?.AL1 ?? {})).toEqual(["38"]);
-  expect(fake.allegroOffers.get(allegroId)).toMatchObject({
-    stock: { available: 1 },
-    payments: { invoice: "VAT" },
-  });
-  expect(await readStored<ProductWithId>("products", productId)).toMatchObject({
-    creationStage: "done",
-    offersIds: { czarny: offerId },
-    SKU: { czarny: offer?.SKU },
   });
 });
 

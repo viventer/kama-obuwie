@@ -11,7 +11,10 @@ import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import {
   type ActionRef,
   createActionRecord,
+  markActionResolved,
   readLocks,
+  readSettings,
+  readSummaries,
   SYSTEM_PERSON,
   SYSTEM_TYPE,
 } from "./store";
@@ -84,6 +87,33 @@ export async function getActiveItems(
   type: string,
 ): Promise<Record<string, string>> {
   return readLocks(type);
+}
+
+/** The failed actions of a type with their settings, so a feature finds the one that its new action replaces. */
+export async function getFailedActions(
+  type: string,
+): Promise<Array<ActionSummary & { settings: unknown }>> {
+  const failed = (await readSummaries()).filter(
+    (summary) => summary.type === type && summary.state === "failed",
+  );
+  return Promise.all(
+    failed.map(async (summary) => ({
+      ...summary,
+      settings: await readSettings(summary.id),
+    })),
+  );
+}
+
+/**
+ * Marks a failed action as resolved, because a new one does the rest of its work. Call it only after the new action
+ * exists. Does nothing when the action is gone, runs again or is already settled. No access check: the calling
+ * service authorizes.
+ */
+export async function resolveReplacedAction(
+  actionId: string,
+  by: Person,
+): Promise<void> {
+  await markActionResolved(actionId, by, Date.now());
 }
 
 // ---------- For the background-actions module ----------

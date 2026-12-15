@@ -6,6 +6,7 @@ import {
   createDraftAsAdmin,
   postOfferAsAdmin,
   readStored,
+  runPublication,
 } from "../../drivers/offers";
 import { connectFakeAllegro } from "../../drivers/orders";
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
@@ -93,8 +94,9 @@ async function seedModel(): Promise<string> {
 async function publish(productId: string): Promise<void> {
   const draft = await createDraftAsAdmin(productId);
   if (!draft.ok) throw new Error(draft.error.message);
+  const actionId = crypto.randomUUID();
   const posted = await postOfferAsAdmin({
-    actionId: crypto.randomUUID(),
+    actionId,
     offerId: draft.data.offerId,
     values: {
       title: {
@@ -116,6 +118,7 @@ async function publish(productId: string): Promise<void> {
     },
   });
   expect(posted).toMatchObject({ ok: true });
+  await runPublication(actionId);
 }
 
 it("a published model sends the same offers and saves the same documents as before", async () => {

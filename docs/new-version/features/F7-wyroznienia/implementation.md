@@ -171,7 +171,7 @@ A1 zapisuje je jako schematy Zod. Nazwy pól może doprecyzować, znaczenia nie 
 | `PromotionView` | kolory, identyfikatory propozycji (nowe, sprawdzone), data danych, ostrzeżenia. Ocenę i rozbicie liczą `rules`, nie są zapisywane |
 | `scoreOffer(colour, size, date)` | ocena, punkty za kryteria, niespełnione warunki albo powód czekania |
 | `pickProposals(colours, date)` | propozycje według spec §2.4 |
-| `BackgroundOperation` (F9) | `type`, schemat elementu, `perform(item)`, `verify(item)` → wykonane, niewykonane, nie wiadomo, rodzaj błędu: powtarzalny albo stały |
+| `BackgroundOperation` (F9) | `type`, `label`, `itemNoun?`, `settings` (schemat Zod ustawień akcji), `parallelism`, `repeatRisk?` (z `serviceIn`, `serviceFrom`), `perform(item, context)`, `verify(item, context)` → `done`, `not_done`, `unknown`; błąd do ponowienia `RetryableError`, błąd danych `DataError(reason, fix)`, inny wyjątek = wynik nieznany; opcjonalnie `confirmManually`, `resolveWarning`, `onFinished`. Opis podłączania w `docs/architecture.md` |
 | Stan elementu | czeka, w toku, ponawianie, udany, nieudany, udany z ostrzeżeniem, wymaga sprawdzenia |
 | `startBackgroundAction`, `getActiveItems`, pas akcji `ActionBlock` | daje je F9, obowiązują sygnatury z `main`. Zlecanie: `src/server/background-actions`. Rejestr operacji: `src/modules/background-actions/server/operations.ts` |
 

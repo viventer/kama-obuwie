@@ -16,19 +16,49 @@ const PublicationSettingsSchema = z.object({
  * - `perform` of a size: `createMissingSizeOffer` with `context.signal` and the lock owner `{actionId}:{item key}`.
  *   After the first created offer one write sets `offersIds` and `SKU` of all colors and `creationStage: "done"`.
  * - `perform` of `gmc`: `RetryableError` "Modelu nie ma jeszcze w sklepie" until that write.
- * - `verify` of a size: the saved id, then `findAllegroOfferByExternalId`. An offer found there still needs its id
- *   saved and its stock compared, also when our stock is 0 by now.
+ * - `verify` of a size: `findSizeOffer`, then `connectSizeOffer` without `sent`, also for a saved id and a stock of 0:
+ *   the attempt may have ended between the id and the stock. Then "done", with its `warning`. `verify` does not know
+ *   when that attempt was, and Allegro lists a new offer with a delay. So when nothing is found it waits about 30 s,
+ *   stops waiting when `context.signal` aborts (then "unknown"), and searches once more. Only then "not_done".
+ *   A failed search is "unknown".
+ * - `verify` of `gmc`: "done" or "not_done" from our offer, never "unknown", because adding again only replaces the
+ *   entry. An attempt cut off by the signal is still "unknown" for the engine, so `repeatRisk.serviceHref` and
+ *   `confirm` get such items too: `confirm` refuses them with a `DataError`, the person repeats them.
+ * - `repeatRisk` is required: a repeat after an unknown outcome can put a second offer on sale, so a person decides.
+ * - `confirmManually` is required too: `confirm` reads the Allegro offer with this number, refuses one that is ended or
+ *   has another `external.id` with a `DataError`, and connects it with `connectSizeOffer`.
  * - Errors: see `createMissingSizeOffer`. `AllegroError` with 429 or 401 is a `RetryableError`, another 4xx is a
  *   `DataError` with a fix from `allegroErrors[].path`, status 0 and 5xx are thrown on unchanged.
  */
-export const modelPublication: BackgroundOperation<
-  typeof PublicationSettingsSchema
-> = {
+type ModelPublication = BackgroundOperation<typeof PublicationSettingsSchema>;
+
+export const modelPublication: ModelPublication &
+  Required<Pick<ModelPublication, "repeatRisk" | "confirmManually">> = {
   type: "offers.publish",
   label: "Wystawianie",
   itemNoun: ["oferta", "oferty", "ofert"],
   settings: PublicationSettingsSchema,
   parallelism: 4,
+  repeatRisk: {
+    text: "Jeśli oferta już istnieje, na Allegro powstanie druga.",
+    serviceLabel: "Sprawdź w Allegro",
+    serviceIn: "w Allegro",
+    serviceFrom: "z Allegro",
+    serviceHref() {
+      throw new Error("modelPublication.serviceHref is not implemented");
+    },
+  },
+  confirmManually: {
+    field: {
+      label: "Numer oferty",
+      format: "10–11 cyfr",
+      pattern: "^\\d{10,11}$",
+      hint: "Bez numeru nie połączymy oferty z naszym stanem i ceną.",
+    },
+    async confirm() {
+      throw new Error("modelPublication.confirm is not implemented");
+    },
+  },
   async perform() {
     throw new Error("modelPublication.perform is not implemented");
   },

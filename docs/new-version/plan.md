@@ -41,10 +41,10 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 **User stories:**
 - Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
-- Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie, i filtruję to, co czeka na mój etap.
+- Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie i co zrobić dalej.
 - Jako osoba wystawiająca otwieram kilka modeli w kartach i przełączam się między nimi. Wewnątrz karty swobodnie przechodzę między etapami.
 - Nie tracę pracy: każda zmiana zapisuje się automatycznie.
-- Widzę, kto edytuje dany etap, i nie nadpisuję jego pracy.
+- Widzę, kto edytuje dany model, i nie nadpisuję jego pracy.
 - Po publikacji karta się zamyka, a model ma utworzone produkty w katalogu Allegro i oferty.
 
 **Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
@@ -61,14 +61,14 @@ Tylko obuwie. Akcesoria poza tą wersją.
 **Szkic implementacji:**
 - Moduł wersji roboczych w `src/modules/*`, wersje robocze w Firestore.
 - Każdy etap zapisuje tylko swoje pola. Autozapis z opóźnieniem.
-- Blokada etapu w Redis z TTL. Otwarte karty zapamiętane per użytkownik.
+- Blokada całego modelu w Redis z TTL. Otwarte karty zapamiętane w przeglądarce.
 - Zdjęcia w Storage.
 - Publikacja:
   - walidacja,
   - produkt w katalogu Allegro per wariant,
   - oferty per rozmiar,
-  - wszystko przez serwis z obsługą częściowej porażki.
-- Migracja produktów z obecnych `creationStage`.
+  - wszystko jako jedna akcja w tle (F9), z ponawianiem i poprawką błędnego pola.
+- Bez migracji produktów z obecnych `creationStage`: przy wdrożeniu nie będzie modeli w trakcie wystawiania. Stare ekrany tworzenia i wystawiania znikają, więc nowych akcesoriów nie da się wystawić w panelu do czasu osobnej funkcji.
 
 ### F1b. Usuwanie tła
 
@@ -212,6 +212,7 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F0: spec gotowa do implementacji, bez makiety. Limit osoby w dolarach i wywołaniach, generowanie jako zlecenie QStash, historia wersji w `aiProposals`, ZDR tylko dla F10, bez widoku zużycia na start | projekt F0 | użytkownik |
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-15 | F1: blokada całego modelu zamiast etapu, bez filtra „mój etap”, otwarte karty pamiętane w przeglądarce, publikacja jako akcja w tle F9, bez migracji `creationStage` i z usunięciem starych ekranów (akcesoria bez ścieżki wystawiania) | domknięcie projektu F1, decyzje P7–P13 | użytkownik |
 | 2026-12-15 | F5: bez porównania modeli zdjęć przed wdrożeniem. Start z modelem obrazów OpenAI, jakość oceniana na produkcji, w dev bez testów jakości | porównanie w dev nie jest potrzebne, każde zdjęcie i tak zatwierdza człowiek | użytkownik |
 | 2026-12-15 | F1b: bazą jest skrypt właściciela przepisany na TypeScript. Bez płatnych usług i bez generatywnego AI. Zastępuje porównanie technik i zapis, że skrypt nie jest bazą | skrypt wymaga tylko lekkiego dopracowania | użytkownik |
 | 2026-12-15 | F1b: wycinanie lokalnym modelem (BiRefNet ze skryptu albo lepszy), nie klasycznym algorytmem | skrypt już z niego korzysta, resztę błędów poprawia ręczna podmiana zdjęcia | użytkownik |

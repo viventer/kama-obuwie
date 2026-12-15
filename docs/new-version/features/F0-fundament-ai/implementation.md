@@ -2,13 +2,13 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-14: spec zaakceptowana, kodu brak. Makiety nie ma (spec D6). F0 wdraża się w etapie 2 ([wdrozenie.md](../../wdrozenie.md) §5, pozycja 2A), po F9 w `main`. Ścieżki niżej sprawdzono na `main` z 2026-12-14; jeśli F9 coś przeniósł, obowiązuje nowe miejsce.
+Stan na 2026-12-15: spec zaakceptowana, kodu brak, F9 jest w `main`. Makiety nie ma (spec D6). F0 wdraża się w etapie 2 ([wdrozenie.md](../../wdrozenie.md) §5, pozycja 2A), po F9 w `main`. Ścieżki niżej sprawdzono na `main` z F9.
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 
 1. zachowanie, dane i teksty: [spec.md](spec.md),
 2. wygląd paska: pasek AI z makiety D F1 (`../F1-wystawianie/mockup/wystawianie-d.html`, w JS funkcja `aiBar`) z tekstami ze spec §4. Teksty spec zastępują teksty makiety F1 (spec P2),
-3. struktura kodu: `docs/architecture.md`, `docs/testing.md`, potem kod w `main`, w tym silnik F9 jako wzór podziału silnik / moduł,
+3. struktura kodu: `docs/architecture.md`, `docs/testing.md`, potem kod w `main`, w tym F9 (`src/server/background-actions`, `src/modules/background-actions`) jako wzór podziału silnik / moduł,
 4. podział pracy: ten plik.
 
 ## 1. Warunki startu
@@ -64,7 +64,7 @@ Fala 3   odbiór                            użytkownik
 - `export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`, w nowym worktree `npm ci --prefer-offline`.
 - `TEST_SLOT`: F0 ma zakres **4–5** ([wdrozenie.md](../../wdrozenie.md) §3). A1 i S1: 4, U1: 5. Koordynator po fali 1: 4.
 - `typecheck`, `build`, `check` i testy int przez `flock /tmp/kama-heavy.lock <polecenie>`. Biome i testy unit bez blokady. Agenci uruchamiają `typecheck`, `lint`, `test:unit` i swoje pliki int. Pełne `npm run check` tylko koordynator.
-- **Dev-stack:** F0 dostaje stack ostatni w etapie 2 (najwyżej dwa naraz na maszynie, sprawdź `docker ps`). Potrzebny tylko w fali 0 na sprawdzenie QStash lokalnie, jeśli tech-notes F9 tego nie rozstrzygają, i w V1. `scripts/dev-stack.sh up --own-db` na gałęzi głównej. Klucz dev trafia do stacka z `.env.dev`; sprawdź w `docs/dev-stack.md`, jak skrypt przenosi zmienne, i dopisz `AI_GATEWAY_API_KEY`, jeśli trzeba (A1).
+- **Dev-stack:** F0 dostaje stack ostatni w etapie 2 (najwyżej dwa naraz na maszynie, sprawdź `docker ps`). Potrzebny tylko w V1: lokalny QStash sprawdził już F9 (`tech-notes.md` §2). `scripts/dev-stack.sh up --own-db` na gałęzi głównej. Klucz dev trafia do stacka z `.env.dev`; sprawdź w `docs/dev-stack.md`, jak skrypt przenosi zmienne, i dopisz `AI_GATEWAY_API_KEY`, jeśli trzeba (A1).
 - **Płatne wywołania** tylko kluczem dev i tylko: A1 do zarejestrowania odpowiedzi Gateway (tekst i jeden obraz), V1 na zadaniu testowym. Razem najwyżej 1 USD (zgoda w prompcie §11). Testy int i unit nigdy nie łączą się z prawdziwym Gateway (`tests/support/env/guards.ts` dopisuje blokadę adresu `ai-gateway.vercel.sh`).
 
 ## 5. Zakres i własność plików
@@ -95,11 +95,11 @@ Potem:
 1. `silnik/types.ts`: typy z §6, bez kodu. Interfejs importuje z niego tylko typy (`import type`).
 2. `silnik/schemas.ts`: `AiProposal`, `AiProposalVersion`, `AiUsage`, wejścia z spec §5 (Zod).
 3. Puste, otypowane funkcje z błędem „not implemented”: `klient/client.ts`, `silnik/{task,models,limits,service,job,store,usage,untrusted}.ts`, `modul/server/{tasks,service,queries}.ts`.
-4. Route'y: worker `POST src/app/api/jobs/ai-proposals/route.ts` przez `qstashPostHandler`, woła tylko `modul/server/service`; odczyt `GET src/app/api/ai/proposals/route.ts` przez `guardRoute`. Wpisy w `tests/int/auth-matrix/policy.ts`, jeśli macierz ich wymaga (worker: podpis QStash).
+4. Route'y: worker `POST src/app/api/jobs/ai-proposals/route.ts` przez `qstashPostHandler`, woła tylko `modul/server/service`; odczyt `GET src/app/api/ai/proposals/route.ts` przez `guardRoute`. Wpis `"POST /api/jobs/ai-proposals": "QSTASH"` w `tests/int/auth-matrix/policy.ts`. Odczyt wpisu nie wymaga. Wzór obu route'ów: `src/app/api/jobs/background-actions/route.ts` i `src/app/api/background-actions/route.ts`. Adres workera z `getInternalBaseUrl()` (`src/server/jobs/internalBaseUrl.ts`).
 5. Grupa `ai` w `src/server/env.ts` (`AI_GATEWAY_API_KEY` wymagany, `AI_GATEWAY_BASE_URL` opcjonalny), wpisy w `apphosting.yaml` (sekret `AI_GATEWAY_API_KEY`) i `.env.dev.example`.
-6. Reguła Biome `noRestrictedImports`: pakiet `ai` i dostawcy `@ai-sdk/*` tylko w `src/integrations/ai` (K16). `npm install ai` (i dostawca Gateway, jeśli osobny) w wersjach z tech-notes.
+6. Reguła Biome `noRestrictedImports`: pakiet `ai` i dostawcy `@ai-sdk/*` tylko w `src/integrations/ai` i `src/server/ai` (K16). Reguły dla `src/modules/ai` i prywatnych plików silnika dopisz tak, jak F9 zrobił to w `biome.json` dla `background-actions`. `npm install ai` (i dostawca Gateway, jeśli osobny) w wersjach z tech-notes.
 7. Udawany Gateway w `tests/drivers/fakeServices.ts`: odpowiedź tekstowa i obrazowa z kosztem, wynik niezgodny ze schematem, błąd 500, 402, opóźnienie (do testu limitu czasu), zapis ostatnich żądań (do testu ZDR i poprawki). Blokada prawdziwego adresu w `tests/support/env/guards.ts`.
-8. Pusty `modul/components/AiProposalBar.tsx`, `modul/hooks/useAiProposal.ts` i strona demonstracyjna `src/app/admin-panel/dev/ai/page.tsx` z `requirePageUser()`, niedostępna na produkcji (ten sam warunek co operacja testowa F9).
+8. Pusty `modul/components/AiProposalBar.tsx`, `modul/hooks/useAiProposal.ts` i strona demonstracyjna `src/app/admin-panel/dev/ai/page.tsx` z `requirePageUser()`, niedostępna na produkcji (warunek jak w rejestrze F9, `src/modules/background-actions/server/operations.ts`: `publicEnv.nodeEnv === "production"`).
 9. `modul/fixtures.ts`: stany paska ze spec §4 w kształcie typów (brak, generowanie, poprawka, propozycja z 3 wersjami, zaakceptowane, błąd, limit osoby, limit firmy, budżet 80%). Nie wchodzi do produkcji.
 
 A1 odpowiada za K16 (reguła Biome) i K19 w części macierzy uprawnień.
@@ -169,7 +169,7 @@ Testy: zgodnie z `docs/testing.md` jest ich mało. Kilka testów int silnika, pr
 
 | | Zakres |
 |---|---|
-| R1 (serwer) | przekroczenie budżetu: równoległe zlecenia, przełom dnia i miesiąca, rezerwacja po terminie, utrata Redis, worker przerwany w każdym kroku, spóźniona wiadomość, podwójne kliknięcie; wynik AI zapisany gdziekolwiek poza `aiProposals`; dane osobowe i treść promptów w logach i dzienniku; podpis QStash; import `ai` poza klientem; strona i zadanie testowe na produkcji |
+| R1 (serwer) | przekroczenie budżetu: równoległe zlecenia, przełom dnia i miesiąca, rezerwacja po terminie, utrata Redis, worker przerwany w każdym kroku, spóźniona wiadomość, podwójne kliknięcie; wynik AI zapisany gdziekolwiek poza `aiProposals`; dane osobowe i treść promptów w logach i dzienniku; podpis QStash; import `ai` poza klientem i silnikiem; strona i zadanie testowe na produkcji |
 | R2 (interfejs) | zgodność z `aiBar` makiety D F1 i tekstami spec §4, klawiatura, liczba odczytów (tylko w trakcie generowania, jeden na stronę), brak wpływu na sklep i inne strony panelu |
 
 **V1, sprawdzenie w aplikacji** na dev-stacku z własną bazą, 1280 i 1440 px, oba motywy, na stronie demonstracyjnej:

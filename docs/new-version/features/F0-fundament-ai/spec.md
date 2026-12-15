@@ -12,7 +12,7 @@ F2–F5 (parametry, tytuły, opisy, zdjęcia) i F10 (propozycje odpowiedzi) potr
 ### W kodzie
 
 - AI w aplikacji nie ma: brak pakietu `ai`, brak wywołań modeli w `src/` i `scripts/`.
-- Redis: `@upstash/redis` przez `src/server/redis.ts`. Skrypty Lua na lokalnym Redis sprawdza F9 (A1); F0 korzysta z wyniku (`features/F9-akcje-w-tle/tech-notes.md`).
+- Redis: `@upstash/redis` przez `src/server/redis.ts`. Skrypty Lua na lokalnym Redis działają, sprawdził to F9, razem z pułapkami `cjson` ([tech-notes.md](../F9-akcje-w-tle/tech-notes.md) §1).
 - Zmienne serwera tylko przez `src/server/env.ts`, nowa wymagana zmienna musi trafić do `apphosting.yaml` i `.env.dev.example`.
 - Testy int zastępują zewnętrzne usługi jednym lokalnym serwerem `tests/drivers/fakeServices.ts`, przekierowując adresy bazowe przez zmienne. Tak samo da się podstawić AI Gateway.
 - Produkty (`products`) mają `brand`, `categoryId`, tytuł i `description` (`DescriptionSchema`), więc „podobne oferty” da się czytać z naszego katalogu bez nowych pól.
@@ -26,7 +26,7 @@ F2–F5 (parametry, tytuły, opisy, zdjęcia) i F10 (propozycje odpowiedzi) potr
 | F3 Tytuły | kilka propozycji w jednym wywołaniu, wybór jednej to akceptacja. Kontekst: tytuły podobnych ofert |
 | F4 Opisy | tekst sekcji z gotowego albo własnego polecenia, „Wygeneruj teksty” dla wielu sekcji. Kontekst: opisy podobnych ofert. Wynik w strukturze `DescriptionRow` ze zmienną `{kolor}` |
 | F5 Zdjęcia | generowanie obrazu ze zdjęć wariantu (wejście: obrazy), trwa dłużej, koszt widoczny przy akcji, porównanie z oryginałem |
-| F10 Odpowiedzi | wywołania bez osoby (autor „System”, zadanie F9), do budżetu globalnego. Stany dodatkowe: pytania, wybór wariantu. Dane osobowe kupujących w treści. Własny zapis stanu w `customerThreads.proposal` (spec F10 §5, jeszcze niescalona) |
+| F10 Odpowiedzi | wywołania bez osoby (autor „System”, zadanie F9), do budżetu globalnego. Stany dodatkowe: pytania, wybór wariantu. Dane osobowe kupujących w treści. Własny zapis stanu w `customerThreads.proposal` (spec F10 §5, do poprawki według P3) |
 
 ### Na zewnątrz
 
@@ -180,7 +180,7 @@ Bez treści promptów, odpowiedzi i danych osobowych. Kilka tysięcy wpisów mie
 
 - **Rezerwacja** w jednym skrypcie Lua: rozliczone + rezerwacje w toku + nowa rezerwacja ≤ limit, dla osoby i firmy naraz. Po wywołaniu skrypt usuwa rezerwację i dodaje prawdziwy koszt. Rezerwacja po terminie liczy się jak wydana w całości (ostrożnie: wywołanie mogło się odbyć).
 - **Najwyższy możliwy koszt:** tekst: szacowane tokeny wejścia (znaki / 3 plus stała na obraz wejściowy) × cena wejścia + `maxOutputTokens` × cena wyjścia; obraz: cena za obraz × liczba obrazów. Ceny w konfiguracji modelu (§9). Prawdziwy koszt: `providerMetadata.gateway.cost`, a gdy go brak, szacunek z tokenów i `costSource: "ESTIMATE"`.
-- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, skrypt odtwarza go sumą z `aiUsage` (agregacja `sum` w Firestore) i zapisuje warunkowo (NX). Redis sklepu ma wyłączone usuwanie kluczy (F9 §8), więc to zabezpieczenie na awarię.
+- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, skrypt odtwarza go sumą z `aiUsage` (agregacja `sum` w Firestore) i zapisuje warunkowo (NX). Usuwanie kluczy (eviction) w Redis sklepu ma być wyłączone, użytkownik potwierdza to w panelu Upstash przy uruchomieniu F9 (F9 `implementation.md` §8), więc to zabezpieczenie na awarię.
 - Czas polski: dzień i miesiąc liczone w `Europe/Warsaw`.
 
 ### 5.4. Wejścia akcji i odczyt

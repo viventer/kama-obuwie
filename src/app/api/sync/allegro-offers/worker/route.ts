@@ -1,15 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { syncAllegroOffers } from "@/modules/offers/server/service";
 import { requireUser } from "@/server/auth/guards";
+import {
+  AUTOMATIC_TASKS,
+  reportTaskFailure,
+  reportTaskSuccess,
+} from "@/server/background-actions/system-tasks";
+import { logError } from "@/server/errors";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import { getQstashClient } from "@/server/jobs/qstash";
-import { qstashPostHandler } from "@/server/jobs/qstashRoute";
+import { qstashDelivery, qstashPostHandler } from "@/server/jobs/qstashRoute";
 import {
   ALLEGRO_SYNC_KEY,
   getSyncJobState,
   isAllegroBatchAlreadyProcessed,
   patchSyncJobState,
+  type SyncJobState,
 } from "@/server/jobs/syncJobState";
+
+// One run is one job: the id the queue route saved, and before it is saved the time the job was queued.
+const runIdOf = (state: SyncJobState) =>
+  state.jobId ?? state.queued ?? state.started ?? "unknown";
+
+// Reading the run id can fail too, and a failed report must never change the result of the sync.
+async function reportFailure(req: NextRequest, reason: string) {
+  try {
+    await reportTaskFailure(AUTOMATIC_TASKS.allegroOffers.key, {
+      title: AUTOMATIC_TASKS.allegroOffers.title,
+      reason,
+      runId: runIdOf(await getSyncJobState(ALLEGRO_SYNC_KEY)),
+      attempts: qstashDelivery(req).attempt,
+    });
+  } catch (error) {
+    logError("backgroundActions.reportTaskFailure", error);
+  }
+}
 
 async function handler(req: NextRequest) {
   const body = await req.json();
@@ -95,6 +120,14 @@ async function handler(req: NextRequest) {
         completed: new Date().toISOString(),
         results: JSON.stringify(result),
       });
+      if (hasAnySuccess) {
+        await reportTaskSuccess(AUTOMATIC_TASKS.allegroOffers.key);
+      } else {
+        await reportFailure(
+          req,
+          "Synchronizacja nie zakończyła się powodzeniem",
+        );
+      }
       console.log("✅ QStash worker: All batches completed!");
     }
 
@@ -115,6 +148,10 @@ async function handler(req: NextRequest) {
       status: "error",
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    await reportFailure(
+      req,
+      error instanceof Error ? error.message : "Nieznany błąd synchronizacji",
+    );
 
     return NextResponse.json(
       {

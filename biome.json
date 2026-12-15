@@ -123,6 +123,38 @@
                       "!@/modules/*/server/queries",
                       "../../**",
                       "../*/server/**",
+                      "@/app/**",
+                      "@/modules/background-actions/**",
+                      "!@/modules/background-actions/components/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
+                    ],
+                    "message": "Import only the public files of a module. Background actions: only their components, and the engine through its service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/background-actions/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
                       "@/app/**"
                     ],
                     "message": "Import only the public files of a module."
@@ -160,7 +192,11 @@
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
-                      "@/modules/stats/**"
+                      "@/modules/stats/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
                   }
@@ -196,7 +232,11 @@
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
-                      "@/modules/stats/**"
+                      "@/modules/stats/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
                   }
@@ -230,7 +270,11 @@
                       "@/modules/checkout/**",
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
-                      "@/modules/storefront/**"
+                      "@/modules/storefront/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
                   }
@@ -265,7 +309,11 @@
                       "@/modules/checkout/**",
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
-                      "@/modules/stats/**"
+                      "@/modules/stats/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
                   }
@@ -302,7 +350,11 @@
                       "../../**",
                       "../*/server/**",
                       "@/app/**",
-                      "@/modules/storefront/**"
+                      "@/modules/storefront/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
                   }
@@ -326,9 +378,12 @@
                     "group": [
                       "@/modules/*/server/**",
                       "!@/modules/*/server/service",
-                      "!@/modules/*/server/queries"
+                      "!@/modules/*/server/queries",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
                     ],
-                    "message": "A page or route may use only the service and queries of a module."
+                    "message": "A page or route may use only the service and queries of a module, and of the background action engine only its service."
                   }
                 ]
               }

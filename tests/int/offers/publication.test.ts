@@ -654,6 +654,7 @@ it("an old offer edited after its product was started again does not put the unf
     ["photos", false],
     ["photos", true],
     ["postOffer", false],
+    ["postOffer", true],
   ] as const) {
     await wipeAll();
     await connectFakeAllegro();

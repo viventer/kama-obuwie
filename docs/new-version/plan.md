@@ -184,7 +184,7 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
 - Usuwanie tła: jakość do porównania przed wyborem techniki, licencje bibliotek do sprawdzenia (np. AGPL).
-- **Model do zdjęć AI nieustalony.** Dziś zdjęcia powstają w ChatGPT (domyślnie model „6.2 Sol”, w trudnych przypadkach „6.2 Astra”), ale nie wiadomo, który model obrazów jest pod spodem. W spec F5: wybór modelu dostępnego w AI Gateway, porównanie jakości z obecnymi zdjęciami, koszt na zdjęcie i weryfikacja, że mieści się w budżecie: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
+- **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Nie wiadomo, który dokładnie model działa w ChatGPT, więc wynik może się różnić. Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji. Spec F5 sprawdza koszt: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
 - Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
 
 ## 9. Zmiany planu
@@ -210,3 +210,4 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F0: spec gotowa do implementacji, bez makiety. Limit osoby w dolarach i wywołaniach, generowanie jako zlecenie QStash, historia wersji w `aiProposals`, ZDR tylko dla F10, bez widoku zużycia na start | projekt F0 | użytkownik |
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-15 | F5: bez porównania modeli zdjęć przed wdrożeniem. Start z modelem obrazów OpenAI, jakość oceniana na produkcji, w dev bez testów jakości | porównanie w dev nie jest potrzebne, każde zdjęcie i tak zatwierdza człowiek | użytkownik |

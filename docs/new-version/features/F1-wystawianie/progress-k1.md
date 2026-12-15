@@ -4,10 +4,10 @@ Znika przy scaleniu do `main`.
 
 - Warunki startu: spełnione 2026-12-15.
 - Fala 0 i 1: A1, P1 i E1 scalone na `feature/F1-publikacja`. Pełny `npm run check` zielony na `aab9628b` (72 unit, 106 int, build).
-- Review R1: uwagi 1-6 i 8 poprawione (`a08eb9c2`), scalone w `77a2d35d`. Na tym stanie typy, lint i unit są zielone. **Int i build niesprawdzone**: Docker Desktop padł 2026-12-15 o 17:29 (OOM maszyny). Powtórzyć pełny check, gdy Docker wróci.
-- Wąskie review poprawek: bez blokera, tylko z czytania kodu (Docker nie działał). Uwagi B, C, D poprawione przez koordynatora, uwaga A w `docs/NOTES.md`. Po powrocie Dockera: int, build i asercja dla B.
+- Review R1 i wąskie sprawdzenie poprawek: bez otwartych uwag. Scenariusze recenzenta 1-5, 7, 8 i 10 powtórzone testami int na obecnym kodzie, wyniki prawidłowe. Scenariusz 6 to znane ryzyko (pytanie 1). Uwaga o synchronizacji po sygnaturze w `docs/NOTES.md`.
+- Pełny `npm run check` zielony na `45f7ac54` (72 unit, 110 int, build).
 - Dev-stack: pierwszeństwo do następnego wolnego miejsca (orkiestrator, 2026-12-15). Nie uruchamiać trzeciego, czekać na wiadomość.
-- Zostało: check, wynik review, E2E, V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
+- Zostało: E2E, V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
 
 ## Scenariusz V1 (sandbox, stack z własną bazą)
 

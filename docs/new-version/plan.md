@@ -16,7 +16,7 @@ Bez zmian: sklep od strony klienta (jedyny wyjątek: strona produktu nie otwiera
 - Każdy wynik AI to propozycja. Do zapisu lub publikacji trafia dopiero po akceptacji człowieka.
 - Brak ogólnego czatu z AI. Tylko akcje przy polach: wygeneruj, popraw promptem, wygeneruj ponownie, zaakceptuj.
 - Parametry: najpierw dane z Allegro. AI wybiera wartości tylko z list Allegro i nie tworzy własnych.
-- AI ma limity per użytkownik (zapytania, tokeny) i globalny budżet **$50/miesiąc** z twardą blokadą.
+- AI ma limity per użytkownik (koszt i liczba wywołań dziennie: 5 USD, 200) i globalny budżet **$50/miesiąc** z twardą blokadą.
 - Usuwanie tła to zwykły algorytm, nie generatywne AI. Każde wycięte zdjęcie można podmienić ręcznie.
 
 ## 3. Pojęcia
@@ -85,6 +85,7 @@ Tylko obuwie. Akcesoria poza tą wersją.
 - Wspólny wzorzec „propozycja AI”: komponent i serwis o stanach brak, generowanie, propozycja, poprawka, zaakceptowane, błąd, limit, z historią wersji propozycji.
 - Kontekst z podobnych ofert: zapytanie po kategorii i marce, bez wyszukiwania wektorowego.
 - Prompty wersjonowane w kodzie.
+- Szczegóły: [F0](features/F0-fundament-ai/spec.md).
 
 ### F2. Parametry z AI
 
@@ -183,7 +184,7 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
 - Usuwanie tła: jakość do porównania przed wyborem techniki, licencje bibliotek do sprawdzenia (np. AGPL).
-- **Model do zdjęć AI nieustalony.** Dziś zdjęcia powstają w ChatGPT (domyślnie model „6.2 Sol”, w trudnych przypadkach „6.2 Astra”), ale nie wiadomo, który model obrazów jest pod spodem. W spec F5: wybór modelu dostępnego w AI Gateway, porównanie jakości z obecnymi zdjęciami, koszt na zdjęcie i weryfikacja, że mieści się w budżecie.
+- **Model do zdjęć AI nieustalony.** Dziś zdjęcia powstają w ChatGPT (domyślnie model „6.2 Sol”, w trudnych przypadkach „6.2 Astra”), ale nie wiadomo, który model obrazów jest pod spodem. W spec F5: wybór modelu dostępnego w AI Gateway, porównanie jakości z obecnymi zdjęciami, koszt na zdjęcie i weryfikacja, że mieści się w budżecie: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
 - Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
 
 ## 9. Zmiany planu
@@ -206,4 +207,5 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | Nowa kolejność w czterech etapach ([wdrozenie.md](wdrozenie.md)): F9; F0, F7 i publikacja F1; całe wystawianie z F2–F5 i F6; F8, F10, F11. Projekt kolejnego etapu powstaje w trakcie kodu poprzedniego | zrównoleglenie projektu i kodu | użytkownik |
 | 2026-12-14 | Bez osobnego testu F1 przed funkcjami AI: wystawianie z F1b i F2–F5 odbierane razem | decyzja użytkownika, świadoma utraty punktu kontrolnego | użytkownik |
 | 2026-12-14 | Orkiestracja: jeden wątek orkiestratora, wątek na funkcję, subagenci. Kod pisze Sonnet 5.5, resztę Opus 5.5 | – | użytkownik |
+| 2026-12-14 | F0: spec gotowa do implementacji, bez makiety. Limit osoby w dolarach i wywołaniach, generowanie jako zlecenie QStash, historia wersji w `aiProposals`, ZDR tylko dla F10, bez widoku zużycia na start | projekt F0 | użytkownik |
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |

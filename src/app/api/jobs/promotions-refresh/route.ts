@@ -25,7 +25,15 @@ async function handler(req: NextRequest) {
   try {
     const body = BodySchema.parse(await req.json().catch(() => ({})));
     const result = await refreshPromotions(await requireUser(), body.runId);
-    if (!result.skipped) await reportTaskSuccess(task.key);
+    // The first delivery that finds the lock taken is a duplicate or a second run: nothing to do. A retry that finds
+    // it taken follows an attempt that died with the lock: fail, so QStash tries again after the lock has expired.
+    if (result.skipped && delivery.attempt > 1) {
+      throw new AppError(
+        "CONFLICT",
+        "Poprzednie odświeżanie nie zakończyło się. Zostanie ponowione.",
+      );
+    }
+    if (!result.skipped && result.saved) await reportTaskSuccess(task.key);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     logError("promotions.refresh", error);

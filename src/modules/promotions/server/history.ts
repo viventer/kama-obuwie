@@ -31,6 +31,8 @@ const ALREADY_EXISTS = 6;
 
 export type Period = {
   offerId: string;
+  /** The colour at the time of the highlight: its offer may have been listed again under another id. */
+  colourId: string | null;
   start: number;
   /** Null: the end is not known. */
   end: number | null;
@@ -106,7 +108,8 @@ export async function syncHistory(input: {
   const seen: Seen[] = [];
   for (const option of input.promo) {
     const pkg = option.basePackage;
-    if (!pkg) continue;
+    // Without a start there is nothing to put in the history. The offer still counts as highlighted.
+    if (!pkg?.validFrom) continue;
     const start = Date.parse(pkg.validFrom);
     const end = pkg.validTo ? Date.parse(pkg.validTo) : null;
     if (start < since && !isRunning(option, now)) continue;
@@ -167,11 +170,11 @@ export async function syncHistory(input: {
 
     if (existing) {
       if (existing.source === "panel") panelOfferIds.add(found.offerId);
-      const patch = patchFor(existing, found);
+      const patch = patchFor(existing, found, now);
       if (Object.keys(patch).length > 0) {
         // The next record of the same highlight, e.g. its charge, must find the start that was just set.
         Object.assign(existing, patch);
-        updates.push(complete(existing.id, found));
+        updates.push(complete(existing.id, found, now));
       }
       continue;
     }
@@ -189,7 +192,7 @@ export async function syncHistory(input: {
         found.source === "billing"
           ? found.end !== null && found.end <= now
           : found.confirmed,
-      expiryConfirmedAt: null,
+      expiryConfirmedAt: found.confirmed ? iso(now) : null,
       source: found.source,
       costGrosze: found.costGrosze,
       actionId: null,
@@ -200,6 +203,24 @@ export async function syncHistory(input: {
     writer.create(collection.doc(id), doc).catch((error: { code?: number }) => {
       if (error.code !== ALREADY_EXISTS) failures.push(error);
     });
+  }
+
+  // A highlight with no end whose package no longer runs ended at some moment since the last look. The whole list of
+  // promotion options was read (or the refresh failed), so a package that is not there has ended. One that began after
+  // the refresh did is not on the list yet: it is left alone.
+  const promoById = new Map(input.promo.map((o) => [o.offerId, o]));
+  for (const docs of byOffer.values()) {
+    for (const doc of docs) {
+      if (
+        doc.state === "on" &&
+        doc.endsAt === null &&
+        doc.startsAt !== null &&
+        Date.parse(doc.startsAt) < now &&
+        !isRunning(promoById.get(doc.offerId), now)
+      ) {
+        updates.push(endNow(doc.id, now));
+      }
+    }
   }
 
   await Promise.all(updates);
@@ -214,6 +235,7 @@ export async function syncHistory(input: {
         : [
             {
               offerId: doc.offerId,
+              colourId: doc.colourId,
               start: Date.parse(doc.startsAt),
               end: doc.endsAt === null ? null : Date.parse(doc.endsAt),
             },
@@ -227,6 +249,7 @@ export async function syncHistory(input: {
 function patchFor(
   doc: PromotionHighlight,
   found: Seen,
+  now: number,
 ): Partial<PromotionHighlight> {
   const patch: Partial<PromotionHighlight> = {};
   // A time from Allegro replaces the approximate one of a charge.
@@ -237,7 +260,10 @@ function patchFor(
     patch.endsAt = iso(found.end);
   }
   if (found.source === "allegro" && doc.state === "intent") patch.state = "on";
-  if (found.confirmed && !doc.expiryConfirmed) patch.expiryConfirmed = true;
+  if (found.confirmed && (!doc.expiryConfirmed || !doc.expiryConfirmedAt)) {
+    patch.expiryConfirmed = true;
+    patch.expiryConfirmedAt = iso(now);
+  }
   if (found.costGrosze !== null && doc.costGrosze === null) {
     patch.costGrosze = found.costGrosze;
   }
@@ -250,13 +276,24 @@ function patchFor(
 }
 
 /** Applies `patchFor` to the document as it is now, in a transaction. */
-function complete(id: string, found: Seen): Promise<void> {
+function complete(id: string, found: Seen, now: number): Promise<void> {
   const ref = adminDB.collection(PROMOTION_HIGHLIGHTS_COLLECTION).doc(id);
   return adminDB.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return;
-    const patch = patchFor(snap.data() as PromotionHighlight, found);
+    const patch = patchFor(snap.data() as PromotionHighlight, found, now);
     if (Object.keys(patch).length > 0) tx.update(ref, patch);
+  });
+}
+
+/** Sets the end of a highlight to `now`, unless something has set it in the meantime. */
+function endNow(id: string, now: number): Promise<void> {
+  const ref = adminDB.collection(PROMOTION_HIGHLIGHTS_COLLECTION).doc(id);
+  return adminDB.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists && snap.data()?.endsAt === null) {
+      tx.update(ref, { endsAt: iso(now) });
+    }
   });
 }
 

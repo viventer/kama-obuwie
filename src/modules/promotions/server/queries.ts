@@ -59,7 +59,7 @@ export async function getPromotionView(actor: Actor): Promise<PromotionView> {
   }
 
   const fetchedAt = Date.parse(snapshot.fetchedAt);
-  const [recent, intents, activeItems] = await Promise.all([
+  const [recent, intents, confirmed, activeItems] = await Promise.all([
     getDocumentsFromAdminDB<PromotionHighlight>(
       PROMOTION_HIGHLIGHTS_COLLECTION,
       (ref) =>
@@ -73,8 +73,18 @@ export async function getPromotionView(actor: Actor): Promise<PromotionView> {
       PROMOTION_HIGHLIGHTS_COLLECTION,
       (ref) => ref.where("state", "==", "intent"),
     ),
+    // Allegro confirmed the end after the data was read: a renewal in the data is out of date. A confirmation from
+    // before it hides nothing, because the renewal may have been switched on again at Allegro since.
+    getDocumentsFromAdminDB<PromotionHighlight>(
+      PROMOTION_HIGHLIGHTS_COLLECTION,
+      (ref) => ref.where("expiryConfirmedAt", ">", snapshot.fetchedAt),
+    ),
     getActiveItems(HIGHLIGHT_OPERATION_TYPE),
   ]);
+  const confirmedLater = new Set(confirmed.map((doc) => doc.offerId));
+  const renewals = snapshot.renewals.filter(
+    (warning) => !confirmedLater.has(warning.offerId),
+  );
   const panel = [
     ...new Map([...recent, ...intents].map((d) => [d.id, d])).values(),
   ].filter((doc) => doc.source === "panel" && doc.state !== "off");
@@ -98,9 +108,9 @@ export async function getPromotionView(actor: Actor): Promise<PromotionView> {
     proposals: pickProposals(colours, date),
     warnings: {
       renewals: [
-        ...snapshot.renewals,
+        ...renewals,
         ...unsettledPanelWarnings({
-          panel,
+          panel: panel.filter((doc) => !confirmedLater.has(doc.offerId)),
           known: new Set(snapshot.renewals.map((w) => w.offerId)),
           activeItems,
           colours,
@@ -198,14 +208,15 @@ function unsettledPanelWarnings(input: {
     }));
 }
 
-/** The categories of the colours that the season sheet does not know, once each. */
+/** The categories of the colours that the season sheet does not know, once each, and colours with no category. */
 function categoriesWithoutSeason(
   colours: PromotionColour[],
   date: string,
 ): string[] {
   const names = new Set<string>();
   for (const { category } of colours) {
-    if (category && seasonIndex(category, date) === null) {
+    if (!category) names.add("Bez kategorii");
+    else if (seasonIndex(category, date) === null) {
       names.add(`${category.name} (${category.rootCategory})`);
     }
   }

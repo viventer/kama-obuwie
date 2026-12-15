@@ -8,7 +8,11 @@ import type {
 import { getImageUrl } from "@/lib/image-url";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
-import type { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
+import {
+  type CategoryWithId,
+  type ProductWithId,
+  RootCategoryValues,
+} from "@/modules/catalog/schemas";
 import { parseExternalId } from "@/modules/offers/externalId";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { normalizeSignature } from "@/modules/offers/signature";
@@ -39,6 +43,11 @@ export type Linked = {
   drafts: Draft[];
   /** Every Allegro offer id we can place, also an offer that is no longer active: its orders still count. */
   slots: Map<string, Slot>;
+  /**
+   * Where an order line belongs: by the id of its offer, or, for an offer that has ended and was listed again, by the
+   * signature and size in its `external.id`.
+   */
+  slotOf: (offerId: string, externalId: string | null) => Slot | null;
   /** Active offers that match no colour. Not guessed. */
   unlinked: AllegroActiveOffer[];
   /** Active offers of accessories: not shoes, so neither shown nor counted as unlinked. */
@@ -89,8 +98,10 @@ export function linkOffers(input: {
         ? legacy.get(offer.legacyProductId)
         : undefined;
     const categoryId = product?.categoryId ?? legacyProduct?.categoryId;
+    const found = categoryId ? categories.get(categoryId) : undefined;
+    // A category the page does not know is no category: the colour is shown as "Bez kategorii".
     const category =
-      (categoryId ? categories.get(categoryId) : undefined) ?? null;
+      found && RootCategoryValues.includes(found.rootCategory) ? found : null;
     const al1 = offer.allegroOffersIds?.AL1 ?? {};
     if (
       product?.productType === "akcesoria" ||
@@ -146,10 +157,21 @@ export function linkOffers(input: {
   };
 
   const docsById = new Map(docs.map((doc) => [doc.offer.id, doc]));
+  const bySignatureAndSize = (
+    externalId: string | null,
+  ): { doc: Doc; size: string } | null => {
+    if (!externalId) return null;
+    const { signature, size } = parseExternalId(externalId);
+    const doc = size ? bySignature.get(normalizeSignature(signature)) : null;
+    return doc && size ? { doc, size } : null;
+  };
   const unlinked: AllegroActiveOffer[] = [];
   let accessories = 0;
-  for (const offer of [...input.active].sort((a, b) =>
-    a.id < b.id ? -1 : 1,
+  // Offers of our own offers (`AL1`) first, then the rest by signature: an old offer with a lower id must not take the
+  // place of the one that our offer points to.
+  const rank = (offer: AllegroActiveOffer) => (slots.has(offer.id) ? 0 : 1);
+  for (const offer of [...input.active].sort(
+    (a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1),
   )) {
     if (accessoryOfferIds.has(offer.id)) {
       accessories += 1;
@@ -160,10 +182,8 @@ export function linkOffers(input: {
     if (slot) {
       const doc = docsById.get(slot.colourId);
       if (doc) target = { doc, size: slot.size };
-    } else if (offer.externalId) {
-      const { signature, size } = parseExternalId(offer.externalId);
-      const doc = size ? bySignature.get(normalizeSignature(signature)) : null;
-      if (doc && size) target = { doc, size };
+    } else {
+      target = bySignatureAndSize(offer.externalId);
     }
     const draft = target ? draftOf(target.doc) : null;
     // A second active offer for a size that has one: only the first (lowest id) is used.
@@ -179,7 +199,19 @@ export function linkOffers(input: {
   for (const draft of drafts.values()) {
     draft.sizeRun = [...(sizeRuns.get(draft.model) ?? [])].sort(compareSizes);
   }
-  return { drafts: [...drafts.values()], slots, unlinked, accessories };
+  const slotOf = (offerId: string, externalId: string | null): Slot | null => {
+    const slot = slots.get(offerId);
+    if (slot) return slot;
+    const target = bySignatureAndSize(externalId);
+    return target ? { colourId: target.doc.offer.id, size: target.size } : null;
+  };
+  return {
+    drafts: [...drafts.values()],
+    slots,
+    slotOf,
+    unlinked,
+    accessories,
+  };
 }
 
 function dayOf(iso: string | undefined): string | null {
@@ -219,7 +251,8 @@ export function assembleColours(input: {
     map.set(key, orders);
   };
   for (const line of input.orders) {
-    const slot = linked.slots.get(line.offerId);
+    // In memory only: the signature of the order line is not kept anywhere.
+    const slot = linked.slotOf(line.offerId, line.externalId);
     if (!slot) continue;
     const time = Date.parse(line.boughtAt);
     remember(byColour, slot.colourId, line.orderId, time);
@@ -233,11 +266,13 @@ export function assembleColours(input: {
 
   const periodsByColour = new Map<string, Period[]>();
   for (const period of input.periods) {
-    const slot = linked.slots.get(period.offerId);
-    if (!slot) continue;
-    const list = periodsByColour.get(slot.colourId) ?? [];
+    // A size listed again has a new offer id: the period still knows its colour.
+    const colourId =
+      linked.slots.get(period.offerId)?.colourId ?? period.colourId;
+    if (!colourId) continue;
+    const list = periodsByColour.get(colourId) ?? [];
     list.push(period);
-    periodsByColour.set(slot.colourId, list);
+    periodsByColour.set(colourId, list);
   }
 
   // A colour is "once highlighted" when any offer it ever had is on the list of promotion options.

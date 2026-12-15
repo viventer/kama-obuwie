@@ -185,13 +185,27 @@ describe("refreshing the data of the highlights page", () => {
       validTo: daysAhead(5),
       nextCycleDate: daysAhead(5),
     });
+    // Its renewal is off, but another package waits for the end of this one: that one is paid.
     fakePromoOption("3012", {
       validFrom: daysAgo(5),
       validTo: daysAhead(5),
       nextCycleDate: null,
     });
+    fake.promotions.promoOptions[
+      fake.promotions.promoOptions.length - 1
+    ].pendingChanges = { basePackage: { id: "emphasized10d" } };
     // The panel saved an intent and no background action holds the offer.
     await seedIntent("act1_3099", "3099");
+    // An offer of the panel that is no longer active still renews for money. It was switched on 40 minutes ago, too
+    // long ago for the page to know it from the panel alone.
+    await seedIntent("act2_3098", "3098", {
+      intentAt: new Date(Date.now() - 50 * 60_000).toISOString(),
+    });
+    fakePromoOption("3098", {
+      validFrom: new Date(Date.now() - 40 * 60_000).toISOString(),
+      validTo: null,
+      nextCycleDate: daysAhead(10),
+    });
     fake.promotions.billingDenied = true;
 
     await refresh();
@@ -211,9 +225,15 @@ describe("refreshing the data of the highlights page", () => {
         costGrosze: 590,
         source: "allegro",
       },
+      "3012": {
+        renewsOn: warsawDate(new Date(daysAhead(5))),
+        costGrosze: 590,
+        source: "allegro",
+      },
+      "3098": { name: "Oferta 3098", source: "panel", costGrosze: 590 },
       "3099": { source: "panel" },
     });
-    expect(view.warnings.renewals).toHaveLength(3);
+    expect(view.warnings.renewals).toHaveLength(5);
     expect(
       view.colours.find((c) => c.sizes[0].offerId === "3001")?.highlight,
     ).toMatchObject({
@@ -251,12 +271,101 @@ describe("refreshing the data of the highlights page", () => {
         startsAt: validFrom,
         endsAt: validTo,
         expiryConfirmed: true,
+        expiryConfirmedAt: expect.any(String),
         costGrosze: 1900,
         actionId: "act1",
         decidedBy: { id: "u1", name: "Ola" },
       },
     ]);
     expect((await readView()).warnings.renewals).toEqual([]);
+  });
+
+  it("ends a highlight whose package is gone and hides a renewal that Allegro confirmed as ended after the data was read", async () => {
+    await seedShoeColour({
+      code: "D2",
+      colour: "czarny",
+      sizes: threeSizes(4101),
+    });
+    // A highlight without an end that Allegro no longer shows: it ended some time ago.
+    await seedIntent("act4_4190", "4190", {
+      state: "on",
+      source: "allegro",
+      intentAt: null,
+      actionId: null,
+      startsAt: daysAgo(3),
+    });
+    fakePromoOption("4101", {
+      validFrom: daysAgo(2),
+      validTo: null,
+      nextCycleDate: daysAhead(8),
+    });
+
+    await refresh();
+    const ended = (await readHighlights()).find((h) => h.offerId === "4190");
+    expect(Date.now() - Date.parse(ended?.endsAt ?? "")).toBeLessThan(60_000);
+    const renewal = (view: Awaited<ReturnType<typeof readView>>) =>
+      view.warnings.renewals.filter((w) => w.offerId === "4101");
+    const first = await readView();
+    expect(renewal(first)).toHaveLength(1);
+
+    // The end was confirmed after the refresh read Allegro: the renewal in the data is out of date.
+    const readAt = Date.parse(first.data?.fetchedAt ?? "");
+    const confirmed = (at: number) =>
+      seedIntent("act4_4101", "4101", {
+        state: "on",
+        expiryConfirmed: true,
+        expiryConfirmedAt: new Date(at).toISOString(),
+      });
+    await confirmed(readAt + 1000);
+    expect(renewal(await readView())).toHaveLength(0);
+    // An earlier confirmation hides nothing: the renewal may have been switched on again since.
+    await confirmed(readAt - 60_000);
+    expect(renewal(await readView())).toHaveLength(1);
+  });
+
+  it("places an order and a highlight of a size that was listed again under a new offer", async () => {
+    const { colourId } = await seedShoeColour({
+      code: "H1",
+      colour: "czarny",
+      sizes: threeSizes(8101),
+    });
+    // An older active offer with the same signature and size must not take the place of the one our offer points to.
+    fake.promotions.offers.push({
+      id: "8000",
+      name: "Old",
+      external: { id: "Norden H1 czarny [AB2Cr38]" },
+      stock: { available: 1, sold: 0 },
+      stats: { visitsCount: 0, watchersCount: 0 },
+    });
+    // The first offer of size 38 has ended: its order is known only by the signature, its highlight by the colour.
+    fakeOrder("old-order", [
+      {
+        offerId: "8099",
+        externalId: "Norden H1 czarny [AB2Cr38]",
+        boughtAt: daysAgo(6),
+      },
+    ]);
+    await seedIntent("act7_8099", "8099", {
+      state: "on",
+      source: "allegro",
+      intentAt: null,
+      actionId: null,
+      colourId,
+      size: "38",
+      startsAt: daysAgo(8),
+      endsAt: daysAgo(4),
+      expiryConfirmed: true,
+    });
+
+    await refresh();
+    const [colour] = (await readView()).colours;
+    expect(colour.sizes[0]).toMatchObject({ offerId: "8101", orders: 1 });
+    expect(colour.orders).toBe(1);
+    expect(colour.highlight).toEqual({
+      state: "ended",
+      endedOn: warsawDate(new Date(daysAgo(4))),
+      sales: 1,
+    });
   });
 
   it("keeps a highlight that the panel switched on while the refresh was reading", async () => {
@@ -317,7 +426,7 @@ describe("one refresh at a time", () => {
 
     const answers = await Promise.all([
       callRefreshJob({ runId }),
-      callRefreshJob({ runId }, { messageId: "message-1", retried: 1 }),
+      callRefreshJob({ runId }, { messageId: "message-1", retried: 0 }),
     ]);
     expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
     expect(answers.map((answer) => answer.body.skipped).sort()).toEqual([
@@ -326,6 +435,15 @@ describe("one refresh at a time", () => {
     ]);
     expect(promoRequests()).toBe(1);
     expect(await testRedis().get(LOCK_KEY)).toBeNull();
+
+    // A retry that finds the lock still taken follows an attempt that died with it: 500, so QStash tries again.
+    await testRedis().set(LOCK_KEY, `${runId}:running`);
+    const retry = await callRefreshJob(
+      { runId },
+      { messageId: "message-2", retried: 1 },
+    );
+    expect(retry.status).toBe(500);
+    expect((await callRefreshJob({ runId })).status).toBe(200);
   });
 
   it("does not replace newer data with a run that outlived its lock", async () => {

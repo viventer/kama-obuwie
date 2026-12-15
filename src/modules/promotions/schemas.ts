@@ -188,7 +188,10 @@ export const PromotionHighlightSchema = z.object({
   /** Null when the Allegro offer does not match any of our colours. */
   colourId: z.string().nullable(),
   size: z.string().nullable(),
-  /** `intent`: perhaps on. `on`: Allegro confirmed the highlight, also one that has ended. `off`: surely not bought. */
+  /**
+   * `intent`: perhaps on. `on`: Allegro confirmed the highlight, also one that has ended. `off`: not bought, or an intent
+   * older than a highlight that nobody can settle any more.
+   */
   state: z.enum(["intent", "on", "off"]),
   /** When the paid request was about to be sent. Null outside the panel. */
   intentAt: TimeSchema.nullable(),

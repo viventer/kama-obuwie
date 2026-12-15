@@ -18,7 +18,7 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 | U2 | `feature/F7-U2` | scalone | `0576b354` |
 | R2 | recenzja strony | zrobione, poprawki U1 scalone | `e14f4f05` |
 | R1 | recenzja serwera | zrobione, brak drogi do drugiej opłaty | kontrakt `dc5c91f4` |
-| poprawki S3 po R1 | `feature/F7-S3-poprawki` | w toku | |
+| poprawki S3 po R1 | `feature/F7-S3-poprawki` | scalone | `88c7029e` |
 | poprawki S1 po R1 | `feature/F7-S1-poprawki` | w toku | |
 | V1 | dev-stack z własną bazą | po scaleniu poprawek, `npm run check` i e2e | |
 

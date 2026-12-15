@@ -27,6 +27,7 @@ import {
   isOurPackage,
   isSettled,
   markOff,
+  mayHaveEnded,
 } from "./enable-highlight";
 import { getPromotionView } from "./queries";
 
@@ -78,7 +79,7 @@ export async function disableRenewal(
     .collection(PROMOTION_HIGHLIGHTS_COLLECTION)
     .where("offerId", "==", offerId)
     .get();
-  const newest = snapshot.docs
+  const panel = snapshot.docs
     .map((doc) => ({ doc, highlight: doc.data() as PromotionHighlight }))
     .filter(
       ({ highlight }) =>
@@ -86,8 +87,21 @@ export async function disableRenewal(
     )
     .sort((a, b) =>
       (b.highlight.intentAt ?? "").localeCompare(a.highlight.intentAt ?? ""),
-    )[0];
+    );
+  const newest = panel[0];
   const options = await getPromoOptions(offerId, 10_000);
+
+  // Whatever these intents bought is over, and only the newest can own what runs now. Without this their warnings would
+  // stay for ever.
+  const old = panel.filter(
+    (entry) =>
+      entry.highlight.state === "intent" &&
+      mayHaveEnded(entry.highlight) &&
+      !(entry === newest && isOurPackage(options)),
+  );
+  await Promise.all(old.map(({ doc }) => markOff(doc.ref, doc.updateTime)));
+  if (newest && old.includes(newest)) return;
+
   const ended =
     newest?.highlight.expiryConfirmed &&
     Date.parse(newest.highlight.endsAt ?? "") < Date.now();

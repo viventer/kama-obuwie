@@ -203,7 +203,7 @@ const ProposalKeys = z.array(z.string().regex(/^[A-Za-z0-9_-]{1,200}$/)).min(1).
 | Firestore, Storage | `aiProposals`, `aiUsage`, obrazy propozycji | pomijalny |
 
 - **Limit czasu:** tekst 60 s, obraz 3 min (D10 #5), w granicy 4 min na wiadomość z F9. `AbortSignal` przerywa wywołanie.
-- **Ponowienia:** AI SDK `maxRetries: 1` dla tekstu, `0` dla obrazów (D17). Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
+- **Ponowienia:** AI SDK `maxRetries: 1` dla tekstu z rezerwacją na obie próby (D20), `0` dla obrazów (D17). Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
 - **Druga blokada:** budżet na kluczu w panelu Vercel (prod 50 USD, dev 15 USD, D1) i kredyty bez automatycznego doładowania.
 
 ## 7. AI
@@ -237,7 +237,7 @@ defineAiTask({
 - **Poprawka:** model dostaje poprzednią wersję i polecenie, oprócz zwykłego wejścia.
 - **Prompty w kodzie**, w pliku zadania w module funkcji. Wersja zapisuje się w każdej wersji propozycji i w dzienniku.
 - **Testy promptów (D8), darmowe, w `npm run check`:** dla każdego zadania stałe wejście z `tests/fixtures/ai/`, z którego test buduje wiadomość i porównuje ją z zapisanym wzorem, oraz kilka zapisanych odpowiedzi (poprawna, niezgodna ze schematem, odrzucona przez `check`). Plik `prompts.lock.json` trzyma wersję i skrót treści każdego promptu: zmiana treści bez podbicia wersji zatrzymuje test.
-- **Kontekst z podobnych ofert** (D10 #7): `findSimilarProducts({ categoryId, brand })` w `catalog/server/queries.ts`. 5 najnowszych produktów tej samej kategorii i marki, gdy mniej niż 3, dopełnione tą samą kategorią. Zwraca tytuł i teksty opisu bez HTML, bez cen, stanów i identyfikatorów Allegro. Zapytanie po `categoryId`, filtr marki w pamięci (476 produktów, bez nowego indeksu). Funkcja sama decyduje, czy go użyć (F3, F4).
+- **Kontekst z podobnych ofert** (D10 #7): `findSimilarProducts(actor, { categoryId, brand })` w `offers/server/queries.ts` (D18). 5 najnowszych produktów tej samej kategorii i marki, gdy mniej niż 3, dopełnione tą samą kategorią. Zwraca tytuł i teksty opisu bez HTML, bez cen, stanów i identyfikatorów Allegro. Zapytanie po `categoryId`, filtr marki w pamięci (476 produktów, bez nowego indeksu). Funkcja sama decyduje, czy go użyć (F3, F4).
 - **Modele** wybierają F2–F5 i F10 w swoich spec, z akceptacją kosztu przez użytkownika (D10 #8). Model obrazów najwyżej ok. 0,10 USD za obraz (§2).
 
 ## 8. Kryteria akceptacji
@@ -310,3 +310,6 @@ Dwa miejsca w kodzie, jak w F9, bo moduły zależą od siebie w jedną stronę:
 | 2026-12-15 | D15. Na razie tylko darmowe kredyty Vercel (5 USD miesięcznie), bez zakupu 20 USD. Zmienia D1 w części o kredytach i budżecie klucza dev (budżet 5 USD, jego ustawienie niepotwierdzone). Skutki: tylko modele z darmowego poziomu, niższe limity zapytań (429), ZDR raczej niedostępne, modele obrazów niedostępne (403, sprawdzone) | użytkownik (przekazane przez wątek przygotowujący klucz) |
 | 2026-12-15 | D16. Dwa dodatki w kontrakcie dla funkcji: `getProposalVersion(actor, subjectKey, n)` (serwerowy odczyt zapisanej wersji, np. kopiowanie obrazu w F5 i ustalenie `edited`) oraz `message` z `check` w wyniku błędu dla `onResult`. `message` nigdy nie trafia do logów ani dziennika | użytkownik |
 | 2026-12-15 | D17. Obrazy bez automatycznego ponowienia (najwyżej jedna opłata na kliknięcie). Plik obrazu nazywa się `{n}-{jobId}.png`, żeby spóźnione zlecenie nie nadpisało nowszej wersji | użytkownik |
+| 2026-12-15 | D18. `findSimilarProducts` w module `offers`, nie `catalog`: produkt nie ma tytułu, a tytuł jest w ofercie. Wiek produktu to czas utworzenia dokumentu w Firestore | użytkownik |
+| 2026-12-15 | D19. QStash dopisany do usług zastępowanych w testach int przez `tests/drivers/fakeServices.ts` (nieudana i niepewna wysyłka zlecenia) | użytkownik |
+| 2026-12-15 | D20. Tekst ma jedno ponowienie, a rezerwacja obejmuje koszt obu prób | użytkownik |

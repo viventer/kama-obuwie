@@ -158,7 +158,7 @@ Nazwy pól A1 może doprecyzować, znaczenia nie zmienia. To jest też kontrakt 
 | `useAiProposal({ subjectKey, initial, generate })` | stan, wersje, wybrana wersja, `select(n)`, `generate()`, `fix(text)`, `regenerate()`. `generate` to akcja funkcji |
 | `AiProposalBar` | propsy: stan z hooka, tekst przycisku, opcjonalny koszt („ok. 0,08 USD”, F5), `children(version)` dla treści funkcji |
 | `untrusted(label, text)`, `estimateCost(task, input)` | blok danych w prompcie; szacunek do rezerwacji i do wyświetlenia |
-| `findSimilarProducts({ categoryId, brand })` (`catalog/server/queries`) | do 5 produktów: tytuł i teksty opisu bez HTML (spec §7.2) |
+| `findSimilarProducts(actor, { categoryId, brand })` (`offers/server/queries`, spec D18) | do 5 produktów: tytuł i teksty opisu bez HTML (spec §7.2) |
 | Pomocnik testów promptów | `expectPromptSnapshot(task, input)` i sprawdzenie `prompts.lock.json` (S1 zasada 7) |
 
 Testy: zgodnie z `docs/testing.md` jest ich mało. Kilka testów int silnika, przypadki jednej reguły w jednej tabeli: limity i rezerwacje (K1–K6), propozycja od zlecenia do wyniku przez podpisaną wiadomość do workera (K7–K13), dziennik i ZDR na udawanym Gateway (K14, K17), podobne produkty (K18). Unit: szacunek kosztu, prompty (K15). K16 to reguła Biome. K19 macierz uprawnień. K20 sprawdza V1, bez testów komponentów.

@@ -148,7 +148,7 @@ Tylko obuwie. Akcesoria poza tą wersją.
 ### F11. Rabaty ilościowe
 
 - **Story:** co noc każda kategoria Allegro ma rabat „−15% na 2. przedmiot” na wszystkie aktywne oferty, bez ręcznego przebudowywania.
-- **Implementacja:** zadanie automatyczne F9, bez AI. Dziś plan: [docs/plans/allegro-rabaty-ilosciowe.md](../plans/allegro-rabaty-ilosciowe.md), spec powstaje w etapie 2.
+- **Implementacja:** zadanie automatyczne F9, bez AI. Szczegóły: [F11](features/F11-rabaty-ilosciowe/spec.md).
 
 ## 6. Kolejność i szacunki
 

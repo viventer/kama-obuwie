@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { findSimilarProducts } from "@/modules/catalog/server/queries";
+import { findSimilarProducts } from "@/modules/offers/server/queries";
 import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 import { buildOffer } from "../../fixtures/offer";
@@ -45,6 +45,14 @@ it("gives the newest products of the brand and category, filled with the categor
   for (const name of ["b1", "b2", "b3", "b4", "b5", "b6"])
     await product(name, "Beta");
   await product("other", "Alfa", "boots");
+  // The newest ones of the brand: one whose offer is gone, so without a title, and one with an old, broken description.
+  await product("gone", "Beta");
+  await adminDB.collection("offers").doc("offer-gone").delete();
+  await product("old", "Gamma");
+  await adminDB
+    .collection("products")
+    .doc("old")
+    .update({ description: [{ elementsTypes: ["text"] }] });
   // A draft has no offer, so no title to learn from.
   await adminDB
     .collection("products")
@@ -60,9 +68,9 @@ it("gives the newest products of the brand and category, filled with the categor
     manyOfBrand: await titles("Beta"),
     noBrand: await titles(),
   }).toEqual({
-    fewOfBrand: ["a2", "a1", "b6", "b5", "b4"],
+    fewOfBrand: ["a2", "a1", "old", "b6", "b5"],
     manyOfBrand: ["b6", "b5", "b4", "b3", "b2"],
-    noBrand: ["b6", "b5", "b4", "b3", "b2"],
+    noBrand: ["old", "b6", "b5", "b4", "b3"],
   });
   expect(
     (

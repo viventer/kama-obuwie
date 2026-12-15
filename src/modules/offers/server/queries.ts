@@ -1,7 +1,9 @@
 import "server-only";
 
+import type { ProductWithId } from "@/modules/catalog/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
+import { adminDB } from "@/server/firebase";
 import {
   getDocumentFromAdminDB,
   getDocumentsFromAdminDB,
@@ -95,4 +97,103 @@ export async function getAllegroSyncStatus(actor: Actor) {
     error,
     results: parseSyncJobResults<AllegroSyncResults>(results),
   };
+}
+
+export type SimilarProduct = {
+  title: string;
+  /** The texts of the description without HTML, one per element. */
+  description: string[];
+};
+
+const SIMILAR_LIMIT = 5;
+/** With fewer products of the brand, other products of the category fill the list. */
+const ENOUGH_OF_BRAND = 3;
+
+/**
+ * Examples of our own texts for AI prompts (F0 spec §7.2, D18): the newest offered products of the category and the
+ * brand. Only the needed fields are read, so prices, stock and Allegro ids cannot get into a prompt.
+ *
+ * A product has neither a title nor a date: the title comes from the offer of its first color, and its age is the time
+ * Firestore created the document.
+ */
+export async function findSimilarProducts(
+  actor: Actor,
+  { categoryId, brand }: { categoryId: string; brand?: string },
+): Promise<SimilarProduct[]> {
+  authorize(actor, "panel.access");
+  const snapshot = await adminDB
+    .collection("products")
+    .where("categoryId", "==", categoryId)
+    .select("brand", "description", "offersIds")
+    .get();
+  const products = snapshot.docs
+    .map((doc) => {
+      const data = doc.data() as Partial<ProductWithId>;
+      return {
+        brand: brandKey(data.brand),
+        offerId: Object.values(data.offersIds ?? {})[0] ?? "",
+        description: data.description,
+        createdAt: doc.createTime.toMillis(),
+      };
+    })
+    .filter((product) => product.offerId)
+    .sort((a, b) => b.createdAt - a.createdAt);
+
+  const wanted = brandKey(brand);
+  const isOfBrand = (product: Candidate & { brand: string }) =>
+    wanted !== "" && product.brand === wanted;
+  const ofBrand = await firstWithTitle(
+    products.filter(isOfBrand),
+    SIMILAR_LIMIT,
+  );
+  if (ofBrand.length >= ENOUGH_OF_BRAND) return ofBrand;
+  const others = await firstWithTitle(
+    products.filter((product) => !isOfBrand(product)),
+    SIMILAR_LIMIT - ofBrand.length,
+  );
+  return [...ofBrand, ...others];
+}
+
+type Candidate = {
+  offerId: string;
+  description: ProductWithId["description"];
+};
+
+/** Reads offers a few at a time, because an offer may be gone and then the next product takes its place. */
+async function firstWithTitle(
+  candidates: Candidate[],
+  limit: number,
+): Promise<SimilarProduct[]> {
+  const found: SimilarProduct[] = [];
+  for (let start = 0; start < candidates.length; start += SIMILAR_LIMIT) {
+    const part = candidates.slice(start, start + SIMILAR_LIMIT);
+    const offers = await adminDB.getAll(
+      ...part.map(({ offerId }) => adminDB.collection("offers").doc(offerId)),
+      { fieldMask: ["title"] },
+    );
+    for (const [index, { description }] of part.entries()) {
+      const title: unknown = offers[index].data()?.title;
+      if (typeof title !== "string" || !title.trim()) continue;
+      found.push({ title, description: descriptionTexts(description) });
+      if (found.length === limit) return found;
+    }
+  }
+  return found;
+}
+
+const brandKey = (brand: string | undefined) =>
+  brand?.trim().toLocaleLowerCase("pl") ?? "";
+
+/** Old documents do not fit the schema, e.g. a row without elements. */
+function descriptionTexts(description: ProductWithId["description"]): string[] {
+  if (!Array.isArray(description)) return [];
+  return description
+    .flatMap((row) => row?.elements ?? [])
+    .map((element) =>
+      (typeof element?.content === "string" ? element.content : "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;|\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean);
 }

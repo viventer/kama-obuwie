@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:http";
 import { vi } from "vitest";
 import { POST as jobRoute } from "@/app/api/jobs/ai-proposals/route";
 import { getProposals } from "@/modules/ai/server/queries";
@@ -17,45 +16,14 @@ import { adminDB } from "@/server/firebase";
 import { signedQstashRequest } from "../support/qstash";
 import { testRedis } from "../support/redis";
 import { callRouteWithRequest } from "../support/route";
+import { fake } from "./fakeServices";
 
 const JOB_URL = "http://localhost:3000/api/jobs/ai-proposals";
 
-/**
- * Takes the messages the app sends to QStash. In other int tests QStash is a closed port, but here a message that was
- * not accepted cancels the generation. `lost` delivers the message and drops the answer. Nothing else is delivered: a
- * test does it with `deliver`.
- */
-export const qstash = {
-  mode: "ok" as "ok" | "down" | "lost",
-  sent: [] as string[],
-};
-
-const server = createServer(async (req, res) => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const { jobId } = JSON.parse(Buffer.concat(chunks).toString()) as {
-    jobId: string;
-  };
-  if (qstash.mode === "down") return void res.writeHead(500).end("{}");
-  qstash.sent.push(jobId);
-  if (qstash.mode === "lost") {
-    await deliver(jobId);
-    return void req.socket.destroy();
-  }
-  res.setHeader("content-type", "application/json");
-  res.end(JSON.stringify({ messageId: `msg-${jobId}` }));
-});
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-server.unref();
-const address = server.address();
-if (!address || typeof address === "string")
-  throw new Error("fake QStash: no port");
-// The client of the engine reads it on first use.
-process.env.QSTASH_URL = `http://127.0.0.1:${address.port}`;
-
-export function resetQstash(): void {
-  qstash.mode = "ok";
-  qstash.sent = [];
+/** QStash accepts messages, so a generation starts. A test delivers them with `deliver` or `runTask`. */
+export function startQstash(): void {
+  fake.mode.qstash = "ok";
+  fake.deliverQstash = ({ jobId }) => deliver(String(jobId));
 }
 
 /** Delivers a signed message to the worker route, as QStash does. Returns the status. */
@@ -141,10 +109,10 @@ export async function viewOf(
   return (await getProposals(actor, [subjectKey])).proposals[0];
 }
 
-/** What the limits see now, in micro-dollars. Null: the counter does not exist. */
-export async function money(actor: Actor) {
+/** What the limits see at a time, in micro-dollars. Null: the counter does not exist. */
+export async function money(actor: Actor, at = new Date()) {
   const redis = testRedis();
-  const { day, month } = periodOf(new Date());
+  const { day, month } = periodOf(at);
   const [spent, userSpent, calls] = await redis.mget<(number | null)[]>(
     `ai:spend:month:${month}`,
     `ai:spend:user:${idOf(actor)}:${day}`,

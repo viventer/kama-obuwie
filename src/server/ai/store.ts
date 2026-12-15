@@ -18,7 +18,10 @@ import type { AiJob } from "./types";
 
 type Generating = NonNullable<AiProposal["generating"]>;
 
-export type NewVersion = Omit<AiProposalVersion, "n" | "imagePath"> & {
+export type NewVersion = Omit<
+  AiProposalVersion,
+  "n" | "imagePath" | "createdAt"
+> & {
   image: { bytes: Uint8Array; mediaType: string } | null;
 };
 
@@ -142,12 +145,20 @@ export async function saveVersion(
 
   let saved = false;
   let removed: AiProposalVersion | undefined;
+  // Set only by a run that found this job in `generating`, so together with `n` it tells our own commit from a version
+  // of a newer job.
+  let writtenAt: string | null = null;
   await change(subjectKey, (current) => {
-    const mine = current?.versions.some(
-      (v) => v.n === n && v.createdAt === version.createdAt,
-    );
-    saved = mine === true || current?.generating?.jobId === jobId;
-    if (!current || mine || !saved) return null;
+    if (
+      writtenAt !== null &&
+      current?.versions.some((v) => v.n === n && v.createdAt === writtenAt)
+    )
+      return null;
+    removed = undefined;
+    saved = current?.generating?.jobId === jobId;
+    if (!current || !saved) return null;
+    // Here and not before the transaction: a version accepted in the meantime must stay older than this one.
+    writtenAt = new Date().toISOString();
     const { versions, accepted } = current;
     removed =
       versions.length >= MAX_VERSIONS
@@ -163,6 +174,7 @@ export async function saveVersion(
           ...version,
           n,
           imagePath,
+          createdAt: writtenAt,
           // Firestore refuses undefined, which an optional field of a schema may leave.
           output: JSON.parse(JSON.stringify(version.output ?? null)),
         },

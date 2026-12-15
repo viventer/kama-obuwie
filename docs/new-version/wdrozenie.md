@@ -79,7 +79,7 @@ Etapy nie są sztywną granicą: pozycja startuje, gdy spełni swój warunek z �
 |---|---|---|---|---|
 | 1A | F9 · wdrożenie | koordynator | od razu | F9 gotowe do odbioru według `F9/implementation.md` |
 | 1B | F1 · przegląd logiki | badacz, bez użytkownika | od razu | `features/F1-wystawianie/przeglad-logiki.md` według spec F1 §7, na kodzie po refaktorze (`src/modules/offers`, `src/integrations/allegro`). Ścieżki ze spec są sprzed refaktoru |
-| 1C | F1b · porównanie technik | badacz | od razu, gdy użytkownik wskaże ok. 20 zdjęć | `features/F1b-usuwanie-tla/porownanie.md`: 2–4 techniki (modele ONNX na otwartej licencji, płatne API), jakość na naszych zdjęciach, czas, koszt na zdjęcie, licencja. Płatne wywołania tylko w limicie zatwierdzonym przez użytkownika |
+| 1C | F1b · próba skryptu | badacz | gdy użytkownik wskaże ok. 20 zdjęć i wybierze technikę (plan.md §5 F1b) | `features/F1b-usuwanie-tla/proba.md`: skrypt właściciela na naszych zdjęciach, co poprawić, wykonalność w TypeScript, czas i pamięć na zdjęcie, licencje. Bez płatnych usług |
 | 1D | F5 · porównanie modeli zdjęć | – | **odwołane przez użytkownika 2026-12-15** | F5 zaczyna z modelem obrazów OpenAI, jakość ocenia użytkownik na produkcji i w razie potrzeby zmienia model ([plan.md](plan.md) §9) |
 | 1E | F0 · projekt | projektant | od razu, **pierwszy w kolejce użytkownika** | spec F0 (DoR) i `implementation.md` |
 | 1F | F1 · domknięcie projektu | projektant | po 1B | spec F1 (DoR): P7–P13, wynik przeglądu, zmiany z F9 spec §11, aktualne ścieżki, pola P7 i P8 w makiecie D. `implementation.md` z dwoma częściami: **K1** publikacja na serwerze przez F9 (spec F1 §13 krok 1) i **K2** reszta (kroki 2–6) |
@@ -207,7 +207,7 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | 0 | porządki | zrobione, w `main` | wątek planowania | – | – |
 | 1A | F9 · wdrożenie | zrobione, odebrane i w `main` 2026-12-15 (`2d9bb264`, `npm run check` zielone). Stack zatrzymany, sloty 0–3 wolne. Przed produkcją: F9 `implementation.md` §8 (Eviction w Upstash) | [F9 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:621a09ac48876e57c30bd2309fbb20dd538c110c08f8f2add8992903fa683323) | scalone | – |
 | 1B | F1 · przegląd logiki | zrobione, w `main` 2026-12-15 | [F1 · przegląd logiki](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:05f8c310700ccfea2d8376229a5a32a0e165bf2ca47156c12f074634f9745eb5) | scalone | – |
-| 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
+| 1C | F1b · próba skryptu | nie zaczęte. Skrypt właściciela zapisany w `features/F1b-usuwanie-tla/skrypt-wlasciciela/` | – | – | decyzja użytkownika: model BiRefNet ze skryptu albo klasyczny algorytm bez AI; ok. 20 zdjęć |
 | 1D | F5 · porównanie modeli zdjęć | odwołane 2026-12-15, zastępuje je ocena na produkcji | – | – | – |
 | 1E | F0 · projekt | zrobione, w `main` 2026-12-15 razem z decyzjami D11 i D12 | [F0 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:cbc5f1ec59f0d822f43f0c19702dc9814492de6953d44a7300a2dc24b64faf77) | scalone | – |
 | 1F | F1 · domknięcie projektu | odpowiedzi użytkownika zebrane, wątek pisze spec i `implementation.md`, TEST_SLOT 10–13. Do K1: opcjonalny `signal` w `allegroRequest` (z review F7, przekazane) | [F1 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7a22c1ed22914fc4bf719ad835deefbcf1fc6116804035c01e35413b5a943db9) | `docs/F1-domkniecie` | agent, potem akceptacja |

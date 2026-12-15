@@ -65,6 +65,25 @@ function initialState() {
     } as Mode,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
+    // ---- F7 promotions (S1): the reads of the highlights page. S3 adds its own block below this one. ----
+    promotions: {
+      /** `GET /sale/offers` (every offer here is ACTIVE), as Allegro answers it. */
+      offers: [] as Record<string, unknown>[],
+      /** `GET /sale/offers/promo-options`. */
+      promoOptions: [] as Record<string, unknown>[],
+      /** `GET /order/checkout-forms`: the buyer is in them, as at Allegro. */
+      checkoutForms: [] as Record<string, unknown>[],
+      /** `GET /billing/billing-entries`. */
+      billingEntries: [] as Record<string, unknown>[],
+      /** The billing answers 403, as for an account without the permission. */
+      billingDenied: false,
+      /** Added to `totalCount` of `/sale/offers`: a list that does not add up. */
+      offersTotalExtra: 0,
+      /** Paths (without the query) that answer 500. */
+      failPaths: new Set<string>(),
+      /** A request to the path waits for the promise first. */
+      gates: new Map<string, Promise<void>>(),
+    },
   };
 }
 
@@ -248,6 +267,78 @@ async function startFakeServices(): Promise<FakeServices> {
       res.setHeader("content-type", "application/pdf");
       return void res.end("%PDF-1.4 fake label");
     }
+    // ---- F7 promotions (S1) ----
+    const [path, search = ""] = url.split("?");
+    const promo = fake.promotions;
+    const promoPaths = [
+      "/sale/offers",
+      "/sale/offers/promo-options",
+      "/order/checkout-forms",
+      "/billing/billing-entries",
+    ];
+    if (req.method === "GET" && promoPaths.includes(path)) {
+      await promo.gates.get(path);
+      if (promo.failPaths.has(path))
+        return send(500, { errors: [{ message: "down" }] });
+      const query = new URLSearchParams(search);
+      const limit = Number(query.get("limit") ?? 100);
+      const offset = Number(query.get("offset") ?? 0);
+      const page = (items: Record<string, unknown>[]) =>
+        items.slice(offset, offset + limit);
+      const within = (time: unknown, from: string | null, to: string | null) =>
+        (!from || String(time) >= from) && (!to || String(time) <= to);
+      if (path === "/sale/offers") {
+        const offers = page(promo.offers);
+        return send(200, {
+          offers,
+          count: offers.length,
+          totalCount: promo.offers.length + promo.offersTotalExtra,
+        });
+      }
+      if (path === "/sale/offers/promo-options") {
+        const promoOptions = page(promo.promoOptions);
+        return send(200, {
+          promoOptions,
+          count: promoOptions.length,
+          totalCount: promo.promoOptions.length,
+        });
+      }
+      if (path === "/order/checkout-forms") {
+        const [from, to] = [
+          query.get("lineItems.boughtAt.gte"),
+          query.get("lineItems.boughtAt.lte"),
+        ];
+        // The filter matches an order when any of its lines was bought in the window.
+        const matching = promo.checkoutForms.filter((order) =>
+          (order.lineItems as { boughtAt: string }[]).some((line) =>
+            within(line.boughtAt, from, to),
+          ),
+        );
+        const checkoutForms = page(matching);
+        return send(200, {
+          checkoutForms,
+          count: checkoutForms.length,
+          totalCount: matching.length,
+        });
+      }
+      if (promo.billingDenied)
+        return send(403, {
+          errors: [{ code: "AccessDenied", message: "Access denied" }],
+        });
+      const types = (query.get("type.id") ?? "").split(",");
+      const matching = promo.billingEntries.filter(
+        (entry) =>
+          types.includes((entry.type as { id: string }).id) &&
+          within(
+            entry.occurredAt,
+            query.get("occurredAt.gte"),
+            query.get("occurredAt.lte"),
+          ),
+      );
+      return send(200, { billingEntries: page(matching) });
+    }
+    // ---- end of F7 promotions (S1) ----
+
     return send(404, {});
   });
 

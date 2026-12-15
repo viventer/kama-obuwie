@@ -21,6 +21,22 @@ interface Mode {
   inpostLabel: "ok" | "down";
 }
 
+type PromoPackage = {
+  id: string;
+  validFrom: string;
+  validTo: string | null;
+  nextCycleDate: string | null;
+};
+export type PromoRequest = "CHANGE" | "REMOVE_WITH_END_OF_CYCLE" | "GET";
+/** What happens to one request about the highlight of an offer. Without it Allegro carries it out and answers. */
+export type PromoFault = {
+  carriedOut: boolean;
+  /** "ok" answers with the state at the arrival, "lost" drops the connection, a number refuses. */
+  reply: "ok" | "lost" | number;
+  /** Answers only after this resolves. */
+  after?: Promise<void>;
+};
+
 /** What a test can read and set; `reset` brings it back to this. */
 function initialState() {
   return {
@@ -50,6 +66,16 @@ function initialState() {
     refusedOffers: new Set<string>(),
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
+    /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
+    promo: {
+      offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
+      /** Offer ids, one for every paid cycle. */
+      charges: [] as string[],
+      fault: (
+        _request: PromoRequest,
+        _offerId: string,
+      ): PromoFault | undefined => undefined,
+    },
     sessions: new Map<
       string,
       { status: 0 | 1 | 2; amount: number; orderId: number }
@@ -172,6 +198,64 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "GET" && url.startsWith("/order/checkout-forms/")) {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
+    }
+    if (url.startsWith("/sale/offers")) {
+      const { offers, charges, fault } = fake.promo;
+      const { pathname, searchParams } = new URL(url, fake.url);
+      const optionsOf = (id: string) => ({
+        offerId: id,
+        basePackage: offers.get(id)?.base ?? null,
+        pendingChanges: null,
+      });
+      if (pathname === "/sale/offers")
+        return send(200, {
+          offers: searchParams
+            .getAll("offer.id")
+            .filter((id) => offers.get(id)?.active)
+            .map((id) => ({ id })),
+        });
+      if (pathname === "/sale/offers/promo-options")
+        return send(200, {
+          promoOptions: [...offers.keys()].map(optionsOf),
+          totalCount: offers.size,
+        });
+
+      const id = pathname.split("/")[3];
+      const [change] = (body.modifications ?? []) as {
+        modificationType: PromoRequest;
+        packageId: string;
+      }[];
+      const planned = fault(change?.modificationType ?? "GET", id);
+      const offer = offers.get(id);
+      if (change && offer && planned?.carriedOut !== false) {
+        const day = 24 * 60 * 60_000;
+        if (change.modificationType === "CHANGE") {
+          // Like the sandbox: a repeated CHANGE starts no cycle, but brings the paid renewal back.
+          if (!offer.base) charges.push(id);
+          const from = offer.base?.validFrom ?? new Date().toISOString();
+          const next = new Date(Date.parse(from) + 10 * day).toISOString();
+          offer.base = {
+            id: change.packageId,
+            validFrom: from,
+            validTo: null,
+            nextCycleDate: next,
+          };
+        } else if (offer.base?.nextCycleDate) {
+          offer.base = {
+            ...offer.base,
+            validTo: offer.base.nextCycleDate,
+            nextCycleDate: null,
+          };
+        }
+      }
+      const answer = optionsOf(id);
+      await planned?.after;
+      if (planned?.reply === "lost") return void req.socket.destroy();
+      if (typeof planned?.reply === "number")
+        return send(planned.reply, {
+          errors: [{ code: "E", message: "e", userMessage: "Odmowa" }],
+        });
+      return send(200, answer);
     }
     const refused = {
       errors: [{ code: "REFUSED", message: "refused", userMessage: "Odmowa" }],

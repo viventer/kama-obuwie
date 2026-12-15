@@ -318,6 +318,12 @@ describe("refreshing the data of the highlights page", () => {
       });
     await confirmed(readAt + 1000);
     expect(renewal(await readView())).toHaveLength(0);
+    // It does not settle a newer attempt for the same offer.
+    await seedIntent("act5_4101", "4101", {
+      intentAt: new Date(readAt + 2000).toISOString(),
+    });
+    expect(renewal(await readView())).toHaveLength(1);
+    await seedIntent("act5_4101", "4101", { state: "off" });
     // An earlier confirmation hides nothing: the renewal may have been switched on again since.
     await confirmed(readAt - 60_000);
     expect(renewal(await readView())).toHaveLength(1);

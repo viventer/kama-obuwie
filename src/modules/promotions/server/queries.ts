@@ -81,9 +81,13 @@ export async function getPromotionView(actor: Actor): Promise<PromotionView> {
     ),
     getActiveItems(HIGHLIGHT_OPERATION_TYPE),
   ]);
-  const confirmedLater = new Set(confirmed.map((doc) => doc.offerId));
+  const confirmedAt = new Map<string, number>();
+  for (const { offerId, expiryConfirmedAt } of confirmed) {
+    const time = Date.parse(expiryConfirmedAt ?? "");
+    confirmedAt.set(offerId, Math.max(time, confirmedAt.get(offerId) ?? 0));
+  }
   const renewals = snapshot.renewals.filter(
-    (warning) => !confirmedLater.has(warning.offerId),
+    (warning) => !confirmedAt.has(warning.offerId),
   );
   const panel = [
     ...new Map([...recent, ...intents].map((d) => [d.id, d])).values(),
@@ -110,8 +114,13 @@ export async function getPromotionView(actor: Actor): Promise<PromotionView> {
       renewals: [
         ...renewals,
         ...unsettledPanelWarnings({
-          panel: panel.filter((doc) => !confirmedLater.has(doc.offerId)),
-          known: new Set(snapshot.renewals.map((w) => w.offerId)),
+          // A confirmation settles only the attempts before it, not a newer one for the same offer.
+          panel: panel.filter(
+            (doc) =>
+              Date.parse(doc.intentAt ?? "") >=
+              (confirmedAt.get(doc.offerId) ?? 0),
+          ),
+          known: new Set(renewals.map((w) => w.offerId)),
           activeItems,
           colours,
           fetchedAt,

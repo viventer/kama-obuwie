@@ -19,7 +19,7 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 | R2 | recenzja strony | zrobione, poprawki U1 scalone | `e14f4f05` |
 | R1 | recenzja serwera | zrobione, brak drogi do drugiej opłaty | kontrakt `dc5c91f4` |
 | poprawki S3 po R1 | `feature/F7-S3-poprawki` | scalone | `88c7029e` |
-| poprawki S1 po R1 | `feature/F7-S1-poprawki` | w toku | |
+| poprawki S1 po R1 | `feature/F7-S1-poprawki` | scalone | `6ccf57c8` |
 | V1 | dev-stack z własną bazą | po scaleniu poprawek, `npm run check` i e2e | |
 
 **Oferty testowe na sandboxie** (zakończyć na koniec): `7782722174` (wyróżniona do 25.12), `7782722175`, `7782722176` (nieaktywna).
@@ -45,6 +45,7 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 - Data `NEW_QUEUE_START`, mapa kategorii, teksty spoza makiety, koszt 5,90 zł (sandbox naliczył 19,00 zł).
 - Czekanie nowych liczone od daty dodania, także poza sezonem (jak w `ocena.mts`).
 - Kolory bez aktywnej oferty nie są na liście. Okresy z przerwą do 1 h liczą się jako jeden. Ponad 2% niepołączonych ofert widać tylko w logu.
+- Nieznany wynik włączenia przy cudzym pakiecie: ostrzeżenie może wisieć do 10 dni.
 - Faktyczne wygaśnięcie po 10 dniach niesprawdzone.
 
 ## Otwarte pytania

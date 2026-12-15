@@ -268,3 +268,26 @@ body[data-dragging] .d-new, body[data-dragging="color"] .d-new .if-color, body[d
 .a-tile-btn.is-delete { bottom: 0.25rem; left: 50%; translate: -50% 0; }
 .a-tile-btn.is-delete:hover { background: var(--destructive); }
 .d-photos.is-over { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+/* Parametry: pozostałe dane modelu */
+.d-feature-proposal { box-shadow: inset 3px 0 0 var(--brand); padding-left: 0.875rem; }
+.d-fix-color { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; }
+.d-fix-color .icon { flex-shrink: 0; color: var(--accent); }
+.d-check-row { cursor: pointer; }
+.card-header:has(> .card-action) > .card-description { grid-column: 1; }
+
+/* Wynik: blok akcji z makiety F9 (akcje-d), węższy, bo obok jest kolumna etapów. */
+.d-act { border: 1px solid var(--border); font-size: 0.875rem; line-height: 1.25rem; }
+.d-act-head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 12.5rem minmax(0, 21rem); align-items: center; gap: 0 0.875rem; min-height: 3.75rem; padding: 0.5rem 0.875rem; background: var(--card); }
+.d-act-head .a-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.5rem; }
+.d-act-rows { margin: 0; padding: 0; list-style: none; }
+.d-act-row { display: grid; grid-template-columns: 1.25rem 11.5rem minmax(0, 1fr) auto; align-items: center; gap: 0 0.875rem; min-height: 3.5rem; padding: 0.5rem 0.875rem; border-top: 1px solid var(--border); }
+.d-act .f1-thumb { width: 2.25rem; flex-shrink: 0; }
+.d-act-steps { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; max-width: 21rem; }
+.d-act-details { border-top: 1px solid var(--border); padding: 0.25rem 0.875rem 0.5rem 3rem; }
+.d-act-group { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 0 0.875rem; padding-block: 0.5rem; }
+.d-act-group + .d-act-group { border-top: 1px solid var(--border); }
+.d-act-group > .row { align-self: start; }
+.d-act-line { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 0.5rem; padding-block: 0.25rem; }
+.d-left { margin: 0; padding-left: 1.25rem; list-style: disc; font-size: 0.875rem; }
+.d-check .d-props { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); }

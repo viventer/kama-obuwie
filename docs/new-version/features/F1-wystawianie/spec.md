@@ -138,7 +138,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
     - **Część się nie udała:** karta pokazuje akcję z powodami. Błąd przejściowy ponawia się sam, potem przyciskiem „Ponów”. Przy błędzie danych „Popraw” otwiera właściwy etap karty, w którym do zmiany jest tylko błędne pole. Gdy powodu nie da się przypisać do pola, „Popraw” otwiera Wystawienie, a do zmiany są wszystkie pola oprócz marki, kodu i kolorów. Po „Zapisz poprawkę” wraca się do wyniku i klika „Ponów”.
     - **Nic się nie udało:** model nie jest jeszcze wystawiony, więc karta jest zwykłą wersją roboczą i można w niej zmienić wszystko.
     - Poprawka wspólnych danych (parametry, opis, zdjęcia, tabela) trafia też do ofert już wystawionych, tak jak w dzisiejszej edycji produktu. Karta mówi o tym przed zapisem.
-    - „Zatrzymaj” pomija nierozpoczęte oferty. „Wznów publikację” tworzy tylko brakujące, także gdy akcji nie ma już w „Akcjach w tle”. Poprzednia nieudana akcja jest wtedy oznaczana jako załatwiona.
+    - „Zatrzymaj” pomija nierozpoczęte oferty, a „Uruchom pominięte” je tworzy. Gdy akcji nie ma już w „Akcjach w tle” albo ktoś oznaczył ją jako załatwioną, karta wymienia brakujące oferty i ma przycisk „Wznów publikację”. Tworzy on tylko brakujące, w nowej akcji.
     - Model znika z wersji roboczych dopiero, gdy wszystkie oferty powstały.
 
 ### Usuwanie, blokada, strona główna
@@ -382,7 +382,7 @@ Wszystkie są w makiecie D pod przełącznikiem „Stan”, chyba że napisano i
 | Dane podstawowe | brak tabeli rozmiarów, puste pole, same zera, stany rozdzielone na kolory, dołączony kolor do potwierdzenia |
 | Parametry, Tytuł, Opis | wzorzec AI z F0: brak, generowanie, propozycja, zaakceptowane, błąd, limit. Parametry także: brak producenta, lista producentów niedostępna. Tytuł także: nazwa innego koloru, za długi. Opis także: zmieniony parametr, brak zdjęcia o numerze, opis z innego modelu |
 | Wystawienie | braki z odnośnikami, gotowe, kolor z samymi zerami, model z samymi zerami, kolor czeka na model, tabela bez odpowiednika na Allegro, zamiana producenta |
-| Wynik | w toku, częściowa porażka, poprawka w etapie, wymaga sprawdzenia, zatrzymana, sukces. Wygląd i teksty akcji z [makiety F9](../F9-akcje-w-tle/mockup/akcje-d.html) |
+| Wynik | w toku, częściowa porażka, wymaga sprawdzenia, nic się nie udało, zatrzymana, oznaczona jako załatwiona, sukces. Poprawka w etapie jest pod Tytułem i Danymi podstawowymi („Poprawka po publikacji”). Wygląd i teksty akcji z [makiety F9](../F9-akcje-w-tle/mockup/akcje-d.html) |
 | Zapis | zapisywanie, zapisano, błąd zapisu z ponowieniem, model zmieniony w innym oknie (bez makiety). Przy błędzie wpisane dane zostają na ekranie |
 | Blokada | model tylko do odczytu z nazwą osoby |
 
@@ -494,9 +494,9 @@ Wynik AI zawsze czeka na akceptację. Teksty ręczne i zaimportowane jej nie wym
 
 ## 12. Kryteria akceptacji
 
-W nawiasie część wdrożenia, która za kryterium odpowiada.
+W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Część K1” to nie kryterium K1.
 
-**Import** (K2)
+**Import** (część K2)
 - [ ] K1. Upuszczenie wielu zdjęć dzieli je na grupy po czasie wykonania. Każde wgrane zdjęcie od razu idzie do obróbki (bez F1b: jest od razu gotowe).
 - [ ] K2. Po odświeżeniu strony import ma te same zdjęcia, grupy i wpisane dane.
 - [ ] K3. Przeciągnięcie koloru na inny łączy je w model. „To ten sam kolor” scala grupy w jedną, w kolejności zdjęć. Obie czynności da się cofnąć i wykonać bez przeciągania.
@@ -504,45 +504,45 @@ W nawiasie część wdrożenia, która za kryterium odpowiada.
 - [ ] K5. Kod „TR-90” i „tr 90” tej samej marki jest rozpoznany jako ten sam model, niezależnie od wielkości liter w marce. Każdy wiersz tabeli z §3 ma test.
 - [ ] K6. Dwie osoby zatwierdzające jednocześnie ten sam model nie tworzą dwóch wersji roboczych bez świadomej decyzji.
 
-**Karta modelu** (K2)
+**Karta modelu** (część K2)
 - [ ] K7. „Gotowe” jest nieaktywne, dopóki brakuje wymaganego pola. Lista braków prowadzi do pola.
 - [ ] K8. Zmiana zapisuje się sama. Błąd zapisu jest widoczny i nie kasuje wpisanych danych.
 - [ ] K9. Druga osoba widzi model tylko do odczytu i nie może nadpisać zmian, także wysyłając zapis bezpośrednio na serwer. Zapis ze starszego okna tej samej osoby też jest odrzucany.
 - [ ] K10. Dołączenie koloru cofa „Gotowe” w Zdjęciach, Danych podstawowych i Tytule.
 
-**Zdjęcia i dane podstawowe** (K2)
+**Zdjęcia i dane podstawowe** (część K2)
 - [ ] K11. Zdjęcie można dodać, usunąć, przenieść do innego koloru i ustawić w kolejności. Usunięcie i przeniesienie da się cofnąć.
 - [ ] K12. Puste pole liczby par blokuje „Gotowe”, a 0 nie.
 - [ ] K13. Nowa tabela rozmiarów po dodaniu jest wybrana, ma wpisaną charakterystykę i istnieje na Allegro.
 
-**Parametry, tytuł, opis** (K2)
+**Parametry, tytuł, opis** (część K2)
 - [ ] K14. Parametry są identyczne w ofertach wszystkich kolorów, poza kolorem.
 - [ ] K15. „Kopiuj do pozostałych kolorów” wpisuje ten sam tytuł i pokazuje „Popraw kolor” tam, gdzie tytuł zawiera nazwę innego koloru modelu. Uwaga nie blokuje. Tytuł dłuższy niż limit z §2 blokuje „Gotowe”.
 - [ ] K16. Sekcję można wstawić w dowolnym miejscu, przestawić i usunąć. Rozmiarówki nie da się usunąć ani edytować. Układu z dwoma tekstami nie ma.
-- [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca (serwer: K1).
+- [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca (serwer: część K1).
 - [ ] K18. Zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie i pokazuje starą i nową wartość. Teksty i Tytuł się nie zmieniają.
 - [ ] K19. Import opisu przenosi teksty, układ i numery zdjęć, bez tytułu, specyfikacji i rozmiarówki. Nie wymaga akceptacji i da się go cofnąć.
 - [ ] K20. Niezaakceptowana propozycja AI nigdy nie trafia do oferty, a pusta sekcja tekstowa blokuje „Gotowe”.
 - [ ] K31. Brak producenta odpowiedzialnego blokuje „Gotowe” w Parametrach. Producent spoza konta Allegro jest zamieniany na domyślnego, a Wystawienie mówi o tym przed publikacją.
 - [ ] K32. Zmiana tytułu oferty zmienia tytuł Merchant Center tego koloru, a odwrotnie nie. Przy wyłączonym „Dodaj do Merchant Center” wpisy nie powstają.
 
-**Publikacja** (K1, karta i wynik: K2)
+**Publikacja** (część K1, karta i wynik: część K2)
 - [ ] K21. Powstają oferty tylko dla rozmiarów ze stanem większym niż 0. Model z samymi zerami nie daje się wystawić.
 - [ ] K22. Publikacja trwa po zamknięciu karty przeglądarki.
 - [ ] K23. Gdy część ofert się nie uda, utworzone mają zapisane identyfikatory, a ponowienie tworzy tylko brakujące. Przerwanie zadania w dowolnym momencie, dwa kliknięcia „Wystaw” i jednoczesna zmiana stanu nie tworzą duplikatów.
-- [ ] K24. Dokumenty `products` i `offers` oraz żądanie do Allegro mają ten sam kształt co przed K1, poza poprawkami z §7. Sprawdza to test porównawczy.
+- [ ] K24. Dokumenty `products` i `offers` oraz żądanie do Allegro mają ten sam kształt co przed częścią K1, poza poprawkami z §7. Sprawdza to test porównawczy.
 - [ ] K25. Błąd Merchant Center nie cofa ofert Allegro i jest widoczny w wyniku. Wpis nie powstaje, dopóki model nie jest w sklepie.
-- [ ] K26. Po pierwszej udanej ofercie model jest `done`, a w sklepie widać wszystkie jego kolory z dostępnym rozmiarem. Wersja robocza znika dopiero po pełnym sukcesie (K2).
-- [ ] K27. Kolor odłożony albo dodawany do wystawionego modelu ma zablokowane parametry i opis. Odłożonego nie da się wystawić przed modelem (K2).
+- [ ] K26. Po pierwszej udanej ofercie model jest `done`, a w sklepie widać wszystkie jego kolory z dostępnym rozmiarem. Wersja robocza znika dopiero po pełnym sukcesie (część K2).
+- [ ] K27. Kolor odłożony albo dodawany do wystawionego modelu ma zablokowane parametry i opis. Odłożonego nie da się wystawić przed modelem (część K2).
 - [ ] K33. Dwa kolory o tej samej nazwie, tabela bez odpowiednika na Allegro i tytuł za długi z rozmiarem zatrzymują publikację na serwerze, zanim powstanie pierwsza oferta.
-- [ ] K34. „Popraw” otwiera właściwy etap z odblokowanym błędnym polem. Po zapisaniu i „Ponów” oferta powstaje z poprawioną wartością, a wspólna poprawka trafia też do ofert już wystawionych (K2).
+- [ ] K34. „Popraw” otwiera właściwy etap z odblokowanym błędnym polem. Po zapisaniu i „Ponów” oferta powstaje z poprawioną wartością, a wspólna poprawka trafia też do ofert już wystawionych (część K2).
 - [ ] K35. „Wystaw” po przerwaniu w dowolnym kroku daje ten sam produkt, te same oferty i te same SKU.
 
 **Po wystawieniu (§4)**
-- [ ] K28. Zmiana stanu z 0 na większy tworzy ofertę raz, z tą samą ceną, VAT i fakturą co pierwsze wystawienie. Przy błędzie stan zostaje (K1), a lista ofert pokazuje „Brak oferty Allegro” i „Ponów” (K2).
-- [ ] K29. Strona produktu nie otwiera koloru z samymi zerami jako domyślnego, gdy inny jest dostępny. Na liście, w wyszukiwarce i w wyborze koloru takiego koloru nie widać, jak dziś (K2).
-- [ ] K30. Stare ekrany tworzenia produktów i „Wystaw ofertę” nie istnieją. Szczegóły produktu, edycja zdjęć, parametrów i opisu oraz edycja ofert działają bez zmian, także dla akcesoriów (K2).
-- [ ] K36. Surowe zdjęcia wystawionego modelu da się pobrać w szczegółach produktu i w edycji zdjęć (K2).
+- [ ] K28. Zmiana stanu z 0 na większy tworzy ofertę raz, z tą samą ceną, VAT i fakturą co pierwsze wystawienie. Przy błędzie stan zostaje (część K1), a lista ofert pokazuje „Brak oferty Allegro” i „Ponów” (część K2).
+- [ ] K29. Strona produktu nie otwiera koloru z samymi zerami jako domyślnego, gdy inny jest dostępny. Na liście, w wyszukiwarce i w wyborze koloru takiego koloru nie widać, jak dziś (część K2).
+- [ ] K30. Stare ekrany tworzenia produktów i „Wystaw ofertę” nie istnieją. Szczegóły produktu, edycja zdjęć, parametrów i opisu oraz edycja ofert działają bez zmian, także dla akcesoriów (część K2).
+- [ ] K36. Surowe zdjęcia wystawionego modelu da się pobrać w szczegółach produktu i w edycji zdjęć (część K2).
 
 ## 13. Kolejność wdrożenia
 

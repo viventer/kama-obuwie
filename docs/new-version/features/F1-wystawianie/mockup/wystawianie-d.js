@@ -16,7 +16,18 @@
     "Haver męskie 40–45": range(40, 45, 26.5), "Kapcie damskie 36–41": range(36, 41, 23.5), "Klapki EVA męskie 41–46": range(41, 46, 27),
     "Lavora botki 36–41": range(36, 41, 23.5), "Lavora sneakersy 36–41": range(36, 41, 23.3), "Mariusz męskie 39–45": range(39, 45, 25.5),
     "Mikado dziecięce 25–30": range(25, 30, 16.2), "Mikado dziecięce 31–36": range(31, 36, 19.5), "Torven męskie 41–46": range(41, 46, 26.8),
+    "Klapki podwójne 36-37–40-41": [["36-37", 24], ["38-39", 25], ["40-41", 26.5]],
   };
+  // Producenci odpowiedzialni z konta Allegro i ostatnio użyty przy marce.
+  const DEFAULT_PRODUCER = "Wolka24Hurt.eu";
+  const PRODUCERS = ["Lavora Footwear", "Mikado Kids", "Torven", DEFAULT_PRODUCER];
+  const BRAND_PRODUCER = { lavora: "Lavora Footwear", mikado: "Mikado Kids", torven: "Torven" };
+  // Lista jak availableProductFeatures w kodzie.
+  const FEATURES = ["lekkie", "wodoodporne", "oddychające", "antypoślizgowe", "elastyczne", "szerokie", "wąskie", "stabilne", "sztywny zapiętek", "zdrowotne", "z wkładką ortopedyczną", "polski producent", "miękkie wnętrze", "miękka wkładka", "ocieplane", "ciepłe", "na co dzień", "eleganckie"];
+  const SAMPLE_FEATURES = { m1: ["lekkie", "antypoślizgowe", "miękka wkładka", "na co dzień"], m2: ["lekkie", "oddychające", "elastyczne", "na co dzień"], m3: ["eleganckie"], m4: ["ocieplane", "ciepłe", "stabilne"] };
+  const TITLE_MIN = 12;
+  const MERCHANT_MAX = 140;
+  const FILE_HINT = "JPEG, PNG albo WebP, do 30 MB";
   const CATEGORIES = [...new Set(F1.models.map((m) => m.category))];
 
   // ---------- Pomocnicze ----------
@@ -38,6 +49,10 @@
   const sameCode = (a, b) => brandKey(a.brand) === brandKey(b.brand) && F1.normalizeCode(a.code) === F1.normalizeCode(b.code);
   const sameColor = (a, b) => a.color === b.color && (a.extra || "") === (b.extra || "") && (a.shade || "") === (b.shade || "");
   const colorLabel = (c) => [c.color, c.shade, c.extra].filter(Boolean).join(", ") || "bez koloru";
+  // Nazwa wariantu w ofertach, jak getColorVariantName w kodzie. Dwa kolory modelu nie mogą mieć tej samej.
+  const variantName = (c) => [c.shade || c.color, c.extra].filter(Boolean).join("-");
+  // Allegro dostaje „tytuł + spacja + rozmiar”, najwyżej 75 znaków.
+  const titleMax = (d) => Math.min(TITLE_MAX, 75 - 1 - Math.max(0, ...d.sizes.map((s) => s.length)));
   const fmt = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
   // Formy koloru: biały, biała, białe, białym.
   const inflect = (color, ending) => color.slice(0, -1) + ending;
@@ -100,7 +115,7 @@
     text: { label: "Sekcja", layout: ["image", "text"], ai: true },
     size: { label: "Rozmiarówka", layout: ["image", "text"], fixed: true, once: true, always: true },
   };
-  const LAYOUTS = [["image", "text"], ["text", "image"], ["image", "image"], ["text", "text"], ["image"], ["text"]];
+  const LAYOUTS = [["image", "text"], ["text", "image"], ["image", "image"], ["image"], ["text"]];
   const LAYOUT_NAMES = { image: "zdjęcie", text: "tekst" };
   // Gotowe polecenia dla AI. W aplikacji są w kodzie, bez ekranu do edycji. Pusta wartość to własne polecenie użytkownika.
   const PROMPTS = { sales: "Opis sprzedażowy", spec: "Specyfikacja", pros: "Zalety produktu" };
@@ -111,13 +126,13 @@
   const SPEC_START = { head: "Dane produktu", body: "Rozmiar: {rozmiar}\nDługość wkładki: {długość wkładki}\nKolor: {kolor}" };
   const SPEC_HIDDEN = ["Kategoria", "Płeć", "Sezon", "Wzór dominujący", "Fason"];
   const COPY = {
-    m1: { sales: ["Styl i wygoda na co dzień", "Sneakersy Lavora w kolorze {kolor} łączą skórzaną cholewkę z lekką platformą. Pasują do jeansów i do sukienki, a miękka wkładka nie męczy stóp nawet po całym dniu."],
+    m1: { sales: ["Styl i wygoda na co dzień", "Sneakersy Lavora łączą skórzaną cholewkę z lekką platformą. Pasują do jeansów i do sukienki, a miękka wkładka nie męczy stóp nawet po całym dniu."],
       pros: ["Najważniejsze zalety", "✅ Cholewka ze skóry naturalnej – dopasowuje się do stopy i oddycha.\n✅ Lekka platforma 4 cm – dodaje wzrostu i nie obciąża nóg.\n✅ Antypoślizgowa podeszwa – pewny krok także na mokrym chodniku.\n✅ Miękka wkładka – wygoda od pierwszego założenia."] },
-    m2: { sales: ["Buty, które dziecko założy samo", "Buty sportowe Mikado w kolorze {kolor} zapina się jednym ruchem na rzep. Są lekkie i elastyczne, więc sprawdzą się w szkole i na placu zabaw."],
+    m2: { sales: ["Buty, które dziecko założy samo", "Buty sportowe Mikado zapina się jednym ruchem na rzep. Są lekkie i elastyczne, więc sprawdzą się w szkole i na placu zabaw."],
       pros: ["Najważniejsze zalety", "✅ Zapięcie na rzep – bez wiązania sznurówek.\n✅ Przewiewny materiał – stopy nie pocą się podczas zabawy.\n✅ Elastyczna podeszwa – nie krępuje ruchów."] },
-    m3: { sales: ["Klasyka na każdą okazję", "Półbuty Torven w kolorze {kolor} łączą skórzaną cholewkę z klasycznym krojem. Pasują do garnituru i do chinosów."],
+    m3: { sales: ["Klasyka na każdą okazję", "Półbuty Torven łączą skórzaną cholewkę z klasycznym krojem. Pasują do garnituru i do chinosów."],
       pros: ["Najważniejsze zalety", "✅ Skóra naturalna na zewnątrz i w środku.\n✅ Klasyczny, elegancki wygląd.\n✅ Precyzyjne wykończenie – buty na lata."] },
-    m4: { sales: ["Ciepło i elegancko przez całą zimę", "Botki Lavora w kolorze {kolor} mają ciepłą wyściółkę i wygodny suwak. Sprawdzą się jesienią i zimą."],
+    m4: { sales: ["Ciepło i elegancko przez całą zimę", "Botki Lavora mają ciepłą wyściółkę i wygodny suwak. Sprawdzą się jesienią i zimą."],
       pros: ["Najważniejsze zalety", "✅ Ciepłe futerko w środku.\n✅ Suwak – szybkie zakładanie.\n✅ Stabilny, niski obcas."] },
   };
   const textOf = ([head, body]) => ({ head, body });
@@ -164,7 +179,7 @@
     return {
       color: source.color, extra: source.extra ?? "", shade: source.shade ?? "",
       photos: photoIds.map((pid, i) => ({ key: `${prefix}-${pid}`, color: byId.get(pid)?.color ?? source.color, view: byId.get(pid)?.view ?? ["bok", "bok-lewy", "para", "góra", "tył", "podeszwa"][i % 6], state: "ok" })),
-      stock: {}, title: "", mark: "", ai: "none", open: false, proposals: [], sample,
+      stock: {}, title: "", merchant: "", mark: "", ai: "none", open: false, proposals: [], sample,
     };
   }
 
@@ -177,6 +192,8 @@
       colors: colors.map((c, i) => makeColor(c, c.photoIds, t, `${id}-${i}`)),
       purchasePrice: "", suggestedPrice: "", sizeTable: "", sizes: [], split: false, shared: {}, stockCheck: "",
       params, paramsAi: "none",
+      producer: BRAND_PRODUCER[brandKey(brand)] ?? "", producersDown: false, producerGone: false, features: [], featuresState: "empty", otherInfo: "",
+      merchantOn: true, tableLost: false, fix: null, trouble: code === "14452" ? "title" : "",
       sections: startSections(tpl), imported: "", paramsUsed: null,
       prices: { AL1: "", DTC: "", POS: "" }, posTouched: false,
       terms: { shipping: F1.terms.shipping[0], returns: F1.terms.returns[0], implied: F1.terms.implied[0], warranty: F1.terms.warranty[0] },
@@ -236,10 +253,13 @@
         if (p.required && p.status === "proposal") add(`${p.name}: zaakceptuj`, `param:${pi}`);
         else if (p.required && p.status !== "ok") add(p.name, `param:${pi}`);
       });
+      if (!d.producer) add("producent odpowiedzialny", "d:producer");
     }
     if (i === 3) d.colors.forEach((c, ci) => {
       if (!c.title.trim()) add(`${c.color}: brak tytułu`, `title:${ci}`);
-      else if (c.title.length > TITLE_MAX) add(`${c.color}: tytuł za długi o ${c.title.length - TITLE_MAX}`, `title:${ci}`);
+      else if (c.title.length > titleMax(d)) add(`${c.color}: tytuł za długi o ${c.title.length - titleMax(d)}`, `title:${ci}`);
+      else if (c.title.trim().length < TITLE_MIN || c.title.trim().split(/\s+/).length < 3) add(`${c.color}: tytuł za krótki`, `title:${ci}`);
+      else if (d.merchantOn && c.merchant.trim().length < 3) add(`${c.color}: brak tytułu Merchant Center`, `merchant:${ci}`);
     });
     if (i === 4) d.sections.forEach((s) => {
       const what = sectionName(s, d);
@@ -249,7 +269,10 @@
       if (empty) add(`${what}: ${empty > 1 ? "2 zdjęcia" : "zdjęcie"}`, `row:${s.id}`);
       if (!d.newColorOnly) for (const x of lackingPhotos(d).filter((l) => l.s === s)) add(`${what}: brak zdjęcia nr ${x.no} (${x.colors.map((c) => c.color).join(", ")})`, `row:${s.id}`);
     });
-    if (i === PUBLISH) for (const [key, label] of Object.entries(F1.channels)) if (!d.prices[key]) add(`cena: ${label}`, `price:${key}`);
+    if (i === PUBLISH) {
+      for (const [key, label] of Object.entries(F1.channels)) if (!d.prices[key]) add(`cena: ${label}`, `price:${key}`);
+      if (d.tableLost) add("tabela rozmiarów nie istnieje na Allegro", "table");
+    }
     return out;
   }
   const started = (d, i) => [
@@ -261,12 +284,16 @@
   const readyToPublish = (d) => d.done.every((ok, i) => ok && !missing(d, i).length) && missing(d, PUBLISH).length === 0 && offerCount(d) > 0 && !waiting(d);
   const waiting = (d) => d.newColorOnly && !modelPublished(d);
   const firstOpenStage = (d) => { const i = d.done.indexOf(false); return i === -1 ? PUBLISH : i; };
-  const readOnly = (d) => Boolean(d.lockedBy || d.pub);
+  // Po pierwszej udanej ofercie karta jest zablokowana. Gdy nic się nie udało, to nadal zwykła wersja robocza.
+  const live = (d) => Boolean(d.pub && (d.pub.state === "running" || published(d) > 0 || d.pub.items.some((o) => o.state === "check")));
+  const readOnly = (d) => Boolean(d.lockedBy || live(d));
+  const setTitle = (c, title, from) => Object.assign(c, { title, from, merchant: title });
   const aiBusy = (d, i) => (i === 2 && d.paramsAi === "busy") || (i === 3 && d.colors.some((c) => c.ai === "busy")) || (i === 4 && d.sections.some((s) => s.ai === "busy"));
 
   function stageStatus(d, i) {
     if (i === PUBLISH) {
       if (d.pub?.state === "partial") return ["error", "circle-alert", "nieudane oferty"];
+      if (d.pub?.state === "stopped") return ["progress", "", "publikacja zatrzymana"];
       if (d.pub) return ["busy", "loader-circle", "trwa publikacja"];
       return readyToPublish(d) ? ["ready", "send", "można wystawiać"] : ["todo", "", waiting(d) ? "czeka na wystawienie modelu" : "jeszcze nie można wystawić"];
     }
@@ -313,8 +340,9 @@
     if (i === 2) {
       d.paramsAi = "ready";
       d.params.forEach((p) => { p.value = clone(p.sample); p.status = "ok"; p.asked = false; });
+      d.producer ||= DEFAULT_PRODUCER; d.features = [...SAMPLE_FEATURES[d.tpl]]; d.featuresState = "ok";
     }
-    if (i === 3) d.colors.forEach((c) => { c.title = c.sample.title.replace(t.brand, d.brand); c.from = "ai"; });
+    if (i === 3) d.colors.forEach((c) => setTitle(c, c.sample.title.replace(t.brand, d.brand), "ai"));
     if (i === 4) d.sections.forEach((s) => {
       s.images = [0, 1].map((n) => (s.images[n] && !without(d, s.images[n]).length ? s.images[n] : "") || START_IMAGES[s.prompt]?.[n] || "1");
       if (needsText(s)) writeSample(d, s);
@@ -330,7 +358,6 @@
     const brand = (text) => text.replaceAll(templateFor(d.tpl).brand, d.brand);
     const cutShort = (text) => (s.prompt === "spec" ? text.split("\n").slice(0, 7).join("\n") : text.includes("\n") ? text.split("\n").slice(0, 2).join("\n") : `${text.split(". ")[0].replace(/\.$/, "")}.`);
     s.texts[0] = { head: brand(copy[0]), body: short ? cutShort(brand(copy[1])) : brand(copy[1]) };
-    if (textSlots(s) > 1) s.texts[1] = { head: "Na każdą okazję", body: "Do pracy, na spacer i na spotkanie ze znajomymi." };
   }
   const toText = (stock) => Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, String(v)]));
 
@@ -389,14 +416,14 @@
 
   const DEMOS = {
     Wystawianie: ["Lista", "Pusty", "Przeciąganie"],
-    Import: ["Po podziale", "W trakcie", "Wgrywanie", "Błąd pliku", "Kod w wersji roboczej", "Ten sam kolor w wersji roboczej", "Ten sam kolor wystawiony", "Stary produkt", "Kilka wyników", "Komplet danych"],
+    Import: ["Po podziale", "W trakcie", "Wgrywanie", "Błąd pliku", "Kod w wersji roboczej", "Ten sam kolor w wersji roboczej", "Ten sam kolor wystawiony", "Stary produkt", "Kilka wyników", "Ta sama nazwa koloru", "Komplet danych"],
     "Zdjęcia": ["Wycięte", "Propozycja AI", "W obróbce", "Błąd obróbki", "Dołączony kolor", "Gotowy etap"],
-    "Dane podstawowe": ["Brak liczby", "Brak tabeli", "Nowa tabela", "Rozdzielona", "Same zera", "Dołączony kolor", "Nowy kolor modelu"],
-    Parametry: ["Propozycja", "Brak", "Generowanie", "Zaakceptowane", "Błąd", "Limit", "Nowy kolor modelu"],
-    "Tytuł": ["Propozycja", "Brak", "Generowanie", "Zaakceptowane", "Błąd", "Limit"],
+    "Dane podstawowe": ["Brak liczby", "Brak tabeli", "Nowa tabela", "Rozdzielona", "Same zera", "Dołączony kolor", "Nowy kolor modelu", "Poprawka po publikacji"],
+    Parametry: ["Propozycja", "Brak", "Generowanie", "Zaakceptowane", "Brak producenta", "Lista producentów niedostępna", "Błąd", "Limit", "Nowy kolor modelu"],
+    "Tytuł": ["Propozycja", "Brak", "Generowanie", "Zaakceptowane", "Skopiowany", "Długie nazwy rozmiarów", "Bez Merchant Center", "Błąd", "Limit", "Poprawka po publikacji"],
     Opis: ["Propozycja", "Z innego modelu", "Brak", "Generowanie", "Zaakceptowane", "Zmieniony parametr", "Błąd", "Limit", "Nowy kolor modelu"],
-    Wystawienie: ["Gotowe", "Braki", "Kolor z samymi zerami", "Model z samymi zerami", "Kolor czeka na model", "Nowy kolor modelu"],
-    Wynik: ["W toku", "Częściowa porażka", "Ponawianie", "Sukces"],
+    Wystawienie: ["Gotowe", "Braki", "Kolor z samymi zerami", "Model z samymi zerami", "Kolor czeka na model", "Tabela bez odpowiednika", "Zmiana producenta", "Nowy kolor modelu"],
+    Wynik: ["W toku", "Częściowa porażka", "Po poprawce", "Wymaga sprawdzenia", "Nic się nie udało", "Ponawianie", "Zatrzymana", "Oznaczona jako załatwiona", "Sukces"],
   };
 
   function scene(screen, demo = DEMOS[screen]?.[0]) {
@@ -404,6 +431,7 @@
     else if (screen === "Import") importScene(demo);
     else if (screen !== "Po wystawieniu") stageScene(screen, demo);
     else seed();
+    S.toast = null;
     S.demo = demo;
   }
 
@@ -413,6 +441,13 @@
     for (let i = 0; i < index; i++) fill(d, i);
     if (demo === "Nowy kolor modelu") { d = S.drafts.m4; S.active = "m4"; if (index > 0) fill(d, 0); if (index === PUBLISH) { fill(d, 1); fill(d, 3); } }
     const ai = { Brak: "none", Generowanie: "busy", Propozycja: "ready", Błąd: "error", Limit: "limit" }[demo];
+    if (demo === "Poprawka po publikacji") {
+      for (let i = index; i <= PUBLISH; i++) fill(d, i);
+      d.trouble = index === 1 ? "table" : "title";
+      startPublish(d, 99);
+      startFix(d, d.trouble, 1);
+      return;
+    }
     if (index === 0) {
       const photos = d.colors[1].photos;
       if (demo === "W obróbce") photos.slice(3).forEach((p) => (p.state = "work"));
@@ -434,12 +469,18 @@
       if (demo === "Dołączony kolor") joinDemoColor(d);
     }
     if (index === 2 && !d.newColorOnly) {
-      if (demo === "Zaakceptowane") fill(d, 2, false);
-      else { d.paramsAi = ai; if (ai === "ready") proposeParams(d); }
+      if (["Zaakceptowane", "Brak producenta", "Lista producentów niedostępna"].includes(demo)) fill(d, 2, false);
+      if (demo === "Brak producenta") Object.assign(d, { producer: "", brand: "Norda", code: "N-120" });
+      if (demo === "Lista producentów niedostępna") d.producersDown = true;
+      if (demo === "Zaakceptowane" || demo.includes("roducent")) return;
+      { d.paramsAi = ai; if (ai === "ready") proposeParams(d); }
     }
     if (index === 3) {
-      if (demo === "Zaakceptowane") fill(d, 3, false);
-      else { d.colors[0].ai = ai; if (ai === "ready") d.colors[0].proposals = titleProposals(d, d.colors[0]); }
+      if (["Zaakceptowane", "Długie nazwy rozmiarów", "Bez Merchant Center"].includes(demo)) fill(d, 3, false);
+      if (demo === "Długie nazwy rozmiarów") { Object.assign(d, { sizeTable: "Klapki podwójne 36-37–40-41", sizes: ["36-37", "38-39", "40-41"], shared: { "36-37": "2", "38-39": "3", "40-41": "1" } }); setTitle(d.colors[0], "Sneakersy damskie Lavora skórzane białe na wysokiej platformie lekkie", "own"); }
+      if (demo === "Bez Merchant Center") d.merchantOn = false;
+      if (demo === "Skopiowany") { fill(d, 3, false); d.colors.slice(1).forEach((c) => setTitle(c, d.colors[0].title, "copied")); }
+      else if (!d.colors[0].title) { d.colors[0].ai = ai; if (ai === "ready") d.colors[0].proposals = titleProposals(d, d.colors[0]); }
     }
     if (index === 4 && !d.newColorOnly) {
       if (demo === "Zaakceptowane") fill(d, 4, false);
@@ -456,12 +497,17 @@
       if (demo === "Model z samymi zerami") d.sizes.forEach((s) => (d.shared[s] = "0"));
       if (demo === "Kolor z samymi zerami") S.active = "m3";
       if (demo === "Kolor czeka na model") postpone(d, 2, true);
+      if (demo === "Tabela bez odpowiednika") d.tableLost = "refused";
+      if (demo === "Zmiana producenta") d.producerGone = true;
     }
     if (screen === "Wynik") {
       fill(d, PUBLISH);
-      startPublish(d, demo === "W toku" ? 5 : 99);
-      if (demo === "Sukces") { d.pub.offers.forEach((o) => { if (o.state === "error") o.state = "ok"; }); finishPublish(d); }
-      if (demo === "Ponawianie") { d.pub.offers.forEach((o) => { if (o.state === "error") o.length = "25,5"; }); retry(d); }
+      d.trouble = { "Wymaga sprawdzenia": "check", "Nic się nie udało": "params", Sukces: "", "W toku": "", Zatrzymana: "" }[demo] ?? "title";
+      startPublish(d, demo === "W toku" ? 7 : demo === "Zatrzymana" ? 6 : 99);
+      if (demo === "Zatrzymana") { d.pub.stopping = true; while (d.pub.state === "running") publishStep(d); }
+      if (demo === "Po poprawce") d.pub.fixed.push("title");
+      if (demo === "Ponawianie") { d.pub.fixed.push("title"); run(d, items(d, "data", "retry")); }
+      if (demo === "Oznaczona jako załatwiona") d.pub.gone = true;
     }
   }
   function joinDemoColor(d) {
@@ -499,9 +545,10 @@
     if (demo === "Ten sam kolor wystawiony") last.groups[0].color = "brązowy";
     if (demo === "Stary produkt") Object.assign(last, { brand: "Mikado", code: "K-115" });
     if (demo === "Kilka wyników") S.published.push({ id: "dup", brand: "Lavora", code: "15 310", kind: "published", label: "wystawiony model", colors: [{ color: "beżowy", extra: "", shade: "" }] });
+    if (demo === "Ta sama nazwa koloru") { cards = [full[0], ...full.slice(1)]; Object.assign(full[0].groups[0], { color: "biały", extra: "", shade: "kremowy" }); last.decision = "e0"; }
     if (cards === full && demo !== "Komplet danych") cards = [last, ...full.slice(0, 3)]; // omawiany model na górze
     const imp = makeImport("Import z 10.12", cards, demo === "Wgrywanie" ? 6 : null);
-    if (demo === "Błąd pliku") { imp.errors = ["p21"]; imp.skipped = ["MVI_4120.MOV"]; }
+    if (demo === "Błąd pliku") { imp.errors = ["p21"]; imp.skipped = ["MVI_4120.MOV", "IMG_0031.HEIC"]; }
     if (demo === "Komplet danych") last.decision = "e0";
     S.imports.push(imp);
     S.importId = imp.id;
@@ -568,7 +615,7 @@
   function matches(imp, k) {
     if (!k.brand.trim() || !k.code.trim()) return [];
     const inImport = imp.cards.filter((o) => o !== k && o.code.trim() && sameCode(o, k) && imp.cards.indexOf(o) < imp.cards.indexOf(k)).map((o) => ({ id: o.id, kind: "import", label: "model w tym imporcie", colors: o.groups }));
-    const drafts = S.order.map((id) => S.drafts[id]).filter((d) => !d.pub && sameCode(d, k)).map((d) => ({ id: d.id, kind: "draft", label: "wersja robocza", colors: d.colors }));
+    const drafts = S.order.map((id) => S.drafts[id]).filter((d) => !live(d) && sameCode(d, k)).map((d) => ({ id: d.id, kind: "draft", label: "wersja robocza", colors: d.colors }));
     const others = S.published.filter((e) => sameCode(e, k));
     const found = [...inImport, ...drafts];
     return found.length ? found : others;
@@ -579,9 +626,16 @@
     return found.length > 0 && k.decision !== "separate" && !found.some((m) => m.id === k.decision);
   };
 
+  // Dwa różne kolory, które w ofertach miałyby tę samą nazwę, np. „beżowy, kremowy” i „biały, kremowy”.
+  function sameNames(imp, k) {
+    const chosen = matches(imp, k).find((m) => m.id === k.decision);
+    const all = [...k.groups, ...(chosen?.colors ?? [])].filter((g) => g.color);
+    return k.groups.filter((g) => g.color && all.some((o) => o !== g && !sameColor(o, g) && variantName(o) === variantName(g)));
+  }
   function importMissing(imp, k) {
     const out = [];
     const pending = new Set(sequence(imp).slice(imp.uploaded));
+    if (sameNames(imp, k).length) out.push("różne nazwy kolorów");
     if (!k.brand.trim()) out.push("marka");
     if (!k.code.trim()) out.push("kod producenta");
     k.groups.forEach((g) => { if (!g.color) out.push(k.groups.length > 1 ? `kolor w prostokącie ${k.groups.indexOf(g) + 1}` : "kolor"); });
@@ -631,6 +685,7 @@
       if (p.suggestion) Object.assign(p, { value: clone(p.suggestion), status: "proposal" });
       else p.asked = true;
     });
+    if (d.featuresState !== "ok") Object.assign(d, { features: [...SAMPLE_FEATURES[d.tpl]], featuresState: "proposal" });
   }
   function titleProposals(d, c, shorter = false) {
     const t = templateFor(d.tpl);
@@ -653,53 +708,85 @@
 
   // ---------- Publikacja ----------
 
-  function startPublish(d, skipTo = 0) {
+  // Element akcji to oferta rozmiaru albo wpis koloru w Merchant Center. Stany jak w F9:
+  // wait, busy, ok, data (do poprawy), retry (do ponowienia), check (wymaga sprawdzenia), stop (pominięty).
+  const PROBLEMS = ["data", "retry", "check"];
+  // Co i gdzie da się poprawić po pierwszej udanej ofercie. shared: zmiana trafia też do ofert, które już działają.
+  const FIXES = {
+    title: { stage: 3, label: "Popraw tytuł", reason: "Allegro: tytuł oferty zawiera niedozwolone wyrażenie." },
+    table: { stage: 1, label: "Popraw tabelę", reason: "Allegro: parametr „Długość wkładki” ma niedozwoloną wartość.", shared: true },
+    params: { stage: 2, label: "Popraw parametr", reason: "Allegro: parametr „Wysokość obcasa/platformy” ma niedozwoloną wartość.", shared: true },
+  };
+  function startPublish(d, steps = 0) {
+    const item = (c, size, kind) => ({ id: `${d.colors.indexOf(c)}-${size || "gmc"}`, kind, ci: d.colors.indexOf(c), color: c.color, ref: colorLabel(c), size, state: "wait", reason: "", tries: 0, again: false });
     d.pub = {
-      state: "running",
-      offers: d.colors.flatMap((c) => d.sizes.map((size) => ({ color: c.color, ref: colorLabel(c), size, state: hasOffer(d, c, size) ? "wait" : "skip", message: "", length: "25,7", tries: 0 }))),
-      store: "wait", merchant: "wait",
+      state: "running", stopping: false, gone: false, fixed: [], open: false,
+      items: d.colors.flatMap((c) => [...d.sizes.filter((size) => hasOffer(d, c, size)).map((size) => item(c, size, "offer")), ...(d.merchantOn ? [item(c, "", "gmc")] : [])]),
+      zero: d.colors.map((c) => [c.color, d.sizes.filter((size) => !hasOffer(d, c, size))]).filter(([, list]) => list.length),
     };
-    for (let i = 0; i < skipTo && d.pub.state === "running"; i++) publishStep(d);
-    if (d.pub?.state === "running") publishLoop(d);
+    d.fix = null;
+    for (let i = 0; i < steps && d.pub.state === "running"; i++) publishStep(d);
+    if (d.pub.state === "running") publishLoop(d);
   }
-  function publishLoop(d) { later(() => { publishStep(d); if (d.pub?.state === "running") publishLoop(d); }, 320); }
+  function publishLoop(d) { later(() => { if (d.pub?.state !== "running") return; publishStep(d); if (d.pub.state === "running") publishLoop(d); }, 320); }
+  // Wynik jednego elementu w symulacji. Zaplanowane kłopoty ma tylko model Lavora 14452.
+  function outcome(d, o) {
+    const { trouble, pub } = d;
+    const broken = !pub.fixed.includes(trouble);
+    if (o.kind === "gmc") {
+      if (trouble === "params" && broken) return { state: "retry", reason: "Modelu nie ma jeszcze w sklepie. Najpierw musi powstać co najmniej jedna oferta." };
+      return trouble && o.ci === 0 && o.tries === 1 ? { state: "retry", reason: "Google nie odpowiada." } : { state: "ok" };
+    }
+    if (broken && ((trouble === "title" && o.ci === 1) || (trouble === "table" && o.size === "41") || trouble === "params")) return { state: "data", fix: trouble, reason: FIXES[trouble].reason };
+    if (trouble === "check" && o.ci === 2 && o.size === "39" && !o.confirmed) return { state: "check", reason: "Allegro nie odpowiedziało na czas i nie wiadomo, czy oferta powstała." };
+    if (trouble && trouble !== "params" && o.ci === 2 && o.size === "36" && o.tries === 1) return { state: "retry", reason: "Allegro przyjmuje za dużo żądań naraz." };
+    return { state: "ok" };
+  }
   function publishStep(d) {
     const { pub } = d;
-    if (pub.store === "wait") pub.store = "ok";
-    else if (pub.merchant === "wait") pub.merchant = "ok";
-    const busy = pub.offers.find((o) => o.state === "busy");
-    if (busy) {
-      const error = d.code === "14452" && F1.publishErrors.find((e) => e.color === busy.color && e.size === busy.size);
-      const needsFix = error && error.message.includes("Długość wkładki");
-      const fails = error && (needsFix ? !lengthOk(busy.length) : busy.tries === 0);
-      busy.tries++;
-      Object.assign(busy, fails ? { state: "error", message: error.message, fixable: needsFix } : { state: "ok", message: "" });
-    }
-    const next = pub.offers.find((o) => o.state === "wait");
-    if (next) next.state = "busy";
-    else if (pub.offers.some((o) => o.state === "error")) {
-      pub.state = "partial";
-      resultToast(d, `${name(d)}: ${plural(failed(d).length, "oferta nieudana", "oferty nieudane", "ofert nieudanych")}.`);
-    } else finishPublish(d);
+    const busy = pub.items.find((o) => o.state === "busy");
+    if (busy) { const before = busy.reason; busy.tries++; Object.assign(busy, { reason: "", fix: "" }, outcome(d, busy)); busy.again = PROBLEMS.includes(busy.state) && before === busy.reason; }
+    const running = pub.items.filter((o) => o.state === "busy").length;
+    if (!pub.stopping) pub.items.filter((o) => o.state === "wait").slice(0, Math.max(0, 4 - running)).forEach((o) => { o.state = "busy"; });
+    else pub.items.forEach((o) => { if (o.state === "wait") o.state = "stop"; });
+    if (!pub.items.some((o) => o.state === "busy")) finishPublish(d);
   }
-  const lengthOk = (text) => { const n = Number(text.replace(",", ".")); return n > 0 && (n * 2) % 1 === 0; };
-  const failed = (d) => d.pub.offers.filter((o) => o.state === "error");
-  const published = (d) => d.pub.offers.filter((o) => o.state === "ok").length;
-  const planned = (d) => d.pub.offers.filter((o) => o.state !== "skip").length;
-  function retry(d) { failed(d).forEach((o) => (o.state = "wait")); d.pub.state = "running"; publishLoop(d); }
+  const items = (d, ...states) => d.pub.items.filter((o) => states.includes(o.state));
+  const failed = (d) => items(d, ...PROBLEMS);
+  const published = (d) => items(d, "ok").filter((o) => o.kind === "offer").length;
+  const finished = (d) => items(d, "ok").length;
+  const planned = (d) => d.pub.items.length;
+  function run(d, list) {
+    list.forEach((o) => (o.state = "wait"));
+    Object.assign(d.pub, { state: "running", stopping: false, gone: false });
+    publishStep(d);
+    if (d.pub.state === "running") publishLoop(d);
+  }
   function finishPublish(d) {
-    d.pub.state = "done";
-    d.pub.offers.forEach((o) => { if (o.state === "busy") o.state = "ok"; });
-    Object.assign(d.pub, { store: "ok", merchant: "ok" });
+    const { pub } = d;
+    pub.stopping = false;
+    if (published(d)) addPublished(d);
+    if (failed(d).length) { pub.state = "partial"; resultToast(d, `${name(d)}: nieudane ${failed(d).length} z ${planned(d)}.`); return; }
+    if (items(d, "stop").length) { pub.state = "stopped"; return; }
+    pub.state = "done";
     S.finished[d.id] = d;
     delete S.drafts[d.id];
     S.order = S.order.filter((id) => id !== d.id);
     S.open = S.open.filter((id) => id !== d.id);
-    const model = S.published.find((p) => p.kind === "published" && sameCode(p, d));
-    const colors = d.colors.map(({ color, extra, shade }) => ({ color, extra, shade }));
-    if (model) model.colors.push(...colors);
-    else S.published.push({ id: `e-${d.id}`, brand: d.brand, code: d.code, kind: "published", label: "wystawiony model", colors });
     resultToast(d, `${name(d)} wystawiony: ${plural(published(d), "oferta", "oferty", "ofert")}.`);
+  }
+  // Model jest w sklepie po pierwszej udanej ofercie, ze wszystkimi kolorami.
+  function addPublished(d) {
+    let model = S.published.find((p) => p.kind === "published" && sameCode(p, d));
+    if (!model) S.published.push((model = { id: `e-${d.id}`, brand: d.brand, code: d.code, kind: "published", label: "wystawiony model", colors: [] }));
+    for (const c of d.colors) if (!model.colors.some((x) => sameColor(x, c))) model.colors.push({ color: c.color, extra: c.extra, shade: c.shade });
+  }
+  // Poprawka pola po częściowej porażce. Kopia pozwala ją porzucić.
+  function startFix(d, kind, ci = 0) {
+    S.active = d.id;
+    if (kind === "title") S.titleAt = ci;
+    if (live(d)) d.fix = { kind, ci, before: clone({ colors: d.colors, params: d.params, done: d.done, table: S.tables[d.sizeTable] }) };
+    go(STAGES[FIXES[kind].stage]);
   }
 
   function splitStock(d) { d.split = true; d.colors.forEach((c) => (c.stock = { ...d.shared })); }
@@ -729,7 +816,7 @@
     const d = draft(id);
     d.isNew = false;
     const index = stage ?? firstOpenStage(d);
-    go(index === PUBLISH && d.pub ? "Wynik" : STAGES[index]);
+    go(index === PUBLISH && live(d) ? "Wynik" : STAGES[index]);
   }
   // Nie powtarzamy komunikatu o publikacji komuś, kto właśnie patrzy na jej wynik.
   const resultToast = (d, text) => { if (screen !== "Wynik" || S.active !== d.id) toast(text, "openResult", "Zobacz", { id: d.id }); };
@@ -753,8 +840,9 @@
   };
 
   function nextStep(d) {
-    if (d.pub?.state === "running") return `<span class="stack gap-1"><span>Publikacja ${published(d)}/${planned(d)}</span>${progress(published(d), planned(d))}</span>`;
-    if (d.pub) return `<span class="text-destructive">${plural(failed(d).length, "oferta nieudana", "oferty nieudane", "ofert nieudanych")}</span>`;
+    if (d.pub?.state === "running") return `<span class="stack gap-1"><span>Publikacja ${finished(d)}/${planned(d)}</span>${progress(finished(d), planned(d))}</span>`;
+    if (d.pub?.state === "stopped") return "Publikacja zatrzymana, można ją wznowić";
+    if (d.pub?.state === "partial") return `<span class="text-destructive">Nieudane: ${failed(d).length} z ${planned(d)}</span>`;
     const i = firstOpenStage(d);
     if (i < PUBLISH) { const list = missing(d, i); const first = list[0]; return `<span class="text-xs text-muted">${STAGES[i]}</span><br>${first ? esc(first.text) + (list.length > 1 ? ` i ${list.length - 1} więcej` : "") : "do sprawdzenia"}`; }
     if (waiting(d)) return "Czeka na wystawienie modelu";
@@ -770,15 +858,15 @@
     return `${demoBar()}<div class="stack">
       <div class="row between"><h1 class="text-2xl font-medium">Wystawianie</h1></div>
       <div class="f1-drop a-drop ${empty ? "is-big" : ""} ${S.over ? "is-over" : ""}">
-        ${S.over ? `<span class="row">${icon("upload", "icon-lg")} Upuść zdjęcia, żeby zacząć nowy import</span>` : `<span class="row">${icon("images", "icon-lg")}<span>${empty ? "Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po czasie wykonania." : "Przeciągnij zdjęcia z sesji w dowolne miejsce strony"}</span></span>`}
+        ${S.over ? `<span class="row">${icon("upload", "icon-lg")} Upuść zdjęcia, żeby zacząć nowy import</span>` : `<span class="row">${icon("images", "icon-lg")}<span style="text-align:left">${empty ? "Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po czasie wykonania." : "Przeciągnij zdjęcia z sesji w dowolne miejsce strony"}<br><span class="text-xs text-muted">${FILE_HINT}</span></span></span>`}
         ${btn("startImport", "Wybierz pliki", { ic: "upload", cls: "btn-important" })}
       </div>
-      ${S.imports.map((imp) => { const ready = completeCards(imp).length; return notice("info", `<b>${imp.label}</b> · ${photosText(sequence(imp).length)} · ${imp.uploaded < imp.total ? `wgrano ${imp.uploaded}` : `${plural(ready, "model gotowy", "modele gotowe", "modeli gotowych")}, ${plural(imp.cards.length - ready, "niekompletny", "niekompletne", "niekompletnych")}`} · ${imp.owner}`, btn("openImport", "Wróć do importu", { data: { id: imp.id }, cls: "btn-sm" }), "clock"); }).join("")}
+      ${S.imports.map((imp) => { const ready = completeCards(imp).length; return notice("info", `<b>${imp.label}</b> · ${photosText(sequence(imp).length)} · ${imp.uploaded < imp.total ? `wgrano ${imp.uploaded}` : `${plural(ready, "model gotowy", "modele gotowe", "modeli gotowych")}, ${plural(imp.cards.length - ready, "niekompletny", "niekompletne", "niekompletnych")}`} · ${imp.owner}`, btn("openImport", "Wróć do importu", { data: { id: imp.id }, cls: "btn-sm" }) + btn("askDelete", "", { ic: "trash-2", cls: "btn-sm btn-ghost", data: { kind: "import", id: imp.id }, title: `Usuń: ${imp.label}` }), "clock"); }).join("")}
       ${S.order.length ? `<div class="card"><div class="card-content stack gap-2">
         <div class="row between" style="min-height:2.25rem"><h2 class="font-medium">Wersje robocze (${S.order.length})</h2>${btn("openPicked", `Otwórz zaznaczone${picked.length ? ` (${picked.length})` : ""}`, { off: !picked.length })}</div>
         <div class="table-container"><table class="table a-list"><thead><tr>
           <th><input type="checkbox" class="checkbox" data-act="pickAll" aria-label="Zaznacz wszystkie" ${picked.length && picked.length === openable.length ? "checked" : ""}></th>
-          <th>Model</th>${STAGES.map((s) => `<th class="is-stage">${s}</th>`).join("")}<th>Co dalej</th><th>Edytuje</th></tr></thead>
+          <th>Model</th>${STAGES.map((s) => `<th class="is-stage">${s}</th>`).join("")}<th>Co dalej</th><th>Edytuje</th><th></th></tr></thead>
           <tbody>${S.order.map((id) => listRow(S.drafts[id], picked)).join("")}</tbody></table></div></div></div>` : ""}
     </div>`;
   }
@@ -786,7 +874,15 @@
     <td><input type="checkbox" class="checkbox" data-act="pick" data-id="${d.id}" aria-label="Zaznacz ${esc(name(d))}" ${picked.includes(d.id) ? "checked" : ""} ${d.lockedBy ? "disabled" : ""}></td>
     <td><span class="row">${thumbs(d.colors)}<span><span class="row">${link("openModel", `<b>${esc(name(d))}</b>`, { id: d.id })}${d.isNew ? '<span class="badge">Nowy</span>' : ""}</span><span class="text-xs text-muted">${d.newColorOnly ? "nowy kolor: " : ""}${d.colors.map((c) => c.color).join(", ")}</span></span></span></td>
     ${STAGES.map((s, i) => `<td class="is-stage"><button type="button" class="a-mark-btn" data-act="openModel" data-id="${d.id}" data-stage="${i}" title="${s}: ${stageStatus(d, i)[2]}" aria-label="${esc(name(d))}, ${s}: ${stageStatus(d, i)[2]}">${mark(d, i)}</button></td>`).join("")}
-    <td class="is-wrap">${nextStep(d)}</td><td>${d.lockedBy ? `<span class="row text-muted">${icon("user")}${d.lockedBy}</span>` : ""}</td></tr>`;
+    <td class="is-wrap">${nextStep(d)}</td><td>${d.lockedBy ? `<span class="row text-muted">${icon("user")}${d.lockedBy}</span>` : ""}</td>
+    <td>${btn("askDelete", "", { ic: "trash-2", cls: "btn-sm btn-ghost", data: { kind: "draft", id: d.id }, off: Boolean(cantDelete(d)), title: cantDelete(d) || `Usuń ${esc(name(d))}` })}</td></tr>`;
+  function cantDelete(d) {
+    if (d.lockedBy) return `${d.lockedBy} edytuje ten model`;
+    if (d.pub?.state === "running") return "Model się publikuje";
+    if (live(d)) return "Część ofert już działa, modelu nie można usunąć";
+    const child = S.order.map((id) => S.drafts[id]).find((x) => x.waitsFor === d.id);
+    return child ? `Najpierw usuń odłożony kolor ${child.colors[0].color}, który czeka na ten model` : "";
+  }
 
   // ---------- Widok: import ----------
 
@@ -799,14 +895,14 @@
     const sizes = { s: "Małe", m: "Średnie", l: "Duże" };
     return `${demoBar()}
       <div class="a-sticky-top stack gap-2"><div class="row between">
-        <div class="row gap-4">${btn("go", "Wystawianie", { ic: "chevron-left", cls: "btn-ghost", data: { to: "Wystawianie" } })}<h1 class="text-xl font-medium">${imp.label}</h1>
+        <div class="row gap-4">${btn("go", "Wystawianie", { ic: "chevron-left", cls: "btn-ghost", data: { to: "Wystawianie" } })}<h1 class="text-xl font-medium" style="white-space:nowrap">${imp.label}</h1>
           <span class="text-sm text-muted">${photosText(order.length)} · ${plural(allGroups(imp).length, "kolor", "kolory", "kolorów")} · ${modelsText(imp.cards.length)} · zapisuje się samo</span></div>
         <div class="row"><span class="row gap-1" role="group" aria-label="Wielkość zdjęć">${Object.entries(sizes).map(([v, label]) => `<button type="button" class="toggle toggle-outline toggle-sm" data-act="tile" data-v="${v}" data-state="${S.tile === v ? "on" : "off"}" aria-pressed="${S.tile === v}">${label}</button>`).join("")}</span>
-          ${btn("undoImport", "Cofnij", { ic: "undo-2", off: !imp.undo.length })}${btn("addPhotos", "Dodaj zdjęcia", { ic: "plus" })}</div></div>
+          ${btn("askDelete", "", { ic: "trash-2", cls: "btn-ghost", data: { kind: "import", id: imp.id }, title: "Usuń import" })}${btn("undoImport", "Cofnij", { ic: "undo-2", off: !imp.undo.length })}${btn("addPhotos", "Dodaj zdjęcia", { ic: "plus" })}</div></div>
         ${pending.size ? `<div class="row gap-4 text-sm"><span>Wgrano ${imp.uploaded} z ${imp.total}. Możesz już układać modele.</span><span class="grow">${progress(imp.uploaded, imp.total)}</span></div>` : ""}</div>
       <div class="stack gap-2">
         ${imp.approved ? notice("ok", `Zatwierdzono ${modelsText(imp.approved)}. Tu zostały modele bez kompletu danych.`, btn("go", "Zobacz listę", { cls: "btn-sm", data: { to: "Wystawianie" } }), "check") : ""}
-        ${imp.skipped.length ? notice("warn", `Pominięto plik, który nie jest zdjęciem: ${imp.skipped.join(", ")}`, btn("hideSkipped", "Ukryj", { cls: "btn-sm" })) : ""}
+        ${imp.skipped.length ? notice("warn", `${imp.skipped.length > 1 ? "Pominięto pliki" : "Pominięto plik"}: ${imp.skipped.join(", ")}. Przyjmujemy ${FILE_HINT}.${imp.skipped.some((f) => f.endsWith(".HEIC")) ? " Zdjęcia HEIC z iPhone’a zapisz najpierw jako JPEG." : ""}`, btn("hideSkipped", "Ukryj", { cls: "btn-sm" })) : ""}
         <p class="text-sm text-muted">Duży prostokąt to model, mały to jeden kolor. Przeciągnij kolor na inny kolor, żeby połączyć je w jeden model. Kliknij zdjęcia, żeby je zaznaczyć i przenieść.</p>
         <div class="d-table is-${S.tile}">${imp.cards.map((k) => importCard(imp, k, pending)).join("")}</div>
       </div>
@@ -819,7 +915,7 @@
         <input class="input" data-f="card:${k.id}:brand" value="${esc(k.brand)}" placeholder="Marka" aria-label="Marka" autocomplete="off">
         <input class="input" data-f="card:${k.id}:code" value="${esc(k.code)}" placeholder="Kod producenta" aria-label="Kod producenta">
         <span class="grow text-sm ${lacks.length ? "text-muted" : "text-success"}">${lacks.length ? `Brakuje: ${esc(lacks.join(", "))}` : `<span class="row">${icon("check")} Komplet</span>`}</span></div>
-      ${matchNotice(imp, k)}
+      ${matchNotice(imp, k)}${sameNames(imp, k).length ? notice("error", `Dwa kolory tego modelu miałyby w ofertach tę samą nazwę „${esc(variantName(sameNames(imp, k)[0]).replace("-", ", "))}”. Zmień odcień albo kolor dodatkowy jednego z nich.`, "", "circle-alert") : ""}
       <div class="d-colors">${k.groups.map((g) => importGroup(imp, k, g, pending)).join("")}</div></article>`;
   }
 
@@ -900,16 +996,29 @@
     const index = screen === "Wynik" ? PUBLISH : STAGES.indexOf(screen);
     const bodies = [stagePhotos, stageBasics, stageParams, stageTitles, stageDescription, stagePublish];
     const body = screen === "Wynik" ? viewResult(d) : bodies[index](d);
-    const locked = readOnly(d) || inherited(d, index);
+    const fixing = d.fix && !d.lockedBy && FIXES[d.fix.kind].stage === index;
+    const locked = !fixing && (readOnly(d) || inherited(d, index));
     return `${demoBar()}<div class="a-layout">${navColumn(index)}<div class="a-main"><div class="stack">
-      <div class="row between" style="min-height:2rem"><h1 class="text-xl font-medium">${screen} <span class="text-muted text-base">${esc(name(d))}</span></h1><div class="row gap-4">${screen === "Wynik" ? "" : saveState(d)}${index === 4 ? btn("preview", "Podgląd opisu", { ic: "search", cls: "btn-sm", off: false }) : ""}</div></div>
+      <div class="row between" style="min-height:2rem"><h1 class="text-xl font-medium">${screen} <span class="text-muted text-base">${esc(name(d))}</span></h1><div class="row gap-4">${screen === "Wynik" ? "" : saveState(d)}${index === 0 ? btn("downloadRaw", "Pobierz surowe zdjęcia (ZIP)", { ic: "download", cls: "btn-sm" }) : ""}${index === 4 ? btn("preview", "Podgląd opisu", { ic: "search", cls: "btn-sm", off: false }) : ""}</div></div>
       ${banners(d, index)}
-      ${screen === "Wynik" ? body : `<fieldset class="stack" style="padding:0;margin:0;min-width:0" ${locked ? "disabled" : ""}>${body}</fieldset>`}</div>
-      ${screen === "Wynik" || index === PUBLISH ? "" : stageFooter(d, index)}</div></div>`;
+      ${screen === "Wynik" ? body : `<fieldset class="stack ${fixing ? "is-fixing" : ""}" style="padding:0;margin:0;min-width:0" ${locked ? "disabled" : ""}>${body}</fieldset>`}</div>
+      ${screen === "Wynik" || index === PUBLISH ? "" : fixing ? fixFooter(d, index) : stageFooter(d, index)}</div></div>`;
   }
+
+  // W trybie poprawki działa tylko pole z błędem, reszta karty zostaje do wglądu.
+  const FIX_FIELDS = { title: ({ ci }) => [`[data-f="title:${ci}"]`, `[data-f="merchant:${ci}"]`], table: () => ['[data-act="editTable"]'], params: (_, d) => [`[data-f="param:${d.params.findIndex((p) => p.name.startsWith("Wysokość"))}"] input`] };
+  function unlockFix(root) {
+    const form = root.querySelector(".is-fixing");
+    if (!form) return;
+    const d = draft();
+    const allowed = new Set(FIX_FIELDS[d.fix.kind](d.fix, d).flatMap((q) => [...form.querySelectorAll(q)]));
+    form.querySelectorAll("button, input, select, textarea").forEach((el) => { if (!allowed.has(el)) el.disabled = true; });
+  }
+  const fixFooter = (d, index) => { const lacks = missing(d, index); return `<div class="a-footer"><div class="a-missing">${lacks.length ? `<span class="text-muted">Brakuje:</span>${esc(lacks[0].text)}` : '<span class="text-muted">Po zapisaniu wrócisz do wyniku i klikniesz „Ponów”.</span>'}</div><div class="row">${btn("cancelFix", "Odrzuć zmianę", { cls: "btn-outline" })}${btn("saveFix", "Zapisz poprawkę", { cls: "btn-important", ic: "check", off: lacks.length > 0 })}</div></div>`; };
 
   function saveState(d) {
     if (d.save === "error") return `<span class="row text-sm text-destructive">${icon("circle-alert")} Nie zapisano ostatniej zmiany ${btn("saveAgain", "Spróbuj ponownie", { cls: "btn-sm" })}</span>`;
+    if (d.fix) return "";
     if (readOnly(d)) return `<span class="row text-sm text-muted">${icon("lock")} Tylko podgląd</span>`;
     return `<span class="row text-sm text-muted">${d.save === "saving" ? `${icon("loader-circle", "spin")} Zapisuję…` : `${icon("check")} Zapisano`}</span>`;
   }
@@ -917,7 +1026,12 @@
   function banners(d, index) {
     const out = [];
     if (d.lockedBy) out.push(notice("warn", `${d.lockedBy} edytuje ten model. Będzie można go zmieniać, gdy zamknie kartę albo po 10 minutach bez zmian.`, "", "lock"));
-    if (d.pub && screen !== "Wynik") out.push(notice("warn", d.pub.state === "partial" ? "Część ofert już działa, więc danych modelu nie można zmienić. Pole z błędem poprawisz w wyniku publikacji." : "Model jest publikowany, danych nie można teraz zmienić.", btn("openResult", "Zobacz wynik", { cls: "btn-sm", data: { id: d.id } }), "lock"));
+    const result = btn("openResult", "Zobacz wynik", { cls: "btn-sm", data: { id: d.id } });
+    if (d.fix && screen !== "Wynik" && FIXES[d.fix.kind].stage === index) {
+      const what = { title: `tytuł koloru ${d.colors[d.fix.ci].color}`, table: "tabelę rozmiarów", params: "wysokość obcasa/platformy" }[d.fix.kind];
+      out.push(notice("warn", `<b>${FIXES[d.fix.kind].reason}</b><br>Popraw ${what}. Reszta jest zablokowana, bo część ofert już działa.${FIXES[d.fix.kind].shared ? ` Zmiana trafi też do ofert, które już działają (${published(d)}).` : ""}`, "", "pencil"));
+    } else if (screen !== "Wynik" && live(d)) out.push(notice("warn", d.pub.state === "running" ? "Model jest publikowany, danych nie można teraz zmienić." : "Część ofert już działa, więc danych modelu nie można tu zmienić. Błędne pole otworzysz przyciskiem „Popraw” w wyniku publikacji.", result, "lock"));
+    else if (screen !== "Wynik" && d.pub) out.push(notice("error", "Ostatnia publikacja się nie udała i nic nie powstało. Możesz zmienić wszystko.", result, "circle-alert"));
     if (inherited(d, index)) out.push(notice("info", "Przejęte z modelu i zablokowane. Nowy kolor musi mieć te same dane co pozostałe.", "", "lock"));
     const newest = d.colors.at(-1)?.color;
     if (index === 0 && d.review[0]) out.push(notice("warn", "Dołączono nowe zdjęcia. Sprawdź je i kliknij „Gotowe” jeszcze raz.", "", "triangle-alert"));
@@ -934,8 +1048,8 @@
       ${S.open.map((id) => (id === S.active ? navActive(S.drafts[id], index) : navClosed(S.drafts[id]))).join("")}
       ${closed.length ? `<div>${btn("popOpen", "Otwórz kolejny model", { cls: "btn-sm btn-outline", ic: "plus" })}${S.pop === "open" ? `<div class="stack gap-1" style="margin-top:0.375rem">${closed.map((id) => `<button type="button" class="a-pop-item" data-act="openModel" data-id="${id}">${thumbs(S.drafts[id].colors.slice(0, 1))}${esc(name(S.drafts[id]))}</button>`).join("")}</div>` : ""}</div>` : ""}</nav>`;
   }
-  const navHead = (d, act) => `<div class="a-nav-head"><button type="button" data-act="${act}" data-id="${d.id}"><span class="row"><span class="f1-thumb">${photo({ color: d.colors[0].color, cut: true })}</span><span><b>${esc(name(d))}</b><br><span class="text-xs text-muted">${d.pub?.state === "running" ? `publikacja ${published(d)}/${planned(d)}` : d.pub ? `nieudane oferty: ${failed(d).length}` : d.newColorOnly ? `nowy kolor: ${d.colors[0].color}` : plural(d.colors.length, "kolor", "kolory", "kolorów")}</span></span></span></button>
-    <button type="button" class="a-mark-btn a-muted-btn" data-act="closeModel" data-id="${d.id}" title="Zamknij kartę" aria-label="Zamknij kartę ${esc(name(d))}">${icon("x")}</button></div>${d.pub ? `<div style="padding:0 0.625rem 0.5rem">${progress(published(d), planned(d))}</div>` : ""}`;
+  const navHead = (d, act) => `<div class="a-nav-head"><button type="button" data-act="${act}" data-id="${d.id}"><span class="row"><span class="f1-thumb">${photo({ color: d.colors[0].color, cut: true })}</span><span><b>${esc(name(d))}</b><br><span class="text-xs text-muted">${d.pub?.state === "running" ? `publikacja ${finished(d)}/${planned(d)}` : d.pub?.state === "stopped" ? "publikacja zatrzymana" : d.pub ? `nieudane: ${failed(d).length}` : d.newColorOnly ? `nowy kolor: ${d.colors[0].color}` : plural(d.colors.length, "kolor", "kolory", "kolorów")}</span></span></span></button>
+    <button type="button" class="a-mark-btn a-muted-btn" data-act="closeModel" data-id="${d.id}" title="Zamknij kartę" aria-label="Zamknij kartę ${esc(name(d))}">${icon("x")}</button></div>${d.pub ? `<div style="padding:0 0.625rem 0.5rem">${progress(finished(d), planned(d))}</div>` : ""}`;
   const navClosed = (d) => `<div class="a-nav-model">${navHead(d, "switchModel")}<div class="a-nav-dots">${STAGES.map((s, i) => `<button type="button" class="a-mark-btn" data-act="openModel" data-id="${d.id}" data-stage="${i}" title="${s}: ${stageStatus(d, i)[2]}" aria-label="${s}: ${stageStatus(d, i)[2]}">${mark(d, i)}</button>`).join("")}</div></div>`;
   function navActive(d, index) {
     const note = (i) => {
@@ -958,7 +1072,7 @@
       <div class="row gap-4"><span class="text-sm text-muted" style="white-space:nowrap">Dalej: ${STAGES[next]}</span>${btn("done", "Gotowe", { cls: "btn-important", ic: "check", off: lacks.length > 0, data: { stage: index } })}</div></div>`;
   }
   function extraHint(d, index) {
-    const loose = index === 2 ? d.params.filter((p) => !p.required && p.status === "proposal").length : 0;
+    const loose = index === 2 ? d.params.filter((p) => !p.required && p.status === "proposal").length + (d.featuresState === "proposal" ? 1 : 0) : 0;
     if (loose) return `<span class="text-muted">Niezaakceptowane propozycje (${loose}) nie zostaną zapisane.</span>`;
     if (index === 1 && !offerCount(d)) return `<span class="text-muted">Same zera: etap można zakończyć, ale modelu nie da się wystawić.</span>`;
     return '<span class="text-muted">Wszystko uzupełnione.</span>';
@@ -995,6 +1109,7 @@
     const at = Math.min(S.tableAt ?? 0, Math.max(0, list.length - 1));
     const about = (n) => `${S.tables[n][0][0]}–${S.tables[n].at(-1)[0]}, wkładka ${fmt(S.tables[n][0][1])}–${fmt(S.tables[n].at(-1)[1])} cm`;
     return `<div class="d-combo"><button type="button" class="select a-select d-combo-btn" data-act="openTables" data-f="d:sizeTable" aria-expanded="${open}" ${d.newColorOnly ? "disabled" : ""}><span class="${d.sizeTable ? "" : "text-muted"}">${esc(d.sizeTable) || "Wybierz tabelę"}</span>${icon("chevrons-up-down", "icon-sm")}</button>
+      ${d.sizeTable && (d.tableLost || d.fix?.kind === "table") ? `<div style="margin-top:0.5rem">${btn("editTable", "Popraw tabelę", { ic: "pencil", cls: "btn-sm btn-important" })}</div>` : ""}
       ${open ? `<div class="popover a-pop d-combo-pop"><input class="input" data-f="tableQuery" value="${esc(S.tableQuery)}" placeholder="Szukaj tabeli" aria-label="Szukaj tabeli rozmiarów" autocomplete="off">
         <div class="d-combo-list">${list.map((n, i) => `<button type="button" class="a-pop-item ${i === at ? "is-at" : ""}" data-act="pickTable" data-v="${esc(n)}"><span class="grow">${esc(n)}<br><span class="text-xs text-muted">${about(n)}</span></span>${n === d.sizeTable ? icon("check") : ""}</button>`).join("") || '<p class="text-sm text-muted" style="padding:.5rem">Nie ma takiej tabeli.</p>'}</div>
         ${btn("newTable", "Dodaj nową tabelę", { ic: "plus", cls: "btn-sm btn-outline" })}</div>` : ""}</div>`;
@@ -1033,13 +1148,27 @@
   const numberInput = (p, pi) => `<span class="a-price"><input class="input" inputmode="decimal" data-f="param:${pi}" value="${esc(p.value)}" aria-label="${p.name}" autocomplete="off"> ${p.unit}</span>`;
   const paramControl = (p, pi) => (p.multi ? chips(p, pi, "toggleParam") : p.options ? select(`param:${pi}`, p.value, p.options, p.required ? "Wybierz" : "brak", p.name) : numberInput(p, pi));
 
+  // Pola modelu spoza parametrów Allegro.
+  function modelFields(d) {
+    const locked = inherited(d, 2);
+    if (locked) return `<div class="card"><div class="card-header"><h2 class="card-title">Pozostałe dane</h2></div><div class="card-content"><div class="d-props">${[["Producent odpowiedzialny", d.producer], ["Cechy produktu", d.features.join(", ")], ["Inne informacje", d.otherInfo]].map(([label, value]) => `<div class="d-prop"><span class="d-prop-name">${label}</span><span>${esc(value) || "brak"}</span></div>`).join("")}</div></div></div>`;
+    const proposal = d.featuresState === "proposal";
+    const hint = d.producersDown ? "" : d.producer && d.producer === BRAND_PRODUCER[brandKey(d.brand)] ? `Podpowiedziany z ostatnio wystawionego modelu ${esc(d.brand)}.` : d.producer ? "" : `Pierwszy model marki ${esc(d.brand)}, więc nie ma podpowiedzi. Następnym razem wpisze się sam.`;
+    return `<div class="card"><div class="card-header"><h2 class="card-title">Pozostałe dane</h2></div><div class="card-content stack">
+      <div class="field"><label class="label" for="producer">Producent odpowiedzialny</label><select class="select a-select" id="producer" data-f="d:producer" ${d.producersDown ? "disabled" : ""}><option value="">Wybierz</option>${PRODUCERS.map((o) => `<option ${o === d.producer ? "selected" : ""}>${o}</option>`).join("")}</select>
+        ${d.producersDown ? notice("warn", d.producer ? `Allegro nie podało listy producentów. Zostaje ${esc(d.producer)}, możesz pracować dalej.` : "Allegro nie podało listy producentów.", btn("producersAgain", "Spróbuj ponownie", { cls: "btn-sm", ic: "refresh-cw" }), "cloud-off") : hint ? `<p class="field-description">${hint}</p>` : ""}</div>
+      <div class="field ${proposal ? "d-feature-proposal" : ""}"><div class="row wrap"><span class="label">Cechy produktu</span><span class="text-sm text-muted">opcjonalne, pomagają w wyszukiwarce sklepu</span>${proposal ? `<span class="badge badge-outline">${icon("sparkles")} Propozycja</span><span class="grow"></span>${btn("rejectFeatures", "Wyczyść", { cls: "btn-sm btn-ghost" })}${btn("acceptFeatures", `Zaakceptuj (${d.features.length})`, { cls: "btn-sm", ic: "check" })}` : ""}</div>
+        <span class="row wrap gap-1">${FEATURES.map((o) => { const on = d.features.includes(o); return `<button type="button" class="toggle toggle-outline toggle-sm" data-act="toggleFeature" data-v="${o}" data-state="${on ? "on" : "off"}" aria-pressed="${on}">${o}</button>`; }).join("")}</span></div>
+      <div class="field"><label class="label" for="other">Inne informacje</label><input class="input" id="other" maxlength="128" data-f="d:otherInfo" value="${esc(d.otherInfo)}" autocomplete="off"><p class="field-description">Opcjonalna notatka, widoczna tylko w panelu. ${d.otherInfo.length}/128</p></div></div></div>`;
+  }
+
   function stageParams(d) {
     const all = d.params.map((p, pi) => ({ p, pi }));
     const known = `<p class="text-sm text-muted">${icon("lock", "icon-sm")} Znane z importu: ${esc(name(d))}, ${d.colors.length > 1 ? "kolory" : "kolor"} ${d.colors.map((c) => c.color).join(", ")}. Parametry są wspólne dla wszystkich kolorów.${d.tpl === "m2" ? " Gdy jeden kolor jest dla dziewczynki, a drugi dla chłopca, zaznacz obie wartości płci." : ""}</p>`;
     const props = (list) => `<div class="d-props">${list.map(({ p, pi }) => `<div class="d-prop" data-f="param:${pi}" tabindex="-1">${paramName(p)}<span class="grow">${paramControl(p, pi)}</span></div>`).join("")}</div>`;
-    if (inherited(d, 2)) return `<div class="card"><div class="card-content"><div class="d-props">${d.params.map((p) => `<div class="d-prop">${paramName(p)}<span>${esc(paramText(p)) || "brak"}</span></div>`).join("")}</div></div></div>${known}`;
+    if (inherited(d, 2)) return `<div class="card"><div class="card-content"><div class="d-props">${d.params.map((p) => `<div class="d-prop">${paramName(p)}<span>${esc(paramText(p)) || "brak"}</span></div>`).join("")}</div></div></div>${modelFields(d)}${known}`;
     const bar = `<div>${aiBar("params", d.paramsAi, "Uzupełnij z AI")}</div>`;
-    if (d.paramsAi === "busy") return bar + known;
+    if (d.paramsAi === "busy") return bar + modelFields(d) + known;
     const asked = all.filter(({ p }) => p.asked);
     const proposed = all.filter(({ p }) => p.status === "proposal");
     const rest = all.filter(({ p }) => !p.asked && p.status !== "proposal");
@@ -1052,28 +1181,39 @@
         <div class="d-check-photos">${["bok", "góra", "tył", "podeszwa"].map((view) => `<div class="f1-tile">${photo({ color: d.colors[0].color, view, cut: true })}</div>`).join("")}</div>
         <div class="stack grow"><div class="d-props">${proposed.map(({ p, pi }) => `<div class="d-prop" data-f="param:${pi}" tabindex="-1">${paramName(p)}${S.editParam === pi ? `<span class="grow">${paramControl(p, pi)}</span>` : `<span class="grow">${esc(paramText(p))}</span>${btn("editParam", "", { ic: "pencil", cls: "btn-sm btn-ghost", data: { p: pi }, title: `Zmień: ${p.name}` })}`}${btn("acceptParam", "", { ic: "check", cls: "btn-sm", data: { p: pi }, title: `Przyjmij: ${p.name}` })}</div>`).join("")}</div>
           <div>${btn("acceptParams", `Zaakceptuj ${plural(proposed.length, "propozycję", "propozycje", "propozycji")}`, { cls: "btn-important", ic: "check-check" })}</div></div></div></div>` : ""}
-      ${rest.length ? `<div class="card"><div class="card-header"><h2 class="card-title">${asked.length || proposed.length ? "Uzupełnione" : "Parametry"}</h2></div><div class="card-content">${props(rest)}</div></div>` : ""}${known}`;
+      ${rest.length ? `<div class="card"><div class="card-header"><h2 class="card-title">${asked.length || proposed.length ? "Uzupełnione" : "Parametry"}</h2></div><div class="card-content">${props(rest)}</div></div>` : ""}${modelFields(d)}${known}`;
   }
 
+  // Nazwa innego koloru tego modelu w tytule, także odmieniona („białe”). Tylko podpowiada, niczego nie zmienia.
+  function foreignColor(d, c) {
+    for (const x of d.colors) {
+      if (x === c || x.color === c.color) continue;
+      const word = c.title.match(new RegExp(`(?<!\\p{L})${x.color.slice(0, -1)}(?:ych|ego|ej|ym|y|a|e|ą)(?!\\p{L})`, "iu"))?.[0];
+      if (word) return word;
+    }
+    return "";
+  }
   function stageTitles(d) {
     const at = Math.min(S.titleAt, d.colors.length - 1);
     const c = d.colors[at];
+    const max = titleMax(d);
     const others = d.colors.map((x, ci) => ({ x, ci })).filter(({ ci }) => ci !== at);
-    const long = c.title.length > TITLE_MAX;
+    const long = c.title.length > max;
     const note = { copied: "skopiowany", own: "zmieniony osobno", ai: "z propozycji" };
-    const line = ({ x, ci }) => {
-      const copy = c.title.trim() ? recolor(c.title, c.color, x.color) : null;
-      return `<div class="d-prop d-title-line"><span class="f1-thumb">${photo({ color: x.color, cut: true })}</span><div class="grow"><div class="text-sm text-muted">${esc(colorLabel(x))}${x.title && note[x.from] ? ` · ${note[x.from]}` : ""}${x.isNew && d.review[1] ? ' <span class="badge">Nowy</span>' : ""}</div>
-        ${x.title ? `<span>${esc(x.title)}</span> <span class="text-sm ${x.title.length > TITLE_MAX ? "text-destructive" : "text-muted"}">${x.title.length}/${TITLE_MAX}</span>${x.title === c.title ? '<div class="text-sm text-muted">Taki sam jak tytuł powyżej. Dopisz kolor albo zostaw.</div>' : ""}` : !copy ? '<span class="text-muted">brak tytułu</span>' : copy.found ? `<span class="text-muted">Po skopiowaniu: ${esc(copy.text)}</span>` : '<span class="text-sm">W tytule nie ma nazwy koloru. Po skopiowaniu będzie identyczny.</span>'}</div>
+    const fixColor = (x) => { const word = foreignColor(d, x); return word ? `<div class="d-fix-color text-sm">${icon("triangle-alert", "icon-sm")} Popraw kolor: w tytule jest „${esc(word)}”, a to kolor ${esc(x.color)}.</div>` : ""; };
+    const line = ({ x, ci }) => `<div class="d-prop d-title-line"><span class="f1-thumb">${photo({ color: x.color, cut: true })}</span><div class="grow"><div class="text-sm text-muted">${esc(colorLabel(x))}${x.title && note[x.from] ? ` · ${note[x.from]}` : ""}${x.isNew && d.review[1] ? ' <span class="badge">Nowy</span>' : ""}</div>
+        ${x.title ? `<span>${esc(x.title)}</span> <span class="text-sm ${x.title.length > max ? "text-destructive" : "text-muted"}">${x.title.length}/${max}</span>${fixColor(x)}${d.merchantOn && x.merchant !== x.title ? `<div class="text-sm text-muted">Merchant Center: ${esc(x.merchant) || "brak tytułu"}</div>` : ""}` : '<span class="text-muted">brak tytułu</span>'}</div>
         ${btn("titleColor", x.title ? "Zmień" : "Wpisz osobno", { ic: "pencil", cls: "btn-sm btn-ghost", data: { c: ci } })}</div>`;
-    };
     return `<div class="card"><div class="card-content stack">
         <div class="row"><span class="f1-thumb">${photo({ color: c.color, cut: true })}</span><label class="label text-base" for="title">Tytuł: ${esc(colorLabel(c))}</label></div>
         <div><input class="input d-title-input" id="title" data-f="title:${at}" value="${esc(c.title)}" aria-invalid="${long}" autocomplete="off" placeholder="Wpisz tytuł albo wybierz propozycję">
-          <div class="text-sm ${long ? "text-destructive" : "text-muted"}" style="margin-top:.35rem">${c.title.length}/${TITLE_MAX} znaków${long ? ", Allegro nie przyjmie dłuższego" : ""}</div></div>
-        ${c.ai === "ready" ? `<div class="stack gap-2">${c.proposals.map((t, pi) => `<button type="button" class="a-proposal" data-act="useTitle" data-c="${at}" data-p="${pi}"><span>${esc(t)}</span><span class="text-sm text-muted">${t === c.title ? "wybrany" : `${t.length}/${TITLE_MAX}`}</span></button>`).join("")}</div>` : ""}
-        <div>${aiBar(`title:${at}`, c.ai, "Zaproponuj tytuły")}</div></div></div>
-      ${others.length ? `<div class="card"><div class="card-header"><h2 class="card-title">Pozostałe kolory</h2><div class="card-action">${btn("copyTitle", `Kopiuj do pozostałych kolorów (${others.length})`, { off: !c.title.trim(), data: { c: at }, cls: others.some(({ x }) => !x.title) ? "btn-important" : "" })}</div></div><div class="card-content">${others.map(line).join("")}</div></div>` : ""}`;
+          <div class="text-sm ${long ? "text-destructive" : "text-muted"}" style="margin-top:.35rem">${c.title.length}/${max} znaków${long ? ", Allegro nie przyjmie dłuższego" : ""}. Rozmiar dopisze się sam.</div>${fixColor(c)}</div>
+        ${c.ai === "ready" ? `<div class="stack gap-2">${c.proposals.map((t, pi) => `<button type="button" class="a-proposal" data-act="useTitle" data-c="${at}" data-p="${pi}"><span>${esc(t)}</span><span class="text-sm text-muted">${t === c.title ? "wybrany" : `${t.length}/${max}`}</span></button>`).join("")}</div>` : ""}
+        <div>${aiBar(`title:${at}`, c.ai, "Zaproponuj tytuły")}</div>
+        <div class="separator"></div>
+        <div class="field"><label class="label" for="merchant">Tytuł Merchant Center</label>${d.merchantOn ? `<input class="input d-title-input" id="merchant" maxlength="${MERCHANT_MAX}" data-f="merchant:${at}" value="${esc(c.merchant)}" autocomplete="off">
+          <p class="field-description">${c.merchant.length}/${MERCHANT_MAX} znaków. Wpisuje się sam z tytułu oferty i zmienia razem z nim. Zmiana tutaj nie zmienia tytułu oferty.</p>` : `<p class="text-sm text-muted">Merchant Center jest wyłączony w etapie ${link("openModel", "Wystawienie", { id: d.id, stage: PUBLISH })}.</p>`}</div></div></div>
+      ${others.length ? `<div class="card"><div class="card-header"><h2 class="card-title">Pozostałe kolory</h2><p class="card-description">Kopiowanie wpisuje ten sam tytuł. Nazwę koloru popraw potem przy każdym z osobna.</p><div class="card-action">${btn("copyTitle", `Kopiuj do pozostałych kolorów (${others.length})`, { off: !c.title.trim(), data: { c: at }, cls: others.some(({ x }) => !x.title) ? "btn-important" : "" })}</div></div><div class="card-content">${others.map(line).join("")}</div></div>` : ""}`;
   }
 
   function stageDescription(d) {
@@ -1119,7 +1259,7 @@
     if (s.kind === "size") return `<div class="d-fixed d-box text-sm">${sizeText(d)}</div>`;
     const t = s.texts[n];
     return `<div class="d-box d-text"><input data-f="sec:${s.id}:${n}:head" value="${esc(t.head)}" placeholder="Nagłówek (opcjonalnie)" aria-label="Nagłówek, ${sectionName(s)}">
-      <textarea data-f="sec:${s.id}:${n}:body" aria-label="Tekst, ${sectionName(s)}" placeholder="Wpisz tekst albo wygeneruj. Możesz użyć {kolor}, {rozmiar}, {marka}">${esc(t.body)}</textarea></div>`;
+      <textarea data-f="sec:${s.id}:${n}:body" aria-label="Tekst, ${sectionName(s)}" placeholder="Wpisz tekst albo wygeneruj${s.prompt === "spec" ? ". Możesz użyć {kolor}, {rozmiar}, {długość wkładki}" : ""}">${esc(t.body)}</textarea></div>`;
   }
   // Ta sama treść co getFormattedSizingTable w kodzie: instrukcja i cała tabela, nie jeden rozmiar.
   function sizeText(d) {
@@ -1146,7 +1286,7 @@
   function renderDescription(d, c, size) {
     const length = S.tables[d.sizeTable]?.find(([x]) => x === size)?.[1];
     const vars = { kolor: c.color, rozmiar: size, marka: d.brand, "kod producenta": d.code, "długość wkładki": length ? `${fmt(length)} cm` : "", "tytuł oferty": c.title };
-    const put = (text) => esc(text).replace(/w kolorze \{kolor\}/g, `w kolorze ${inflect(c.color, "ym")}`).replace(/\{([^}]+)\}/g, (all, key) => esc(vars[key] ?? all)).replace(/\n/g, "<br>");
+    const put = (text) => esc(text).replace(/\{([^}]+)\}/g, (all, key) => esc(vars[key] ?? all)).replace(/\n/g, "<br>");
     const text = (s, n) => {
       if (s.kind === "title") return `<b class="text-xl">${esc(c.title) || "Brak tytułu"}</b>`;
       if (s.kind === "size") return sizeText(d);
@@ -1160,7 +1300,7 @@
   // ---------- Wystawienie i wynik ----------
 
   const matrix = (d, cell, action = () => "") => `<div class="table-container"><table class="table a-stock"><thead><tr><th>Kolor</th>${d.sizes.map((s) => `<th>${s}</th>`).join("")}<th></th></tr></thead><tbody>${d.colors.map((c, ci) => `<tr><td>${esc(colorLabel(c))}</td>${d.sizes.map((s) => `<td>${cell(c, s)}</td>`).join("")}<td>${action(c, ci)}</td></tr>`).join("")}</tbody></table></div>`;
-  const offerCell = (state, title) => `<span class="a-offer is-${state}" title="${title}" aria-label="${title}">${{ ok: icon("check"), skip: "–", wait: icon("clock"), busy: icon("loader-circle", "spin"), error: icon("x") }[state]}</span>`;
+  const offerCell = (state, title) => `<span class="a-offer is-${state}" title="${title}" aria-label="${title}">${{ ok: icon("check"), skip: "–", wait: icon("clock") }[state]}</span>`;
 
   function stagePublish(d) {
     const undone = [0, 1, 2, 3, 4].filter((i) => !d.done[i] || missing(d, i).length);
@@ -1172,35 +1312,111 @@
     const skippedText = sameSkip ? `rozmiar ${skipped[0][1].join(", ")} we wszystkich kolorach` : skipped.map(([c, s]) => `${c} ${s.length === d.sizes.length ? "wszystkie rozmiary" : s.join(", ")}`).join("; ");
     const price = ([key, label]) => `<div class="field"><label class="label" for="p${key}">${label}</label><div class="a-price"><input id="p${key}" class="input" inputmode="decimal" data-f="price:${key}" value="${esc(d.prices[key])}"> zł</div></div>`;
     const termNames = { shipping: "Dostawa", returns: "Zwroty", implied: "Reklamacje", warranty: "Gwarancja" };
-    const lacks = [...undone.map((i) => link("openModel", `${STAGES[i]}: ${missing(d, i)[0] ? esc(missing(d, i).map((m) => m.text).slice(0, 2).join(", ")) : "kliknij „Gotowe”"}`, { id: d.id, stage: i })), ...prices.map((m) => link("focus", m.text, { key: m.key }))];
+    const lacks = [...undone.map((i) => link("openModel", `${STAGES[i]}: ${missing(d, i)[0] ? esc(missing(d, i).map((m) => m.text).slice(0, 2).join(", ")) : "kliknij „Gotowe”"}`, { id: d.id, stage: i })), ...prices.map((m) => (m.key === "table" ? `<span>Tabela „${esc(d.sizeTable)}” nie istnieje na Allegro. ${link("editTable", "Popraw tabelę")}</span>` : link("focus", m.text, { key: m.key })))];
     return `<div class="a-publish"><div class="stack"><div class="card"><div class="card-content stack"><h2 class="font-medium">Ceny</h2><p class="text-sm text-muted">${d.waitsFor ? "Podpowiedziane z modelu, z którego odłożono kolor." : d.newColorOnly ? "Podpowiedziane z pierwszego wystawienia modelu." : "Jedna cena na wszystkie kolory i rozmiary."}</p>${Object.entries(F1.channels).map(price).join("")}</div></div>
-      <div class="card"><div class="card-content stack"><h2 class="font-medium">Warunki</h2>${Object.entries(termNames).map(([key, label]) => `<div class="field"><span class="label">${label}</span>${select(`term:${key}`, d.terms[key], F1.terms[key], null, label)}</div>`).join("")}</div></div></div>
+      <div class="card"><div class="card-content stack"><h2 class="font-medium">Warunki</h2>${Object.entries(termNames).map(([key, label]) => `<div class="field"><span class="label">${label}</span>${select(`term:${key}`, d.terms[key], F1.terms[key], null, label)}</div>`).join("")}</div></div>
+      <div class="card"><div class="card-content stack gap-2"><label class="label d-check-row"><input type="checkbox" class="checkbox" data-f="merchantOn" ${d.merchantOn ? "checked" : ""}> Dodaj do Merchant Center</label><p class="text-sm text-muted">${d.merchantOn ? "Reklamy i bezpłatne wyniki w Google." : "Model nie pojawi się w Google. Na Allegro i w sklepie będzie jak zwykle."}</p></div></div></div>
       <div class="card"><div class="card-content stack"><div class="row between"><h2 class="font-medium">Co powstanie</h2>${btn("offerPreview", "Podgląd oferty", { ic: "search", cls: "btn-sm" })}</div>
         ${waiting(d) ? notice("warn", `Ten kolor można wystawić dopiero po wystawieniu modelu ${esc(name(d))}.`, d.waitsFor && S.drafts[d.waitsFor] ? btn("openModel", "Otwórz model", { cls: "btn-sm", data: { id: d.waitsFor } }) : "", "clock") : ""}
         ${lacks.length ? `<div class="a-notice is-warn" style="align-items:flex-start">${icon("triangle-alert")}<span class="grow stack gap-1"><b>Do uzupełnienia</b>${lacks.join("")}</span></div>` : ""}
         ${d.sizes.length ? matrix(d, (c, s) => (isEmpty(amount(d, c, s)) ? offerCell("wait", "brak liczby par") : offerCell(hasOffer(d, c, s) ? "ok" : "skip", hasOffer(d, c, s) ? "powstanie oferta" : "bez oferty, stan 0")), (c, ci) => (d.newColorOnly ? "" : btn("postpone", "Odłóż", { cls: "btn-sm btn-ghost", off: d.colors.length < 2, data: { c: ci }, title: d.colors.length < 2 ? "Nie można odłożyć ostatniego koloru" : `Odłóż ${c.color} do osobnej wersji roboczej` }))) : '<p class="text-sm text-muted">Tabela pojawi się po wybraniu rozmiarów.</p>'}
         ${d.sizes.length && !count ? notice("error", "Wszystkie rozmiary mają stan 0. Żeby wystawić model, wpisz co najmniej jedną parę.", link("openModel", "Dane podstawowe", { id: d.id, stage: 1 }), "circle-alert") : `${skipped.length ? `<p class="text-sm">Bez oferty na Allegro (stan 0): ${skippedText}.</p>` : ""}${zero.length ? notice("warn", `Kolor ${zero.map((c) => c.color).join(", ")} ma same zera. Zapisze się z modelem, ale nie będzie go na Allegro ani na liście w sklepie.`, "", "triangle-alert") : ""}`}
-        <p class="text-sm text-muted">Allegro: ${plural(count, "oferta", "oferty", "ofert")}. Sklep i Merchant Center: ${plural(d.colors.length, "kolor", "kolory", "kolorów")}, wszystkie rozmiary.</p>
+        ${d.producerGone ? notice("warn", `Producenta „${esc(d.producer)}” nie ma już na koncie Allegro. Oferty dostaną „${DEFAULT_PRODUCER}”.`, link("openModel", "Zmień w Parametrach", { id: d.id, stage: 2 }), "triangle-alert") : ""}
+        <p class="text-sm text-muted">Allegro: ${plural(count, "oferta", "oferty", "ofert")}. Sklep${d.merchantOn ? " i Merchant Center" : ""}: ${plural(d.colors.length, "kolor", "kolory", "kolorów")}, wszystkie rozmiary.</p>
         ${btn("publish", count ? `Wystaw ${offersText(count)}` : "Wystaw", { cls: "btn-important btn-lg", ic: "send", off: !readyToPublish(d) })}</div></div></div>`;
+  }
+
+  // Blok akcji z F9 (makieta akcje-d): ten sam pas, wiersze i przyciski co w zakładce „Akcje w tle”.
+  const CASES = {
+    data: ["Do poprawy", "pencil"], check: ["Wymaga sprawdzenia", "search"], retry: ["Do ponowienia", "refresh-cw"],
+    busy: ["Ponawianie", "loader-circle"], wait: ["Czeka na ponowienie", "clock"], ok: ["Udane", "circle-check"],
+  };
+  const itemName = (o) => (o.kind === "gmc" ? "Merchant Center" : `Rozmiar ${o.size}`);
+  const itemIds = (list) => list.map((o) => o.id).join(",");
+  // Element, który raz się nie udał, zostaje na liście także po ponowieniu.
+  const isRow = (o) => PROBLEMS.includes(o.state) || o.tries > 1 || (o.tries > 0 && ["wait", "busy"].includes(o.state));
+  function actionRow(d, list) {
+    const [o] = list;
+    const fixed = o.state === "data" && d.pub.fixed.includes(o.fix);
+    const [label, ic] = CASES[o.state];
+    const many = list.length > 1;
+    const sizes = many ? plural(list.length, "rozmiar", "rozmiary", "rozmiarów") : itemName(o);
+    const where = many ? [...new Set(list.map((x) => x.color))].map((color) => `${color}: ${list.filter((x) => x.color === color).map((x) => x.size).join(", ")}`).join("; ") : o.ref;
+    const retryBtn = (text, cls = "") => btn("retryItems", text, { cls: `btn-sm ${cls}`, ic: "refresh-cw", data: { ids: itemIds(list) } });
+    const steps = {
+      data: () => btn("fixItem", FIXES[o.fix].label, { cls: `btn-sm ${fixed ? "btn-outline" : "btn-important"}`, ic: "pencil", data: { fix: o.fix, c: o.ci } }) + retryBtn(many ? `Ponów poprawione (${list.length})` : "Ponów", fixed ? "btn-important" : "btn-outline"),
+      retry: () => retryBtn("Ponów", "btn-outline"),
+      check: () => btn("outside", "Otwórz w Allegro", { cls: "btn-sm btn-important", ic: "external-link" }) + btn("askNumber", "Wykonało się", { cls: "btn-sm btn-outline", data: { ids: o.id } }) + btn("retryItems", "Nie wykonało się, ponów", { cls: "btn-sm btn-outline", data: { ids: o.id, sure: 1 } }),
+      ok: () => `<span class="row text-sm">${icon("check", "text-success")} udane</span>`,
+      busy: () => `<span class="row text-sm">${icon("loader-circle", "spin")} w toku</span>`,
+      wait: () => `<span class="row text-sm text-muted">${icon("clock")} czeka</span>`,
+    }[o.state]();
+    const tone = PROBLEMS.includes(o.state) ? "text-destructive" : o.state === "ok" ? "text-success" : "text-muted";
+    return `<li class="d-act-row">${icon(ic, `${tone} ${o.state === "busy" ? "spin" : ""}`)}
+      <div class="row"><span class="f1-thumb">${photo({ color: o.color, cut: true })}</span><div><p class="font-medium">${sizes}</p><p class="text-xs text-muted">${esc(where)}</p></div></div>
+      <div><p class="font-medium">${fixed ? "Poprawione, kliknij „Ponów”" : label}${o.again && PROBLEMS.includes(o.state) && !fixed ? '<span class="text-muted">, ponowione, wynik ten sam</span>' : ""}</p>
+        ${o.reason && !fixed && PROBLEMS.includes(o.state) ? `<p>${esc(o.reason)}${o.state === "retry" ? " 3 próby." : ""}</p>` : ""}${o.state === "check" ? "<p>Ponowienie może utworzyć drugą taką samą ofertę.</p>" : ""}${many && o.state === "data" && !fixed ? '<p class="text-muted">Jedna poprawka dotyczy wszystkich.</p>' : ""}</div>
+      <div class="d-act-steps">${steps}</div></li>`;
+  }
+  // Elementy bez kłopotów, po kolorach.
+  function actionDetails(d) {
+    const lines = [["ok", "Udane", "check"], ["busy", "W toku", "loader-circle"], ["wait", "Czeka", "clock"], ["stop", "Pominięte", "skip-forward"]];
+    return `<div class="d-act-details">${d.colors.map((c, ci) => {
+      const own = d.pub.items.filter((o) => o.ci === ci);
+      const calm = own.filter((o) => !isRow(o));
+      return `<div class="d-act-group"><div class="row"><span class="f1-thumb">${photo({ color: c.color, cut: true })}</span><div><p class="font-medium">${esc(colorLabel(c))}</p><p class="text-xs text-muted">udane ${own.filter((o) => o.state === "ok").length} z ${own.length}</p></div></div>
+        <div>${lines.map(([state, label, ic]) => { const list = calm.filter((o) => o.state === state); return list.length ? `<div class="d-act-line"><span class="row gap-1">${icon(ic, `${state === "ok" ? "text-success" : "text-muted"} ${state === "busy" ? "spin" : ""}`)}${label} (${list.length})</span><span>${list.map((o) => (state === "ok" ? link("outside", itemName(o)) : itemName(o))).join('<span class="text-muted"> · </span>')}</span></div>` : ""; }).join("")}</div></div>`;
+    }).join("")}</div>`;
+  }
+  function actionBlock(d) {
+    const { pub } = d;
+    const bad = failed(d);
+    const retryable = items(d, "retry");
+    const stopped = items(d, "stop").length;
+    const waitingCount = items(d, "wait").length;
+    const rows = [];
+    for (const o of pub.items.filter(isRow).sort((a, b) => ["data", "check", "retry"].indexOf(a.state) - ["data", "check", "retry"].indexOf(b.state))) {
+      const same = o.state === "data" && rows.find((x) => x[0].state === "data" && x[0].fix === o.fix);
+      if (same) same.push(o); else rows.push([o]);
+    }
+    const ok = `udane ${finished(d)} z ${planned(d)}`;
+    const [main, sub, ic, tone] = {
+      running: [`${pub.stopping ? "Zatrzymywanie" : "Trwa"}, ${finished(d) + bad.length} z ${planned(d)}`, [bad.length && `nieudane: ${bad.length}`, `w toku: ${items(d, "busy").length}`, waitingCount && `czeka: ${waitingCount}`].filter(Boolean).join(", "), "loader-circle", "spin"],
+      partial: [`Nieudane: ${bad.length}`, stopped ? `${ok}, pominięte: ${stopped}` : ok, "circle-alert", "text-destructive"],
+      stopped: ["Zatrzymana", `${ok}, pominięte: ${stopped}`, "circle-stop", "text-muted"],
+      done: ["Udana", ok, "circle-check", "text-success"],
+    }[pub.state];
+    const others = bad.length - retryable.length;
+    const buttons = [
+      pub.state === "running" && waitingCount && !pub.stopping ? btn("stopPublish", "Zatrzymaj", { cls: "btn-sm btn-outline", ic: "circle-stop" }) : "",
+      stopped && pub.state !== "running" ? btn("runSkipped", `Uruchom pominięte (${stopped})`, { cls: "btn-sm btn-outline", ic: "play" }) : "",
+      retryable.length && pub.state !== "running" ? btn("retryItems", `Ponów nieudane (${retryable.length})`, { cls: "btn-sm btn-important", ic: "refresh-cw", data: { ids: itemIds(retryable) } }) : "",
+      pub.state === "partial" ? btn("settle", "Oznacz jako załatwione", { cls: "btn-sm btn-ghost", ic: "check-check" }) : "",
+    ].join("");
+    return `<div class="d-act"><div class="d-act-head">${icon(ic, `icon-lg ${tone}`)}
+        <div><h2 class="font-medium">Allegro i Merchant Center</h2><p class="text-xs text-muted">Marek, 10:20</p></div>
+        <div><p class="font-medium">${main}</p>${pub.state === "running" ? progress(finished(d) + bad.length, planned(d)) : ""}<button type="button" class="a-link text-xs text-muted" data-act="toggleAction" aria-expanded="${pub.open}">${sub}${icon(pub.open ? "chevron-up" : "chevron-down", "icon-sm")}</button></div>
+        <div class="d-act-steps">${buttons}${others && retryable.length && pub.state !== "running" ? `<p class="text-xs text-muted">„Ponów nieudane” pominie: ${[[items(d, "data").length, "do poprawy"], [items(d, "check").length, "do sprawdzenia"]].filter(([n]) => n).map((x) => x.join(" ")).join(", ")}</p>` : ""}</div></div>
+      ${rows.length ? `<ul class="d-act-rows">${rows.map((list) => actionRow(d, list)).join("")}</ul>` : ""}${pub.open ? actionDetails(d) : ""}</div>`;
   }
 
   function viewResult(d) {
     if (!d.pub) return notice("info", "Ten model nie był jeszcze wystawiany.", btn("openModel", "Przejdź do wystawienia", { cls: "btn-sm", data: { id: d.id, stage: PUBLISH } }));
     const { pub } = d;
-    const errors = failed(d);
     const nextId = S.open.find((id) => id !== d.id && !readOnly(S.drafts[id]) && !(waiting(S.drafts[id]) && firstOpenStage(S.drafts[id]) === PUBLISH));
     const next = nextId ? btn("openModel", `Następny: ${esc(name(S.drafts[nextId]))}`, { data: { id: nextId }, cls: pub.state === "partial" ? "" : "btn-important" }) : btn("go", "Wróć do listy", { data: { to: "Wystawianie" } });
-    const head = { running: `Wystawiam: ${published(d)} z ${planned(d)} ofert`, partial: `Wystawiono ${published(d)} z ${planned(d)} ofert. Nieudane: ${errors.length}`, done: `Wystawiono wszystko: ${plural(published(d), "oferta", "oferty", "ofert")}` }[pub.state];
-    const sub = { running: "Publikacja trwa w tle. Możesz zamknąć kartę i pracować dalej.", partial: "Udane oferty już działają. Ponowienie dotyczy tylko nieudanych.", done: "Model zniknął z wersji roboczych." }[pub.state];
-    const channel = (label, state) => `<span class="row text-sm">${state === "ok" ? icon("check", "text-success") : icon("loader-circle", "spin")} ${label}</span>`;
-    const skipped = pub.offers.filter((o) => o.state === "skip").length;
-    return `<div class="card"><div class="card-content stack"><div class="row between"><div><h2 class="text-lg font-medium">${head}</h2><p class="text-sm text-muted">${sub}</p></div>${next}</div>
-      ${progress(published(d), planned(d), pub.state === "done" ? "is-ok" : "")}
-      ${matrix(d, (c, s) => { const o = pub.offers.find((x) => x.ref === colorLabel(c) && x.size === s); return offerCell(o.state, { ok: "wystawiona", skip: "pominięta, stan 0", wait: "czeka", busy: "wystawiam", error: "nieudana" }[o.state]); })}
-      <div class="row gap-6">${channel("Sklep", pub.store)}${channel("Merchant Center", pub.merchant)}${skipped ? `<span class="text-sm text-muted">– pominięte, stan 0: ${skipped}</span>` : ""}</div></div></div>
-      ${errors.length ? `<div class="card"><div class="card-content stack"><div class="row between"><h2 class="font-medium">Nieudane oferty</h2>${btn("retry", `Ponów nieudane (${errors.length})`, { cls: "btn-important", ic: "refresh-cw", off: pub.state === "running" })}</div>
-        ${errors.map((o) => `<div class="a-notice is-error">${icon("circle-alert")}<span class="grow"><b>${o.color}, rozmiar ${o.size}</b><br>${esc(o.message)}</span>${o.fixable ? `<label class="a-price text-sm">Długość wkładki <input class="input" style="width:5rem" inputmode="decimal" data-f="length:${pub.offers.indexOf(o)}" value="${esc(o.length)}" aria-invalid="${!lengthOk(o.length)}"> cm</label>${lengthOk(o.length) ? "" : '<span class="text-sm text-muted" style="width:100%;text-align:right">Allegro przyjmuje wartości co 0,5 cm, np. 25,5</span>'}` : ""}</div>`).join("")}</div></div>` : ""}`;
+    const offers = published(d);
+    const left = pub.items.filter((o) => o.state !== "ok");
+    const [head, sub] = pub.gone && left.length ? ["Publikacja jest niepełna", `Brakuje: ${left.length} z ${planned(d)}. Wznowienie utworzy tylko brakujące, gotowych nie powtórzy.`]
+      : pub.state === "done" ? ["Model wystawiony", `${plural(offers, "oferta", "oferty", "ofert")} na Allegro, ${plural(d.colors.length, "kolor", "kolory", "kolorów")} w sklepie${d.merchantOn ? " i w Merchant Center" : ""}. Model zniknął z wersji roboczych.`]
+        : pub.state === "running" ? ["Publikacja", "Trwa w tle. Możesz zamknąć kartę i pracować dalej."]
+          : offers ? ["Publikacja", `Model jest w sklepie ze wszystkimi kolorami, a udane oferty już działają. ${pub.state === "stopped" ? "Reszta czeka na uruchomienie." : "Zostały poniższe sprawy."}`]
+            : ["Publikacja", pub.state === "stopped" ? "Publikacja zatrzymana, zanim powstała pierwsza oferta." : "Nic nie powstało. Możesz zmienić w karcie wszystko, nie tylko błędne pole."];
+    return `<div class="row between"><div class="row">${pub.state === "done" ? icon("circle-check", "icon-lg text-success") : ""}<div><h2 class="text-lg font-medium">${head}</h2><p class="text-sm text-muted">${sub}</p></div></div><div class="row">${pub.state === "done" ? btn("go", "Zobacz oferty", { cls: "btn-outline", data: { to: "Po wystawieniu" } }) : ""}${pub.gone && left.length ? btn("resume", `Wznów publikację (${left.length})`, { cls: "btn-important", ic: "play" }) : ""}${next}</div></div>
+      ${pub.gone && left.length ? `<ul class="d-left">${d.colors.map((c, ci) => [c, left.filter((o) => o.ci === ci)]).filter(([, list]) => list.length).map(([c, list]) => `<li>${esc(colorLabel(c))}: ${list.map((o) => (o.size ? `rozmiar ${o.size}` : "Merchant Center")).join(", ")}</li>`).join("")}</ul>` : pub.gone ? "" : actionBlock(d)}
+      ${pub.zero.length ? `<p class="text-sm text-muted">Bez oferty, stan 0: ${zeroText(pub.zero, d.colors.length)}.</p>` : ""}`;
   }
+  const zeroText = (zero, colors) => (zero.length === colors && colors > 1 && zero.every(([, list]) => list.join() === zero[0][1].join()) ? `rozmiar ${zero[0][1].join(", ")} we wszystkich kolorach` : zero.map(([color, list]) => `${color} ${list.join(", ")}`).join("; "));
 
   // ---------- Okna ----------
 
@@ -1215,6 +1431,17 @@
       const picked = cards.filter((k) => !dialog.off.includes(k.id));
       return dialogFrame("Sprawdź przed zatwierdzeniem", `<p class="dialog-description">Każdy wiersz powinien pokazywać jeden kolor jednego buta. Po zatwierdzeniu grup nie zmienisz.</p><div class="stack">${cards.map((k) => `<div class="stack gap-2"><label class="label"><input type="checkbox" class="checkbox" data-act="approvePick" data-k="${k.id}" ${dialog.off.includes(k.id) ? "" : "checked"}> ${esc(name(k))}</label>${k.groups.map((g) => `<div class="row"><span class="text-sm" style="width:8rem">${esc(colorLabel(g))}</span><span class="a-mini">${g.photoIds.map((id) => `<span class="f1-thumb">${photo(byId.get(id))}</span>`).join("")}</span></div>`).join("")}</div>`).join('<div class="separator"></div>')}</div>`,
         cancel + btn("approve", `Zatwierdź ${modelsText(picked.length)}`, { cls: "btn-important", off: !picked.length }), true);
+    }
+    if (dialog.type === "number") {
+      const o = draft().pub.items.find((x) => x.id === dialog.id);
+      const good = /^\d{10,11}$/.test(dialog.number);
+      return dialogFrame("Podaj numer oferty", `<p class="dialog-description">${esc(o.ref)}, rozmiar ${o.size}. Numer jest w adresie oferty na Allegro. Panel sprawdzi, czy to oferta tego rozmiaru, i podłączy ją do modelu.</p><input class="input" inputmode="numeric" data-f="offerNumber" value="${esc(dialog.number)}" placeholder="np. 17384920561" aria-label="Numer oferty" autocomplete="off">`, `<span class="grow text-sm text-muted">${dialog.number && !good ? "Numer ma 10 albo 11 cyfr." : ""}</span>${cancel}${btn("saveNumber", "Podłącz ofertę", { cls: "btn-important", ic: "check", off: !good })}`);
+    }
+    if (dialog.type === "delete") {
+      const imp = dialog.kind === "import" ? S.imports.find((i) => i.id === dialog.id) : null;
+      const d = S.drafts[dialog.id];
+      const count = imp ? sequence(imp).length : d.colors.reduce((sum, c) => sum + c.photos.length, 0);
+      return dialogFrame(imp ? `Usunąć ${imp.label.replace("Import", "import")}?` : `Usunąć ${esc(name(d))}?`, `<p class="dialog-description">${imp ? `Znikną wszystkie grupy i ${photosText(count)}, także surowe pliki. Modele już zatwierdzone z tego importu zostają.` : `Zniknie wersja robocza i ${photosText(count)}, także surowe pliki.`} Tego nie da się cofnąć.</p>`, cancel + btn("confirmDelete", "Usuń", { cls: "btn-destructive", ic: "trash-2" }));
     }
     if (dialog.type === "zoom") { const p = byId.get(dialog.id); return dialogFrame(`${p.file}, ${p.time}`, `<div class="f1-tile">${photo(p)}</div>`, btn("zoomBy", "Poprzednie", { ic: "chevron-left", data: { by: -1 } }) + btn("zoomBy", "Następne", { ic: "chevron-right", data: { by: 1 } })); }
     const d = draft();
@@ -1238,13 +1465,17 @@
     if (dialog.type === "joinStock") return dialogFrame("Z którego koloru wziąć liczby?", `<p class="dialog-description">Kolory mają różne stany. Wybrane liczby zastąpią pozostałe.</p><div class="stack gap-2">${d.colors.map((c, ci) => btn("joinStock", `${esc(colorLabel(c))}: ${d.sizes.map((s) => c.stock[s] || "–").join(", ")}`, { cls: "btn-outline", data: { c: ci } })).join("")}</div>`, cancel);
     if (dialog.type === "table") {
       const { table } = dialog;
-      const errors = tableErrors(table);
-      return dialogFrame("Nowa tabela rozmiarów", `<div class="stack">
+      const { edit } = dialog;
+      const errors = tableErrors(table, edit);
+      const lost = edit && d.tableLost;
+      return dialogFrame(edit ? `Tabela „${esc(table.name)}”` : "Nowa tabela rozmiarów", `<div class="stack">
+          ${dialog.refused ? notice("error", "Allegro nie przyjęło tabeli: nazwa jest już zajęta na koncie. Tabela jest zapisana w panelu. Zmień nazwę i spróbuj ponownie.", "", "circle-alert") : lost ? notice("warn", "Allegro nie ma tej tabeli. Sprawdź dane i zapisz, wtedy powstanie.", "", "triangle-alert") : ""}
+          ${edit ? '<p class="text-sm text-muted">Z tabeli mogą korzystać także inne modele. Zmiana obejmie je wszystkie.</p>' : ""}
           <div class="grid-2"><div class="field"><label class="label" for="tn">Nazwa tabeli</label><input id="tn" class="input" maxlength="32" data-f="table:name" value="${esc(table.name)}" placeholder="np. Lavora sneakersy 36–41" autocomplete="off"></div>
           <div class="field"><span class="label">Charakterystyka rozmiarówki</span>${select("table:accuracy", table.accuracy, ["normalna", "zaniżona", "zawyżona"], null, "Charakterystyka rozmiarówki")}</div></div>
-          <table class="table d-size-rows"><thead><tr><th>Rozmiar</th><th>Długość wkładki (cm)</th><th></th></tr></thead><tbody>${table.rows.map((r, n) => `<tr><td><input class="input" data-f="table:size:${n}" value="${esc(r[0])}" aria-label="Rozmiar, wiersz ${n + 1}" placeholder="np. 36"></td><td><input class="input" inputmode="decimal" data-f="table:length:${n}" value="${esc(r[1])}" aria-label="Długość wkładki, wiersz ${n + 1}" placeholder="np. 23,5"></td><td>${btn("tableDrop", "", { ic: "x", cls: "btn-sm btn-ghost", off: table.rows.length < 2, data: { n }, title: `Usuń wiersz ${n + 1}` })}</td></tr>`).join("")}</tbody></table>
-          <div>${btn("tableRow", "Dodaj rozmiar", { ic: "plus", cls: "btn-sm btn-outline" })}</div></div>`,
-        `<span class="grow text-sm text-muted">${errors[0] ?? ""}</span>${btn("closeDialog", "Odrzuć", { cls: "btn-outline", data: { force: 1 } })}${btn("saveTable", "Dodaj tabelę", { cls: "btn-important", ic: "plus", off: errors.length > 0 })}`);
+          <table class="table d-size-rows"><thead><tr><th>Rozmiar</th><th>Długość wkładki (cm)</th><th></th></tr></thead><tbody>${table.rows.map((r, n) => `<tr><td><input class="input" data-f="table:size:${n}" value="${esc(r[0])}" ${edit ? "disabled" : ""} aria-label="Rozmiar, wiersz ${n + 1}" placeholder="np. 36"></td><td><input class="input" inputmode="decimal" data-f="table:length:${n}" value="${esc(r[1])}" aria-label="Długość wkładki, wiersz ${n + 1}" placeholder="np. 23,5"></td><td>${edit ? "" : btn("tableDrop", "", { ic: "x", cls: "btn-sm btn-ghost", off: table.rows.length < 2, data: { n }, title: `Usuń wiersz ${n + 1}` })}</td></tr>`).join("")}</tbody></table>
+          ${edit ? "" : `<div>${btn("tableRow", "Dodaj rozmiar", { ic: "plus", cls: "btn-sm btn-outline" })}</div>`}</div>`,
+        `<span class="grow text-sm text-muted">${errors[0] ?? ""}</span>${btn("closeDialog", "Odrzuć", { cls: "btn-outline", data: { force: 1 } })}${btn("saveTable", edit ? "Zapisz tabelę" : "Dodaj tabelę", { cls: "btn-important", ic: edit ? "check" : "plus", off: errors.length > 0 })}`);
     }
     if (dialog.type === "image") {
       const s = sectionById(d, dialog.s);
@@ -1288,6 +1519,7 @@
     const root = sections[screen];
     const scroll = root.querySelector(".a-nav")?.scrollTop ?? 0;
     if (screen !== "Po wystawieniu") root.innerHTML = { Wystawianie: viewList, Import: viewImport }[screen]?.() ?? viewCard();
+    unlockFix(root);
     if (root.querySelector(".a-nav")) root.querySelector(".a-nav").scrollTop = scroll;
     const dialogScroll = dialogRoot.querySelector(".dialog")?.scrollTop ?? 0;
     dialogRoot.innerHTML = viewDialog();
@@ -1311,7 +1543,7 @@
     // ogólne
     go: ({ to }) => go(to),
     closeDialog: ({ force }, el, event) => { if (force || (event.target === el && S.dialog.type !== "table")) S.dialog = null; },
-    focus: ({ key }) => { if (key.startsWith("title:")) S.titleAt = Number(key.slice(6)); setTimeout(() => {
+    focus: ({ key }) => { if (/^(title|merchant):/.test(key)) S.titleAt = Number(key.split(":")[1]); setTimeout(() => {
       const el = document.querySelector(`[data-f="${CSS.escape(key)}"]`);
       el?.scrollIntoView({ block: "center" });
       ((el?.dataset.f.startsWith("param:") && el.querySelector("button, input, select")) || el)?.focus({ preventScroll: true });
@@ -1381,6 +1613,18 @@
       const target = imp.cards.find((x) => x.id === v);
       changeImport(imp, () => { const own = imp.cards.find((x) => x.id === k); if (target) mergeCards(target, own); else own.decision = v || null; });
     },
+    askDelete: ({ kind, id }) => { S.dialog = { type: "delete", kind, id }; },
+    confirmDelete: () => {
+      const { kind, id } = S.dialog;
+      S.dialog = null;
+      if (kind === "import") { S.imports = S.imports.filter((i) => i.id !== id); toast("Usunięto import razem ze zdjęciami."); if (screen === "Import") go("Wystawianie"); return; }
+      const label = name(S.drafts[id]);
+      delete S.drafts[id];
+      S.order = S.order.filter((x) => x !== id);
+      S.open = S.open.filter((x) => x !== id);
+      S.selected = (S.selected ?? []).filter((x) => x !== id);
+      toast(`Usunięto ${label} razem ze zdjęciami.`);
+    },
     askApprove: () => { S.dialog = { type: "approve", off: [] }; },
     approvePick: ({ k }) => { const { off } = S.dialog; S.dialog.off = off.includes(k) ? off.filter((x) => x !== k) : [...off, k]; },
     approve: () => { const imp = currentImport(); approve(imp, completeCards(imp).filter((k) => !S.dialog.off.includes(k.id))); },
@@ -1398,7 +1642,7 @@
       toast(`„${STAGES[i]}” gotowe.`, "undoDone", "Cofnij", { id: d.id, stage: i });
       openModel(d.id, nextStage(d, i));
     },
-    undoDone: ({ id, stage }) => { const d = draft(id); S.toast = null; if (!d || d.pub) return; d.done[stage] = false; openModel(d.id, Number(stage)); },
+    undoDone: ({ id, stage }) => { const d = draft(id); S.toast = null; if (!d || live(d)) return; d.done[stage] = false; openModel(d.id, Number(stage)); },
     saveAgain: () => touch(draft()),
     openPhoto: ({ c, i }) => { S.dialog = { type: "photo", c: Number(c), i: Number(i) }; },
     photoBy: ({ by }) => {
@@ -1435,7 +1679,8 @@
     newTable: () => { S.dialog = { type: "table", table: { name: tableMatches().length ? "" : S.tableQuery, accuracy: "normalna", rows: [["", ""]] } }; S.pop = null; },
     tableRow: () => { const { rows } = S.dialog.table; const [size, length] = rows.at(-1); const next = size.includes("-") ? size.split("-").map((x) => Number(x) + 2).join("-") : size ? String(Number(size) + 1) : ""; rows.push([next, length ? fmt(toNumber(length) + 0.5) : ""]); setTimeout(() => dialogRoot.querySelector(`[data-f="table:length:${rows.length - 1}"]`)?.select()); },
     tableDrop: ({ n }) => { S.dialog.table.rows.splice(Number(n), 1); },
-    saveTable: () => { const { table } = S.dialog; const key = table.name.trim(); S.tables[key] = table.rows.map(([size, length]) => [size, toNumber(length)]); S.dialog = null; A.pickTable({ v: key }); toast(`Dodano tabelę „${key}” i wybrano ją dla tego modelu.`); },
+    editTable: () => { const d = draft(); S.dialog = { type: "table", edit: d.sizeTable, refused: d.tableLost === "refused", table: { name: d.sizeTable, accuracy: "normalna", rows: S.tables[d.sizeTable].map(([size, length]) => [size, fmt(length)]) } }; },
+    saveTable: () => { const { table, edit } = S.dialog; if (edit) { const d = draft(); const title = table.name.trim(); if (title !== edit) delete S.tables[edit]; S.tables[title] = table.rows.map(([size, length]) => [size, toNumber(length)]); Object.values(S.drafts).forEach((x) => { if (x.sizeTable === edit) Object.assign(x, { sizeTable: title, tableLost: false }); }); S.dialog = null; if (!d.fix) touch(d); toast(`Zapisano tabelę „${title}” w panelu i na Allegro.`); return; } const key = table.name.trim(); S.tables[key] = table.rows.map(([size, length]) => [size, toNumber(length)]); S.dialog = null; A.pickTable({ v: key }); toast(`Dodano tabelę „${key}” i wybrano ją dla tego modelu.`); },
     splitStock: () => { const d = draft(); splitStock(d); touch(d); },
     askJoinStock: () => { const d = draft(); const same = d.colors.every((c) => d.sizes.every((s) => c.stock[s] === d.colors[0].stock[s])); if (same) A.joinStock({ c: 0 }); else S.dialog = { type: "joinStock" }; },
     joinStock: ({ c }) => { const d = draft(); d.shared = { ...d.colors[c].stock }; d.split = false; S.dialog = null; touch(d); },
@@ -1448,16 +1693,17 @@
     toggleParam: ({ p, v }) => { const d = draft(); const param = d.params[p]; param.value = param.value.includes(v) ? param.value.filter((x) => x !== v) : [...param.value, v]; param.status = param.value.length ? "ok" : "empty"; touch(d); },
     acceptParam: ({ p }) => { const d = draft(); d.params[p].status = "ok"; touch(d); },
     acceptParams: () => { const d = draft(); d.params.forEach((p) => { if (p.status === "proposal") p.status = "ok"; }); touch(d); },
+    toggleFeature: ({ v }) => { const d = draft(); d.features = d.features.includes(v) ? d.features.filter((x) => x !== v) : [...d.features, v]; d.featuresState = d.features.length ? "ok" : "empty"; touch(d); },
+    acceptFeatures: () => { const d = draft(); d.featuresState = "ok"; touch(d); },
+    rejectFeatures: () => { const d = draft(); Object.assign(d, { features: [], featuresState: "empty" }); touch(d); },
+    producersAgain: () => { const d = draft(); later(() => { d.producersDown = false; }, 600); },
     titleColor: ({ c }) => { S.titleAt = Number(c); setTimeout(() => document.getElementById("title")?.focus()); },
-    useTitle: ({ c, p }) => { const d = draft(); const color = d.colors[c]; Object.assign(color, { title: color.proposals[p], from: "ai" }); touch(d); },
+    useTitle: ({ c, p }) => { const d = draft(); const color = d.colors[c]; setTitle(color, color.proposals[p], "ai"); touch(d); },
     copyTitle: ({ c }) => {
       const d = draft();
       const source = d.colors[c];
-      S.titlesBefore = { id: d.id, titles: d.colors.map(({ title, from }) => ({ title, from })) };
-      d.colors.forEach((o) => {
-        if (o === source) return;
-        Object.assign(o, { title: recolor(source.title, source.color, o.color).text, from: "copied" });
-      });
+      S.titlesBefore = { id: d.id, titles: d.colors.map(({ title, from, merchant }) => ({ title, from, merchant })) };
+      d.colors.forEach((o) => { if (o !== source) setTitle(o, source.title, "copied"); });
       touch(d);
       toast("Tytuł skopiowany do pozostałych kolorów.", "undoTitles", "Cofnij");
     },
@@ -1475,12 +1721,24 @@
     importPick: ({ n }) => { S.dialog.n = Number(n); },
     importDescription: () => { const d = draft(); const { n } = S.dialog; S.dialog = null; importDescription(d, n); touch(d); toast(`Zaimportowano opis z modelu ${d.imported}.`, "undoDescription", "Cofnij"); },
     undoDescription: () => { const d = draft(S.before?.id); if (d) Object.assign(d, { sections: S.before.sections, imported: S.before.imported }); S.before = null; S.toast = null; if (d) touch(d); },
+    downloadRaw: () => { const d = draft(); toast(`Pobieranie ${photosText(d.colors.reduce((sum, c) => sum + c.photos.filter((p) => !p.kind).length, 0))} w pliku ZIP.`); },
     preview: () => { S.dialog = { type: "description", c: 0 }; },
     // publikacja
     offerPreview: () => { S.dialog = { type: "offer", c: 0 }; },
     postpone: ({ c }) => { const d = draft(); const copy = postpone(d, Number(c)); touch(d); toast(`Kolor ${copy.colors[0].color} jest w osobnej wersji roboczej. Wystawisz go po wystawieniu modelu.`); },
     publish: () => { const d = draft(); startPublish(d); go("Wynik"); },
-    retry: () => retry(draft()),
+    toggleAction: () => { const { pub } = draft(); pub.open = !pub.open; },
+    stopPublish: () => { draft().pub.stopping = true; },
+    retryItems: ({ ids, sure }) => { const d = draft(); const list = d.pub.items.filter((o) => ids.split(",").includes(o.id)); if (sure) list.forEach((o) => (o.confirmed = true)); run(d, list); },
+    runSkipped: () => { const d = draft(); run(d, items(d, "stop")); },
+    resume: () => { const d = draft(); run(d, d.pub.items.filter((o) => o.state !== "ok")); },
+    settle: () => { draft().pub.gone = true; },
+    outside: () => toast("W aplikacji otwiera się oferta albo wpis w nowej karcie."),
+    askNumber: ({ ids }) => { S.dialog = { type: "number", id: ids, number: "" }; },
+    saveNumber: () => { const d = draft(); const o = d.pub.items.find((x) => x.id === S.dialog.id); Object.assign(o, { state: "ok", reason: "" }); S.dialog = null; if (!failed(d).length) finishPublish(d); },
+    fixItem: ({ fix, c }) => startFix(draft(), fix, Number(c)),
+    cancelFix: () => { const d = draft(); const { before } = d.fix; Object.assign(d, { colors: before.colors, params: before.params, done: before.done, fix: null }); if (before.table) S.tables[d.sizeTable] = before.table; go("Wynik"); },
+    saveFix: () => { const d = draft(); d.pub.fixed.push(d.fix.kind); d.fix = null; go("Wynik"); },
   };
 
   function movePhoto(c, from, to) { const d = draft(); const { photos } = d.colors[c]; photos.splice(to, 0, ...photos.splice(from, 1)); touch(d); warnNumbers(d, true); }
@@ -1509,11 +1767,11 @@
   }
 
   const toNumber = (text) => Number(String(text).replace(",", "."));
-  function tableErrors({ name: title, rows }) {
+  function tableErrors({ name: title, rows }, edit = "") {
     const out = [];
     const key = title.trim();
     if (key.length < 3) out.push("Wpisz nazwę, co najmniej 3 znaki.");
-    if (S.tables[key]) out.push("Tabela o tej nazwie już istnieje.");
+    if (S.tables[key] && key !== edit) out.push("Tabela o tej nazwie już istnieje.");
     if (rows.some(([size]) => !/^(\d{2}|\d{2}-\d{2})$/.test(size))) out.push("Rozmiar wpisz jako 42 albo 31-32.");
     if (new Set(rows.map((r) => r[0])).size < rows.length) out.push("Ten sam rozmiar jest dwa razy.");
     if (rows.some(([, length]) => !(toNumber(length) > 0))) out.push("Wpisz długość wkładki przy każdym rozmiarze.");
@@ -1550,20 +1808,22 @@
     if (kind === "group") { const imp = currentImport(); changeImport(imp, () => { groupById(imp, a).g[b] = value; }, key); return; }
     if (kind === "secprompt") { const d = draft(); sectionById(d, a).prompt = Object.keys(PROMPTS).find((k) => PROMPTS[k] === value) ?? ""; touch(d); return; }
     if (kind === "prompt") { S.prompts[key.slice(7)] = value; return; }
+    if (kind === "offerNumber") { S.dialog.number = value.replace(/\D/g, "").slice(0, 11); return; }
     if (kind === "tableQuery") { S.tableQuery = value; S.tableAt = 0; return; }
     if (kind === "comboQuery") { S.comboQuery = value; S.comboAt = 0; return; }
     if (kind === "importQuery") { S.dialog.query = value; return; }
     if (kind === "table") { const { table } = S.dialog; if (b === undefined) table[a] = value; else table.rows[b][a === "size" ? 0 : 1] = a === "size" ? value.replace(/[^\d-]/g, "").slice(0, 5) : decimal(value); return; }
     if (kind === "preview") { S.dialog[a] = a === "c" ? draft().colors.findIndex((c) => colorLabel(c) === value) : value; return; }
     const d = draft();
-    if (kind === "length") { d.pub.offers[a].length = decimal(value); return; }
     if (kind === "d") {
       d[a] = a.endsWith("Price") ? decimal(value) : value;
       if (a === "suggestedPrice" && !d.posTouched) d.prices.POS = d.suggestedPrice;
     }
     if (kind === "stock") (a === "all" ? d.shared : d.colors[a].stock)[b] = digits(value);
     if (kind === "param") { const p = d.params[a]; p.value = p.options ? value : decimal(value); p.status = p.value ? "ok" : "empty"; }
-    if (kind === "title") Object.assign(d.colors[a], { title: value, from: "own" });
+    if (kind === "title") setTitle(d.colors[a], value, "own");
+    if (kind === "merchant") d.colors[a].merchant = value;
+    if (kind === "merchantOn") d.merchantOn = !d.merchantOn;
     if (kind === "sec") { const s = sectionById(d, a); s.texts[b][key.split(":")[3]] = value; Object.assign(s, { status: hasText(s) ? "ok" : "empty", ai: "none" }); }
     if (kind === "price") { d.prices[a] = decimal(value); if (a === "POS") d.posTouched = true; }
     if (kind === "term") d.terms[a] = value;

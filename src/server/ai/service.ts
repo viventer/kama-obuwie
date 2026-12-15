@@ -1,8 +1,40 @@
 import "server-only";
 
-import type { Actor } from "@/server/auth/permissions";
-import type { ProposalFix } from "./schemas";
-import type { AiTask, AiVersionContent, RequestProposalResult } from "./types";
+import { randomUUID } from "node:crypto";
+import { Client } from "@upstash/qstash";
+import { type Actor, authorize } from "@/server/auth/permissions";
+import { getQstashEnv } from "@/server/env";
+import { AppError, logError } from "@/server/errors";
+import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
+import { actorIdOf, periodOf, release, reserve } from "./limits";
+import { estimateCost, toMicroUsd } from "./models";
+import {
+  type ProposalFix,
+  ProposalFixSchema,
+  SubjectKeySchema,
+} from "./schemas";
+import {
+  type BeforeGenerating,
+  cancelGenerating,
+  putJob,
+  readProposals,
+  runningGeneration,
+  saveAccepted,
+  startGenerating,
+  takeJob,
+  versionNotFound,
+} from "./store";
+import type {
+  AiReservation,
+  AiTask,
+  AiVersionContent,
+  RequestProposalResult,
+} from "./types";
+
+/** After the time limit of a task: then a generation shows as failed. */
+const GENERATING_SPARE_MS = 60_000;
+/** After the time limit of a task: then the reservation belongs to a call nobody will settle. */
+const RESERVATION_SPARE_MS = 5 * 60_000;
 
 /**
  * Starts one generation for a field and returns in under a second; the result comes to `aiProposals` (spec §3.2).
@@ -13,13 +45,155 @@ import type { AiTask, AiVersionContent, RequestProposalResult } from "./types";
  * - Expected failures (no access, a version that is gone, the queue is down) are AppError with a Polish message.
  */
 export async function requestProposal<Input>(
-  _actor: Actor,
-  _task: AiTask<Input>,
-  _subjectKey: string,
-  _input: Input,
-  _fix?: ProposalFix,
+  actor: Actor,
+  task: AiTask<Input>,
+  subjectKey: string,
+  input: Input,
+  fix?: ProposalFix,
 ): Promise<RequestProposalResult> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  SubjectKeySchema.parse(subjectKey);
+  const correctionOf = fix ? parseFix(fix) : null;
+  const correction = correctionOf
+    ? {
+        instruction: correctionOf.instruction,
+        previous: await getProposalVersion(
+          actor,
+          subjectKey,
+          correctionOf.basedOn,
+        ),
+      }
+    : undefined;
+
+  const now = new Date();
+  const { day, month, resetsAt } = periodOf(now);
+  const jobId = randomUUID();
+  const reservation: AiReservation = {
+    jobId,
+    actorId: actorIdOf(actor),
+    day,
+    month,
+    amountMicroUsd: toMicroUsd(estimateCost(task, input, correction)),
+    expiresAt: now.getTime() + task.timeoutMs + RESERVATION_SPARE_MS,
+  };
+
+  let before: BeforeGenerating = { generating: null, error: null };
+  try {
+    const place = await reserve(reservation, now);
+    if (place.status === "LIMIT") {
+      const [proposal] = await readProposals([subjectKey]);
+      const running = runningGeneration(proposal, now);
+      return running
+        ? { status: "GENERATING", jobId: running.jobId }
+        : {
+            status: "LIMIT",
+            scope: place.scope,
+            resetsAt:
+              place.scope === "COMPANY" ? resetsAt.company : resetsAt.user,
+          };
+    }
+    const started = await startGenerating(subjectKey, task.feature, {
+      jobId,
+      startedAt: now.toISOString(),
+      expiresAt: new Date(
+        now.getTime() + task.timeoutMs + GENERATING_SPARE_MS,
+      ).toISOString(),
+      by: reservation.actorId,
+      instruction: correctionOf?.instruction ?? null,
+      basedOn: correctionOf?.basedOn ?? null,
+    });
+    if (started.status === "busy") {
+      await undo([release(reservation)]);
+      return { status: "GENERATING", jobId: started.jobId };
+    }
+    before = started.before;
+    await putJob({
+      jobId,
+      taskId: task.id,
+      subjectKey,
+      input,
+      fix: correctionOf,
+      reservation,
+    });
+    await send(jobId);
+    return { status: "GENERATING", jobId };
+  } catch (error) {
+    logError("ai.request", error, subjectKey);
+    // A failed send may still have arrived. The worker and this request both take the job, and only one gets it.
+    if (error instanceof SendError && !(await takeBack(jobId)))
+      return { status: "GENERATING", jobId };
+    await undo([
+      release(reservation),
+      cancelGenerating(subjectKey, jobId, before),
+    ]);
+    throw new AppError(
+      "EXTERNAL",
+      "Nie udało się wygenerować propozycji. Spróbuj ponownie.",
+    );
+  }
+}
+
+function parseFix(fix: ProposalFix): ProposalFix {
+  const parsed = ProposalFixSchema.safeParse(fix);
+  if (!parsed.success)
+    throw new AppError(
+      "INVALID",
+      "Napisz, co poprawić. Polecenie może mieć najwyżej 500 znaków.",
+    );
+  return parsed.data;
+}
+
+/**
+ * True when the job is ours again, so the model will not be called. When Redis does not answer, nobody knows, and the
+ * money stays reserved: the field shows an error after its time.
+ */
+async function takeBack(jobId: string): Promise<boolean> {
+  try {
+    return (await takeJob(jobId)) !== null;
+  } catch (error) {
+    logError("ai.takeBack", error, jobId);
+    return false;
+  }
+}
+
+/** Every step runs, also when another one fails. */
+async function undo(steps: Promise<void>[]): Promise<void> {
+  for (const step of await Promise.allSettled(steps))
+    if (step.status === "rejected") logError("ai.undo", step.reason);
+}
+
+class SendError extends Error {
+  constructor(cause: unknown) {
+    super(
+      `QStash did not confirm the message: ${cause instanceof Error ? cause.message : typeof cause}`,
+    );
+    this.name = "SendError";
+  }
+}
+
+let client: Client | undefined;
+
+/** Like in background actions: the repeats of the shared client hold a click for seconds while QStash is down. */
+function qstash(): Client {
+  client ??= new Client({
+    token: getQstashEnv().QSTASH_TOKEN,
+    retry: { retries: 3, backoff: () => 150 },
+  });
+  return client;
+}
+
+async function send(jobId: string): Promise<void> {
+  try {
+    await qstash().publishJSON({
+      url: `${getInternalBaseUrl()}/api/jobs/ai-proposals`,
+      body: { jobId },
+      // Only for the delivery: the worker takes the job once and answers 200 whatever the model does.
+      retries: 3,
+      deduplicationId: jobId,
+    });
+  } catch (error) {
+    throw new SendError(error);
+  }
 }
 
 /**
@@ -27,11 +201,15 @@ export async function requestProposal<Input>(
  * parses `output` with the schema of its task. AppError NOT_FOUND when the version is gone.
  */
 export async function getProposalVersion(
-  _actor: Actor,
-  _subjectKey: string,
-  _n: number,
+  actor: Actor,
+  subjectKey: string,
+  n: number,
 ): Promise<AiVersionContent> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  const [proposal] = await readProposals([subjectKey]);
+  const version = proposal?.versions.find((candidate) => candidate.n === n);
+  if (!version) throw versionNotFound();
+  return { output: version.output, imagePath: version.imagePath };
 }
 
 /**
@@ -39,10 +217,16 @@ export async function getProposalVersion(
  * text first. AppError NOT_FOUND when the version is gone.
  */
 export async function markProposalAccepted(
-  _actor: Actor,
-  _subjectKey: string,
-  _n: number,
-  _options: { edited: boolean },
+  actor: Actor,
+  subjectKey: string,
+  n: number,
+  { edited }: { edited: boolean },
 ): Promise<void> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  await saveAccepted(subjectKey, {
+    n,
+    by: actorIdOf(actor),
+    at: new Date().toISOString(),
+    edited,
+  });
 }

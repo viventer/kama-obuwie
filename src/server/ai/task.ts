@@ -8,6 +8,7 @@ import type {
   AiTask,
   AiTextTask,
 } from "./types";
+import { untrusted } from "./untrusted";
 
 /**
  * Describes one AI call of a feature (spec §7.1). The task lives in the module of the feature, which exports it from
@@ -28,9 +29,28 @@ export function defineAiTask(task: AiTask): AiTask {
  * instruction. The engine, the cost estimate and the prompt tests build it only here.
  */
 export function buildTaskMessage<Input>(
-  _task: AiTask<Input>,
-  _input: Input,
-  _correction?: AiCorrection,
+  task: AiTask<Input>,
+  input: Input,
+  correction?: AiCorrection,
 ): AiMessage & { system: string } {
-  throw new Error("not implemented");
+  const message = task.build(input);
+  if (!correction) return { system: task.system, ...message };
+
+  const { instruction, previous } = correction;
+  const images = [...(message.images ?? [])];
+  if (previous.imagePath) images.push(previous.imagePath);
+  return {
+    system: task.system,
+    prompt: [
+      message.prompt,
+      previous.imagePath
+        ? "Ostatni załączony obraz to poprzednia wersja wyniku."
+        : untrusted(
+            "Poprzednia wersja wyniku",
+            JSON.stringify(previous.output),
+          ),
+      `Popraw poprzednią wersję według polecenia użytkownika: ${instruction}`,
+    ].join("\n\n"),
+    ...(images.length > 0 ? { images } : {}),
+  };
 }

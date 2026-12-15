@@ -1,8 +1,10 @@
 import "server-only";
 
 import { publicEnv } from "@/lib/public-env";
+import type { ProductWithId } from "@/modules/catalog/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
+import { getDocumentFromAdminDB } from "@/server/firestore";
 import type {
   ChangePrices,
   ConnectOffers,
@@ -18,6 +20,7 @@ import { type FailedSize, updateSizeOffers } from "./allegro/sizeOffers";
 import { getStockPatch } from "./availability";
 import { reportFailure } from "./failure";
 import { syncGmcAvailability } from "./gmc/sync";
+import { hasAllegroOffers, publishModel } from "./publication/model";
 import { requireOffer } from "./queries";
 import { patchOffer, saveConnections } from "./store";
 
@@ -46,6 +49,7 @@ export async function editOffer(
     ...terms,
     name: size === "null" ? values.title : `${values.title} ${size}`.trim(),
   }));
+  await publishAfterFirstOffer(offerId);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
@@ -64,6 +68,7 @@ export async function setAvailability(
   const failed = await updateSizeOffers(offer, (size) =>
     getStockPatch(Number(availability[size].value) || 0),
   );
+  await publishAfterFirstOffer(offerId);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
@@ -132,6 +137,21 @@ function listOthers(group: Set<string>): Map<string, string[]> {
   return new Map(
     [...group].map((id) => [id, [...group].filter((other) => other !== id)]),
   );
+}
+
+/**
+ * "Popraw" of a failed publication leads here, so this edit may have created the first Allegro offer of a model that
+ * is not in the shop yet. A model that already is stays as it is.
+ */
+async function publishAfterFirstOffer(offerId: string): Promise<void> {
+  const offer = await requireOffer(offerId);
+  if (!offer.productId || !hasAllegroOffers(offer)) return;
+  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+    "products",
+    offer.productId,
+  );
+  if (!product || product.creationStage === "done") return;
+  await publishModel(offer.productId, offerId);
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

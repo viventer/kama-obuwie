@@ -6,6 +6,7 @@ import {
   retryItems,
 } from "@/modules/background-actions/server/service";
 import type { ProductWithId } from "@/modules/catalog/schemas";
+import { editOfferAction } from "@/modules/offers/actions";
 import type {
   OfferWithId,
   PostOfferFormValues,
@@ -40,6 +41,7 @@ import {
   seedSizingTable,
 } from "../../fixtures/seed";
 import { wipeAll } from "../../support/firebase";
+import { asRole } from "../../support/session";
 import { withRequest } from "../../support/shims/next/request-context";
 
 // A mistake here is a second offer on the live account, a lost offer id or a sold pair back on sale.
@@ -556,6 +558,38 @@ it("'Popraw' and 'Ponów' publish the corrected product, also in our offer", asy
 
   expect((await readSummary(actionId))?.state).toBe("succeeded");
   expect((await readOffers(productId))[BLACK].thumbnail).toContain("new.jpg");
+});
+
+it("a title corrected in the offer editor creates the first offer and puts the model in the shop", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  fake.refusedOffers.add(`${TITLES[BLACK]} 38`);
+  const { actionId } = await post(productId, { availability: stock("1", "0") });
+  await runPublication(actionId);
+  expect((await readProduct(productId))?.creationStage).toBe("postOffer");
+
+  const offer = (await readOffers(productId))[BLACK];
+  const { sellingPrices, shippingRates, returnPolicy, impliedWarranty } =
+    formValues();
+  const edited = await asRole("ADMIN", () =>
+    editOfferAction({
+      offerId: offer.id,
+      title: "Sneakersy Marka poprawione",
+      sellingPrices,
+      shippingRates,
+      returnPolicy,
+      impliedWarranty,
+    }),
+  );
+
+  expect(edited).toMatchObject({ ok: true, data: { warnings: [] } });
+  expect(await readProduct(productId)).toMatchObject({
+    creationStage: "done",
+    offersIds: { [BLACK]: offer.id },
+  });
+  await retryItems(anna, { actionId, keys: [`${offer.id}:38`] });
+  await runPublication(actionId);
+  expect((await readSummary(actionId))?.state).toBe("succeeded");
+  expect(fake.allegroOffers.size).toBe(1);
 });
 
 it("a refusal leads to the screen with the wrong field, and no answer stays unknown", async () => {

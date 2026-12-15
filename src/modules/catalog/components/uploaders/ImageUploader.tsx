@@ -29,7 +29,7 @@ export default function ImageUploader({
   className,
   disabled = false,
 }: ImageUploaderProps) {
-  // Changes only after an upload: `filePath` is set before the file exists.
+  // Changes only after an upload.
   const [imageUrl, setImageUrl] = useState(
     filePath ? getImageUrl(filePath) : "",
   );
@@ -47,25 +47,14 @@ export default function ImageUploader({
 
       (async () => {
         try {
-          const arrayBuffer = await file.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const bufferString = buffer.toString("base64");
-
+          const newFilePath = `${folderPath}/${getNewFileName(file.name)}`;
+          const newImageUrl = await uploadImageToStorage(file, newFilePath);
+          // The form keeps the path only once the file exists, so a failed upload leaves the old photo in place.
+          setFilePath(newFilePath);
+          setImageUrl(newImageUrl);
           if (filePath) {
             await deleteImageFromStorage(filePath);
           }
-
-          const newFileName = getNewFileName(file.name);
-          const newFilePath = `${folderPath}/${newFileName}`;
-          setFilePath(newFilePath);
-
-          const newImageUrl = await uploadImageToStorage(
-            bufferString,
-            newFilePath,
-            file.type,
-          );
-
-          setImageUrl(newImageUrl);
 
           showToast("Zdjęcie zostało przesłane.", "success");
         } catch (err) {
@@ -74,7 +63,7 @@ export default function ImageUploader({
         }
       })();
     },
-    [filePath, showToast],
+    [filePath, folderPath, setFilePath, showToast],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -90,7 +79,7 @@ export default function ImageUploader({
     e?.stopPropagation();
     if (!filePath) return;
     try {
-      deleteImageFromStorage(filePath);
+      await deleteImageFromStorage(filePath);
       setImageUrl("");
       setFilePath("");
       showToast("Obrazek został usunięty", "success");

@@ -11,15 +11,14 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export async function uploadImage(
   actor: Actor,
-  base64: string,
+  file: File,
   filePath: string,
-  contentType: string,
 ): Promise<string> {
   authorize(actor, "panel.access");
 
   const fileRef = adminStorage.bucket().file(filePath);
-  await fileRef.save(Buffer.from(base64, "base64"), {
-    metadata: { contentType },
+  await fileRef.save(Buffer.from(await file.arrayBuffer()), {
+    metadata: { contentType: file.type },
   });
   await fileRef.makePublic();
   return fileRef.publicUrl();
@@ -30,7 +29,8 @@ export async function deleteImage(
   filePath: string,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await adminStorage.bucket().file(filePath).delete();
+  // A file that is already gone must not block replacing the photo.
+  await adminStorage.bucket().file(filePath).delete({ ignoreNotFound: true });
 }
 
 /** Deletes the file and takes it off the product. */

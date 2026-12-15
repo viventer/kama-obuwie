@@ -164,12 +164,13 @@ export const deleteRawPhotoAction = createAction(
 // The functions below keep the signature the shared uploaders and the offer forms call, and throw instead of returning
 // a result. They move to `createAction` together with those callers.
 
+// The photo goes as a File, not a base64 string: React refuses action arguments with more than 1e6 array slots, and a
+// string inside the argument list counts its length, so any photo over ~750 kB failed.
 export async function uploadImageToStorage(
-  base64: string,
+  file: File,
   filePath: string,
-  contentType: string,
 ): Promise<string> {
-  return uploadImage(await requireUser(), base64, filePath, contentType);
+  return uploadImage(await requireUser(), file, filePath);
 }
 
 export async function deleteImageFromStorage(filePath: string): Promise<void> {

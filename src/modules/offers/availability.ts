@@ -19,10 +19,8 @@ export const orderByProductAvailability = (
   return aUnavailable - bUnavailable;
 };
 
-export const validateAvailability = (
-  availability: Offer["availability"],
-  mode: "edit" | "create" = "create",
-) => {
+/** A stock of 0 is allowed: the size is saved and gets no offer on Allegro. An empty one is not. */
+export const validateAvailability = (availability: Offer["availability"]) => {
   if (!availability || Object.keys(availability).length === 0) {
     return {
       message: "Brak dostępności produktu",
@@ -31,13 +29,9 @@ export const validateAvailability = (
   }
 
   for (const [size, sizeAvailability] of Object.entries(availability)) {
-    if (
-      !sizeAvailability?.value ||
-      sizeAvailability.value === "" ||
-      (sizeAvailability.value === "0" && mode === "create")
-    ) {
+    if (!sizeAvailability?.value) {
       return {
-        message: `Minimalna dostępność dla rozmiaru ${size} wynosi 1.`,
+        message: `Wpisz dostępność dla rozmiaru ${size}.`,
         isValid: false,
       };
     }

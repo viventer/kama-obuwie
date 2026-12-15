@@ -1,9 +1,10 @@
 # F1. Nowy proces wystawiania
 
-Status: do akceptacji. Przepływ i makieta są zaakceptowane. Do „gotowej do implementacji” brakuje odpowiedzi na pytania z §6 i przeglądu obecnej logiki wystawiania (§7).
+Status: do akceptacji. Wszystkie pytania są rozstrzygnięte (§5), makieta D czeka na akceptację poprawek z 2026-12-15.
 Makieta: [wariant D](mockup/wystawianie-d.html), połączenie wariantów A, B i C z poprawkami użytkownika ([co skąd](plan-d.md)). Warianty A, B i C są odrzucone i zostają tylko do porównania.
+Podział prac: [implementation.md](implementation.md). Wdrożenie idzie w dwóch częściach: **K1** (publikacja na serwerze, obecny formularz) i **K2** (reszta).
 
-Oznaczenia: §1–§5 są ustalone z użytkownikiem, poza szkicem technicznym w §3. Ten szkic i §7–§13 to propozycje do akceptacji. Gdy spec i makieta D różnią się, pytaj użytkownika.
+Gdy spec i makieta D różnią się, obowiązuje spec w zachowaniu i makieta w wyglądzie. Sprzeczność zgłoś użytkownikowi.
 
 | § | Treść | § | Treść |
 |---|---|---|---|
@@ -12,18 +13,18 @@ Oznaczenia: §1–§5 są ustalone z użytkownikiem, poza szkicem technicznym w 
 | 3 | Nowy kolor i istniejący model | 10 | Wywołania zewnętrzne |
 | 4 | Rozmiar ze stanem 0 | 11 | AI |
 | 5 | Decyzje | 12 | Kryteria akceptacji |
-| 6 | Otwarte pytania | 13 | Zarys implementacji |
-| 7 | Obecny kod: luki i pola | | |
+| 6 | Pytania P1–P13 | 13 | Kolejność wdrożenia |
+| 7 | Obecny kod: pola i luki | | |
 
 ## 1. Cel i zakres
 
-Dziś model przechodzi przez sześć osobnych ekranów z listami (`create-products/*`), a dane wpisuje się przed zdjęciami. Nowy przepływ zaczyna się od zdjęć całej sesji, a potem prowadzi model przez jedną kartę z etapami. Zmienia się przepływ użytkownika. Logika tworzenia ofert i kontrakty API zostają.
+Dziś model przechodzi przez sześć osobnych ekranów z listami (`create-products/*`), a dane wpisuje się przed zdjęciami. Nowy przepływ zaczyna się od zdjęć całej sesji, a potem prowadzi model przez jedną kartę z etapami. Zmienia się przepływ użytkownika. Żądania do Allegro i Google oraz kształt `products` i `offers` zostają, zmienia się kolejność i zapis wyniku (§7).
 
 User stories są w [plan.md §5, F1](../../plan.md).
 
 Zakres:
 
-- Tylko obuwie. Akcesoria poza tą wersją.
+- Tylko obuwie. Akcesoria poza tą wersją. Stare ekrany „Tworzenie produktów” i „Wystaw ofertę” znikają razem z wdrożeniem, więc do czasu osobnej funkcji nowego akcesorium nie da się wystawić w panelu. Edycja wystawionych produktów i ofert zostaje.
 - Każdy model zaczyna się od zdjęć.
 - Edycja modeli już wystawionych poza zakresem, z dwoma wyjątkami:
   - dołączenie nowego koloru (§3),
@@ -36,10 +37,10 @@ Zakres:
 1. **Start.** Ekran „Wystawianie”: lista wersji roboczych i obszar, na który można przeciągnąć zdjęcia. Przycisk wyboru plików działa równolegle.
 2. **Import.** Użytkownik wrzuca naraz surowe zdjęcia z całej sesji. Usuwanie tła startuje od razu po wgraniu każdego zdjęcia, niezależnie od dalszych kroków.
    Import zapisuje się sam (zdjęcia, grupy, wpisane dane), więc można go przerwać i dokończyć później. Niedokończony import jest widoczny na ekranie „Wystawianie”.
-3. **Sprawdzenie grup.** System dzieli zdjęcia po czasie wykonania. Użytkownik scala, dzieli i przenosi zdjęcia, aż jedna grupa odpowiada jednemu kolorowi. Pracuje na surowych zdjęciach. Każde surowe zdjęcie jest powiązane ze swoją wersją po obróbce.
+3. **Sprawdzenie grup.** System dzieli zdjęcia po czasie wykonania: nowa grupa zaczyna się po przerwie dłuższej niż 3 minuty (stała w kodzie). Zdjęcie bez czasu wykonania w pliku ma czas modyfikacji pliku. Użytkownik scala, dzieli i przenosi zdjęcia, aż jedna grupa odpowiada jednemu kolorowi. Pracuje na surowych zdjęciach. Każde surowe zdjęcie jest powiązane ze swoją wersją po obróbce.
 4. **Łączenie w modele.** Użytkownik łączy grupy w modele i podaje:
    - dla modelu, wspólnie dla wszystkich kolorów: markę i kod producenta. Jeśli taki model już istnieje, system proponuje dołączenie do niego (§3),
-   - dla każdej grupy: wariant kolorystyczny z wartości Allegro, w kolejności: kolor, odcień, kolor dodatkowy.
+   - dla każdej grupy: wariant kolorystyczny z wartości Allegro, w kolejności: kolor, odcień, kolor dodatkowy. Dwa kolory modelu nie mogą mieć tej samej nazwy (§7, luka 5): „beżowy, kremowy” i „biały, kremowy” to dla ofert ten sam „kremowy”. Import pokazuje błąd przy obu kolorach i nie pozwala zatwierdzić modelu.
    Model łączy się przez przeciągnięcie karty koloru na kartę innego koloru. Gdy system rozbił jeden kolor na dwie grupy, użytkownik zaznacza obie i klika „To ten sam kolor”.
    Kroki 2–4 odbywają się w jednym wspólnym oknie dla wszystkich modeli z importu.
 5. **Zatwierdzenie.** Osoba od zdjęć kończy pracę, a modele rozdzielają się na osobne karty. Powstają wersje robocze. Zatwierdzić można też tylko modele z kompletem danych, reszta zostaje w imporcie. Od tej chwili w karcie modelu widać zdjęcia po obróbce. Zdjęcia jeszcze nieobrobione są oznaczone.
@@ -53,10 +54,10 @@ Zakres:
 |---|---|---|---|
 | 1 | Zdjęcia | sprawdza wycięcia, podmienia złe, dodaje i usuwa zdjęcia, przenosi je między kolorami, ustala kolejność i miniaturę, opcjonalnie dodaje zdjęcia AI | kolor |
 | 2 | Dane podstawowe | cena zakupu, cena sugerowana, tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
-| 3 | Parametry | kategoria i parametry Allegro z pomocą AI. Kolor i kod producenta są już znane, nie podaje się ich ponownie | model |
-| 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje tytuł do innych kolorów, w razie potrzeby zmienia go osobno | kolor |
+| 3 | Parametry | kategoria i parametry Allegro z pomocą AI, producent odpowiedzialny, cechy produktu, inne informacje. Kolor i kod producenta są już znane, nie podaje się ich ponownie | model |
+| 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje tytuł do innych kolorów, w razie potrzeby zmienia go osobno, sprawdza tytuł Merchant Center | kolor |
 | 5 | Opis | układa sekcje, generuje i akceptuje teksty, wybiera zdjęcia albo importuje opis z innego modelu (niżej) | model |
-| 6 | Wystawienie | ceny, dostawa, zwroty, reklamacje, gwarancja, podsumowanie i publikacja | model |
+| 6 | Wystawienie | ceny, dostawa, zwroty, reklamacje, gwarancja, Merchant Center, podsumowanie i publikacja | model |
 
 8. **„Gotowe”.** Etapy 1–5 kończy się przyciskiem „Gotowe”, dostępnym dopiero po wypełnieniu wymaganych pól. Późniejsza zmiana nie cofa „Gotowe”, dopóki wymagane pola są wypełnione. Wyjątki: zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie (niżej), a dołączenie koloru w Zdjęciach i Tytule oraz w Danych podstawowych (§3).
 
@@ -67,9 +68,25 @@ Zakres:
 
 **Parametry** są zawsze wspólne dla modelu, a kolory różnią się tylko kolorem. Inaczej Allegro nie połączy ofert w zestaw wielowariantowy. Gdy jeden kolor buta dziecięcego jest dla dziewczynki, a drugi dla chłopca, zaznacza się obie wartości.
 
-**Tytuły.** Akcja „Kopiuj do pozostałych kolorów” przenosi tytuł i podmienia w nim nazwę koloru. Każdy tytuł można potem zmienić niezależnie, np. gdy jeden kolor buta dziecięcego jest dziewczęcy, a drugi chłopięcy.
+Pod parametrami Allegro są trzy pola modelu:
+
+| Pole | Zasada |
+|---|---|
+| Producent odpowiedzialny | wymagane, lista z konta Allegro. Podpowiedziany z ostatnio wystawionego modelu tej samej marki. Gdy wybranego producenta nie ma już na koncie albo Allegro nie poda listy, oferty dostają domyślnego („Wolka24Hurt.eu”), jak dziś. Etap Wystawienie mówi o tym przed publikacją. Nie blokuje |
+| Cechy produktu | nieobowiązkowe, wielokrotny wybór ze stałej listy 18 cech (`availableProductFeatures`). Korzysta z nich wyszukiwarka sklepu. Propozycję AI dodaje F2 |
+| Inne informacje | nieobowiązkowe, do 128 znaków, notatka widoczna tylko w panelu |
+
+**Tytuły.** „Kopiuj do pozostałych kolorów” wpisuje ten sam tytuł wszystkim kolorom modelu, dosłownie. Gdy tytuł zawiera nazwę innego koloru tego modelu (także odmienioną, np. „białe”), przy polu jest uwaga „Popraw kolor”. Uwaga nie blokuje „Gotowe”. Każdy tytuł można potem zmienić niezależnie, np. gdy jeden kolor buta dziecięcego jest dziewczęcy, a drugi chłopięcy.
+
+**Długość tytułu.** Allegro dostaje „tytuł + spacja + rozmiar”, najwyżej 75 znaków i co najmniej 3 słowa. Limit tytułu to 75 minus najdłuższa nazwa rozmiaru w tabeli minus spacja, najwyżej 72. Bez wybranej tabeli limit wynosi 72, a po jej wybraniu liczy się ponownie. Minimum 12 znaków.
+
+**Tytuł Merchant Center.** Pole pod tytułem oferty, osobne dla koloru, 3–140 znaków. Zmiana tytułu oferty (ręczna, kopiowanie, propozycja AI) nadpisuje go, także gdy był zmieniony ręcznie. Zmiana tytułu Merchant Center nie zmienia tytułu oferty. Wymagany tylko, gdy w Wystawieniu jest włączone „Dodaj do Merchant Center” (domyślnie włączone).
 
 **Zdjęcia po imporcie.** Zatwierdzenie importu nie zamyka zdjęć. Przy każdym kolorze można dodać nowe (przycisk albo upuszczenie plików na kolor, tło usuwa się od razu), usunąć wybrane i przenieść do innego koloru tego modelu (przeciągnięcie albo okno zdjęcia). Usunięcie i przeniesienie da się cofnąć. Między modelami zdjęcie usuwa się w jednym i wgrywa w drugim. Gdy opis używa numerów, które się przesunęły, pojawia się przypomnienie.
+
+**Pliki.** JPEG, PNG i WebP, do 30 MB. Inny plik, w tym HEIC z iPhone'a, dostaje odmowę z wyjaśnieniem i nie przerywa wgrywania pozostałych.
+
+**Surowe zdjęcia** zostają w Storage także po wystawieniu. Pobiera się je jako ZIP w szczegółach produktu (jak dziś) oraz w edycji zdjęć: w etapie Zdjęcia i na stronie edycji zdjęć wystawionego produktu.
 
 **Zdjęcia AI.** Po ostatnim zdjęciu koloru jest puste miejsce z wyborem „Miniaturka” albo „Zdjęcie w użyciu”. To jedyne dwa rodzaje. Po akceptacji miniaturka trafia na pierwsze miejsce, a zdjęcie w użyciu na koniec. Kolejność można zmienić.
 
@@ -96,10 +113,10 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 
 - Gotowe polecenia są zapisane w kodzie. Nie ma ekranu do ich edycji ani edytora schematów opisu.
 - Nowy opis ma układ: tytuł, trzy zwykłe sekcje z poleceniami Opis sprzedażowy, Specyfikacja i Zalety produktu, rozmiarówka. „Wygeneruj teksty” uzupełnia wszystkie trzy. Polecenie można w każdej zmienić.
-- W sekcji z poleceniem Specyfikacja rozmiar, długość wkładki i kolor są wpisane od razu jako zmienne.
+- W sekcji z poleceniem Specyfikacja rozmiar, długość wkładki i kolor są wpisane od razu jako zmienne, każda w swojej linii: „Kolor: {kolor}”. Zmiennych używa się tylko tu. Propozycje AI (F4) nie wstawiają ich do zdań, bo zmienna nie odmienia się przez przypadki.
 - Nową sekcję można wstawić w dowolnym miejscu: przed pierwszą, między dwiema i na końcu.
 - Zdjęcie i pole tekstowe zajmują po połowie karty i mają ten sam rozmiar. Dłuższy tekst przewija się w polu.
-- Układ sekcji: zdjęcie i tekst, tekst i zdjęcie, dwa zdjęcia, dwa teksty, jedno zdjęcie, jeden tekst. Dwa teksty to nowość, reszta jest w obecnym edytorze.
+- Układ sekcji: zdjęcie i tekst, tekst i zdjęcie, dwa zdjęcia, jedno zdjęcie, jeden tekst. Wszystkie są w obecnym edytorze. Dwóch tekstów obok siebie Allegro nie przyjmuje.
 - Zdjęcia wybiera użytkownik, miejsca są na początku puste. Wybiera się numer, a każdy kolor wstawia swoje zdjęcie o tym numerze. Widać podgląd dla każdego koloru.
 - Numer musi mieć każdy kolor. Brak zdjęcia to błąd: nie da się kliknąć „Gotowe” ani wystawić modelu. W wyborze zdjęcia takie numery są nieaktywne. Błąd może się pojawić po imporcie opisu, usunięciu zdjęcia albo dołączeniu koloru. Naprawia go inny numer albo dodanie zdjęcia.
 - Nowy kolor wystawionego modelu ma opis zablokowany, więc ten błąd pokazuje się w etapie Zdjęcia i trzeba dodać zdjęcie.
@@ -110,9 +127,26 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 ### Część C: publikacja
 
 9. **Ceny.** Jedna cena na cały model, osobno dla każdego kanału sprzedaży. Cena sugerowana wpisuje się sama tylko do ceny POS i można ją zmienić. Ceny Allegro i sklepu wpisuje się ręcznie. Formularz nie pozwala różnicować ceny według koloru ani rozmiaru. Robi się to po wystawieniu, w edycji oferty.
-10. **Podsumowanie.** Podgląd, braki z odnośnikami do etapów i liczba ofert, które powstaną (bez rozmiarów ze stanem 0). Osobno lista rozmiarów, dla których oferta nie powstanie, i ostrzeżenie o kolorach z samymi zerami. Publikacja jest możliwa, gdy etapy 1–5 są gotowe i co najmniej jeden rozmiar w modelu ma stan większy niż 0.
-11. **Publikacja.** Wszystkie kolory z tej wersji roboczej i wszystkie kanały naraz. Kolor, który wstrzymuje resztę, można wcześniej odłożyć do osobnej wersji roboczej (§3). Publikacja trwa w tle, więc można zamknąć kartę i pracować dalej. Widać postęp dla każdego koloru i rozmiaru. Rozmiary ze stanem 0 są oznaczone jako pominięte i nie liczą się jako błąd.
-12. **Wynik.** Po pełnym sukcesie karta się zamyka. Po częściowej porażce widać błędy, a ponowienie dotyczy tylko nieudanych ofert i nie tworzy duplikatów. Model znika z wersji roboczych dopiero, gdy wszystko się uda.
+10. **Podsumowanie.** Podgląd, braki z odnośnikami do etapów i liczba ofert, które powstaną (bez rozmiarów ze stanem 0). Osobno lista rozmiarów, dla których oferta nie powstanie, i ostrzeżenia: kolor z samymi zerami, zamiana producenta odpowiedzialnego. Publikacja jest możliwa, gdy etapy 1–5 są gotowe, co najmniej jeden rozmiar w modelu ma stan większy niż 0, a tabela rozmiarów istnieje na Allegro. Tabela bez odpowiednika na Allegro to brak z odnośnikiem „Popraw tabelę”.
+11. **Publikacja.** Wszystkie kolory z tej wersji roboczej i wszystkie kanały naraz. Kolor, który wstrzymuje resztę, można wcześniej odłożyć do osobnej wersji roboczej (§3). Publikacja to jedna akcja w tle ([F9](../F9-akcje-w-tle/spec.md)): grupa to kolor, element to oferta jednego rozmiaru albo wpis koloru w Merchant Center. Można zamknąć kartę i pracować dalej. Karta modelu i zakładka „Akcje w tle” pokazują tę samą akcję z tymi samymi przyciskami. Karta jest wtedy tylko do odczytu.
+    - Rozmiary ze stanem 0 nie są elementami akcji. Karta wymienia je osobno: „Bez oferty, stan 0: 36, 41”.
+    - Oferta jest wystawiona, gdy Allegro odpowie 201 albo 202. Panel nie czeka na jej aktywację.
+    - Po pierwszej udanej ofercie model jest wystawiony: w sklepie widać wszystkie jego kolory, także te, których oferty Allegro jeszcze trwają albo się nie udały.
+    - Wpis w Merchant Center powstaje dopiero, gdy model jest w sklepie, bo prowadzi do jego strony. Nie zależy od ofert konkretnego koloru.
+12. **Wynik.**
+    - **Wszystko się udało:** wersja robocza znika, a karta pokazuje „Model wystawiony” z odnośnikiem do ofert.
+    - **Część się nie udała:** karta pokazuje akcję z powodami. Błąd przejściowy ponawia się sam, potem przyciskiem „Ponów”. Przy błędzie danych „Popraw” otwiera właściwy etap karty, w którym do zmiany jest tylko błędne pole. Gdy powodu nie da się przypisać do pola, „Popraw” otwiera Wystawienie, a do zmiany są wszystkie pola oprócz marki, kodu i kolorów. Po „Zapisz poprawkę” wraca się do wyniku i klika „Ponów”.
+    - **Nic się nie udało:** model nie jest jeszcze wystawiony, więc karta jest zwykłą wersją roboczą i można w niej zmienić wszystko.
+    - Poprawka wspólnych danych (parametry, opis, zdjęcia, tabela) trafia też do ofert już wystawionych, tak jak w dzisiejszej edycji produktu. Karta mówi o tym przed zapisem.
+    - „Zatrzymaj” pomija nierozpoczęte oferty. „Wznów publikację” tworzy tylko brakujące, także gdy akcji nie ma już w „Akcjach w tle”. Poprzednia nieudana akcja jest wtedy oznaczana jako załatwiona.
+    - Model znika z wersji roboczych dopiero, gdy wszystkie oferty powstały.
+
+### Usuwanie, blokada, strona główna
+
+- **Usuwanie.** Wersję roboczą i import można usunąć po potwierdzeniu, razem ze zdjęciami. Nie da się usunąć modelu, który ma już choć jedną ofertę, ani takiego, który właśnie się publikuje. Gdy na model czeka odłożony kolor, najpierw trzeba usunąć ten kolor.
+- **Blokada** obejmuje cały model albo cały import i należy do osoby. Każdy zapis ją przedłuża. Zwalnia się po wyjściu z karty modelu, a gdy ktoś zamknie przeglądarkę, po 10 minutach bez zmian. Nie ma przycisku „Przejmij”.
+- **Ta sama osoba w dwóch oknach przeglądarki.** Zapis ze starszego okna jest odrzucany z komunikatem „Ten model zmieniono w innym oknie. Odśwież” i niczego nie nadpisuje.
+- **Menu i strona główna.** „Wystawianie” zastępuje w menu „Tworzenie produktów”. Na stronie głównej licznik „Wersje robocze” zastępuje liczniki starych etapów.
 
 ## 3. Nowy kolor i istniejący model
 
@@ -138,10 +172,10 @@ Dołączenie koloru do wersji roboczej cofa „Gotowe” w etapach Zdjęcia, Dan
 - Do uzupełnienia: zdjęcia, tytuł, dostępność, ceny. Ceny są podpowiedziane z pierwszego wystawienia modelu i można je zmienić.
 - Tak samo działa kolor odłożony z wersji roboczej. Można go wystawić dopiero po wystawieniu modelu.
 
-### Szkic techniczny
+### Jak to działa
 
-- Nowe pole ze znormalizowanym kodem w `products`, uzupełnione jednorazowo dla istniejących produktów. Zapytanie Firestore po tym polu, marka porównywana na wynikach.
-- Sprawdzenie w trakcie wpisywania i drugi raz przy zatwierdzaniu, w transakcji. Dwie osoby nie utworzą wtedy tego samego modelu jednocześnie.
+- Import czyta raz listę modeli: marka, kod i kolory z `products`, `legacyProducts` i `productDrafts` (tylko te pola). Porównanie znormalizowanego kodu i marki odbywa się na tej liście, więc `products` nie dostaje nowego pola i nie trzeba uzupełniać bazy.
+- Drugie sprawdzenie jest przy zatwierdzaniu, na świeżych danych. Dwie osoby nie utworzą jednocześnie dwóch wersji roboczych tego samego modelu: zatwierdzenie szuka tej samej marki i kodu w `productDrafts` wewnątrz transakcji (§9). Druga osoba dostaje propozycję dołączenia.
 - Wyników może być kilka, bo w bazie mogą już istnieć duplikaty. Wtedy użytkownik wybiera z listy ze zdjęciem.
 
 ## 4. Rozmiar ze stanem 0
@@ -163,15 +197,19 @@ Jeden mechanizm tworzy brakujące oferty przy publikacji, przy ponawianiu nieuda
 
 - Przed utworzeniem sprawdza, czy oferta już istnieje. Nie tworzy duplikatów.
 - Używa ceny ustawionej dla rozmiaru, a gdy jej nie ma, ceny podstawowej.
+- Stan i cenę czyta tuż przed utworzeniem. Gdy sprzedaż w sklepie zmieni stan w trakcie tworzenia, po zapisaniu identyfikatora oferta dostaje aktualny stan.
 - Wysyła te same dane co pierwsze wystawienie, w tym stawkę VAT i ustawienie faktury.
 - Gdy Allegro zwróci błąd, stan zostaje zapisany, a lista ofert pokazuje „Brak oferty Allegro” z przyciskiem „Ponów”.
 
-Punktem wyjścia jest `app/api/allegro/offers/individual/route.ts`. Dziś nie sprawdza duplikatów, pomija cenę rozmiaru oraz VAT i fakturę.
+Punktem wyjścia jest `createSizeOffer` w `src/modules/offers/server/allegro/sizeOffers.ts`. Dziś nie sprawdza duplikatów, pomija cenę rozmiaru oraz VAT i fakturę.
+
+Ręczna zmiana stanu z 0 na więcej wznawia zakończoną ofertę, a gdy jej nie ma, tworzy ją. **Zwrot** zostaje jak dziś: wznawia istniejącą ofertę, nowej nie tworzy. Rozmiar bez oferty widać wtedy na liście ofert z przyciskiem „Ponów”.
 
 ### Konieczne poprawki obecnych ekranów
 
 - „Zmień dostępność” i „Edytuj ofertę” nie próbują tworzyć ofert dla stanu 0.
 - „Zmień ceny” zapisuje cenę rozmiaru bez oferty i nie pokazuje błędu.
+- Strona produktu w sklepie nie otwiera jako domyślnego koloru z samymi zerami, jeśli inny jest dostępny.
 
 ### Dlaczego nie szkice
 
@@ -232,22 +270,61 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-10 | Gotowe polecenia w kodzie, bez ekranu edycji i bez edytora schematów opisu | użytkownik |
 | 2026-12-10 | Błąd wspólnego parametru po częściowej publikacji pominięty: skoro jedna oferta przeszła, wspólne parametry są poprawne (P1) | użytkownik |
 | 2026-12-10 | Tworzenie i wystawianie ofert zostaje takie jak dziś, razem z kontraktami API. Zmienia się przepływ użytkownika. Logika ma być oddzielona od interfejsu, a przed implementacją trzeba ją sprawdzić pod kątem luk | użytkownik |
+| 2026-12-14 | Układ „dwa teksty” znika z edytora opisu (Q1) | użytkownik |
+| 2026-12-14 | Oferta jest wystawiona po odpowiedzi Allegro 201 albo 202 (Q2) | użytkownik |
+| 2026-12-14 | Dwa kolory jednego modelu o tej samej nazwie: odmowa przy imporcie i publikacji, bez zmiany klucza (Q3) | użytkownik |
+| 2026-12-14 | Zwrot zostaje jak dziś. Ręczna zmiana stanu z 0 na więcej wznawia ofertę, a gdy jej nie ma, tworzy ją (Q4) | użytkownik |
+| 2026-12-14 | Tabela rozmiarów bez odpowiednika na Allegro blokuje publikację (Q5) | użytkownik |
+| 2026-12-14 | Zmienne tylko w specyfikacji, w formie „Kolor: {kolor}” (Q6) | użytkownik |
+| 2026-12-14 | Kolizja SKU przy awarii Redis poza F1, notatka w `docs/NOTES.md` (Q7) | użytkownik |
+| 2026-12-14 | Produkt jest wystawiony po pierwszej udanej ofercie, wersja robocza znika po pełnym sukcesie (Q8) | użytkownik |
+| 2026-12-15 | W dniu wdrożenia nie będzie modeli w toku starego procesu. Nie ma migracji ani dokańczania na starych ekranach (P12) | użytkownik |
+| 2026-12-15 | Blokada całego modelu, nie etapu (P13) | użytkownik |
+| 2026-12-15 | Producent odpowiedzialny: pole wymagane w Parametrach, podpowiedziane z ostatniego modelu marki. Gdy producenta nie ma na koncie Allegro, oferta dostaje domyślnego, jak dziś, ale z ostrzeżeniem (P7) | użytkownik |
+| 2026-12-15 | Cechy produktu: pole nieobowiązkowe w Parametrach, z propozycją AI (P8) | użytkownik |
+| 2026-12-15 | Stare ekrany „Tworzenie produktów” i „Wystaw ofertę” znikają razem z wdrożeniem nowej karty. Do czasu osobnej funkcji nowego akcesorium nie da się wystawić w panelu | użytkownik |
+| 2026-12-15 | Merchant Center jak dziś: tytuł przy każdym kolorze i przełącznik „Dodaj do Merchant Center”. Zmiana tytułu oferty zmienia tytuł Merchant Center, nie odwrotnie (P9) | użytkownik |
+| 2026-12-15 | „Inne informacje” zostają w nowej karcie. Okres gwarancji i pasujące kategorie pominięte (P10) | użytkownik |
+| 2026-12-15 | „Kopiuj do pozostałych kolorów” kopiuje tytuł dosłownie. Pole z cudzą nazwą koloru dostaje uwagę „popraw kolor” (K15) | użytkownik |
+| 2026-12-15 | Błędne dane po częściowej publikacji poprawia się w karcie modelu: „Popraw” otwiera właściwy etap z odblokowanym tylko błędnym polem. Zastępuje pole w wyniku publikacji z makiety D | użytkownik |
+| 2026-12-15 | Wersje robocze w osobnej kolekcji `productDrafts`. `products` i `offers` powstają przy publikacji (P11) | użytkownik |
+| 2026-12-15 | Po pierwszej udanej ofercie w sklepie widać wszystkie kolory z publikacji | użytkownik |
+| 2026-12-15 | Surowe zdjęcia zostają w Storage po wystawieniu i można je pobrać w szczegółach produktu i w edycji zdjęć, jak dziś | użytkownik |
+| 2026-12-15 | Tytuł Merchant Center pod tytułem oferty, nadpisywany przy każdej zmianie tytułu oferty. Przełącznik w Wystawieniu | domyślna, przyjęta |
+| 2026-12-15 | Limit tytułu liczony z najdłuższym rozmiarem. Uwaga o cudzym kolorze nie blokuje | domyślna, przyjęta |
+| 2026-12-15 | Usuwanie wersji roboczych i importów ze zdjęciami, bez modeli z powstałymi ofertami | domyślna, przyjęta |
+| 2026-12-15 | Poprawka wspólnych danych trafia też do wystawionych ofert. „Zatrzymaj” i „Wznów publikację” | domyślna, przyjęta |
+| 2026-12-15 | Blokada należy do osoby, 10 minut, bez „Przejmij” | domyślna, przyjęta |
+| 2026-12-15 | Licznik „Wersje robocze” na stronie głównej zamiast liczników etapów | domyślna, przyjęta |
+| 2026-12-15 | Próg podziału 3 minuty, do dostrojenia przy odbiorze. JPEG, PNG, WebP do 30 MB, bez HEIC | domyślna, przyjęta |
+| 2026-12-15 | Przeglądarka wysyła zdjęcia wprost do Storage (podpisany adres, CORS na zasobniku) | domyślna, przyjęta |
+| 2026-12-15 | Kolekcje `photoImports` i `draftPhotos` obok `productDrafts`. Bez nowego pola w `products`. Bez nowych zależności npm | domyślna, przyjęta |
 
-## 6. Otwarte pytania
+## 6. Pytania P1–P13
 
-P1–P6 są rozstrzygnięte (§5). Przepływ się nie zmienia, ale porównanie z obecnym formularzem pokazało pola, których makieta D nie ma.
+Wszystkie rozstrzygnięte, decyzje są w §5: P1–P6 z 2026-12-10, P7–P13 i K15 z 2026-12-15. Otwartych pytań nie ma. Rzeczy do sprawdzenia w trakcie wdrożenia, które nie zmieniają przepływu, są w [implementation.md](implementation.md) (sandbox Allegro w K1, CORS Storage w K2).
 
-| # | Pytanie | Rekomendacja |
-|---|---|---|
-| P7 | **Producent odpowiedzialny** (GPSR). Bez niego obecny kod odmawia utworzenia oferty. Gdzie go wybierać? | etap Parametry, pole wymagane, podpowiedziane z ostatniego modelu tej samej marki |
-| P8 | **Cechy produktu** („lekkie”, „antypoślizgowe”…). Dziś wymagane, używa ich wyszukiwarka sklepu. Gdzie je wybierać? | etap Parametry, nieobowiązkowe, z propozycją AI |
-| P9 | **Tytuł Merchant Center** dla każdego koloru (3–140 znaków) i przełącznik „Dodaj do Merchant Center”. Dziś tytuł kopiuje się z tytułu oferty i można go zmienić | kopiować zawsze automatycznie, bez pola i bez przełącznika |
-| P10 | Pominąć **okres gwarancji, pasujące kategorie i inne informacje**? Dwóch pierwszych nie czyta nic poza formularzami, trzecie widać tylko w podglądzie produktu w panelu | pominąć |
-| P11 | Gdzie trzymać wersje robocze (§9)? | nowa kolekcja `productDrafts`. `products` i `offers` powstają dopiero przy publikacji, w obecnym kształcie |
-| P12 | Co z modelami, które w dniu wdrożenia będą w starym procesie? | dokończyć na starych ekranach, bez migracji. Plan zakładał migrację. Stare ekrany i tak zostają dla akcesoriów |
-| P13 | Blokada całego modelu czy jednego etapu? Makieta D blokuje cały model, plan zakładał etap | cały model. Etapy zależą od siebie (zdjęcia i parametry zmieniają opis) |
+## 7. Obecny kod: pola i luki
 
-## 7. Obecny kod: luki i pola
+Pełny przegląd z numerami linii: [przeglad-logiki.md](przeglad-logiki.md). Stan kodu na 2026-12-15 (`main` z F9).
+
+### Gdzie co jest
+
+| Co | Gdzie |
+|---|---|
+| Formularz „Wystaw ofertę” | `src/modules/offers/components/forms/PostOfferForm.tsx`, strona `src/app/admin-panel/offers/create/[id]/page.tsx` |
+| Publikacja modelu | `src/modules/offers/server/post-offer.ts` |
+| Oferta jednego rozmiaru po wystawieniu | `createSizeOffer` i `updateSizeOffers` w `src/modules/offers/server/allegro/sizeOffers.ts` |
+| Żądanie do Allegro | `server/allegro/{productOffer,productContent,parameters,saleTerms}.ts`, opis: `src/modules/offers/allegroOffers.ts`, `external.id`: `src/modules/offers/externalId.ts` |
+| Wywołania `/sale/product-offers` | `server/allegro/offers.ts`, klient `src/integrations/allegro/client.ts` |
+| Edycja po wystawieniu | `server/edit-offer.ts` (ceny, dostępność, oferta), `server/product-content.ts` (zdjęcia, opis, parametry) |
+| Merchant Center | `server/gmc/{sync,offerProducts}.ts` |
+| Produkty, kategorie, tabele, pliki | `src/modules/catalog/{schemas,actions}.ts`, `server/{service,queries,files}.ts` |
+| Nazwa koloru | `getColorVariantName` w `src/modules/catalog/colorVariants.ts` |
+| Stare ekrany | `src/app/admin-panel/(assortment)/create-products/*`, `src/modules/catalog/components/create-products/*` |
+| Akcje w tle | `src/server/background-actions`, `src/modules/background-actions`, opis w `docs/architecture.md` |
+
+Ścieżki `server/…` bez modułu są w `src/modules/offers`.
 
 ### Pola z obecnego formularza
 
@@ -257,38 +334,41 @@ P1–P6 są rozstrzygnięte (§5). Przepływ się nie zmienia, ale porównanie z
 | ceny, tabela rozmiarów, dostępność | Dane podstawowe, Wystawienie |
 | kategoria główna | wynika z wybranej kategorii (`categories.rootCategory`). Jest potrzebna do parametrów Allegro |
 | zdjęcie poglądowe (`samplePhoto`) | pierwsze zdjęcie pierwszego koloru. Używają go listy w panelu |
+| producent odpowiedzialny, cechy, inne informacje | Parametry (§2) |
+| tytuł Merchant Center | Tytuł (§2) |
+| „Dodaj do Merchant Center” | Wystawienie |
 | EAN | wyłączony także dziś |
-| SKU | nadawany automatycznie przy publikacji, jak dziś |
-| producent odpowiedzialny, cechy, Merchant Center, gwarancja i inne | P7–P10 |
+| SKU | nadawany automatycznie przy pierwszej publikacji, raz na kolor |
+| okres gwarancji, pasujące kategorie | pominięte. Stare dane zostają w bazie |
 
-Obecne ograniczenia do zachowania: tytuł 12–72 znaki, marka i kod do 32 znaków, nazwa tabeli rozmiarów do 32 znaków, cena sugerowana większa niż cena zakupu.
+Obecne ograniczenia do zachowania: marka i kod do 32 znaków, nazwa tabeli rozmiarów do 32 znaków, cena sugerowana większa niż cena zakupu (dziś sprawdza to tylko formularz, ma też serwer).
 
-### Luki znalezione przy pisaniu spec
+### Luki i co z nimi
 
-To wstępna lista z czytania kodu. Nie jest pełnym przeglądem i nic nie było uruchamiane.
+Numery jak w przeglądzie. K1 i K2 to części wdrożenia (§13).
 
-1. **Publikacją steruje przeglądarka** (`PostOfferForm.tsx`). Zamknięcie karty przerywa ją w połowie. Ustalona publikacja w tle wymaga przeniesienia tej samej sekwencji na serwer.
-2. **Częściowa porażka gubi oferty.** `postAllegroOffer` tworzy rozmiary po kolei i zwraca identyfikatory dopiero na końcu. Gdy trzeci rozmiar się nie uda, dwa pierwsze działają na Allegro, a w bazie nie ma ich identyfikatorów. Ponowienie utworzy duplikaty.
-3. **`creationStage: "done"`** zapisuje się po pierwszym kolorze, choć następne mogą się nie udać.
-4. **Stan 0** jest dziś zabroniony przy wystawianiu (`validateAvailability`), a `postAllegroOffer` tworzy ofertę dla każdego rozmiaru z tabeli. Oba miejsca trzeba dostosować do §4.
-5. **Nazwa koloru** (`getColorVariantName`) bierze odcień zamiast koloru. „Beżowy, kremowy” i „biały, kremowy” to dziś ten sam klucz „kremowy”. Klucz łączy zdjęcia, SKU, oferty i sygnaturę, więc takie dwa kolory w jednym modelu się pomieszają.
-6. **Odczyt sygnatury** (`parseSignature`) bierze ostatnie słowo jako kolor, więc „butelkowa zieleń” odczyta błędnie.
-7. **Tworzenie pojedynczej oferty** (`offers/individual`) nie sprawdza duplikatów, pomija VAT, fakturę i cenę rozmiaru (§4).
-8. Marka jest wpisywana ręcznie, więc porównanie modeli pomija wielkość liter i spacje na końcach. Przy dołączaniu do istniejącego modelu zostaje jego pisownia. Literówki to nie wykryje: powstanie osobny model.
-9. `convertToAllegroDescription` dla zdjęcia o zbyt wysokim numerze wstawia zdjęcie rozmiarówki albo `undefined`. Serwer musi to sprawdzić i odmówić publikacji, nie tylko formularz.
-10. Sklep rozpoznaje zalety po znaku ✅, a opis sprzedażowy po nagłówku `<h2>` bez słów „dane”, „cechy”, „zalety” itd. (`helpers/productInfo.ts`). Ta metoda zostaje, więc gotowe polecenia muszą dawać tekst w tym formacie. Tekstu z własnego polecenia sklep może nie rozpoznać.
-11. Zmienna `{kolor}` wstawia dziś formę podstawową, więc „w kolorze {kolor}” da „w kolorze biały”. Makieta pokazuje poprawną odmianę, aplikacja musi ją dodać albo AI ma unikać takich zdań.
-12. `POST /api/sizing-tables` zawsze zapisuje charakterystykę „normalna”, a tabela powstaje na Allegro dopiero przy edycji. Okno dodawania musi zapisać obie rzeczy od razu.
-
-### Przegląd przed implementacją
-
-Wynik: lista „zostaje bez zmian”, „luka do poprawy”, „do oddzielenia od interfejsu”, a przy każdej luce propozycja i koszt. Bez zmian w kodzie. Zakres:
-
-- tworzenie ofert: `PostOfferForm.tsx`, `app/api/allegro/offers/*`, `server-actions/allegro/offers.ts`, `server-actions/offers/offers.ts`, `helpers/allegroOffers.ts`, `allegroParameters.ts`,
-- zmiana stanu i ceny po wystawieniu, synchronizacja ofert, strona produktu w sklepie (`helpers/productInfo.ts`), Merchant Center,
-- potwierdzenie albo odrzucenie luk 1–12,
-- czy Allegro przyjmuje sekcję opisu z dwoma tekstami (nowy układ w makiecie D),
-- czy refaktor nie zmienił już tych miejsc. Porównaj z `docs/refactor/PLAN.md` i gałęziami `refactor/*`.
+| # | Luka | Rozwiązanie | Część |
+|---|---|---|---|
+| 1 | Publikacja to jedno długie żądanie, bez postępu i wznowienia | akcja w tle F9, jeden element na ofertę | K1 |
+| 2 | Identyfikatory ofert zapisują się dopiero po całym kolorze | zapis od razu po każdej ofercie, tylko jej pola | K1 |
+| 3 | `creationStage: "done"` po pierwszym kolorze | po pierwszej udanej ofercie, razem z `offersIds` i `SKU` wszystkich kolorów | K1 |
+| 4, N3, N4 | Stan 0 zabroniony tylko w przeglądarce, jedna dostępność dla wszystkich kolorów, serwer nic nie sprawdza | dostępność osobno dla koloru, sprawdzenie na serwerze, elementy tylko dla stanu większego niż 0 | K1 |
+| 5 | Dwa kolory o tej samej nazwie mieszają zdjęcia, SKU i oferty | odmowa przy publikacji (K1) i w imporcie (K2) | K1, K2 |
+| 6 | `parseSignature` źle czyta kolor ze spacją | poza F1. Nowe oferty mają `productId`, więc publikacja jej nie używa | – |
+| 7 | Oferta tworzona po zwiększeniu stanu bez sprawdzenia duplikatu, VAT, faktury i ceny rozmiaru | jedna wspólna operacja dla publikacji, ponowienia i zmiany stanu (§4) | K1 |
+| 8 | Literówka w marce nie zostanie wykryta: powstanie osobny model | założenie, nie błąd. Przy dołączaniu zostaje pisownia istniejącego modelu | K2 |
+| 9 | Numer zdjęcia spoza zakresu wstawia zdjęcie rozmiarówki albo `undefined` | sprawdzenie na serwerze przed publikacją i w brakach etapu Opis | K1, K2 |
+| 10 | Sklep rozpoznaje zalety po ✅, a opis sprzedażowy po `<h2>` (`src/modules/catalog/productInfo.ts`) | bez zmian w kodzie. Wymaganie dla poleceń F4 | F4 |
+| 11 | `{kolor}` nie odmienia się | zmienne tylko w specyfikacji (§2) | K2, F4 |
+| 12, N12 | Nowa tabela rozmiarów trafia na Allegro dopiero przy edycji, a oferta bez niej powstaje po cichu | okno tworzy tabelę u nas i na Allegro naraz (K2), publikacja bez tabeli na Allegro jest zablokowana (K1) | K1, K2 |
+| N1, N2 | Ponowienie nadaje nowe SKU i tworzy drugi komplet ofert | SKU raz, zapisany przed pierwszym wywołaniem Allegro | K1 |
+| N5 | Odpowiedź 202 nie jest śledzona | bez zmian (Q2), notatka w `docs/NOTES.md` zostaje | – |
+| N6 | Tytuł z rozmiarem przekracza 75 znaków | limit liczony z najdłuższym rozmiarem (§2) | K1 |
+| N7 | Zwrot nie tworzy oferty | bez zmian (Q4), „Ponów” na liście ofert | K2 |
+| N8 | „Zmień ceny” ostrzega o rozmiarze bez oferty | zapis bez ostrzeżenia | K1 |
+| N9 | Cena sugerowana większa niż zakupu tylko w formularzu | reguła w schemacie etapu | K2 |
+| N10 | Kolizja SKU przy awarii Redis | poza F1 (Q7), notatka w `docs/NOTES.md` | – |
+| N11 | Merchant Center ma wpis na rozmiar | element akcji to kolor i wysyła wszystkie jego rozmiary | K1 |
 
 ## 8. Stany
 
@@ -296,80 +376,107 @@ Wszystkie są w makiecie D pod przełącznikiem „Stan”, chyba że napisano i
 
 | Miejsce | Stany |
 |---|---|
-| Wystawianie | pusta lista, wersje robocze, niedokończony import, model edytowany przez kogoś innego, model w trakcie publikacji, nieudane oferty |
-| Import | wgrywanie, błąd pliku (ponów albo usuń), po podziale, komplet danych, znaleziony istniejący model (§3) |
+| Wystawianie | pusta lista, wersje robocze, niedokończony import, model edytowany przez kogoś innego, model w trakcie publikacji, nieudane oferty, usuwanie |
+| Import | wgrywanie, błąd pliku (ponów albo usuń), po podziale, komplet danych, znaleziony istniejący model (§3), dwa kolory o tej samej nazwie |
 | Zdjęcia | usuwanie tła, błąd obróbki, zdjęcie AI w trakcie i do akceptacji, nowe zdjęcia po dołączeniu koloru, brak zdjęcia używanego w opisie |
 | Dane podstawowe | brak tabeli rozmiarów, puste pole, same zera, stany rozdzielone na kolory, dołączony kolor do potwierdzenia |
-| Parametry, Tytuł, Opis | wzorzec AI: brak, generowanie, propozycja, zaakceptowane, błąd, limit. Opis także: zmieniony parametr, brak zdjęcia o numerze, opis z innego modelu |
-| Wystawienie | braki z odnośnikami, gotowe, kolor z samymi zerami, model z samymi zerami, kolor czeka na model |
-| Wynik | w toku, częściowa porażka, ponawianie, sukces |
-| Zapis | zapisywanie, zapisano, błąd zapisu z ponowieniem. Przy błędzie wpisane dane zostają na ekranie |
-| Blokada | model tylko do odczytu z nazwą osoby. Zwalnia się po zamknięciu karty albo po 10 minutach bez zmian |
+| Parametry, Tytuł, Opis | wzorzec AI z F0: brak, generowanie, propozycja, zaakceptowane, błąd, limit. Parametry także: brak producenta, lista producentów niedostępna. Tytuł także: nazwa innego koloru, za długi. Opis także: zmieniony parametr, brak zdjęcia o numerze, opis z innego modelu |
+| Wystawienie | braki z odnośnikami, gotowe, kolor z samymi zerami, model z samymi zerami, kolor czeka na model, tabela bez odpowiednika na Allegro, zamiana producenta |
+| Wynik | w toku, częściowa porażka, poprawka w etapie, wymaga sprawdzenia, zatrzymana, sukces. Wygląd i teksty akcji z [makiety F9](../F9-akcje-w-tle/mockup/akcje-d.html) |
+| Zapis | zapisywanie, zapisano, błąd zapisu z ponowieniem, model zmieniony w innym oknie (bez makiety). Przy błędzie wpisane dane zostają na ekranie |
+| Blokada | model tylko do odczytu z nazwą osoby |
 
-Uprawnienia jak dziś: role ADMIN i VERIFIED. Brak połączenia z Allegro (wygasły token) nie blokuje pracy nad wersją roboczą, blokuje Parametry i publikację komunikatem z odnośnikiem do połączenia konta (**propozycja**, makieta tego nie pokazuje).
+Uprawnienia jak dziś: `panel.access`, role ADMIN i VERIFIED. Panel bez połączenia z Allegro odsyła do łączenia konta (`src/app/admin-panel/layout.tsx`), więc karta nie ma osobnego stanu „brak połączenia”. Gdy Allegro nie odpowiada, listy w Parametrach i Wystawieniu pokazują błąd z „Spróbuj ponownie”, a reszta karty działa.
 
 ## 9. Dane
 
-**Cała sekcja to propozycja (P11).** Zmiany w bazie wymagają zgody użytkownika i izolowanej bazy deweloperskiej (główny `AGENTS.md`).
-
-Zasada: `products` i `offers` zachowują obecny kształt. Praca w toku jest osobno, więc sklep, wyszukiwarka i synchronizacje jej nie widzą.
+`products` i `offers` zachowują obecny kształt. Praca w toku jest osobno, więc sklep, wyszukiwarka i synchronizacje jej nie widzą. Nowe są trzy kolekcje.
 
 | Gdzie | Co | Kiedy znika |
 |---|---|---|
-| Firestore `photoImports/{id}` | import: właściciel, zdjęcia (plik, czas wykonania, stan), grupy z kolorem, karty z marką i kodem, decyzja o dołączeniu | po zatwierdzeniu wszystkich modeli |
-| Firestore `productDrafts/{id}` | wersja robocza modelu | po pełnym sukcesie publikacji |
-| Firestore `products`, `offers` | jak dziś, zapis przy publikacji. Nowe pole `manufacturerCodeNormalized` w `products` (§3) z jednorazowym uzupełnieniem | — |
-| Storage | zdjęcie surowe i wersja po obróbce, powiązane identyfikatorem zdjęcia. Publiczne adresy tylko dla wersji po obróbce | surowe: po publikacji albo po ustalonym czasie (do decyzji w F1b) |
-| Redis | blokada modelu `draft-lock:{id}` z TTL 10 minut, otwarte karty użytkownika | TTL |
+| Firestore `photoImports/{id}` | import: osoba, grupy zdjęć z kolorem, karty z marką i kodem, decyzja o dołączeniu | po zatwierdzeniu wszystkich modeli albo usunięciu |
+| Firestore `productDrafts/{id}` | wersja robocza modelu bez samych zdjęć | po pełnym sukcesie publikacji albo usunięciu |
+| Firestore `draftPhotos/{id}` | jedno zdjęcie: pliki, stan obróbki, źródło. Zapisują je import, karta, F1b i F5, każde osobno | razem z wersją roboczą |
+| Firestore `products`, `offers` | jak dziś. Powstają przy kliknięciu „Wystaw”. Do pierwszej udanej oferty produkt nie ma `offersIds` i nie jest `done`, więc sklep go nie widzi | — |
+| Storage `drafts/…` | surowe zdjęcie, podgląd i wersje po obróbce. Bez publicznych adresów, panel dostaje podpisane adresy odczytu | razem z wersją roboczą |
+| Storage `products/raw-photos/obuwie/{productId}`, `products/edited-photos/…` | kopia przy publikacji, w tym samym miejscu co dziś. Publiczne są tylko zdjęcia po obróbce | jak dziś |
+| Redis `draft-lock:{id}` | osoba, która edytuje model albo import. TTL 10 minut, przedłużany zapisem | TTL |
+| Redis `offer-create:{offerId}:{size}` | krótka blokada tworzenia oferty (§10) | po zapisaniu identyfikatora, TTL 5 minut |
+| Przeglądarka, `localStorage` | otwarte modele (pasek kart) | gdy użytkownik je zamknie |
 
-Szkic kontraktu wersji roboczej:
+Surowe zdjęcia nie mają publicznych adresów także po wystawieniu. Pobieranie ZIP używa podpisanego linku i działa bez nich.
+
+Szkic kontraktu (nazwy może doprecyzować fala 0 w K2, znaczenia nie):
 
 ```ts
 const DraftPhoto = z.object({
-  id: z.string(), rawPath: z.string().optional(), editedPath: z.string().optional(),
-  state: z.enum(["processing", "ready", "failed"]), source: z.enum(["import", "upload", "replaced", "ai"]),
+  id: z.string(), importId: z.string().optional(), draftId: z.string().optional(),
+  fileName: z.string(), takenAt: z.string(),                 // z EXIF albo data pliku
+  rawPath: z.string().optional(), thumbPath: z.string(),     // zdjęcie AI nie ma surowego
+  versions: z.array(z.object({ id: z.string(), path: z.string(), kind: z.enum(["cutout", "replaced", "ai"]) })),
+  versionId: z.string().optional(),                          // wersja używana w karcie i w ofercie
+  state: z.enum(["uploading", "processing", "ready", "failed"]), failure: z.string().optional(),
 });
 const DraftColor = z.object({
   id: z.string(), color: z.string(), shade: z.string().optional(), additionalColor: z.string().optional(),
-  photos: z.array(DraftPhoto), // kolejność = numery zdjęć w opisie
-  title: z.string(), stock: z.record(z.string(), z.number().int().min(0).nullable()).optional(),
+  photoIds: z.array(z.string()),                             // kolejność = numery zdjęć w opisie
+  title: z.string(), merchantTitle: z.string(),
+  stock: z.record(z.string(), z.number().int().min(0).nullable()).optional(), // gdy rozdzielone na kolory
 });
 const DraftSection = z.object({
   id: z.string(), kind: z.enum(["title", "text", "size"]),
-  row: DescriptionRowSchema, // obecny kształt, do products.description trafia bez zmian
-  promptId: z.string().optional(), status: z.enum(["empty", "proposal", "ready"]),
+  row: DescriptionRowSchema,                                 // obecny kształt, do products.description trafia bez zmian
+  promptId: z.string().optional(),
 });
 const ProductDraft = z.object({
+  revision: z.number().int(),                                // zapis ze starszą wersją jest odrzucany
   brand: z.string().max(32), manufacturerCode: z.string().max(32),
-  addsColorTo: z.string().optional(), // id produktu: wersja robocza tylko z nowym kolorem
-  waitsForDraft: z.string().optional(), // kolor odłożony z innej wersji roboczej
-  colors: z.array(DraftColor), basics: DraftBasics, parameters: ProductParametersSchema, categoryId: z.string().optional(),
+  modelKey: z.string(),                                      // znormalizowana marka i kod (§3)
+  addsColorTo: z.string().optional(),                        // id produktu: wersja robocza tylko z nowym kolorem
+  waitsForDraft: z.string().optional(),                      // kolor odłożony z innej wersji roboczej
+  colors: z.array(DraftColor), basics: DraftBasics,          // ceny zakupu i sugerowana, tabela, wspólny stan
+  categoryId: z.string().optional(), parameters: ProductParametersSchema,
+  responsibleProducer: z.string().optional(), features: z.array(z.string()), otherInfo: z.string().max(128).optional(),
   description: z.array(DraftSection), descriptionBasis: ProductParametersSchema.optional(), // parametry, na których powstał opis
-  offerSettings: DraftOfferSettings, // ceny i warunki
-  doneStages: z.array(DraftStage), publication: DraftPublication.optional(),
+  offerSettings: DraftOfferSettings,                         // ceny, warunki, addToMerchantCenter
+  doneStages: z.array(DraftStage),
+  publication: z.object({ productId: z.string(), actionId: z.string(), offers: z.record(z.string(), z.object({ offerId: z.string(), SKU: z.string() })) }).optional(),
   updatedAt: z.string(), updatedBy: z.string(),
 });
 ```
 
 - Pusty stan to `null`, a 0 to świadomie wpisane zero. W `offers` zostaje obecny zapis tekstowy.
-- Autozapis wysyła tylko zmieniony etap. Serwer sprawdza blokadę i odrzuca zapis osoby, która ją straciła.
-- `publication` przechowuje stan każdej pary kolor i rozmiar (czeka, trwa, gotowa z identyfikatorem Allegro, błąd, pominięta). Identyfikator zapisuje się od razu po utworzeniu oferty, bo od tego zależy brak duplikatów.
-- „Gotowe” i braki liczy jedna wspólna funkcja. Używa jej interfejs i serwer przed publikacją.
+- **Autozapis** wysyła tylko zmieniony etap. Serwer sprawdza blokadę i `revision`.
+- **Propozycje AI nie są w wersji roboczej.** Są w `aiProposals` ([F0](../F0-fundament-ai/spec.md)) z kluczem zawierającym id wersji roboczej. Do `productDrafts` trafia dopiero zaakceptowany wynik, zapisany zwykłym autozapisem etapu. Dlatego niezaakceptowany tekst nie może trafić do oferty.
+- **Stan publikacji** nie jest kopiowany do wersji roboczej: postęp daje F9, a które oferty istnieją, mówi `offers.allegroOffersIds`. `publication` pamięta tylko identyfikatory nadane przed pierwszą próbą.
+- **Braki i „Gotowe”** liczy jedna czysta funkcja na etap. Używa jej interfejs i serwer przed publikacją. Serwer dodatkowo sprawdza gotowe dane publikacji tą samą funkcją co stary formularz (K1).
+- **Pliki.** Przeglądarka dostaje z akcji podpisane adresy zapisu (15 minut, jeden typ i najwyżej 30 MB na plik), wysyła plik i podgląd wprost do Storage, po czym potwierdza. Serwer sprawdza, że plik istnieje. Bez F1b wersją do użycia jest samo surowe zdjęcie.
+- **Nowe kolekcje** nie wymagają indeksów złożonych. Reguły Firestore dla przeglądarki bez zmian: dostęp tylko z serwera.
 
 ## 10. Wywołania zewnętrzne
 
-Kontrakty i kolejność zostają jak w obecnym kodzie. Testy tylko na sandboxie.
+Kształt żądań zostaje. Testy tylko na sandboxie.
 
 | Kiedy | Co | Uwagi |
 |---|---|---|
-| Parametry | kategorie i parametry Allegro, producenci odpowiedzialni | obecne odczyty, można trzymać w pamięci podręcznej |
-| Tabela rozmiarów | zapis u nas i na Allegro | dziś na Allegro trafia dopiero przy edycji (§7) |
+| Parametry | kategorie i parametry Allegro, producenci odpowiedzialni | obecne odczyty |
+| Tabela rozmiarów | zapis u nas i na Allegro w jednej operacji | odmowa Allegro: tabela zostaje u nas, okno pokazuje powód i „Ponów”, a publikacja jest zablokowana |
 | Wystawienie | warunki dostawy, zwrotów, reklamacji i gwarancji | obecne odczyty |
-| Publikacja | `POST /sale/product-offers`, jedno wywołanie na kolor i rozmiar ze stanem większym niż 0. Tworzy też produkt w katalogu | przykład: 3 kolory × 5 rozmiarów = 15 wywołań |
-| Publikacja | Merchant Center, jeden wpis na kolor. Błąd nie cofa ofert Allegro | jak dziś |
-| Publikacja w tle | zadanie QStash, używane już do synchronizacji | jedno zadanie obsługuje małą porcję ofert i zleca następną |
+| Publikacja | `POST /sale/product-offers`, jedno wywołanie na kolor i rozmiar ze stanem większym niż 0. Tworzy też produkt w katalogu | 3 kolory × 5 rozmiarów = 15 elementów akcji |
+| Publikacja, sprawdzenie po nieznanym wyniku | `GET /sale/offers?external.id=…` (w dokumentacji Allegro) | gdy w bazie nie ma identyfikatora |
+| Publikacja | Merchant Center, jeden element na kolor, w nim jeden wpis na rozmiar. Rozmiar ze stanem 0 idzie jako niedostępny | błąd nie cofa ofert Allegro |
 
-Nowych płatnych usług w F1 nie ma. Koszty AI i usuwania tła opisują F0, F1b i F2–F5.
+**Publikacja przez F9.** „Wystaw” robi po kolei: sprawdzenie braków → nadanie identyfikatorów i SKU, zapis w wersji roboczej → kopia zdjęć → zapis `products` i `offers` → zlecenie akcji. Każdy krok można powtórzyć bez skutków ubocznych, więc drugie kliknięcie po awarii zaczyna od miejsca przerwania.
+
+| Odpowiedź przy tworzeniu oferty | Co się dzieje |
+|---|---|
+| 201, 202 | identyfikator zapisany od razu, element udany |
+| 429, brak ważnego tokenu, oferta tego rozmiaru właśnie powstaje w innym miejscu | na pewno się nie wykonało: następna próba po 1 i 5 minutach |
+| 400–422 z powodem | błąd danych: powód z Allegro i „Popraw” do właściwego pola |
+| brak odpowiedzi, przekroczony czas, 5xx | wynik nieznany: przed następną próbą panel szuka zapisanego identyfikatora, a potem oferty po `external.id`. Znaleziona jest podłączana, nie tworzona drugi raz |
+| nie da się też sprawdzić | „Wymaga sprawdzenia”: link do Allegro i pole na numer oferty. Serwer przyjmuje numer tylko, gdy oferta ma właściwe `external.id` |
+
+Nowych płatnych usług w F1 nie ma. Koszty AI i usuwania tła opisują F0, F1b i F2–F5. Jedna sesja (50 surowych zdjęć po 8 MB) to ok. 0,4 GB w Storage, które zostaje, jak dziś.
 
 ## 11. AI
 
@@ -378,8 +485,8 @@ F1 buduje miejsca na AI, a same akcje powstają w F1b i F2–F5. **Cały przepł
 | Miejsce | Funkcja | Ustalone w makiecie |
 |---|---|---|
 | Usuwanie tła | F1b | startuje samo, złe wycięcie można ponowić albo podmienić plikiem |
-| Parametry | F2 | propozycje i dowolna liczba pytań o to, czego nie widać na zdjęciach |
-| Tytuł | F3 | kilka propozycji, kopiowanie do innych kolorów z podmianą koloru |
+| Parametry i cechy | F2 | propozycje i dowolna liczba pytań o to, czego nie widać na zdjęciach |
+| Tytuł | F3 | kilka propozycji dla każdego koloru. Kopiowanie między kolorami działa bez AI i jest dosłowne |
 | Opis | F4 | polecenia: Opis sprzedażowy, Specyfikacja, Zalety produktu, własne. „Wygeneruj teksty” dla całości |
 | Zdjęcia | F5 | miniaturka i zdjęcie w użyciu, porównanie z oryginałem |
 
@@ -387,63 +494,70 @@ Wynik AI zawsze czeka na akceptację. Teksty ręczne i zaimportowane jej nie wym
 
 ## 12. Kryteria akceptacji
 
-**Import**
-- [ ] K1. Upuszczenie wielu zdjęć dzieli je na grupy po czasie wykonania i od razu zleca usuwanie tła każdego wgranego zdjęcia.
+W nawiasie część wdrożenia, która za kryterium odpowiada.
+
+**Import** (K2)
+- [ ] K1. Upuszczenie wielu zdjęć dzieli je na grupy po czasie wykonania. Każde wgrane zdjęcie od razu idzie do obróbki (bez F1b: jest od razu gotowe).
 - [ ] K2. Po odświeżeniu strony import ma te same zdjęcia, grupy i wpisane dane.
 - [ ] K3. Przeciągnięcie koloru na inny łączy je w model. „To ten sam kolor” scala grupy w jedną, w kolejności zdjęć. Obie czynności da się cofnąć i wykonać bez przeciągania.
 - [ ] K4. Zatwierdzić można tylko modele z marką, kodem, kolorem każdej grupy i wgranymi zdjęciami. Reszta zostaje w imporcie.
 - [ ] K5. Kod „TR-90” i „tr 90” tej samej marki jest rozpoznany jako ten sam model, niezależnie od wielkości liter w marce. Każdy wiersz tabeli z §3 ma test.
 - [ ] K6. Dwie osoby zatwierdzające jednocześnie ten sam model nie tworzą dwóch wersji roboczych bez świadomej decyzji.
 
-**Karta modelu**
+**Karta modelu** (K2)
 - [ ] K7. „Gotowe” jest nieaktywne, dopóki brakuje wymaganego pola. Lista braków prowadzi do pola.
 - [ ] K8. Zmiana zapisuje się sama. Błąd zapisu jest widoczny i nie kasuje wpisanych danych.
-- [ ] K9. Druga osoba widzi model tylko do odczytu i nie może nadpisać zmian, także wysyłając zapis bezpośrednio na serwer.
+- [ ] K9. Druga osoba widzi model tylko do odczytu i nie może nadpisać zmian, także wysyłając zapis bezpośrednio na serwer. Zapis ze starszego okna tej samej osoby też jest odrzucany.
 - [ ] K10. Dołączenie koloru cofa „Gotowe” w Zdjęciach, Danych podstawowych i Tytule.
 
-**Zdjęcia i dane podstawowe**
+**Zdjęcia i dane podstawowe** (K2)
 - [ ] K11. Zdjęcie można dodać, usunąć, przenieść do innego koloru i ustawić w kolejności. Usunięcie i przeniesienie da się cofnąć.
 - [ ] K12. Puste pole liczby par blokuje „Gotowe”, a 0 nie.
 - [ ] K13. Nowa tabela rozmiarów po dodaniu jest wybrana, ma wpisaną charakterystykę i istnieje na Allegro.
 
-**Parametry, tytuł, opis**
+**Parametry, tytuł, opis** (K2)
 - [ ] K14. Parametry są identyczne w ofertach wszystkich kolorów, poza kolorem.
-- [ ] K15. Kopiowanie tytułu podmienia nazwę koloru w poprawnej formie. Tytuł dłuższy niż limit blokuje „Gotowe”.
-- [ ] K16. Sekcję można wstawić w dowolnym miejscu, przestawić i usunąć. Rozmiarówki nie da się usunąć ani edytować.
-- [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca.
+- [ ] K15. „Kopiuj do pozostałych kolorów” wpisuje ten sam tytuł i pokazuje „Popraw kolor” tam, gdzie tytuł zawiera nazwę innego koloru modelu. Uwaga nie blokuje. Tytuł dłuższy niż limit z §2 blokuje „Gotowe”.
+- [ ] K16. Sekcję można wstawić w dowolnym miejscu, przestawić i usunąć. Rozmiarówki nie da się usunąć ani edytować. Układu z dwoma tekstami nie ma.
+- [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca (serwer: K1).
 - [ ] K18. Zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie i pokazuje starą i nową wartość. Teksty i Tytuł się nie zmieniają.
 - [ ] K19. Import opisu przenosi teksty, układ i numery zdjęć, bez tytułu, specyfikacji i rozmiarówki. Nie wymaga akceptacji i da się go cofnąć.
-- [ ] K20. Niezaakceptowany tekst AI blokuje „Gotowe” i nigdy nie trafia do oferty.
+- [ ] K20. Niezaakceptowana propozycja AI nigdy nie trafia do oferty, a pusta sekcja tekstowa blokuje „Gotowe”.
+- [ ] K31. Brak producenta odpowiedzialnego blokuje „Gotowe” w Parametrach. Producent spoza konta Allegro jest zamieniany na domyślnego, a Wystawienie mówi o tym przed publikacją.
+- [ ] K32. Zmiana tytułu oferty zmienia tytuł Merchant Center tego koloru, a odwrotnie nie. Przy wyłączonym „Dodaj do Merchant Center” wpisy nie powstają.
 
-**Publikacja**
+**Publikacja** (K1, karta i wynik: K2)
 - [ ] K21. Powstają oferty tylko dla rozmiarów ze stanem większym niż 0. Model z samymi zerami nie daje się wystawić.
 - [ ] K22. Publikacja trwa po zamknięciu karty przeglądarki.
-- [ ] K23. Gdy część ofert się nie uda, utworzone mają zapisane identyfikatory, a ponowienie tworzy tylko brakujące. Przerwanie zadania w dowolnym momencie nie tworzy duplikatów.
-- [ ] K24. Dokumenty `products` i `offers` oraz żądanie do Allegro mają ten sam kształt co w obecnym procesie, poza poprawkami z przeglądu (§7). Sprawdza to test porównawczy.
-- [ ] K25. Błąd Merchant Center nie cofa ofert Allegro i jest widoczny w wyniku.
-- [ ] K26. Model znika z wersji roboczych dopiero po pełnym sukcesie.
-- [ ] K27. Kolor odłożony albo dodawany do wystawionego modelu ma zablokowane parametry i opis. Odłożonego nie da się wystawić przed modelem.
+- [ ] K23. Gdy część ofert się nie uda, utworzone mają zapisane identyfikatory, a ponowienie tworzy tylko brakujące. Przerwanie zadania w dowolnym momencie, dwa kliknięcia „Wystaw” i jednoczesna zmiana stanu nie tworzą duplikatów.
+- [ ] K24. Dokumenty `products` i `offers` oraz żądanie do Allegro mają ten sam kształt co przed K1, poza poprawkami z §7. Sprawdza to test porównawczy.
+- [ ] K25. Błąd Merchant Center nie cofa ofert Allegro i jest widoczny w wyniku. Wpis nie powstaje, dopóki model nie jest w sklepie.
+- [ ] K26. Po pierwszej udanej ofercie model jest `done`, a w sklepie widać wszystkie jego kolory z dostępnym rozmiarem. Wersja robocza znika dopiero po pełnym sukcesie (K2).
+- [ ] K27. Kolor odłożony albo dodawany do wystawionego modelu ma zablokowane parametry i opis. Odłożonego nie da się wystawić przed modelem (K2).
+- [ ] K33. Dwa kolory o tej samej nazwie, tabela bez odpowiednika na Allegro i tytuł za długi z rozmiarem zatrzymują publikację na serwerze, zanim powstanie pierwsza oferta.
+- [ ] K34. „Popraw” otwiera właściwy etap z odblokowanym błędnym polem. Po zapisaniu i „Ponów” oferta powstaje z poprawioną wartością, a wspólna poprawka trafia też do ofert już wystawionych (K2).
+- [ ] K35. „Wystaw” po przerwaniu w dowolnym kroku daje ten sam produkt, te same oferty i te same SKU.
 
 **Po wystawieniu (§4)**
-- [ ] K28. Zmiana stanu z 0 na większy tworzy ofertę raz, z tą samą ceną, VAT i fakturą co pierwsze wystawienie. Przy błędzie stan zostaje, a lista pokazuje „Ponów”.
-- [ ] K29. Kolor z samymi zerami nie jest widoczny na liście, w wyszukiwarce ani w wyborze koloru w sklepie.
-- [ ] K30. Stary proces dla akcesoriów działa bez zmian.
+- [ ] K28. Zmiana stanu z 0 na większy tworzy ofertę raz, z tą samą ceną, VAT i fakturą co pierwsze wystawienie. Przy błędzie stan zostaje (K1), a lista ofert pokazuje „Brak oferty Allegro” i „Ponów” (K2).
+- [ ] K29. Strona produktu nie otwiera koloru z samymi zerami jako domyślnego, gdy inny jest dostępny. Na liście, w wyszukiwarce i w wyborze koloru takiego koloru nie widać, jak dziś (K2).
+- [ ] K30. Stare ekrany tworzenia produktów i „Wystaw ofertę” nie istnieją. Szczegóły produktu, edycja zdjęć, parametrów i opisu oraz edycja ofert działają bez zmian, także dla akcesoriów (K2).
+- [ ] K36. Surowe zdjęcia wystawionego modelu da się pobrać w szczegółach produktu i w edycji zdjęć (K2).
 
-## 13. Zarys implementacji
+## 13. Kolejność wdrożenia
 
-Start po refaktorze, na strukturze z `docs/refactor/PLAN.md` §2. Nazwy są propozycją.
+Podział na agentów, pliki i prompty: [implementation.md](implementation.md).
 
-| Krok | Co | Zależy od |
+| Krok | Co | Część |
 |---|---|---|
-| 1 | Wydzielenie publikacji od interfejsu: serwis przyjmuje gotowe dane modelu, tworzy oferty przez obecny kod Allegro i zapisuje wynik po każdej ofercie. Najpierw testy obecnego zachowania, potem poprawki luk | przegląd (§7) |
-| 2 | Moduł `drafts`: schematy, repozytorium, braki etapów, blokada, autozapis | P11, P13 |
-| 3 | Import: wgrywanie, podział po czasie, łączenie w modele, wykrywanie istniejącego modelu | 2 |
-| 4 | Lista wersji roboczych i karta z etapami bez AI | 2 |
-| 5 | Wystawienie i wynik: zadanie w tle, ponawianie | 1, 4 |
-| 6 | Nowy kolor, odłożony kolor, rozmiar ze stanem 0, poprawki ekranów edycji i sklepu | 1, 5 |
+| 1 | Publikacja przez F9 bez nowego interfejsu: jedna oferta na wywołanie, identyfikator zapisany od razu, SKU raz, sprawdzenie na serwerze, wspólne tworzenie brakującej oferty. Obecny formularz korzysta z nowej publikacji | **K1** |
+| 2 | Moduł `drafts`: schematy, zapis, braki etapów, blokada, pliki | **K2** |
+| 3 | Import: wgrywanie, podział po czasie, łączenie w modele, wykrywanie istniejącego modelu | **K2** |
+| 4 | Lista wersji roboczych i karta z etapami bez AI | **K2** |
+| 5 | Wystawienie i wynik na publikacji z K1, poprawki w karcie | **K2** |
+| 6 | Nowy kolor, odłożony kolor, lista ofert z „Ponów”, sklep, usunięcie starych ekranów | **K2** |
 
-- Krok 1 jest najważniejszy i daje korzyść także bez nowego interfejsu.
-- Kroki 3 i 4 mogą iść równolegle.
-- Komponenty spoza `components/ui` są wymienione w [plan-d.md](plan-d.md).
+- K1 daje korzyść od razu: dzisiejsze przerwane publikacje przestają dublować oferty.
+- F1b i F2–F5 wychodzą z gałęzi K2 i do niej wracają. Do `main` trafia całe wystawianie naraz.
 - Kod makiety służy do odczytania zachowania. Nie przenosi się go do aplikacji.
-- Stare ekrany `create-products/*` zostają dla akcesoriów i modeli w toku (P12).
+- Nowe komponenty są wymienione w [plan-d.md](plan-d.md).

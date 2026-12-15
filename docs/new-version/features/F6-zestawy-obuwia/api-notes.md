@@ -44,7 +44,7 @@ Na sandboxie nie powstają zestawy automatyczne (`createdBy: ALLEGRO`), a strona
 | Czy API usuwa zestaw automatyczny | tak: dokumentacja `DELETE` nie robi wyjątku | pierwsze sprawdzenie na produkcji |
 | Czy Allegro odtworzy usunięty automatyczny | w ofertach z naszym zestawem nie zaszkodzi (reguła 1) | następnego dnia |
 | Czy `entryPoint: true` znaczy, że klient widzi zestaw | tak, według opisu pola | pierwszy zestaw obejrzany na stronie oferty |
-| Ile zestawów jest na koncie produkcyjnym, więc ile trwa sprawdzanie | do ok. 3000 | liczba z pierwszego sprawdzenia |
+| Ile zestawów jest na koncie produkcyjnym, więc ile trwa sprawdzanie | nic; „388” w makiecie to liczba przykładowa | liczba z listy zestawów na produkcji |
 | Limit zestawów, w których oferta jest składnikiem | powyżej 4 | `verify` i treść odmowy na produkcji |
 
 Plan pierwszego sprawdzenia: [implementation.md](implementation.md) §8.

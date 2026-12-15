@@ -3,9 +3,33 @@
 Znika przy scaleniu do `main`.
 
 - Warunki startu: spełnione 2026-12-15.
-- Fala 0: zrobiona i scalona. A1 (`feature/F1-publikacja-A1`, `a0cbfd89`), review kontraktu R1, uwagi 1-3, 5, 8 poprawione. Uwaga 4 należy do E1, 6 i 7 do P1.
-- Fala 1: zrobiona i scalona. P1 (`cb99f416`), E1 (`de117ecf`). Koordynator dodał: pierwsza oferta utworzona z edycji oferty też wprowadza model do sklepu (K26).
-- Fala 2: pełny check i review R1 w toku. E2E i V1 czekają na wolny dev-stack (działają F0 i F7, limit dwóch).
-- W commicie scalenia do zrobienia: `docs/NOTES.md` i opis operacji w `docs/architecture.md` według implementation.md §7.
-- Drobne decyzje do podsumowania: podłączana oferta dostaje stan i cenę; minimum 3 słów tytułu bez rozmiaru; akcję i schemat formularza pisze P1.
-- Otwarte pytania do użytkownika: brak.
+- Fala 0 i 1: A1, P1 i E1 scalone na `feature/F1-publikacja`. Pełny `npm run check` zielony na `aab9628b` (72 unit, 106 int, build).
+- Review R1: uwagi 1-6 i 8 poprawione (`a08eb9c2`), scalone w `77a2d35d`. Na tym stanie typy, lint i unit są zielone. **Int i build niesprawdzone**: Docker Desktop padł 2026-12-15 o 17:29 (OOM maszyny). Powtórzyć pełny check, gdy Docker wróci.
+- Ponowne, wąskie review poprawek: w toku.
+- Dev-stack: pierwszeństwo do następnego wolnego miejsca (orkiestrator, 2026-12-15). Nie uruchamiać trzeciego, czekać na wiadomość.
+- Zostało: check, wynik review, E2E, V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
+
+## Scenariusz V1 (sandbox, stack z własną bazą)
+
+Przed danymi: E2E (czyści bazę i Redis stacka). Potem `allegro-token`, użytkownik loguje się, rola `VERIFIED`. Tytuły `[TEST F1]`, własne SKU, po teście zakończyć tylko własne oferty po numerach. Bez synchronizacji ofert.
+
+1. Model z dwoma kolorami i jednym rozmiarem 0, z obecnego formularza: puste pole i same zera odmówione, oferty tylko dla stanu większego niż 0, po pierwszej udanej model w sklepie z oboma kolorami (K21, K26).
+2. Zamknięcie karty w trakcie: akcja kończy się sama (K22). Restart **własnego** kontenera `app` w trakcie: liczba ofert na koncie równa liczbie rozmiarów ze stanem, bez duplikatów po `external.id` (K23).
+3. Wymuszony błąd danych (np. tytuł odrzucony przez Allegro), „Popraw”, „Ponów”: powstają tylko brakujące. Każdy ekran „Popraw” otwiera się dla produktu bez ofert.
+4. Dwa kliknięcia „Wystaw” oraz drugi formularz w drugiej karcie: jedna akcja, zrozumiała odmowa.
+5. Poprawka kodu producenta po przerwanej próbie: oferta podłączona, bez drugiej.
+6. Stan 0 → 3: jedna nowa oferta z ceną rozmiaru, VAT i fakturą, sprawdzone odczytem oferty (K28).
+7. Ceny, dostępność i edycja oferty wystawionej wcześniej działają jak przedtem. Cena rozmiaru bez oferty bez ostrzeżenia (N8).
+8. Merchant Center, jeśli klucze dev na to pozwalają: wpis czeka na sklep, błąd nie cofa ofert (K25). Inaczej „niesprawdzone”.
+9. Wygląd: toast po „Wystaw” z przyciskiem „Akcje w tle”, oba motywy, 1280 i 1440 px.
+
+## Pytania do użytkownika przy odbiorze
+
+1. Oferta bez zapisanego numeru sprzedaje ostatnią parę, a zamówienie nie dotarło jeszcze do panelu: ponowienie może wysłać stary stan. Propozycja: notatka w `docs/NOTES.md` i osobne zadanie.
+2. Sygnatura zostaje po poprawce kodu producenta (lista ofert, zamówienia, e-maile do klientów). Propozycja: zostawić, bo chroni przed drugą ofertą.
+
+## Do podsumowania
+
+- Drobne decyzje: podłączana oferta dostaje stan i cenę; minimum 3 słów tytułu bez rozmiaru; ponowne „Wystaw” nie zmienia kolorów już wystawionych; nieudany odczyt producentów powtarza próbę.
+- Odstępstwo: silnik F9 dostał oprócz `resolveReplacedAction` odczyty `getFailedActions` i `getAction` (Biome nie wpuszcza modułu do magazynu akcji).
+- Znane luki: `moveProductStage` i `updateProductAction` ze starego okna mogą cofnąć `done`; parametry zmienione w trakcie publikacji nie trafią do ofert, które już powstały; trzecia próba Merchant Center (ok. 6 min) może wyprzedzić trzecią próbę rozmiaru.

@@ -3,7 +3,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { AllegroError } from "@/integrations/allegro/client";
-import { getVariant, getVariantImages } from "@/modules/catalog/colorVariants";
+import {
+  getColorVariantName,
+  getVariant,
+  getVariantImages,
+} from "@/modules/catalog/colorVariants";
 import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type {
   CategoryWithId,
@@ -11,8 +15,9 @@ import type {
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
 import { getProductParametersNames } from "@/modules/catalog/server/queries";
+import { buildExternalId } from "@/modules/offers/externalId";
 import type { AllegroOffer, OfferWithId } from "@/modules/offers/schemas";
-import { parseSignature } from "@/modules/offers/signature";
+import { buildSignature, parseSignature } from "@/modules/offers/signature";
 import { RetryableError } from "@/server/background-actions/errors";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -92,8 +97,11 @@ const CREATE_LIMIT_MS = 4 * 60_000;
  * `lockOwner` is the same for every attempt of one background item (`{actionId}:{item key}`) and random elsewhere.
  * `signal` has to abort within 4 minutes: then no request leaves after the lock is gone.
  *
- * Returns the id of the offer, or null for a size without stock. `warning` (in Polish): the offer exists, but Allegro
- * did not take a stock changed in the meantime. A second call does not repair that.
+ * An offer that Allegro already has gets connected, also when our stock is 0 by now: an attempt cut off before may have
+ * left it on sale. A new one is created only for a stock above 0.
+ *
+ * Returns the id of the offer, or null for a size without stock. `warning` (in Polish): the offer is connected, but
+ * Allegro did not take its current stock and price. Another call sends them again.
  *
  * Throws:
  * - `RetryableError`: surely nothing was created. Another owner is creating this offer, or a read failed,
@@ -121,78 +129,168 @@ export async function createMissingSizeOffer(
     if (lock === "new") await release();
   };
 
-  let prepared: Awaited<ReturnType<typeof prepareSizeOffer>>;
+  let allegroId: string | null;
+  let newOffer: AllegroOffer | null = null;
   try {
-    prepared = await beforeCreating(offerId, () =>
-      prepareSizeOffer(offerId, size, signal),
-    );
+    [allegroId, newOffer] = await beforeCreating(offerId, async () => {
+      // Always: an interrupted attempt of anyone may have left an offer without a saved id.
+      const existingId = await findSizeOffer(offerId, size, signal);
+      return existingId
+        ? [existingId, null]
+        : [null, await buildNewOffer(offerId, size, signal)];
+    });
   } catch (error) {
     await releaseAfterFailure();
     throw error;
   }
-  if ("allegroId" in prepared) {
-    await release();
-    return prepared;
-  }
-
-  const { allegroOffer, foundId } = prepared;
-  let allegroId = foundId;
-  if (!allegroId) {
+  if (newOffer) {
     try {
-      allegroId = await createAllegroOffer(allegroOffer, signal);
+      allegroId = await createAllegroOffer(newOffer, signal);
     } catch (error) {
       if (isRefusal(error)) await releaseAfterFailure();
       throw error;
     }
   }
+  if (!allegroId) {
+    await release();
+    return { allegroId: null };
+  }
+
+  const result = await connectSizeOffer(offerId, size, allegroId, {
+    signal,
+    ...(newOffer
+      ? {
+          sent: {
+            available: newOffer.stock.available,
+            price: newOffer.sellingMode.price.amount,
+          },
+        }
+      : {}),
+  });
+  await release();
+  return { allegroId, ...result };
+}
+
+/**
+ * The Allegro offer of a size: the saved id, or else the offer found by its `external.id`. Null when there is none, and
+ * also right after a request without an answer, see `findAllegroOfferByExternalId`.
+ */
+export async function findSizeOffer(
+  offerId: string,
+  size: string,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const offer = await requireOffer(offerId);
+  const savedId = offer.allegroOffersIds?.AL1?.[size];
+  if (savedId) return savedId;
+  const externalId = await readExternalId(offer, size);
+  return externalId ? findAllegroOfferByExternalId(externalId, signal) : null;
+}
+
+/**
+ * The only place that connects an Allegro offer with a size: saves its id, then sends the stock and the price of the
+ * size that Allegro does not have yet. Safe to repeat. No access check: the calling service authorizes.
+ *
+ * `sent` is what a just created offer was created with. Without it both are sent: nobody knows what an offer found on
+ * Allegro, or one whose connecting was cut off, has.
+ *
+ * `warning` (in Polish): Allegro did not take the stock and the price. Throws when the id was not saved or `signal`
+ * aborted: the offer exists, but the outcome is unknown and it has to be connected again.
+ */
+export async function connectSizeOffer(
+  offerId: string,
+  size: string,
+  allegroId: string,
+  { signal, sent = {} }: { signal: AbortSignal; sent?: Partial<SizeState> },
+): Promise<{ warning?: string }> {
   try {
     await adminDB
       .collection("offers")
       .doc(offerId)
       .update(new FieldPath("allegroOffersIds", "AL1", size), allegroId);
   } catch (error) {
-    // The offer exists, so this is not a refusal: the next attempt finds it by its `external.id`.
+    // Not a refusal: the next attempt finds the offer by its `external.id`.
     logError("offers.saveAllegroId", error, `${offerId} ${size} ${allegroId}`);
-    throw new Error("The id of a new Allegro offer was not saved");
+    throw new Error("The id of an Allegro offer was not saved");
   }
 
-  const warning = await sendChangedStock(
-    offerId,
-    size,
-    allegroId,
-    // Nobody knows with what stock a found offer was created.
-    foundId ? undefined : allegroOffer.stock.available,
-    signal,
-  );
-  await release();
-  return { allegroId, ...(warning ? { warning } : {}) };
+  // A sale or a new price before the id was saved did not reach Allegro. After it they send the change themselves, so
+  // both are read again after each request.
+  try {
+    for (let known = sent, tries = 0; tries < 3; tries++) {
+      const current = readSizeState(await requireOffer(offerId), size);
+      const patch: AllegroOfferPatch = {
+        ...(current.available === known.available
+          ? {}
+          : getStockPatch(current.available)),
+        ...(!current.price || current.price === known.price
+          ? {}
+          : {
+              sellingMode: {
+                price: { amount: current.price, currency: "PLN" },
+              },
+            }),
+      };
+      if (Object.keys(patch).length === 0) break;
+      await patchAllegroOffer(allegroId, patch, signal);
+      known = current;
+    }
+    return {};
+  } catch (error) {
+    if (signal.aborted) throw error;
+    const reason = reportFailure("offers.connectSizeOffer", error, offerId);
+    return {
+      warning: `Oferta powstała, ale jej stan i cena na Allegro mogą być nieaktualne: ${reason}`,
+    };
+  }
 }
 
-/** The request for a new offer and the offer Allegro already has, or the result when there is nothing to create. */
-async function prepareSizeOffer(
+type SizeState = { available: number; price: string | undefined };
+
+/** The stock and the Allegro price of a size: its own price, or else the one of the whole offer. */
+const readSizeState = (offer: OfferWithId, size: string): SizeState => ({
+  available: Number(offer.availability[size]?.value) || 0,
+  price:
+    offer.allegroIndividualPrices?.[size]?.value || offer.sellingPrices?.AL1,
+});
+
+/** The request for a new offer, or null for a size without stock. */
+async function buildNewOffer(
   offerId: string,
   size: string,
   signal: AbortSignal,
-): Promise<
-  | { allegroId: string | null }
-  | {
-      allegroOffer: AllegroOffer & { external: { id: string } };
-      foundId: string | null;
-    }
-> {
+): Promise<AllegroOffer | null> {
   const offer = await requireOffer(offerId);
-  const savedId = offer.allegroOffersIds?.AL1?.[size];
-  if (savedId) return { allegroId: savedId };
   if (!offer.availability[size]) {
     refuse(`Rozmiar ${size} nie istnieje w dostępności oferty.`);
   }
-  if (readStock(offer, size) === 0) return { allegroId: null };
+  if (readSizeState(offer, size).available === 0) return null;
+  return { ...(await buildSizeOffer(offer, size, signal)), ...SALE_TERMS };
+}
 
-  const { external, ...content } = await buildSizeOffer(offer, size, signal);
-  if (!external) refuse("Brak external.id oferty.");
-  // Always, and right before the creation: an interrupted attempt of anyone may have left an offer without a saved id.
-  const foundId = await findAllegroOfferByExternalId(external.id, signal);
-  return { allegroOffer: { ...content, external, ...SALE_TERMS }, foundId };
+/**
+ * The `external.id` that `buildSizeOffer` gives to this size. Null when the offer has no data for it, so nothing could
+ * have been created. It needs nothing else, so an incomplete or a legacy offer without stock is not refused.
+ */
+async function readExternalId(
+  offer: OfferWithId,
+  size: string,
+): Promise<string | null> {
+  const { SKU } = offer;
+  if (!SKU) return null;
+  const productId = offer.productId || (await findProductId(offer));
+  if (!productId) {
+    const { signature } = offer;
+    return signature ? buildExternalId({ signature, SKU, size }) : null;
+  }
+  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+    "products",
+    productId,
+  );
+  const variant = product && getVariant(product, offer.colorVariantName);
+  if (!variant) return null;
+  const signature = buildSignature(product, getColorVariantName(variant));
+  return buildExternalId({ signature, SKU, size });
 }
 
 /** Runs a step before the creation: whatever fails in it, except our own refusal, can be tried again. */
@@ -216,34 +314,6 @@ const isRefusal = (error: unknown): boolean =>
   error.status >= 400 &&
   error.status < 500 &&
   error.status !== 408;
-
-const readStock = (offer: OfferWithId, size: string): number =>
-  Number(offer.availability[size]?.value) || 0;
-
-/**
- * A sale in the shop before the id was saved did not reach Allegro. After it the sale sends the stock itself, so the
- * stock is read again after each change. Returns a warning when Allegro refuses the new stock.
- */
-async function sendChangedStock(
-  offerId: string,
-  size: string,
-  allegroId: string,
-  sent: number | undefined,
-  signal: AbortSignal,
-): Promise<string | undefined> {
-  try {
-    for (let known = sent, tries = 0; tries < 3; tries++) {
-      const current = readStock(await requireOffer(offerId), size);
-      if (current === known) return undefined;
-      await patchAllegroOffer(allegroId, getStockPatch(current), signal);
-      known = current;
-    }
-    return undefined;
-  } catch (error) {
-    const reason = reportFailure("offers.newOfferStock", error, offerId);
-    return `Oferta powstała, ale jej stan na Allegro może być nieaktualny: ${reason}`;
-  }
-}
 
 /** Forgets the id of an offer that Allegro no longer has, so that a new one can be created. */
 async function forgetAllegroId(
@@ -269,9 +339,9 @@ async function buildSizeOffer(
   const productId = offer.productId || (await findProductId(offer));
   if (productId && !offer.productId) await patchOffer(offer.id, { productId });
 
-  const sizePrice = offer.allegroIndividualPrices?.[size]?.value;
-  const priced = sizePrice
-    ? { ...offer, sellingPrices: { ...offer.sellingPrices, AL1: sizePrice } }
+  const { price } = readSizeState(offer, size);
+  const priced = price
+    ? { ...offer, sellingPrices: { ...offer.sellingPrices, AL1: price } }
     : offer;
   return productId
     ? fromProduct(priced, productId, offer.SKU, size, signal)
@@ -367,7 +437,7 @@ export async function readAllegroCategory(
     refuse("Brak allegroCategoryId dla kategorii produktu.");
   }
   const [parameterNames, producers] = await Promise.all([
-    getProductParametersNames(allegroCategoryId),
+    getProductParametersNames(allegroCategoryId, signal),
     getResponsibleProducers(signal),
   ]);
   return { allegroCategoryId, parameterNames, producers };

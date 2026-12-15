@@ -76,6 +76,12 @@ const sellInShop = (offerId: string, size: string, left: string) =>
     .doc(offerId)
     .update(new FieldPath("availability", size, "value"), left);
 
+const changePrice = (offerId: string, price: string) =>
+  adminDB
+    .collection("offers")
+    .doc(offerId)
+    .update(new FieldPath("sellingPrices", "AL1"), price);
+
 const idsOf = async (offerId: string) =>
   (await readStored<OfferWithId>("offers", offerId))?.allegroOffersIds;
 
@@ -170,11 +176,12 @@ it("an offer whose creation was cut off before its id was saved is connected, no
   expect(creations()).toBe(2);
 });
 
-it("a stock changed during the creation reaches Allegro, and a lock taken over by someone else stays", async () => {
+it("a stock and a price changed during the creation reach Allegro, and a lock taken over by someone else stays", async () => {
   const offerId = await seedColor();
   const lockKey = `offer-create:${offerId}:38`;
   fake.beforeAllegroCreate = async () => {
     await sellInShop(offerId, "38", "0");
+    await changePrice(offerId, "229.00");
     await testRedis().set(lockKey, "someone-else");
   };
 
@@ -183,6 +190,78 @@ it("a stock changed during the creation reaches Allegro, and a lock taken over b
   expect(fake.allegroOffers.get(allegroId ?? "")).toMatchObject({
     stock: { available: 0 },
     publication: { status: "ENDED" },
+    sellingMode: { price: { amount: "229.00" } },
   });
   expect(await testRedis().get(lockKey)).toBe("someone-else");
+});
+
+it("a found offer gets our stock and price, also when the last pair was sold, and a size that never had stock gets nothing", async () => {
+  const offerId = await seedColor();
+  for (const [id, size] of [
+    ["left-range", RANGE],
+    ["left-38", "38"],
+  ]) {
+    fake.allegroOffers.set(id, {
+      external: { id: externalIdOf(size) },
+      stock: { available: 3, unit: "PAIR" },
+      sellingMode: { price: { amount: "300.00", currency: "PLN" } },
+    });
+  }
+  await sellInShop(offerId, "38", "0");
+
+  await create(offerId, RANGE, "publication");
+  await create(offerId, "38", "publication");
+
+  expect((await idsOf(offerId))?.AL1).toEqual({
+    [RANGE]: "left-range",
+    "38": "left-38",
+  });
+  expect(fake.allegroOffers.get("left-range")).toMatchObject({
+    stock: { available: 3 },
+    sellingMode: { price: { amount: "159.00" } },
+  });
+  expect(fake.allegroOffers.get("left-38")).toMatchObject({
+    stock: { available: 0 },
+    publication: { status: "ENDED" },
+    sellingMode: { price: { amount: "219.00" } },
+  });
+
+  // Neither a legacy offer nor one without a SKU has the data to build an offer. They do not need it.
+  const empty = { availability: { "38": { value: "0" } } };
+  const legacyId = await seedOffer(buildOffer({ ...empty, SKU: "LEGA" }));
+  const noSkuId = await seedOffer(buildOffer(empty));
+  for (const id of [legacyId, noSkuId]) {
+    expect(await create(id, "38", "edit")).toEqual({ allegroId: null });
+  }
+  expect(creations()).toBe(0);
+});
+
+it("an attempt cut off after the id was saved is finished by the next one", async () => {
+  const offerId = await seedColor();
+  const interrupted = new AbortController();
+  fake.beforeAllegroCreate = async () => {
+    await sellInShop(offerId, "38", "1");
+    await changePrice(offerId, "229.00");
+    // The offer is created by then, and Allegro does not answer to its stock.
+    setTimeout(() => interrupted.abort(), 1000);
+  };
+  fake.mode.allegroPatch = "ignored";
+
+  const cutOff = await create(
+    offerId,
+    "38",
+    "publication",
+    interrupted.signal,
+  ).catch((error) => error);
+  const savedId = (await idsOf(offerId))?.AL1?.["38"];
+  fake.mode.allegroPatch = "ok";
+  const { allegroId } = await create(offerId, "38", "publication");
+
+  expect(cutOff).toMatchObject({ name: "AllegroError", status: 0 });
+  expect(allegroId).toBe(savedId);
+  expect(fake.allegroOffers.get(allegroId ?? "")).toMatchObject({
+    stock: { available: 1 },
+    sellingMode: { price: { amount: "229.00" } },
+  });
+  expect(creations()).toBe(1);
 });

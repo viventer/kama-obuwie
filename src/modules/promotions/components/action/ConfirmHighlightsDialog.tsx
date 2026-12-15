@@ -215,7 +215,7 @@ export default function ConfirmHighlightsDialog({
           </DialogTitle>
         </DialogHeader>
         <DialogDescription asChild>
-          <dl className="m-0 grid grid-cols-[1fr_1.7fr_1.3fr] gap-4 bg-card px-4 py-3.5 text-sm text-foreground">
+          <dl className="m-0 grid grid-cols-[1fr_1.7fr_1.3fr] gap-4 bg-card px-4 py-3.5 text-sm text-foreground!">
             <div>
               <dt className="text-[0.8125rem]">Koszt</dt>
               <dd className="m-0">

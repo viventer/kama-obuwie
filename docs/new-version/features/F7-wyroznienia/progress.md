@@ -20,9 +20,10 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 | R1 | recenzja serwera | zrobione, brak drogi do drugiej opłaty | kontrakt `dc5c91f4` |
 | poprawki S3 po R1 | `feature/F7-S3-poprawki` | scalone | `88c7029e` |
 | poprawki S1 po R1 | `feature/F7-S1-poprawki` | scalone | `6ccf57c8` |
-| V1 | dev-stack z własną bazą | po scaleniu poprawek, `npm run check` i e2e | |
+| V1 | dev-stack z własną bazą | zrobione, błędy 1–5 i 7 poprawione przez koordynatora | `ad240d3b` |
+| odbiór | `feature/F7-wyroznienia` | czeka na użytkownika, potem scalenie do `main` i notatki w `docs/NOTES.md` | |
 
-**Oferty testowe na sandboxie** (zakończyć na koniec): `7782722174` (wyróżniona do 25.12), `7782722175`, `7782722176` (nieaktywna).
+**Oferty testowe na sandboxie** `7782722174`, `7782722175`, `7782722176`: zakończone 2026-12-15 16:46. Po jednej opłacie 19,00 zł.
 
 ## Ustalenia koordynatora
 
@@ -37,8 +38,6 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 
 **Dev-stack:** `kama-obuwie-f7-wyroznienia`, https://f7-wyroznienia-dev.kama-obuwie.pl (lokalnie http://localhost:21170), baza `e2e-f7-wyroznienia`.
 
-**V1 sprawdza też:** przewinięcie na górę po wysłaniu, czy wystarcza link „Otwórz ofertę na Allegro”, odczyt „Odśwież” na żywo.
-
 ## Na odbiór
 
 - Konwersja: spec §4 mówi sztuki / wizyty, makieta i zatwierdzony skrypt zamówienia / wizyty. Przyjęte zamówienia.
@@ -46,6 +45,9 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 - Czekanie nowych liczone od daty dodania, także poza sezonem (jak w `ocena.mts`).
 - Kolory bez aktywnej oferty nie są na liście. Okresy z przerwą do 1 h liczą się jako jeden. Ponad 2% niepołączonych ofert widać tylko w logu.
 - Nieznany wynik włączenia przy cudzym pakiecie: ostrzeżenie może wisieć do 10 dni.
+- Ostatni wynik akcji wraca na stronę przez 24 h (spec §8 nie podaje czasu).
+- Po przeładowaniu strony propozycje są znowu zaznaczone. Link do Sales Center w ostrzeżeniu: do decyzji.
+- Siatka z ponad 10 rozmiarami przewija się bez widocznej wskazówki.
 - Faktyczne wygaśnięcie po 10 dniach niesprawdzone.
 
 ## Otwarte pytania

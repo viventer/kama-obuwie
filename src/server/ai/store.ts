@@ -4,70 +4,279 @@
  */
 import "server-only";
 
-import type { AiErrorReason, AiFeature, AiProposal } from "./schemas";
+import { AppError, logError } from "@/server/errors";
+import { adminDB, adminStorage } from "@/server/firebase";
+import { redis } from "@/server/redis";
+import {
+  type AiErrorReason,
+  type AiFeature,
+  type AiProposal,
+  AiProposalSchema,
+  type AiProposalVersion,
+} from "./schemas";
 import type { AiJob } from "./types";
 
-export type NewVersion = Omit<
-  AiProposal["versions"][number],
-  "n" | "imagePath"
-> & { image: { bytes: Uint8Array; mediaType: string } | null };
+type Generating = NonNullable<AiProposal["generating"]>;
+
+export type NewVersion = Omit<AiProposalVersion, "n" | "imagePath"> & {
+  image: { bytes: Uint8Array; mediaType: string } | null;
+};
+
+const MAX_VERSIONS = 10;
+const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+const proposals = () => adminDB.collection("aiProposals");
+
+/** The generation in progress. Past its time it is a failed one. */
+export function runningGeneration(
+  proposal: AiProposal | null,
+  now: Date,
+): Generating | null {
+  const generating = proposal?.generating;
+  return generating && Date.parse(generating.expiresAt) > now.getTime()
+    ? generating
+    : null;
+}
+
+/**
+ * One transaction on a document. `update` returns the new content, or null to leave the document as it is. Firestore may
+ * run it again after a commit whose answer was lost, so `update` has to recognise its own change.
+ */
+async function change(
+  subjectKey: string,
+  update: (current: AiProposal | null) => AiProposal | null,
+): Promise<void> {
+  const ref = proposals().doc(subjectKey);
+  await adminDB.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const next = update((snapshot.data() as AiProposal | undefined) ?? null);
+    if (!next) return;
+    const now = new Date();
+    transaction.set(
+      ref,
+      AiProposalSchema.parse({
+        ...next,
+        updatedAt: now.toISOString(),
+        expireAt: new Date(now.getTime() + RETENTION_MS),
+      }),
+    );
+  });
+}
+
+/** What `cancelGenerating` puts back. */
+export type BeforeGenerating = Pick<AiProposal, "generating" | "error">;
 
 /** Marks the field as generating, unless it already generates and has not expired. */
 export async function startGenerating(
-  _subjectKey: string,
-  _feature: AiFeature,
-  _generating: NonNullable<AiProposal["generating"]>,
-): Promise<{ status: "started" } | { status: "busy"; jobId: string }> {
-  throw new Error("not implemented");
+  subjectKey: string,
+  feature: AiFeature,
+  generating: Generating,
+): Promise<
+  | { status: "started"; before: BeforeGenerating }
+  | { status: "busy"; jobId: string }
+> {
+  let busy: string | null = null;
+  let before: BeforeGenerating = { generating: null, error: null };
+  await change(subjectKey, (current) => {
+    busy = null;
+    if (current?.generating?.jobId === generating.jobId) return null;
+    const running = runningGeneration(current, new Date(generating.startedAt));
+    if (running) {
+      busy = running.jobId;
+      return null;
+    }
+    if (current)
+      before = { generating: current.generating, error: current.error };
+    return {
+      ...(current ?? emptyProposal(subjectKey, feature)),
+      generating,
+      error: null,
+    };
+  });
+  return busy === null
+    ? { status: "started", before }
+    : { status: "busy", jobId: busy };
 }
+
+const emptyProposal = (
+  subjectKey: string,
+  feature: AiFeature,
+): Omit<AiProposal, "generating" | "error"> => ({
+  subjectKey,
+  feature,
+  versions: [],
+  accepted: null,
+  updatedAt: "",
+  expireAt: new Date(0),
+});
 
 /** The message was not sent: the field goes back to what it was. */
 export async function cancelGenerating(
-  _subjectKey: string,
-  _jobId: string,
+  subjectKey: string,
+  jobId: string,
+  before: BeforeGenerating,
 ): Promise<void> {
-  throw new Error("not implemented");
+  await change(subjectKey, (current) =>
+    current?.generating?.jobId === jobId ? { ...current, ...before } : null,
+  );
 }
 
 /** Adds the version and returns its number, or null when the field no longer waits for this job. */
 export async function saveVersion(
-  _subjectKey: string,
-  _jobId: string,
-  _version: NewVersion,
+  subjectKey: string,
+  jobId: string,
+  { image, ...version }: NewVersion,
 ): Promise<number | null> {
-  throw new Error("not implemented");
+  const [before] = await readProposals([subjectKey]);
+  if (before?.generating?.jobId !== jobId) return null;
+  // Only the job the field waits for adds versions, so the number cannot change before the transaction.
+  const n = Math.max(0, ...before.versions.map((v) => v.n)) + 1;
+  const imagePath = image
+    ? `ai-proposals/${subjectKey}/${n}-${jobId}.png`
+    : null;
+  if (image && imagePath) {
+    await bucketFile(imagePath).save(Buffer.from(image.bytes), {
+      metadata: { contentType: image.mediaType },
+    });
+  }
+
+  let saved = false;
+  let removed: AiProposalVersion | undefined;
+  await change(subjectKey, (current) => {
+    const mine = current?.versions.some(
+      (v) => v.n === n && v.createdAt === version.createdAt,
+    );
+    saved = mine === true || current?.generating?.jobId === jobId;
+    if (!current || mine || !saved) return null;
+    const { versions, accepted } = current;
+    removed =
+      versions.length >= MAX_VERSIONS
+        ? versions.find((v) => v.n !== accepted?.n)
+        : undefined;
+    return {
+      ...current,
+      generating: null,
+      error: null,
+      versions: [
+        ...versions.filter((v) => v !== removed),
+        {
+          ...version,
+          n,
+          imagePath,
+          // Firestore refuses undefined, which an optional field of a schema may leave.
+          output: JSON.parse(JSON.stringify(version.output ?? null)),
+        },
+      ],
+    };
+  });
+  if (!saved && imagePath) await deleteImage(imagePath);
+  if (removed?.imagePath) await deleteImage(removed.imagePath);
+  return saved ? n : null;
 }
 
 /** False when the field no longer waits for this job. */
 export async function saveError(
-  _subjectKey: string,
-  _jobId: string,
-  _reason: AiErrorReason,
+  subjectKey: string,
+  jobId: string,
+  reason: AiErrorReason,
 ): Promise<boolean> {
-  throw new Error("not implemented");
+  const at = new Date().toISOString();
+  let saved = false;
+  await change(subjectKey, (current) => {
+    if (current?.generating?.jobId === jobId) {
+      saved = true;
+      return { ...current, generating: null, error: { reason, at } };
+    }
+    saved = current?.error?.at === at && current.error.reason === reason;
+    return null;
+  });
+  return saved;
 }
 
 /** AppError NOT_FOUND when the version is gone. */
 export async function saveAccepted(
-  _subjectKey: string,
-  _accepted: NonNullable<AiProposal["accepted"]>,
+  subjectKey: string,
+  accepted: NonNullable<AiProposal["accepted"]>,
 ): Promise<void> {
-  throw new Error("not implemented");
+  await change(subjectKey, (current) => {
+    if (!current?.versions.some((version) => version.n === accepted.n))
+      throw versionNotFound();
+    return {
+      ...current,
+      accepted,
+      error: null,
+      // An expired generation also shows as an error.
+      generating: runningGeneration(current, new Date(accepted.at)),
+    };
+  });
 }
+
+export const versionNotFound = () =>
+  new AppError("NOT_FOUND", "Tej wersji propozycji już nie ma.");
 
 /** In the order of the keys, null for a field without proposals. */
 export async function readProposals(
-  _subjectKeys: string[],
+  subjectKeys: string[],
 ): Promise<Array<AiProposal | null>> {
-  throw new Error("not implemented");
+  const unique = [...new Set(subjectKeys)];
+  const snapshots = await adminDB.getAll(
+    ...unique.map((key) => proposals().doc(key)),
+  );
+  const byKey = new Map(
+    snapshots.map((snapshot) => [
+      snapshot.id,
+      snapshot.data() as AiProposal | undefined,
+    ]),
+  );
+  return subjectKeys.map((key) => byKey.get(key) ?? null);
 }
 
+// ---------- Images ----------
+
+const bucketFile = (path: string) => adminStorage.bucket().file(path);
+
+export async function readImage(path: string): Promise<Uint8Array> {
+  const [bytes] = await bucketFile(path).download();
+  return bytes;
+}
+
+/** A file that stays is removed by the lifecycle rule of the bucket after 40 days. */
+async function deleteImage(path: string): Promise<void> {
+  try {
+    await bucketFile(path).delete({ ignoreNotFound: true });
+  } catch (error) {
+    logError("ai.deleteImage", error);
+  }
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Valid for 1 to 2 hours. The end is a full hour, so the address stays the same between reads. */
+export async function imageUrl(path: string, now: Date): Promise<string> {
+  const [url] = await bucketFile(path).getSignedUrl({
+    action: "read",
+    expires: (Math.floor(now.getTime() / HOUR_MS) + 2) * HOUR_MS,
+  });
+  return url;
+}
+
+// ---------- Jobs ----------
+
+const jobKey = (jobId: string) => `ai:job:${jobId}`;
+const JOB_TTL_S = 10 * 60;
+
 /** The input of the worker, kept for 10 minutes. */
-export async function putJob(_job: AiJob): Promise<void> {
-  throw new Error("not implemented");
+export async function putJob(job: AiJob): Promise<void> {
+  try {
+    await redis.set(jobKey(job.jobId), JSON.stringify(job), { ex: JOB_TTL_S });
+  } catch {
+    // The message of a Redis error holds the whole command, here the input of the task, which F10 fills with a
+    // conversation. It must not reach the log (spec D12).
+    throw new Error("The AI job was not saved in Redis");
+  }
 }
 
 /** GETDEL: only one delivery of the message gets the job. */
-export async function takeJob(_jobId: string): Promise<AiJob | null> {
-  throw new Error("not implemented");
+export async function takeJob(jobId: string): Promise<AiJob | null> {
+  return redis.getdel<AiJob>(jobKey(jobId));
 }

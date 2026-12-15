@@ -1,11 +1,15 @@
 import "server-only";
 
+import { publicEnv } from "@/lib/public-env";
 import type { AiTask } from "@/server/ai/types";
+import { testTask } from "../tasks/test-task";
 
-/**
- * The registry: the worker finds the task of a job here. Features export their tasks from their `server/service.ts`;
- * they are listed in this file. The test task is listed only outside production.
- */
-export function findTask(_taskId: string): AiTask | undefined {
-  throw new Error("not implemented");
+/** Features export their tasks from their `server/service.ts`; they are listed here. */
+const tasks: AiTask[] = [];
+
+/** The registry: the worker finds the task of a job here. The test task exists only outside production. */
+export function findTask(taskId: string): AiTask | undefined {
+  const known =
+    publicEnv.nodeEnv === "production" ? tasks : [...tasks, testTask];
+  return known.find((task) => task.id === taskId);
 }

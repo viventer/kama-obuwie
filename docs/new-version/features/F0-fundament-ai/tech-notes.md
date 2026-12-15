@@ -172,3 +172,17 @@ Doprecyzowania wobec spec §5, §7.1 i implementation.md §6:
 - **Strona demonstracyjna**: `DemoOutputSchema`, wejścia akcji i `DemoField` są w `src/modules/ai/schemas.ts`. Funkcje serwisu (`generateDemo`, `acceptDemo`, `saveDemoNote`) pisze S1, akcje `createAction` i stronę U1.
 
 Zamrożone dla U1 i funkcji: `types.ts`, `schemas.ts`, sygnatury w `service.ts`, `task.ts`, `untrusted.ts`, `estimateCost`, `src/modules/ai/{schemas,fixtures}.ts`, `modules/ai/server/{service,queries}.ts`, propsy paska i hooka. `store.ts`, `limits.ts`, `usage.ts`, `job.ts` i klient są prywatne dla silnika, S1 może zmienić ich sygnatury.
+
+## 8. Ustalenia S1 (silnik, 2026-12-15)
+
+- **Błąd Upstash zawiera całe polecenie** („command was: …”), więc nieudany zapis `ai:job` wpisałby do logów rozmowę z F10. `putJob` rzuca własny błąd bez treści. Każdy nowy zapis treści do Redis musi robić to samo. [kod]
+- Błędy z kodu zadania (`build`, `check`, `onResult`) trafiają do logu bez komunikatu, tylko nazwa i miejsce, bo komunikat może cytować dane. `check`, który rzuca, odrzuca wynik jak zwrócony powód.
+- **408 i 424 nie są darmowe**, choć to 4xx: 408 to limit czasu po stronie klienta SDK, 424 to awaria dostawcy. Rozliczana jest cała rezerwacja. Po ponowieniu liczy się najgorsza z prób. [kod]
+- Gdy pierwsza próba tekstu padnie (5xx), a ponowienie się uda, koszt pierwszej jest nieznany i nie jest liczony. Rezerwacja obejmuje jedną próbę.
+- Klient Redis sam ponawia żądanie po zerwanym połączeniu. `RESERVE` i `RELEASE` są na to odporne, `SETTLE` może wtedy policzyć koszt dwa razy (bezpieczny kierunek).
+- `aiUsage/{jobId}`: identyfikator wpisu to zlecenie, więc powtórzony zapis nie dubluje kosztu.
+- `output` przechodzi przez JSON przed zapisem (Firestore odrzuca `undefined`). **Tablicy w tablicy Firestore nie przyjmie**, więc schemat wyniku zadania nie może jej mieć: wywołanie byłoby płatne, a pole pokazałoby „Błąd”.
+- Wyjęcie zlecenia po nieudanej wysyłce nie rozstrzyga, gdy nie odpowiada też Redis. Rezerwacja i „generowanie” wtedy zostają, pole po terminie pokaże „Błąd”.
+- **Testy promptów:** `expectPromptSnapshot(task, input)` z `tests/support/aiPrompts.ts`. Po zmianie promptu podbij `version` i uruchom test raz z `UPDATE_PROMPTS=1`. Wzór obejmuje też schemat wyniku, bo model go czyta.
+- **Testy int zadań:** `tests/drivers/ai.ts`. Zamknięty port QStash nie wystarcza jak w F9, bo nieudana wysyłka wycofuje generowanie. Sterownik ma więc mały lokalny odbiornik wiadomości.
+- **`findSimilarProducts`:** produkt nie ma tytułu ani daty utworzenia, wbrew spec §2. Tytuł pochodzi z oferty pierwszego koloru (`offers`, samo pole `title`), a wiek z `createTime` dokumentu. Produkty bez oferty są pomijane.

@@ -79,15 +79,15 @@ Etapy nie są sztywną granicą: pozycja startuje, gdy spełni swój warunek z �
 |---|---|---|---|---|
 | 1A | F9 · wdrożenie | koordynator | od razu | F9 gotowe do odbioru według `F9/implementation.md` |
 | 1B | F1 · przegląd logiki | badacz, bez użytkownika | od razu | `features/F1-wystawianie/przeglad-logiki.md` według spec F1 §7, na kodzie po refaktorze (`src/modules/offers`, `src/integrations/allegro`). Ścieżki ze spec są sprzed refaktoru |
-| 1C | F1b · porównanie technik | badacz | od razu, gdy użytkownik wskaże ok. 20 zdjęć | `features/F1b-usuwanie-tla/porownanie.md`: 2–4 techniki (modele ONNX na otwartej licencji, płatne API), jakość na naszych zdjęciach, czas, koszt na zdjęcie, licencja. Płatne wywołania tylko w limicie zatwierdzonym przez użytkownika |
-| 1D | F5 · porównanie modeli zdjęć | badacz | po 1E (klucz AI Gateway), gdy użytkownik wskaże zdjęcia i limit kosztu | `features/F5-zdjecia-ai/porownanie.md`: modele z AI Gateway kontra obecne zdjęcia z ChatGPT, koszt na zdjęcie, zgodność z produktem |
+| 1C | F1b · próba skryptu | badacz | od razu, zdjęcia są wskazane | `features/F1b-usuwanie-tla/proba.md`: skrypt właściciela na naszych zdjęciach, co poprawić, wykonalność w TypeScript, czas i pamięć na zdjęcie, licencje. Bez płatnych usług |
+| 1D | F5 · porównanie modeli zdjęć | – | **odwołane przez użytkownika 2026-12-15** | F5 zaczyna z modelem obrazów OpenAI, jakość ocenia użytkownik na produkcji i w razie potrzeby zmienia model ([plan.md](plan.md) §9) |
 | 1E | F0 · projekt | projektant | od razu, **pierwszy w kolejce użytkownika** | spec F0 (DoR) i `implementation.md` |
 | 1F | F1 · domknięcie projektu | projektant | po 1B | spec F1 (DoR): P7–P13, wynik przeglądu, zmiany z F9 spec §11, aktualne ścieżki, pola P7 i P8 w makiecie D. `implementation.md` z dwoma częściami: **K1** publikacja na serwerze przez F9 (spec F1 §13 krok 1) i **K2** reszta (kroki 2–6) |
 | 1G | F1b · projekt | projektant | po 1C i 1F | spec F1b (DoR) i `implementation.md` |
 | 1H | F2 · projekt | projektant | po 1E i 1F | spec F2, `implementation.md` |
 | 1I | F3 · projekt | projektant | po 1H | spec F3, `implementation.md` |
 | 1J | F4 · projekt | projektant | po 1I | spec F4, `implementation.md` |
-| 1K | F5 · projekt | projektant | po 1D i 1J | spec F5, `implementation.md` |
+| 1K | F5 · projekt | projektant | po 1J | spec F5, `implementation.md`. Model obrazów OpenAI z AI Gateway (rodzina `openai/gpt-image-*`), zmieniany w konfiguracji bez zmian w kodzie funkcji. Spec ustala konkretny model, rozmiar i jakość tak, żeby obraz kosztował najwyżej ok. 0,10 USD. W dev bez oceny jakości zdjęć |
 | 1L | F10 · makieta | istniejący wątek F10 | od razu (najpierw commit dokumentów) | makieta zaakceptowana, spec DoR, `implementation.md` |
 
 **Równolegle:** 1A, 1B i 1C pracują bez użytkownika obok siebie. Wąskim gardłem jest użytkownik, dlatego wątki projektowe idą w kolejności 1E → 1F → 1G → 1H → 1I → 1J → 1K → 1L, a **najwyżej dwa naraz czekają na odpowiedzi**. Gdy jeden czeka na pracę agenta (np. budowę makiety), orkiestrator może uruchomić następny.
@@ -207,16 +207,19 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | 0 | porządki | zrobione, w `main` | wątek planowania | – | – |
 | 1A | F9 · wdrożenie | zrobione, odebrane i w `main` 2026-12-15 (`2d9bb264`, `npm run check` zielone). Stack zatrzymany, sloty 0–3 wolne. Przed produkcją: F9 `implementation.md` §8 (Eviction w Upstash) | [F9 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:621a09ac48876e57c30bd2309fbb20dd538c110c08f8f2add8992903fa683323) | scalone | – |
 | 1B | F1 · przegląd logiki | zrobione, w `main` 2026-12-15 | [F1 · przegląd logiki](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:05f8c310700ccfea2d8376229a5a32a0e165bf2ca47156c12f074634f9745eb5) | scalone | – |
-| 1C | F1b · porównanie technik | nie zaczęte | – | – | zdjęcia i limit kosztu od użytkownika |
-| 1D | F5 · porównanie modeli zdjęć | nie zaczęte | – | – | klucz dev AI Gateway (F0 spec D1: zespół Vercel, budżet na kluczu 15 USD, wpis w `.env.dev`), zdjęcia, limit kosztu; warunek z F0: obraz najwyżej ok. 0,10 USD |
+| 1C | F1b · próba skryptu | trwa (od 2026-12-15), 33 zdjęcia w `/media/oskar/nvmecommon/obrobka v2/wejscie` | [F1b · próba skryptu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:fe47ecb9912d9f411a65126fed5a53596f2eaec74c9600f59c2d5c3d46439023) | `docs/F1b-proba` | agent |
+| 1D | F5 · porównanie modeli zdjęć | odwołane 2026-12-15, zastępuje je ocena na produkcji | – | – | – |
 | 1E | F0 · projekt | zrobione, w `main` 2026-12-15 razem z decyzjami D11 i D12 | [F0 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:cbc5f1ec59f0d822f43f0c19702dc9814492de6953d44a7300a2dc24b64faf77) | scalone | – |
-| 1F | F1 · domknięcie projektu | trwa (od 2026-12-15), TEST_SLOT 10–13, część pytań już odpowiedziana | [F1 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7a22c1ed22914fc4bf719ad835deefbcf1fc6116804035c01e35413b5a943db9) | `docs/F1-domkniecie` | odpowiedzi użytkownika |
-| 1G–1K | F1b, F2–F5 · projekt | nie zaczęte | – | – | §5 etap 1 |
-| 1L | F10 · makieta | w `main`; trwa poprawka makiety D, spec i `implementation.md` pod F0. Odpowiedzi użytkownika zebrane 2026-12-15 (wspólny pasek F0, rozmowa w Redis do 10 min, odpowiedzi w wątku, model GPT-6.2 Sol) | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | `t3/allegro-ai-messaging-ux` | agent, potem akceptacja scalenia |
-| 2A | F0 · wdrożenie | trwa (od 2026-12-15), TEST_SLOT 4–5 | [F0 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:d6afcdadb25e8ce4d85ba1a477c56b8eeb22e9fb05709dd33cf9630d86e699bb) | `feature/F0-fundament-ai` | agent; klucz dev AI Gateway w `.env.dev` potrzebny już w fali 0 (A1 rejestruje odpowiedzi Gateway) |
-| 2B | F7 · wdrożenie | nie zaczęte, F9 w `main` | – | – | odpowiedzi użytkownika na Q1–Q3 |
-| 2C | F1 · K1 publikacja | nie zaczęte, F9 w `main` | – | – | 1F |
-| 2D–2E | F6, F11 · projekt | nie zaczęte | – | – | miejsce w kolejce użytkownika (najwyżej dwa wątki projektowe naraz) |
+| 1F | F1 · domknięcie projektu | zrobione, w `main` 2026-12-15 (`f4753ce4`). Spec i makieta D zaakceptowane, plan w dwóch częściach: K1 i K2 | [F1 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7a22c1ed22914fc4bf719ad835deefbcf1fc6116804035c01e35413b5a943db9) | scalone | – |
+| 1G | F1b · projekt | nie zaczęte | – | – | 1C |
+| 1H | F2 · projekt | trwa (od 2026-12-15), bez dev-stacku i TEST_SLOT | [F2 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:14358e562b621101bae6ba6f130cbdb926b6639c5f8e2c56ab84293ed6d94291) | `docs/F2-projekt` | agent, potem użytkownik (formularze) |
+| 1I–1K | F3–F5 · projekt | nie zaczęte | – | – | 1H, potem po kolei |
+| 1L | F10 · makieta | zrobione, w `main` 2026-12-15 razem z dostosowaniem do F0. Przy starcie 4B: cztery `TEST_SLOT` i płatne kredyty AI (ZDR na darmowych raczej niedostępne, F0 D15) | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | scalone | – |
+| 2A | F0 · wdrożenie | trwa, fala 1 scalona na gałęzi, `npm run check` zielone, review R1 i R2, TEST_SLOT 4–5. Klucz dev działa, na razie tylko darmowe 5 USD miesięcznie (D15) | [F0 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:d6afcdadb25e8ce4d85ba1a477c56b8eeb22e9fb05709dd33cf9630d86e699bb) | `feature/F0-fundament-ai` | agent |
+| 2B | F7 · wdrożenie | trwa, fala 1 gotowa (S1 `79119652`), przed scaleniem na gałęzi, TEST_SLOT 6–9. Sandbox ma uprawnienie billing, na produkcji doda je użytkownik (lista „Produkcja”) | [F7 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:59e05043d97cbd799f85961a1b7305ff7ad178de209b8f89b3b45e05ff568d5f) | `feature/F7-wyroznienia` | agent |
+| 2C | F1 · K1 publikacja | trwa (od 2026-12-15), TEST_SLOT 10–12, dev-stack dopiero do E2E i V1 | [F1 · K1 publikacja](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:c53248af15cf4883682bb767ad80ab2d80e0906a1899bb958b0b9ff660c03247) | `feature/F1-publikacja` | agent |
+| 2D | F6 · domknięcie projektu | trwa (od 2026-12-15), TEST_SLOT 14, bez dev-stacku. Testy na sandboxie skończone, oferty posprzątane | [F6 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7d20988b056b3c13d368deeb0e135cc6b06f461e8d1ab02ffc7e9cdc41590c15) | `docs/F6-domkniecie` | agent, potem użytkownik (formularze) |
+| 2E | F11 · projekt | trwa (od 2026-12-15), TEST_SLOT 13, bez dev-stacku. Trzeci wątek projektowy naraz, bo użytkownik miał wolny czas i o to poprosił | [F11 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:31b2b07d4a5e5aa0142a7f30e7c4bdb1ac74bfe4c98a80d805ecdceadd18fcfa) | `docs/F11-rabaty-ilosciowe` | użytkownik (formularze) |
 | 3A–3G | etap 3 | nie zaczęte | – | – | etap 2 |
 | 4A–4C | etap 4 | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
 

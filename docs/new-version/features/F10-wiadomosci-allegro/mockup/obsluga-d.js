@@ -51,7 +51,6 @@
   };
   const ZRODLO_TERMINU = "reklamacja w Allegro: termin decyzji";
   const NOWA_W_MIEDZYCZASIE = { od: "kupujacy", kiedy: "2026-12-14T10:19", tekst: "a i jeszcze jedno, czy moge odeslac te 37 paczkomatem? bo mam blisko" };
-  const BLAD_AI = "W tekście od AI nie było stanu rozmiaru 44 z danych, więc propozycji nie pokazujemy.";
   const PROSBA_KONIEC = "Dzień dobry,\n\nczy sprawa jest już wyjaśniona? Jeśli tak, prosimy o zakończenie dyskusji w Allegro.\n\nPozdrawiamy\nKama Obuwie";
   const ADRES = "Kama Obuwie, ul. Przykładowa 12, 00-001 Miasto";
   // Imiona jednoznaczne (w aplikacji: lista z PESEL, spec §11).
@@ -214,7 +213,7 @@
       const p = w.propozycja;
       const t = p && ["gotowa", "bez_szablonu"].includes(p.stan) && w.ostatnia.od === "kupujacy" ? p.tekst : "";
       s.ed[w.id] = {
-        tekst: t, oryg: t, nr: 1, gen: false, prompt: null, pliki: [], pytOdp: (p?.pytania ?? []).map(() => ""), pytBledy: false,
+        tekst: t, oryg: t, nr: 1, gen: false, prompt: "", wersje: [], wer: 0, polecenie: null, pliki: [], pytOdp: (p?.pytania ?? []).map(() => ""), pytBledy: false,
         wariant: null, wysylka: null, reczny: false, wstaw: null, koniec: false, bladPola: null, pisz: false,
       };
     }
@@ -514,6 +513,23 @@
     return `${powod}<button type="button" class="btn btn-important" data-co="wyslij" data-id="${w.id}" data-f="wyslij" data-wyslij="${w.id}" ${dis} ${opis}>${wys ?? `${ik("send")}${etykieta}`}</button>`;
   }
 
+  // Wspólny pasek AI z F0 (spec F0 §4): teksty dosłowne, wygląd jak aiBar w makiecie D F1. Trzymak h: pole odpowiedzi albo okno uznania.
+  function wersjaAi(h) {
+    if (!h.wersje.length && h.oryg) { h.wersje = [{ t: h.oryg, pol: null, wariant: h.wariant ?? null }]; h.wer = 0; }
+    return h.wersje[h.wer];
+  }
+  function pasekAi(h, stan, gdzie, zablok = false) {
+    const d = `data-gdzie="${gdzie}" data-f="ai-`;
+    if (stan === "generowanie") return `<p class="generuje" role="status">${ik("loader-circle", "spin")}${h.polecenie ? `Poprawiam według polecenia: „${txt(h.polecenie)}”.` : "Przygotowuję propozycję. Możesz w tym czasie zająć się czymś innym."}</p>`;
+    if (stan === "blad") return `<div class="pasek-info zly" role="alert">${ik("circle-alert", "zle")}<p>Nie udało się wygenerować propozycji. Spróbuj ponownie.</p><button type="button" class="btn btn-sm" data-co="ai-gen" ${d}gen-${gdzie}">${ik("refresh-cw")}Spróbuj ponownie</button></div>`;
+    if (stan === "limit") return `<div class="pasek-info info" role="status">${ik("clock")}<p>Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia, możesz wpisać treść ręcznie.</p></div>`;
+    const v = wersjaAi(h), ile = h.wersje.length, off = zablok ? "disabled" : "";
+    const przel = ile > 1 ? `<span class="wersje"><button type="button" class="btn btn-sm btn-ghost" data-co="ai-wersja" data-k="-1" ${d}wstecz-${gdzie}" aria-label="Poprzednia wersja" ${h.wer === 0 || zablok ? "disabled" : ""}>‹</button><span aria-live="polite" ${v?.pol ? `title="Poprawka: ${txt(v.pol)}"` : ""}>Wersja ${h.wer + 1} z ${ile}</span><button type="button" class="btn btn-sm btn-ghost" data-co="ai-wersja" data-k="1" ${d}dalej-${gdzie}" aria-label="Następna wersja" ${h.wer === ile - 1 || zablok ? "disabled" : ""}>›</button></span>` : "";
+    return `<div class="popraw"><input class="input" data-co="ai-prompt" ${d}prompt-${gdzie}" maxlength="500" placeholder="Co poprawić?" aria-label="Co poprawić w propozycji" value="${txt(h.prompt)}" ${off}>
+      <button type="button" class="btn btn-sm" data-co="ai-popraw" ${d}popraw-${gdzie}" ${off}>${ik("wand-sparkles")}Popraw</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-co="ai-gen" ${d}gen-${gdzie}" ${off}>${ik("refresh-cw")}Generuj ponownie</button>${przel}</div>`;
+  }
+
   function odpowiedz(w) {
     const e = ed(w), p = w.propozycja, st = stanProp(w);
     let glowa = "";
@@ -549,12 +565,9 @@
         ${p.szablon ? `<span>Szablon ${p.szablon}: ${txt(szablon(p.szablon).nazwa)}</span><span class="sep">›</span><span>Wariant ${wid}${war ? `: ${txt(war.nazwa)}` : ""}</span>` : `<span class="badge badge-outline">Bez szablonu</span>`}</p>${skad}
         ${st === "po_pytaniach" ? `<div class="odp-zwiniete"><dl>${p.pytania.map((q, i) => `<dt>${txt(q.pytanie)}</dt><dd>${txt(e.pytOdp[i])}</dd>`).join("")}</dl></div>` : ""}`;
     } else if (st === "generowanie") {
-      glowa = `<p class="generuje" role="status">${ik("loader-circle", "spin")}AI przygotowuje odpowiedź${p?.stan === "wybor" && e.wariant ? ` z wariantu ${e.wariant}` : ""}. Możesz w tym czasie pisać sam.</p>`;
-    } else if (st === "blad") {
-      glowa = `<div class="pasek-info zly" role="alert">${ik("circle-alert", "zle")}<div><p><b>Nie udało się przygotować odpowiedzi.</b></p><p>${txt(p.powod ?? "")} Napisz ręcznie albo spróbuj ponownie.</p></div>
-        <button type="button" class="btn btn-sm" data-co="generuj" data-id="${w.id}" data-f="gen">${ik("refresh-cw")}Spróbuj ponownie</button></div>`;
-    } else if (st === "limit") {
-      glowa = `<div class="pasek-info zly" role="alert">${ik("circle-alert", "zle")}<div><p><b>Limit AI wyczerpany.</b></p><p>Propozycje wrócą po odnowieniu limitu. Ręczne pisanie działa normalnie.</p></div></div>`;
+      glowa = pasekAi(e, "generowanie", w.id);
+    } else if (st === "blad" || st === "limit") {
+      glowa = pasekAi(e, st, w.id);
     } else if (e.koniec) {
       glowa = `<p class="prop-glowa"><span class="ai">${ik("send")}Prośba o zakończenie dyskusji</span></p>
         <p class="skad">${ik("info")}<span>Kupujący dostanie prośbę o zakończenie (typ <span class="mono">END_REQUEST</span>). Treść możesz zmienić. <button type="button" class="btn-link text-sm" data-co="anulujkoniec" data-id="${w.id}" data-f="anulujkoniec">Zwykła odpowiedź</button></span></p>`;
@@ -562,13 +575,11 @@
       glowa = `<p class="prop-glowa"><span>Piszesz bez propozycji AI.</span> <button type="button" class="btn-link text-sm" data-co="wrocprop" data-id="${w.id}" data-f="wrocprop">Wróć do propozycji</button></p>`;
     }
     if (w.wiadomosci.some((m) => m.nowy) && p && st !== "reczny") {
-      glowa += `<div class="pasek-info info">${ik("info")}<p>Propozycja powstała przed nową wiadomością kupującego.</p><button type="button" class="btn btn-sm" data-co="generuj" data-id="${w.id}" data-f="gen2">${ik("refresh-cw")}Wygeneruj ponownie</button></div>`;
+      glowa += `<div class="pasek-info info">${ik("info")}<p>Propozycja powstała przed nową wiadomością kupującego.</p><button type="button" class="btn btn-sm" data-co="generuj" data-id="${w.id}" data-f="gen2">${ik("refresh-cw")}Generuj ponownie</button></div>`;
     }
     if (e.wstaw) glowa += `<div class="pasek-info info">${ik("sparkles", "niebieska")}<p>Propozycja AI jest gotowa. Wstawienie zastąpi Twój tekst.</p><button type="button" class="btn btn-sm" data-co="wstaw" data-id="${w.id}" data-f="wstaw">Wstaw propozycję</button></div>`;
 
     const maAI = w.propozycja && !e.koniec && ["gotowa", "bez_szablonu", "po_pytaniach"].includes(st);
-    const popr = e.prompt !== null ? `<div class="popraw"><label class="tylko-czytnik" for="prompt">Co poprawić</label><input class="input" id="prompt" data-co="prompt" data-f="prompt" placeholder="Co poprawić? np. krócej, bez drugiego akapitu" value="${txt(e.prompt)}">
-      <button type="button" class="btn btn-sm btn-important" data-co="popraw" data-id="${w.id}" data-f="popraw-ok">Popraw</button><button type="button" class="btn btn-sm btn-ghost" data-co="popraw-anuluj" data-id="${w.id}" data-f="popraw-x">Anuluj</button></div>` : "";
     const wys = e.wysylka;
     const nowa = wys === "nowa" ? `<div class="pasek-info zly" role="alert">${ik("triangle-alert", "zle")}<div><p><b>Od otwarcia wątku pojawiła się nowa wiadomość:</b></p><p>„${txt(NOWA_W_MIEDZYCZASIE.tekst)}” <span class="text-muted">(${kiedy(NOWA_W_MIEDZYCZASIE.kiedy)})</span></p>
       <div class="row" style="margin-top:0.5rem"><button type="button" class="btn btn-sm" data-co="wroc" data-id="${w.id}" data-f="wroc">${ik("undo-2")}Wróć</button><button type="button" class="btn btn-sm btn-destructive" data-co="wyslijmimo" data-id="${w.id}" data-f="wyslijmimo">${ik("send")}Wyślij mimo to</button></div></div></div>` : "";
@@ -576,15 +587,14 @@
       <button type="button" class="btn btn-sm" data-co="wyslij" data-id="${w.id}" data-f="ponow">${ik("refresh-cw")}Spróbuj ponownie</button></div>` : "";
     const pliki = e.pliki.length ? `<div class="zalaczniki">${e.pliki.map((f, i) => `<span class="zalacznik"><span class="miniatura">${ic("file-text")}</span>${txt(f.nazwa)} <span class="text-muted">${f.rozmiar}</span><button type="button" data-co="usunplik" data-id="${w.id}" data-i="${i}" aria-label="Usuń ${txt(f.nazwa)}">${ik("x", "icon-sm")}</button></span>`).join("")}</div>` : "";
     const zablok = wys === "wysylanie" || wys === "nowa";
+    if (maAI) glowa += pasekAi(e, "propozycja", w.id, zablok);
     const koniecBtn = w.zrodlo === "issues" && w.zakladka === "dyskusje" && !e.koniec ? `<button type="button" class="btn btn-sm btn-ghost" data-co="koniec" data-id="${w.id}" data-f="koniec">${ik("circle-stop")}Poproś o zakończenie</button>` : "";
     return `<div class="odpowiedz">${glowa}
       <label class="label tylko-czytnik" for="tekst-${w.id}">Odpowiedź do ${txt(w.login)}</label>
       <textarea class="textarea" id="tekst-${w.id}" data-co="tekst" data-id="${w.id}" data-f="tekst" maxlength="2000" ${zablok || e.gen ? "readonly" : ""} ${e.bladPola ? 'aria-invalid="true" aria-describedby="tekst-blad"' : ""} placeholder="${st === "generowanie" ? "Możesz pisać, propozycja nie nadpisze tekstu" : "Napisz odpowiedź"}">${txt(e.tekst)}</textarea>
       ${e.bladPola ? `<p class="field-error" id="tekst-blad" role="alert">${e.bladPola}</p>` : ""}
-      ${pliki}${popr}${nowa}${blad}
+      ${pliki}${nowa}${blad}
       <div class="pod-polem">
-        ${maAI && e.prompt === null ? `<button type="button" class="btn btn-sm btn-ghost" data-co="generuj" data-id="${w.id}" data-f="gen" ${zablok ? "disabled" : ""}>${ik("refresh-cw")}Wygeneruj ponownie</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-co="prompt-otworz" data-id="${w.id}" data-f="prompt-otworz" ${zablok ? "disabled" : ""}>${ik("wand-sparkles")}Popraw promptem</button>` : ""}
         ${koniecBtn}
         <button type="button" class="btn btn-sm btn-ghost" data-co="plik" data-id="${w.id}" data-f="plik">${ic("paperclip")}Dodaj plik</button>
         <span class="grow"></span><span class="znaki-licz" data-licz="${w.id}">${e.tekst.length} / 2000</span></div>
@@ -760,11 +770,11 @@
     const sz = szablonOkna(w, o);
     let wiad;
     if (!o.rozw) wiad = `<div class="wiad-pusto" id="ok-tekst-pusto">${ik("sparkles", "niebieska")}<p>Wiadomość przygotujemy po wyborze rozwiązania${o.tylkoDecyzja ? "" : " i odesłania"}${mozeD(w, o) ? " albo po „Jak zwrot w 30 dni”" : ""}.</p></div>`;
-    else if (o.gen) wiad = `<div class="wiad-pusto" role="status">${ik("loader-circle", "spin niebieska")}<p>AI przygotowuje wiadomość dla wybranych opcji…</p></div>`;
+    else if (o.gen) wiad = `<div class="wiad-pusto">${pasekAi(o, "generowanie", "okno")}</div>`;
     else {
       const puste = pustePola(o.tekst);
       const brakKw = o.rozw !== "wymiana" && kw !== "…" && !o.tekst.includes(kw);
-      wiad = `<textarea class="textarea" id="ok-tekst" data-co="o-tekst" data-f="ok-tekst" maxlength="2000" ${o.bledy.tekst ? 'aria-invalid="true" aria-describedby="ok-tekst-blad"' : ""}>${txt(o.tekst)}</textarea>
+      wiad = `${pasekAi(o, "propozycja", "okno", Boolean(o.wysylka))}<textarea class="textarea" id="ok-tekst" data-co="o-tekst" data-f="ok-tekst" maxlength="2000" ${o.bledy.tekst ? 'aria-invalid="true" aria-describedby="ok-tekst-blad"' : ""}>${txt(o.tekst)}</textarea>
         ${o.bledy.tekst ? `<p class="field-error" id="ok-tekst-blad" role="alert">${o.bledy.tekst}</p>` : ""}
         ${puste.length && !o.bledy.tekst ? `<p class="field-error" role="status">${ik("lock", "icon-sm")} Uzupełnij w tekście: ${puste.join(", ")}. Bez tego nie wyślemy.</p>` : ""}
         ${brakKw && !puste.length ? `<p class="ostrz-tekst" role="status">${ik("triangle-alert", "icon-sm")} W tekście nie ma kwoty ${kw}. Wysyłka działa, sprawdź tekst.</p>` : ""}`;
@@ -828,9 +838,9 @@
     return `Dzień dobry,\n\nbardzo przepraszamy za wadę butów. ${srodek}\n\nPozdrawiamy\nKama Obuwie`;
   }
   function otworzUznaj(w, zmiany = {}) {
-    const o = { typ: "uznaj", id: w.id, rozw: null, odsyl: false, sposob: null, kwotaCz: "", plik: null, tekst: "", gen: false, edytowany: false, nieaktualny: false,
+    const o = { typ: "uznaj", id: w.id, rozw: null, odsyl: false, sposob: null, kwotaCz: "", plik: null, tekst: "", oryg: "", gen: false, prompt: "", wersje: [], wer: 0, polecenie: null, edytowany: false, nieaktualny: false,
       bledy: {}, wysylka: false, tylkoDecyzja: Boolean(w.reklamacja.odeslanie), ...zmiany };
-    if (o.rozw) o.tekst = tekstUznania(w, o);
+    if (o.rozw) o.tekst = o.oryg = tekstUznania(w, o);
     s.okno = o;
     s.fokus = "ok-tytul";
   }
@@ -839,13 +849,15 @@
     const o = s.okno, w = watek(o.id);
     if (!o.rozw) return;
     if (o.edytowany && !wymus) { o.nieaktualny = true; return; }
+    // Inne wybory to inna propozycja w F0 (osobny klucz), więc wersje liczą się od nowa.
     o.gen = true;
+    o.wersje = []; o.wer = 0; o.polecenie = null;
     o.nieaktualny = false;
     o.edytowany = false;
     const t = setTimeout(() => {
       if (s.okno !== o) return;
       o.gen = false;
-      o.tekst = tekstUznania(w, o);
+      o.tekst = o.oryg = tekstUznania(w, o);
       rysuj();
     }, 700);
     o.zegar = t;
@@ -1056,10 +1068,14 @@
       zakonczWysylke(w);
     }, 400);
   }
-  function generuj(w, nowyTekst) {
+  function generuj(w, nowyTekst, polecenie = null) {
     const e = ed(w);
+    wersjaAi(e);
+    const reczne = !polecenie && e.tekst.trim() && e.tekst !== e.oryg;
+    if (w.wiadomosci.some((m) => m.nowy)) { e.wersje = []; e.wer = 0; }
     e.gen = true;
-    e.prompt = null;
+    e.polecenie = polecenie;
+    e.prompt = "";
     rysuj();
     setTimeout(() => {
       if (s.ed[w.id] !== e) return;
@@ -1071,12 +1087,36 @@
       if (!t && p.stan === "wybor") t = p.warianty.find((v) => v.id === e.wariant)?.tekst;
       else if (!t && (bylBlad || p.stan === "po_pytaniach")) t = p.tekst;
       else if (!t) { t = e.nr === 1 && p.tekst2 ? p.tekst2 : p.tekst; e.nr = e.nr === 1 ? 2 : 1; }
-      e.tekst = t ?? e.tekst;
-      e.oryg = e.tekst;
+      t = t ?? e.tekst;
+      e.wersje.push({ t, pol: polecenie, wariant: e.wariant });
+      e.wer = e.wersje.length - 1;
+      // Tekst zmieniony ręcznie zastępuje dopiero „Wstaw propozycję”. Poprawka wychodzi z tekstu w polu, więc go zastępuje.
+      if (reczne) e.wstaw = t; else { e.tekst = t; e.oryg = t; }
       w.wiadomosci.forEach((m) => delete m.nowy);
       s.fokus = "tekst";
       rysuj();
     }, 900);
+  }
+  function generujOkno(o, polecenie) {
+    clearTimeout(o.zegar);
+    o.gen = true; o.polecenie = polecenie; o.prompt = "";
+    rysuj();
+    o.zegar = setTimeout(() => {
+      if (s.okno !== o) return;
+      const t = polecenie ? o.tekst.replace("bardzo przepraszamy", "przepraszamy") : tekstUznania(watek(o.id), o);
+      o.gen = false; o.edytowany = false;
+      o.wersje.push({ t, pol: polecenie }); o.wer = o.wersje.length - 1;
+      o.tekst = o.oryg = t;
+      s.fokus = "ok-tekst";
+      rysuj();
+    }, 700);
+  }
+  function poprawAi(gdzie) {
+    const h = gdzie === "okno" ? s.okno : ed(watek(gdzie)), pol = h.prompt.trim();
+    if (!pol) { s.fokus = `ai-prompt-${gdzie}`; rysuj(); return; }
+    if (gdzie === "okno") { generujOkno(h, pol); return; }
+    const w = watek(gdzie), p = w.propozycja;
+    generuj(w, p.tekst2 && h.tekst !== p.tekst2 ? p.tekst2 : p.tekst ?? h.tekst, pol);
   }
   const zrodloTerminu = (n) => (n.dataset.p === "dk" ? s.domk[n.dataset.id] : s.pop);
   function ustawPrzypomnienie(w, data, d = {}) {
@@ -1128,9 +1168,20 @@
     zmienodp: (b) => { const w = kl(b); w.propozycja.stan = "pytania"; ed(w).tekst = ""; s.fokus = "pyt-0"; rysuj(); },
     zmienwariant: (b) => { const e = ed(kl(b)); e.wariant = null; e.tekst = ""; e.oryg = ""; s.fokus = "war-B1"; rysuj(); },
     generuj: (b) => generuj(kl(b)),
-    "prompt-otworz": (b) => { ed(kl(b)).prompt = ""; s.fokus = "prompt"; rysuj(); },
-    "popraw-anuluj": (b) => { ed(kl(b)).prompt = null; s.fokus = "prompt-otworz"; rysuj(); },
-    popraw: (b) => { const w = kl(b); const p = w.propozycja; generuj(w, p.tekst2 && ed(w).tekst !== p.tekst2 ? p.tekst2 : p.tekst); },
+    "ai-gen": (b) => {
+      if (b.dataset.gdzie !== "okno") return generuj(watek(b.dataset.gdzie));
+      generujOkno(s.okno, null);
+    },
+    "ai-popraw": (b) => poprawAi(b.dataset.gdzie),
+    "ai-wersja": (b) => {
+      const g = b.dataset.gdzie, h = g === "okno" ? s.okno : ed(watek(g));
+      h.wer += Number(b.dataset.k);
+      const v = h.wersje[h.wer];
+      if (g !== "okno" && h.tekst.trim() && h.tekst !== h.oryg) h.wstaw = v.t; else { h.tekst = v.t; h.oryg = v.t; }
+      if (v.wariant) h.wariant = v.wariant;
+      if (g === "okno") h.edytowany = false;
+      rysuj();
+    },
     wstaw: (b) => { const e = ed(kl(b)); e.tekst = e.wstaw; e.oryg = e.wstaw; e.wstaw = null; s.fokus = "tekst"; rysuj(); },
     plik: (b) => { const e = ed(kl(b)); e.pliki.push({ nazwa: e.pliki.length ? `zdjecie-${e.pliki.length + 1}.jpg` : "potwierdzenie-zwrotu.pdf", rozmiar: "0,4 MB" }); rysuj(); },
     usunplik: (b) => { ed(kl(b)).pliki.splice(Number(b.dataset.i), 1); s.fokus = "plik"; rysuj(); },
@@ -1327,11 +1378,11 @@
       if (powod) { powod.hidden = !puste.length; powod.lastElementChild.textContent = `Uzupełnij w tekście: ${puste.join(", ")}. Bez tego nie wyślemy.`; }
       if (!k && n.value.length === 1) rysuj();
     } else if (co === "pyt") ed(otwarty(s.zakl)).pytOdp[Number(n.dataset.i)] = n.value;
-    else if (co === "prompt") ed(otwarty(s.zakl)).prompt = n.value;
+    else if (co === "ai-prompt") (n.dataset.gdzie === "okno" ? s.okno : ed(watek(n.dataset.gdzie))).prompt = n.value;
     else if (co === "szukaj") { s.szukaj = n.value; s.otwarty[s.zakl] = null; rysuj(); }
     else if (co === "notatka") { const d = zrodloTerminu(n); if (d) d.notatka = n.value; }
     else if (co === "o-tekst") { s.okno.tekst = n.value; s.okno.edytowany = true; }
-    else if (co === "o-kwota") { s.okno.kwotaCz = n.value; if (!s.okno.edytowany) s.okno.tekst = tekstUznania(watek(s.okno.id), s.okno); rysuj(); }
+    else if (co === "o-kwota") { s.okno.kwotaCz = n.value; if (!s.okno.edytowany) { s.okno.tekst = s.okno.oryg = tekstUznania(watek(s.okno.id), s.okno); s.okno.wersje = []; } rysuj(); }
     else if (co === "ew-tekst") s.ust.edycja.tekst = n.value;
     else if (co === "ew-nazwa") s.ust.edycja.nazwa = n.value;
     else if (co === "ez-tekst") s.ust.edZas.tekst = n.value;
@@ -1389,7 +1440,12 @@
       e.tekst = e.oryg = w.propozycja.tekst;
     },
     "bez szablonu": () => otw("w6"),
-    "błąd AI": () => { const w = otw("w2"); w.propozycja = { ...w.propozycja, stan: "blad", powod: BLAD_AI }; ed(w).tekst = ""; ed(w).oryg = ""; },
+    "druga wersja po poprawce": () => {
+      const w = otw("w1"), e = ed(w), p = w.propozycja;
+      e.wersje = [{ t: p.tekst, pol: null, wariant: null }, { t: p.tekst2, pol: "krócej", wariant: null }];
+      e.wer = 1; e.tekst = e.oryg = p.tekst2;
+    },
+    "błąd AI": () => { const w = otw("w2"); w.propozycja = { ...w.propozycja, stan: "blad" }; ed(w).tekst = ""; ed(w).oryg = ""; },
     "limit AI": () => { const w = otw("w6"); w.propozycja = { ...w.propozycja, stan: "limit" }; ed(w).tekst = ""; ed(w).oryg = ""; },
     "nic do zrobienia": () => { s.watki.filter((w) => w.zakladka === "wiadomosci").forEach((w) => { if (w.stan === "do_odpowiedzi") w.stan = "rozwiazane"; if (w.przypomnienie) w.przypomnienie.data = JUTRO; }); },
     "wszystkie (90 dni)": () => otw("w7", "wszystkie"),
@@ -1533,6 +1589,7 @@
     document.addEventListener("input", wpis);
     document.addEventListener("change", zmiana);
     document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && ev.target.dataset?.co === "ai-prompt") { ev.preventDefault(); poprawAi(ev.target.dataset.gdzie); return; }
       if (ev.key !== "Escape") return;
       if (s.okno) { s.okno = null; s.fokus = "uznaj"; rysuj(); }
       else if (s.pop) { const id = s.pop.id; s.pop = null; s.fokus = `prz-${id}`; rysuj(); }

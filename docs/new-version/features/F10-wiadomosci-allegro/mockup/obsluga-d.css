@@ -121,8 +121,9 @@ button:not(.btn):focus-visible,
 .pod-polem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
 .pod-polem .grow { min-width: 1rem; }
 .znaki-licz { color: var(--muted-foreground); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.popraw { display: flex; gap: 0.375rem; align-items: center; }
-.popraw .input { height: 2rem; font-size: 0.875rem; max-width: none; margin-left: 0; }
+.popraw { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }
+.popraw .input { flex: 1 1 12rem; height: 2rem; font-size: 0.875rem; max-width: none; margin-left: 0; }
+.wersje { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--muted-foreground); font-size: 0.8125rem; white-space: nowrap; }
 .generuje { display: flex; align-items: center; gap: 0.5rem; color: var(--fokus); font-size: 0.875rem; }
 
 /* Pytania AI */

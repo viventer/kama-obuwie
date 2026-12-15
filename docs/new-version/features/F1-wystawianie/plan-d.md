@@ -1,6 +1,6 @@
 # F1. Wariant D
 
-Status: makieta zbudowana (`mockup/wystawianie-d.html`), zaakceptowana przez użytkownika 2026-12-10. Poprawki z 2026-12-15 (niżej) czekają na akceptację.
+Status: makieta zbudowana (`mockup/wystawianie-d.html`), zaakceptowana przez użytkownika 2026-12-10. Poprawki z 2026-12-15 (niżej) też zaakceptowane.
 
 Połączenie wariantów A, B i C według wskazówek użytkownika z 2026-12-10. Zachowanie opisuje [spec.md](spec.md).
 

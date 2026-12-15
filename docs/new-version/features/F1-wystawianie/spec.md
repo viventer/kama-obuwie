@@ -1,6 +1,6 @@
 # F1. Nowy proces wystawiania
 
-Status: do akceptacji. Wszystkie pytania są rozstrzygnięte (§5), makieta D czeka na akceptację poprawek z 2026-12-15.
+Status: gotowa do implementacji. Spec i makieta D z poprawkami zaakceptowane przez użytkownika 2026-12-15, otwartych pytań nie ma.
 Makieta: [wariant D](mockup/wystawianie-d.html), połączenie wariantów A, B i C z poprawkami użytkownika ([co skąd](plan-d.md)). Warianty A, B i C są odrzucone i zostają tylko do porównania.
 Podział prac: [implementation.md](implementation.md). Wdrożenie idzie w dwóch częściach: **K1** (publikacja na serwerze, obecny formularz) i **K2** (reszta).
 
@@ -300,6 +300,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-15 | Próg podziału 3 minuty, do dostrojenia przy odbiorze. JPEG, PNG, WebP do 30 MB, bez HEIC | domyślna, przyjęta |
 | 2026-12-15 | Przeglądarka wysyła zdjęcia wprost do Storage (podpisany adres, CORS na zasobniku) | domyślna, przyjęta |
 | 2026-12-15 | Kolekcje `photoImports` i `draftPhotos` obok `productDrafts`. Bez nowego pola w `products`. Bez nowych zależności npm | domyślna, przyjęta |
+| 2026-12-15 | Spec i makieta D z poprawkami zaakceptowane | użytkownik |
 
 ## 6. Pytania P1–P13
 

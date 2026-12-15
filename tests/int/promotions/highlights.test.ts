@@ -263,6 +263,7 @@ describe("switching a highlight on", () => {
         startsAt: expect.any(String),
         endsAt: expect.any(String),
         expiryConfirmed: !warned,
+        expiryConfirmedAt: warned ? null : expect.any(String),
         costGrosze: HIGHLIGHT_COST_GROSZE,
         actionId: id,
       });
@@ -276,7 +277,10 @@ describe("switching a highlight on", () => {
     await resolveWarning(kasia, { actionId: id, key: unconfirmed });
     expect((await item(id, unconfirmed)).state).toBe("succeeded");
     expect(renews(unconfirmed)).toBe(false);
-    expect((await history(id, unconfirmed))?.expiryConfirmed).toBe(true);
+    expect(await history(id, unconfirmed)).toMatchObject({
+      expiryConfirmed: true,
+      expiryConfirmedAt: expect.any(String),
+    });
     expect(sent("CHANGE", unconfirmed)).toBe(1);
   }, 60_000);
 
@@ -312,6 +316,66 @@ describe("switching a highlight on", () => {
       expiryConfirmed: true,
       decidedBy: { name: "Kasia" },
     });
+  });
+
+  it("settles an intent older than the highlight only by a person's decision, never one just sent", async () => {
+    const cases = [
+      { ageMs: 11 * DAY, decided: false, status: "unknown" },
+      { ageMs: 11 * DAY, decided: true, status: "not_done" },
+      { ageMs: 20_000, decided: true, status: "unknown" },
+    ];
+    for (const { ageMs, decided, status } of cases) {
+      const key = allegroOffer();
+      const id = await start(key);
+      await saveHistory(id, key, {
+        state: "intent",
+        intentAt: new Date(Date.now() - ageMs).toISOString(),
+      });
+      const { item: claimed, context } = await claim(id, key);
+      const decidedBy = decided ? { id: "k", name: "Kasia" } : undefined;
+      expect(
+        await highlightOperation.verify(claimed, { ...context, decidedBy }),
+      ).toEqual({ status });
+    }
+
+    // The whole way: no answer, 11 days in "needs check", then the decision while the first look at Allegro fails.
+    const key = allegroOffer();
+    const id = await start(key);
+    fake.promo.fault = breakRequests([
+      ["CHANGE", LOST_BEFORE],
+      // The read before the paid request works.
+      ["GET", { carriedOut: true, reply: "ok" }],
+      ["GET", LOST_BEFORE],
+      ["GET", LOST_BEFORE],
+      ["GET", LOST_BEFORE],
+    ]);
+    await deliver(id, key);
+    moveClock(MINUTE);
+    await deliver(id, key);
+    expect((await item(id, key)).state).toBe("needs_check");
+    moveClock(11 * DAY);
+    invalidateAllegroTokenCacheInternal();
+    await connectFakeAllegro();
+    await retryItems(kasia, { actionId: id, keys: [key] });
+    // The confirmation is dated after the answer of Allegro, however long it took.
+    let answeredAt = 0;
+    const broken = fake.promo.fault;
+    fake.promo.fault = (request, offerId) => {
+      if (request === REMOVE) {
+        moveClock(5_000);
+        answeredAt = Date.now();
+      }
+      return broken(request, offerId);
+    };
+    await deliver(id, key);
+    expect((await item(id, key)).state).toBe("succeeded");
+    expect(charges(key)).toBe(1);
+    expect(renews(key)).toBe(false);
+    const document = await history(id, key);
+    expect(document?.decidedBy?.name).toBe("Kasia");
+    expect(
+      Date.parse(document?.expiryConfirmedAt ?? ""),
+    ).toBeGreaterThanOrEqual(answeredAt);
   });
 
   it("pays once when the worker stops at any step and wakes up after another one took over", async () => {
@@ -506,24 +570,12 @@ describe("starting the action", () => {
 
 describe("switching only the renewal off", () => {
   it("ends the renewal of a highlight of the panel, refuses others and never buys", async () => {
-    const saveHistory = (offerId: string, data: Partial<PromotionHighlight>) =>
-      adminDB
-        .collection("promotionHighlights")
-        .doc(`old_${offerId}`)
-        .set({
-          offerId,
-          source: "panel",
-          actionId: "old",
-          intentAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
-          expiryConfirmed: false,
-          ...data,
-        });
     const left = allegroOffer("emphasized10d");
-    await saveHistory(left, { state: "intent" });
+    await saveHistory("old", left, { state: "intent" });
     const foreign = allegroOffer("emphasized10d");
-    await saveHistory(foreign, { state: "off" });
+    await saveHistory("old", foreign, { state: "off" });
     const running = allegroOffer("emphasized10d");
-    await saveHistory(running, { state: "intent" });
+    await saveHistory("old", running, { state: "intent" });
     await start(running);
 
     for (let click = 0; click < 2; click++)
@@ -543,7 +595,45 @@ describe("switching only the renewal off", () => {
     });
     expect(fake.promo.charges).toEqual([]);
   });
+
+  it("closes an old intent when nothing of ours runs, without inventing a highlight", async () => {
+    const intentAt = new Date(Date.now() - 11 * DAY).toISOString();
+    const cases = [
+      { offerId: allegroOffer(), newer: false },
+      { offerId: allegroOffer("emphasized1d"), newer: false },
+      // A later highlight of the same offer hides the old intent, and its own renewal still goes off.
+      { offerId: allegroOffer("emphasized10d"), newer: true },
+    ];
+    for (const { offerId, newer } of cases) {
+      await saveHistory("old", offerId, { state: "intent", intentAt });
+      if (newer) await saveHistory("new", offerId, { state: "on" });
+      await disableRenewal(anna, { offerId });
+      const closed = await history("old", offerId);
+      expect(closed).toMatchObject({ state: "off", expiryConfirmed: false });
+      expect(closed).not.toHaveProperty("endsAt");
+      expect(closed).not.toHaveProperty("costGrosze");
+      if (newer) expect(renews(offerId)).toBe(false);
+    }
+  });
 });
+
+/** A document of the panel, sent 10 minutes ago unless `data` says otherwise. */
+const saveHistory = (
+  actionId: string,
+  offerId: string,
+  data: Partial<PromotionHighlight>,
+) =>
+  adminDB
+    .collection("promotionHighlights")
+    .doc(`${actionId}_${offerId}`)
+    .set({
+      offerId,
+      source: "panel",
+      actionId,
+      intentAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
+      expiryConfirmed: false,
+      ...data,
+    });
 
 /** Takes the item like a worker does, for a direct call of the operation. */
 async function claim(actionId: string, key: string) {

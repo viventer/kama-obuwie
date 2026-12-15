@@ -23,6 +23,7 @@ import type {
   BackgroundOperation,
   OperationContext,
   PerformResult,
+  Person,
 } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -138,7 +139,7 @@ export const highlightOperation: BackgroundOperation<
     if (own && mayBeOn) {
       const result = await resume(item, context, own.data, options);
       if (result) return result;
-      if (!isSettled(own.data))
+      if (!isSettled(own.data, context.decidedBy))
         throw new Error("The previous paid request may still be on its way");
       version = await markOff(ref, own.version);
     }
@@ -217,7 +218,8 @@ export const highlightOperation: BackgroundOperation<
     });
     const result = await resume(item, context, own.data, options);
     if (result) return { status: "done", result };
-    if (!options || !isSettled(own.data)) return { status: "unknown" };
+    if (!options || !isSettled(own.data, context.decidedBy))
+      return { status: "unknown" };
     await markOff(ref, own.version);
     return { status: "not_done" };
   },
@@ -245,7 +247,7 @@ export async function confirmEnd(
   signal: AbortSignal,
 ): Promise<void> {
   if (!isOurPackage(options)) {
-    await save(ref, confirmedFields(options));
+    await save(ref, fieldsOf(options, true));
     return;
   }
   const last = await endRenewal(offerId, options, signal);
@@ -254,7 +256,7 @@ export async function confirmEnd(
       "EXTERNAL",
       "Allegro nie potwierdziło wyłączenia odnowienia. Spróbuj ponownie za chwilę albo wyłącz je na Allegro.",
     );
-  await save(ref, confirmedFields(last));
+  await save(ref, fieldsOf(last, true));
 }
 
 /** `emphasized10d` runs, or waits for the end of another package. Ours only together with our document. */
@@ -265,15 +267,27 @@ export const isOurPackage = ({
   [basePackage?.id, pendingPackage?.id].includes(HIGHLIGHT_PACKAGE_ID);
 
 /**
- * Whether a missing package proves that the paid request bought nothing: not while it may still be on its way, and not
- * when the highlight could have already ended.
+ * Whether a missing package means that the paid request bought nothing: never while it may still be on its way, and when
+ * the highlight could have already ended, only if a person chose "Nie wykonało się, ponów".
  */
-export function isSettled({ intentAt }: PromotionHighlight): boolean {
-  const age = Date.now() - Date.parse(intentAt ?? "");
-  return age > SETTLED_AFTER_MS && age < HIGHLIGHT_MS;
-}
+export const isSettled = (
+  highlight: PromotionHighlight,
+  decidedBy?: Person,
+): boolean =>
+  ageOf(highlight) > SETTLED_AFTER_MS &&
+  (!mayHaveEnded(highlight) || decidedBy !== undefined);
 
-/** Surely not bought. Saved only over `version`, so a newer state stays. Returns the version after the write. */
+/** The intent is so old that a highlight bought by it would be over. */
+export const mayHaveEnded = (highlight: PromotionHighlight): boolean =>
+  ageOf(highlight) >= HIGHLIGHT_MS;
+
+const ageOf = ({ intentAt }: PromotionHighlight): number =>
+  Date.now() - Date.parse(intentAt ?? "");
+
+/**
+ * Not bought, or an old intent that nobody can settle any more: if it was bought, the billing adds its own document.
+ * Saved only over `version`, so a newer state stays. Returns the version after the write.
+ */
 export const markOff = (
   ref: HighlightRef,
   version: Version,
@@ -325,8 +339,7 @@ async function finish(
   const last = await endRenewal(item.key, seen, context.signal);
   const confirmed = endsWithoutRenewal(last);
   await save(highlightRef(context.actionId, item.key), {
-    ...confirmedFields(last),
-    expiryConfirmed: confirmed,
+    ...fieldsOf(last, confirmed),
     decidedBy: context.decidedBy ?? null,
   });
   return resultOf(item.key, {
@@ -418,9 +431,13 @@ function intentOf(
   };
 }
 
-/** The dates only of our package, and only when known: the refresh may have saved them already. */
-function confirmedFields(
+/**
+ * Call it right after the answer of Allegro: the confirmation gets the current time. The dates only of our package, and
+ * only when known: the refresh may have saved them already.
+ */
+function fieldsOf(
   options: PromoOptions | null,
+  expiryConfirmed: boolean,
 ): Partial<PromotionHighlight> {
   const base =
     options?.basePackage?.id === HIGHLIGHT_PACKAGE_ID
@@ -428,7 +445,8 @@ function confirmedFields(
       : null;
   return {
     state: "on",
-    expiryConfirmed: true,
+    expiryConfirmed,
+    expiryConfirmedAt: expiryConfirmed ? new Date().toISOString() : null,
     costGrosze: HIGHLIGHT_COST_GROSZE,
     ...(base && {
       startsAt: base.validFrom,

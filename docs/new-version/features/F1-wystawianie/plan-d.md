@@ -12,7 +12,7 @@ Połączenie wariantów A, B i C według wskazówek użytkownika z 2026-12-10. Z
 | Zdjęcia | A | miejsce na zdjęcie AI z dwoma rodzajami, okno akceptacji zdjęcia AI, numery zdjęć, dodawanie, usuwanie i przenoszenie zdjęć między kolorami |
 | Dane podstawowe | A | „Rozdziel na kolory” pod tabelą, wyszukiwanie tabeli rozmiarów, okno nowej tabeli |
 | Parametry | B | kilka pytań AI naraz, odpowiedź jednym kliknięciem |
-| Tytuł | B | bez zmian |
+| Tytuł | B | zastąpiony 2026-12-15 (niżej) |
 | Opis | A | sekcje z układem i zdjęciami (zdjęcie i tekst po połowie), wstawianie sekcji między innymi, polecenia AI wybierane z listy, rozmiarówka jak w obecnym kodzie, import z innego modelu |
 | Wystawienie, Wynik | A | bez zmian |
 
@@ -26,9 +26,9 @@ Wynikają z decyzji P7–P13, K15 i Q1–Q8 oraz z F9. Układ ekranów bez zmian
 | Import | błąd przy dwóch kolorach o tej samej nazwie, wyjaśnienie odmowy pliku (także HEIC) |
 | Zdjęcia | „Pobierz surowe zdjęcia (ZIP)” |
 | Parametry | karta „Pozostałe dane”: producent odpowiedzialny, cechy produktu (z propozycją AI), inne informacje |
-| Tytuł | kopiowanie dosłowne z uwagą „Popraw kolor”, tytuł Merchant Center, limit zależny od najdłuższego rozmiaru |
+| Tytuł | układ jak w dzisiejszym formularzu: pola wszystkich kolorów pod sobą, kopiowanie z pierwszego (dosłowne, z uwagą „Popraw kolor”), pod nimi lista tytułów Merchant Center z przełącznikiem, limit zależny od najdłuższego rozmiaru |
 | Opis | bez układu z dwoma tekstami, zmienne tylko w specyfikacji |
-| Wystawienie | „Dodaj do Merchant Center”, brak tabeli na Allegro, zamiana producenta |
+| Wystawienie | brak tabeli na Allegro, zamiana producenta |
 | Wynik | blok akcji z makiety F9 zamiast własnej tabeli, poprawka w etapie karty, zatrzymanie i wznowienie |
 
 ## Nowe komponenty

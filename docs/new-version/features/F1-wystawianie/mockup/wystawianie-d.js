@@ -179,7 +179,7 @@
     return {
       color: source.color, extra: source.extra ?? "", shade: source.shade ?? "",
       photos: photoIds.map((pid, i) => ({ key: `${prefix}-${pid}`, color: byId.get(pid)?.color ?? source.color, view: byId.get(pid)?.view ?? ["bok", "bok-lewy", "para", "góra", "tył", "podeszwa"][i % 6], state: "ok" })),
-      stock: {}, title: "", merchant: "", mark: "", ai: "none", open: false, proposals: [], sample,
+      stock: {}, title: "", merchant: "", merchantOwn: false, mark: "", ai: "none", open: false, proposals: [], sample,
     };
   }
 
@@ -287,7 +287,7 @@
   // Po pierwszej udanej ofercie karta jest zablokowana. Gdy nic się nie udało, to nadal zwykła wersja robocza.
   const live = (d) => Boolean(d.pub && (d.pub.state === "running" || published(d) > 0 || d.pub.items.some((o) => o.state === "check")));
   const readOnly = (d) => Boolean(d.lockedBy || live(d));
-  const setTitle = (c, title, from) => Object.assign(c, { title, from, merchant: title });
+  const setTitle = (c, title, from) => Object.assign(c, { title, from, merchant: c.merchantOwn ? c.merchant : title });
   const aiBusy = (d, i) => (i === 2 && d.paramsAi === "busy") || (i === 3 && d.colors.some((c) => c.ai === "busy")) || (i === 4 && d.sections.some((s) => s.ai === "busy"));
 
   function stageStatus(d, i) {
@@ -384,7 +384,7 @@
 
   function seed() {
     generation++;
-    S = { drafts: {}, order: [], finished: {}, published: [], imports: [], importId: null, open: [], active: null, over: false, empty: false, dialog: null, pop: null, toast: null, demo: "", lastDone: 0, tables: clone(TABLES), titleAt: 0, editParam: -1, prompts: {}, tile: S?.tile ?? "m" };
+    S = { drafts: {}, order: [], finished: {}, published: [], imports: [], importId: null, open: [], active: null, over: false, empty: false, dialog: null, pop: null, toast: null, demo: "", lastDone: 0, tables: clone(TABLES), editParam: -1, prompts: {}, tile: S?.tile ?? "m" };
     S.published = F1.existing.filter((e) => e.kind !== "draft").map((e, i) => ({ ...e, id: `e${i}`, colors: e.colors.map((color) => ({ color, extra: "", shade: "" })) }));
     const tpl = { d1: "m3", d2: "m1", d3: "m2", d4: "m3" };
     for (const o of [...F1.otherDrafts].reverse()) {
@@ -784,7 +784,6 @@
   // Poprawka pola po częściowej porażce. Kopia pozwala ją porzucić.
   function startFix(d, kind, ci = 0) {
     S.active = d.id;
-    if (kind === "title") S.titleAt = ci;
     if (live(d)) d.fix = { kind, ci, before: clone({ colors: d.colors, params: d.params, done: d.done, table: S.tables[d.sizeTable] }) };
     go(STAGES[FIXES[kind].stage]);
   }
@@ -1159,7 +1158,7 @@
         ${d.producersDown ? notice("warn", d.producer ? `Allegro nie podało listy producentów. Zostaje ${esc(d.producer)}, możesz pracować dalej.` : "Allegro nie podało listy producentów.", btn("producersAgain", "Spróbuj ponownie", { cls: "btn-sm", ic: "refresh-cw" }), "cloud-off") : hint ? `<p class="field-description">${hint}</p>` : ""}</div>
       <div class="field ${proposal ? "d-feature-proposal" : ""}"><div class="row wrap"><span class="label">Cechy produktu</span><span class="text-sm text-muted">opcjonalne, pomagają w wyszukiwarce sklepu</span>${proposal ? `<span class="badge badge-outline">${icon("sparkles")} Propozycja</span><span class="grow"></span>${btn("rejectFeatures", "Wyczyść", { cls: "btn-sm btn-ghost" })}${btn("acceptFeatures", `Zaakceptuj (${d.features.length})`, { cls: "btn-sm", ic: "check" })}` : ""}</div>
         <span class="row wrap gap-1">${FEATURES.map((o) => { const on = d.features.includes(o); return `<button type="button" class="toggle toggle-outline toggle-sm" data-act="toggleFeature" data-v="${o}" data-state="${on ? "on" : "off"}" aria-pressed="${on}">${o}</button>`; }).join("")}</span></div>
-      <div class="field"><label class="label" for="other">Inne informacje</label><input class="input" id="other" maxlength="128" data-f="d:otherInfo" value="${esc(d.otherInfo)}" autocomplete="off"><p class="field-description">Opcjonalna notatka, widoczna tylko w panelu. ${d.otherInfo.length}/128</p></div></div></div>`;
+      <div class="field"><label class="label" for="other">Inne informacje</label><textarea class="textarea" id="other" rows="3" maxlength="128" data-f="d:otherInfo">${esc(d.otherInfo)}</textarea><p class="field-description">Opcjonalna notatka, widoczna tylko w panelu. ${d.otherInfo.length}/128</p></div></div></div>`;
   }
 
   function stageParams(d) {
@@ -1193,27 +1192,24 @@
     }
     return "";
   }
+  // Wszystkie kolory pod sobą, każde pole od razu do edycji. Jak TitlesField i MerchantCenterField dziś.
   function stageTitles(d) {
-    const at = Math.min(S.titleAt, d.colors.length - 1);
-    const c = d.colors[at];
     const max = titleMax(d);
-    const others = d.colors.map((x, ci) => ({ x, ci })).filter(({ ci }) => ci !== at);
-    const long = c.title.length > max;
-    const note = { copied: "skopiowany", own: "zmieniony osobno", ai: "z propozycji" };
-    const fixColor = (x) => { const word = foreignColor(d, x); return word ? `<div class="d-fix-color text-sm">${icon("triangle-alert", "icon-sm")} Popraw kolor: w tytule jest „${esc(word)}”, a to kolor ${esc(x.color)}.</div>` : ""; };
-    const line = ({ x, ci }) => `<div class="d-prop d-title-line"><span class="f1-thumb">${photo({ color: x.color, cut: true })}</span><div class="grow"><div class="text-sm text-muted">${esc(colorLabel(x))}${x.title && note[x.from] ? ` · ${note[x.from]}` : ""}${x.isNew && d.review[1] ? ' <span class="badge">Nowy</span>' : ""}</div>
-        ${x.title ? `<span>${esc(x.title)}</span> <span class="text-sm ${x.title.length > max ? "text-destructive" : "text-muted"}">${x.title.length}/${max}</span>${fixColor(x)}${d.merchantOn && x.merchant !== x.title ? `<div class="text-sm text-muted">Merchant Center: ${esc(x.merchant) || "brak tytułu"}</div>` : ""}` : '<span class="text-muted">brak tytułu</span>'}</div>
-        ${btn("titleColor", x.title ? "Zmień" : "Wpisz osobno", { ic: "pencil", cls: "btn-sm btn-ghost", data: { c: ci } })}</div>`;
-    return `<div class="card"><div class="card-content stack">
-        <div class="row"><span class="f1-thumb">${photo({ color: c.color, cut: true })}</span><label class="label text-base" for="title">Tytuł: ${esc(colorLabel(c))}</label></div>
-        <div><input class="input d-title-input" id="title" data-f="title:${at}" value="${esc(c.title)}" aria-invalid="${long}" autocomplete="off" placeholder="Wpisz tytuł albo wybierz propozycję">
-          <div class="text-sm ${long ? "text-destructive" : "text-muted"}" style="margin-top:.35rem">${c.title.length}/${max} znaków${long ? ", Allegro nie przyjmie dłuższego" : ""}. Rozmiar dopisze się sam.</div>${fixColor(c)}</div>
-        ${c.ai === "ready" ? `<div class="stack gap-2">${c.proposals.map((t, pi) => `<button type="button" class="a-proposal" data-act="useTitle" data-c="${at}" data-p="${pi}"><span>${esc(t)}</span><span class="text-sm text-muted">${t === c.title ? "wybrany" : `${t.length}/${max}`}</span></button>`).join("")}</div>` : ""}
-        <div>${aiBar(`title:${at}`, c.ai, "Zaproponuj tytuły")}</div>
-        <div class="separator"></div>
-        <div class="field"><label class="label" for="merchant">Tytuł Merchant Center</label>${d.merchantOn ? `<input class="input d-title-input" id="merchant" maxlength="${MERCHANT_MAX}" data-f="merchant:${at}" value="${esc(c.merchant)}" autocomplete="off">
-          <p class="field-description">${c.merchant.length}/${MERCHANT_MAX} znaków. Wpisuje się sam z tytułu oferty i zmienia razem z nim. Zmiana tutaj nie zmienia tytułu oferty.</p>` : `<p class="text-sm text-muted">Merchant Center jest wyłączony w etapie ${link("openModel", "Wystawienie", { id: d.id, stage: PUBLISH })}.</p>`}</div></div></div>
-      ${others.length ? `<div class="card"><div class="card-header"><h2 class="card-title">Pozostałe kolory</h2><p class="card-description">Kopiowanie wpisuje ten sam tytuł. Nazwę koloru popraw potem przy każdym z osobna.</p><div class="card-action">${btn("copyTitle", `Kopiuj do pozostałych kolorów (${others.length})`, { off: !c.title.trim(), data: { c: at }, cls: others.some(({ x }) => !x.title) ? "btn-important" : "" })}</div></div><div class="card-content">${others.map(line).join("")}</div></div>` : ""}`;
+    const many = d.colors.length > 1;
+    const row = (c, ci) => {
+      const long = c.title.length > max;
+      const word = foreignColor(d, c);
+      return `<div class="d-title"><span class="f1-thumb">${photo({ color: c.color, cut: true })}</span><div class="stack gap-2">
+        <div class="row between"><label class="label" for="title${ci}">${esc(colorLabel(c))}${c.isNew && d.review[1] ? ' <span class="badge">Nowy</span>' : ""}</label>${c.ai === "none" ? aiBar(`title:${ci}`, "none", "Zaproponuj tytuły") : ""}</div>
+        <div><input class="input d-title-input" id="title${ci}" data-f="title:${ci}" value="${esc(c.title)}" aria-invalid="${long}" autocomplete="off">
+          <div class="row between text-sm" style="margin-top:.25rem">${word ? `<span class="d-fix-color">${icon("triangle-alert", "icon-sm")} Popraw kolor: w tytule jest „${esc(word)}”, a to kolor ${esc(c.color)}.</span>` : "<span></span>"}<span class="${long ? "text-destructive" : "text-muted"}">${c.title.length}/${max}</span></div></div>
+        ${c.ai === "ready" ? c.proposals.map((t, pi) => `<button type="button" class="a-proposal" data-act="useTitle" data-c="${ci}" data-p="${pi}"><span>${esc(t)}</span><span class="text-sm text-muted">${t === c.title ? "wybrany" : `${t.length}/${max}`}</span></button>`).join("") : ""}
+        ${c.ai === "none" ? "" : aiBar(`title:${ci}`, c.ai, "Zaproponuj tytuły")}</div></div>`;
+    };
+    const merchant = (c, ci) => `<div class="d-title"><span class="f1-thumb">${photo({ color: c.color, cut: true })}</span><div class="field"><label class="label" for="merchant${ci}">${esc(colorLabel(c))}</label><input class="input d-title-input" id="merchant${ci}" maxlength="${MERCHANT_MAX}" data-f="merchant:${ci}" value="${esc(c.merchant)}" autocomplete="off" ${d.merchantOn ? "" : "disabled"}></div></div>`;
+    return `<div class="card"><div class="card-header"><h2 class="card-title">Tytuły ofert</h2><p class="card-description">Rozmiar dopisze się sam.</p>${many ? `<div class="card-action">${btn("copyTitle", `Kopiuj pierwszy tytuł do pozostałych (${d.colors.length - 1})`, { off: !d.colors[0].title.trim() })}</div>` : ""}</div><div class="card-content d-titles">${d.colors.map(row).join("")}</div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Tytuły Merchant Center</h2><p class="card-description">Wpisują się same z tytułów ofert. Tytuł zmieniony tutaj ręcznie już się sam nie zmieni.</p></div><div class="card-content d-titles">
+        <label class="label d-check-row"><input type="checkbox" class="checkbox" data-f="merchantOn" ${d.merchantOn ? "checked" : ""}> Dodaj do Merchant Center</label>${d.colors.map(merchant).join("")}</div></div>`;
   }
 
   function stageDescription(d) {
@@ -1315,14 +1311,14 @@
     const lacks = [...undone.map((i) => link("openModel", `${STAGES[i]}: ${missing(d, i)[0] ? esc(missing(d, i).map((m) => m.text).slice(0, 2).join(", ")) : "kliknij „Gotowe”"}`, { id: d.id, stage: i })), ...prices.map((m) => (m.key === "table" ? `<span>Tabela „${esc(d.sizeTable)}” nie istnieje na Allegro. ${link("editTable", "Popraw tabelę")}</span>` : link("focus", m.text, { key: m.key })))];
     return `<div class="a-publish"><div class="stack"><div class="card"><div class="card-content stack"><h2 class="font-medium">Ceny</h2><p class="text-sm text-muted">${d.waitsFor ? "Podpowiedziane z modelu, z którego odłożono kolor." : d.newColorOnly ? "Podpowiedziane z pierwszego wystawienia modelu." : "Jedna cena na wszystkie kolory i rozmiary."}</p>${Object.entries(F1.channels).map(price).join("")}</div></div>
       <div class="card"><div class="card-content stack"><h2 class="font-medium">Warunki</h2>${Object.entries(termNames).map(([key, label]) => `<div class="field"><span class="label">${label}</span>${select(`term:${key}`, d.terms[key], F1.terms[key], null, label)}</div>`).join("")}</div></div>
-      <div class="card"><div class="card-content stack gap-2"><label class="label d-check-row"><input type="checkbox" class="checkbox" data-f="merchantOn" ${d.merchantOn ? "checked" : ""}> Dodaj do Merchant Center</label><p class="text-sm text-muted">${d.merchantOn ? "Reklamy i bezpłatne wyniki w Google." : "Model nie pojawi się w Google. Na Allegro i w sklepie będzie jak zwykle."}</p></div></div></div>
+      </div>
       <div class="card"><div class="card-content stack"><div class="row between"><h2 class="font-medium">Co powstanie</h2>${btn("offerPreview", "Podgląd oferty", { ic: "search", cls: "btn-sm" })}</div>
         ${waiting(d) ? notice("warn", `Ten kolor można wystawić dopiero po wystawieniu modelu ${esc(name(d))}.`, d.waitsFor && S.drafts[d.waitsFor] ? btn("openModel", "Otwórz model", { cls: "btn-sm", data: { id: d.waitsFor } }) : "", "clock") : ""}
         ${lacks.length ? `<div class="a-notice is-warn" style="align-items:flex-start">${icon("triangle-alert")}<span class="grow stack gap-1"><b>Do uzupełnienia</b>${lacks.join("")}</span></div>` : ""}
         ${d.sizes.length ? matrix(d, (c, s) => (isEmpty(amount(d, c, s)) ? offerCell("wait", "brak liczby par") : offerCell(hasOffer(d, c, s) ? "ok" : "skip", hasOffer(d, c, s) ? "powstanie oferta" : "bez oferty, stan 0")), (c, ci) => (d.newColorOnly ? "" : btn("postpone", "Odłóż", { cls: "btn-sm btn-ghost", off: d.colors.length < 2, data: { c: ci }, title: d.colors.length < 2 ? "Nie można odłożyć ostatniego koloru" : `Odłóż ${c.color} do osobnej wersji roboczej` }))) : '<p class="text-sm text-muted">Tabela pojawi się po wybraniu rozmiarów.</p>'}
         ${d.sizes.length && !count ? notice("error", "Wszystkie rozmiary mają stan 0. Żeby wystawić model, wpisz co najmniej jedną parę.", link("openModel", "Dane podstawowe", { id: d.id, stage: 1 }), "circle-alert") : `${skipped.length ? `<p class="text-sm">Bez oferty na Allegro (stan 0): ${skippedText}.</p>` : ""}${zero.length ? notice("warn", `Kolor ${zero.map((c) => c.color).join(", ")} ma same zera. Zapisze się z modelem, ale nie będzie go na Allegro ani na liście w sklepie.`, "", "triangle-alert") : ""}`}
         ${d.producerGone ? notice("warn", `Producenta „${esc(d.producer)}” nie ma już na koncie Allegro. Oferty dostaną „${DEFAULT_PRODUCER}”.`, link("openModel", "Zmień w Parametrach", { id: d.id, stage: 2 }), "triangle-alert") : ""}
-        <p class="text-sm text-muted">Allegro: ${plural(count, "oferta", "oferty", "ofert")}. Sklep${d.merchantOn ? " i Merchant Center" : ""}: ${plural(d.colors.length, "kolor", "kolory", "kolorów")}, wszystkie rozmiary.</p>
+        <p class="text-sm text-muted">Allegro: ${plural(count, "oferta", "oferty", "ofert")}. Sklep${d.merchantOn ? " i Merchant Center" : ""}: ${plural(d.colors.length, "kolor", "kolory", "kolorów")}, wszystkie rozmiary.${d.merchantOn ? "" : ` Bez Merchant Center (${link("openModel", "zmień w Tytule", { id: d.id, stage: 3 })}).`}</p>
         ${btn("publish", count ? `Wystaw ${offersText(count)}` : "Wystaw", { cls: "btn-important btn-lg", ic: "send", off: !readyToPublish(d) })}</div></div></div>`;
   }
 
@@ -1543,7 +1539,7 @@
     // ogólne
     go: ({ to }) => go(to),
     closeDialog: ({ force }, el, event) => { if (force || (event.target === el && S.dialog.type !== "table")) S.dialog = null; },
-    focus: ({ key }) => { if (/^(title|merchant):/.test(key)) S.titleAt = Number(key.split(":")[1]); setTimeout(() => {
+    focus: ({ key }) => { setTimeout(() => {
       const el = document.querySelector(`[data-f="${CSS.escape(key)}"]`);
       el?.scrollIntoView({ block: "center" });
       ((el?.dataset.f.startsWith("param:") && el.querySelector("button, input, select")) || el)?.focus({ preventScroll: true });
@@ -1697,11 +1693,10 @@
     acceptFeatures: () => { const d = draft(); d.featuresState = "ok"; touch(d); },
     rejectFeatures: () => { const d = draft(); Object.assign(d, { features: [], featuresState: "empty" }); touch(d); },
     producersAgain: () => { const d = draft(); later(() => { d.producersDown = false; }, 600); },
-    titleColor: ({ c }) => { S.titleAt = Number(c); setTimeout(() => document.getElementById("title")?.focus()); },
     useTitle: ({ c, p }) => { const d = draft(); const color = d.colors[c]; setTitle(color, color.proposals[p], "ai"); touch(d); },
-    copyTitle: ({ c }) => {
+    copyTitle: () => {
       const d = draft();
-      const source = d.colors[c];
+      const [source] = d.colors;
       S.titlesBefore = { id: d.id, titles: d.colors.map(({ title, from, merchant }) => ({ title, from, merchant })) };
       d.colors.forEach((o) => { if (o !== source) setTitle(o, source.title, "copied"); });
       touch(d);
@@ -1822,7 +1817,7 @@
     if (kind === "stock") (a === "all" ? d.shared : d.colors[a].stock)[b] = digits(value);
     if (kind === "param") { const p = d.params[a]; p.value = p.options ? value : decimal(value); p.status = p.value ? "ok" : "empty"; }
     if (kind === "title") setTitle(d.colors[a], value, "own");
-    if (kind === "merchant") d.colors[a].merchant = value;
+    if (kind === "merchant") Object.assign(d.colors[a], { merchant: value, merchantOwn: true });
     if (kind === "merchantOn") d.merchantOn = !d.merchantOn;
     if (kind === "sec") { const s = sectionById(d, a); s.texts[b][key.split(":")[3]] = value; Object.assign(s, { status: hasText(s) ? "ok" : "empty", ai: "none" }); }
     if (kind === "price") { d.prices[a] = decimal(value); if (a === "POS") d.posTouched = true; }

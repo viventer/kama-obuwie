@@ -55,9 +55,9 @@ Zakres:
 | 1 | Zdjęcia | sprawdza wycięcia, podmienia złe, dodaje i usuwa zdjęcia, przenosi je między kolorami, ustala kolejność i miniaturę, opcjonalnie dodaje zdjęcia AI | kolor |
 | 2 | Dane podstawowe | cena zakupu, cena sugerowana, tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
 | 3 | Parametry | kategoria i parametry Allegro z pomocą AI, producent odpowiedzialny, cechy produktu, inne informacje. Kolor i kod producenta są już znane, nie podaje się ich ponownie | model |
-| 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje tytuł do innych kolorów, w razie potrzeby zmienia go osobno, sprawdza tytuł Merchant Center | kolor |
+| 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje pierwszy tytuł do innych kolorów, w razie potrzeby poprawia każdy osobno, sprawdza tytuły Merchant Center | kolor |
 | 5 | Opis | układa sekcje, generuje i akceptuje teksty, wybiera zdjęcia albo importuje opis z innego modelu (niżej) | model |
-| 6 | Wystawienie | ceny, dostawa, zwroty, reklamacje, gwarancja, Merchant Center, podsumowanie i publikacja | model |
+| 6 | Wystawienie | ceny, dostawa, zwroty, reklamacje, gwarancja, podsumowanie i publikacja | model |
 
 8. **„Gotowe”.** Etapy 1–5 kończy się przyciskiem „Gotowe”, dostępnym dopiero po wypełnieniu wymaganych pól. Późniejsza zmiana nie cofa „Gotowe”, dopóki wymagane pola są wypełnione. Wyjątki: zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie (niżej), a dołączenie koloru w Zdjęciach i Tytule oraz w Danych podstawowych (§3).
 
@@ -74,13 +74,13 @@ Pod parametrami Allegro są trzy pola modelu:
 |---|---|
 | Producent odpowiedzialny | wymagane, lista z konta Allegro. Podpowiedziany z ostatnio wystawionego modelu tej samej marki. Gdy wybranego producenta nie ma już na koncie albo Allegro nie poda listy, oferty dostają domyślnego („Wolka24Hurt.eu”), jak dziś. Etap Wystawienie mówi o tym przed publikacją. Nie blokuje |
 | Cechy produktu | nieobowiązkowe, wielokrotny wybór ze stałej listy 18 cech (`availableProductFeatures`). Korzysta z nich wyszukiwarka sklepu. Propozycję AI dodaje F2 |
-| Inne informacje | nieobowiązkowe, do 128 znaków, notatka widoczna tylko w panelu |
+| Inne informacje | nieobowiązkowe, do 128 znaków, pole wielolinijkowe. Notatka widoczna tylko w panelu |
 
-**Tytuły.** „Kopiuj do pozostałych kolorów” wpisuje ten sam tytuł wszystkim kolorom modelu, dosłownie. Gdy tytuł zawiera nazwę innego koloru tego modelu (także odmienioną, np. „białe”), przy polu jest uwaga „Popraw kolor”. Uwaga nie blokuje „Gotowe”. Każdy tytuł można potem zmienić niezależnie, np. gdy jeden kolor buta dziecięcego jest dziewczęcy, a drugi chłopięcy.
+**Tytuły.** Pola tytułów wszystkich kolorów są pod sobą i każde można od razu edytować, jak w dzisiejszym formularzu. „Kopiuj pierwszy tytuł do pozostałych” wpisuje tytuł pierwszego koloru pozostałym, dosłownie. Gdy tytuł zawiera nazwę innego koloru tego modelu (także odmienioną, np. „białe”), przy polu jest uwaga „Popraw kolor”. Uwaga nie blokuje „Gotowe”. Każdy tytuł można potem zmienić niezależnie, np. gdy jeden kolor buta dziecięcego jest dziewczęcy, a drugi chłopięcy.
 
 **Długość tytułu.** Allegro dostaje „tytuł + spacja + rozmiar”, najwyżej 75 znaków i co najmniej 3 słowa. Limit tytułu to 75 minus najdłuższa nazwa rozmiaru w tabeli minus spacja, najwyżej 72. Bez wybranej tabeli limit wynosi 72, a po jej wybraniu liczy się ponownie. Minimum 12 znaków.
 
-**Tytuł Merchant Center.** Pole pod tytułem oferty, osobne dla koloru, 3–140 znaków. Zmiana tytułu oferty (ręczna, kopiowanie, propozycja AI) nadpisuje go, także gdy był zmieniony ręcznie. Zmiana tytułu Merchant Center nie zmienia tytułu oferty. Wymagany tylko, gdy w Wystawieniu jest włączone „Dodaj do Merchant Center” (domyślnie włączone).
+**Tytuł Merchant Center.** Osobne pole dla każdego koloru, 3–140 znaków, pod listą tytułów ofert, z przełącznikiem „Dodaj do Merchant Center” (domyślnie włączony). Działa jak dziś: każda zmiana tytułu oferty (ręczna, kopiowanie, propozycja AI) zmienia też tytuł Merchant Center tego koloru, dopóki ktoś nie zmieni go ręcznie. Potem zostaje taki, jak go wpisano. Zmiana tytułu Merchant Center nie zmienia tytułu oferty. Wymagany tylko przy włączonym przełączniku.
 
 **Zdjęcia po imporcie.** Zatwierdzenie importu nie zamyka zdjęć. Przy każdym kolorze można dodać nowe (przycisk albo upuszczenie plików na kolor, tło usuwa się od razu), usunąć wybrane i przenieść do innego koloru tego modelu (przeciągnięcie albo okno zdjęcia). Usunięcie i przeniesienie da się cofnąć. Między modelami zdjęcie usuwa się w jednym i wgrywa w drugim. Gdy opis używa numerów, które się przesunęły, pojawia się przypomnienie.
 
@@ -290,7 +290,8 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-15 | Wersje robocze w osobnej kolekcji `productDrafts`. `products` i `offers` powstają przy publikacji (P11) | użytkownik |
 | 2026-12-15 | Po pierwszej udanej ofercie w sklepie widać wszystkie kolory z publikacji | użytkownik |
 | 2026-12-15 | Surowe zdjęcia zostają w Storage po wystawieniu i można je pobrać w szczegółach produktu i w edycji zdjęć, jak dziś | użytkownik |
-| 2026-12-15 | Tytuł Merchant Center pod tytułem oferty, nadpisywany przy każdej zmianie tytułu oferty. Przełącznik w Wystawieniu | domyślna, przyjęta |
+| 2026-12-15 | Etap Tytuł jak dzisiejszy formularz: pola wszystkich kolorów pod sobą, kopiowanie z pierwszego do pozostałych, osobna lista tytułów Merchant Center z przełącznikiem. Tytuł Merchant Center podąża za tytułem oferty do pierwszej ręcznej zmiany. Zastępuje układ z wariantu B | użytkownik |
+| 2026-12-15 | „Inne informacje” jako pole wielolinijkowe | użytkownik |
 | 2026-12-15 | Limit tytułu liczony z najdłuższym rozmiarem. Uwaga o cudzym kolorze nie blokuje | domyślna, przyjęta |
 | 2026-12-15 | Usuwanie wersji roboczych i importów ze zdjęciami, bez modeli z powstałymi ofertami | domyślna, przyjęta |
 | 2026-12-15 | Poprawka wspólnych danych trafia też do wystawionych ofert. „Zatrzymaj” i „Wznów publikację” | domyślna, przyjęta |
@@ -336,7 +337,7 @@ Pełny przegląd z numerami linii: [przeglad-logiki.md](przeglad-logiki.md). Sta
 | zdjęcie poglądowe (`samplePhoto`) | pierwsze zdjęcie pierwszego koloru. Używają go listy w panelu |
 | producent odpowiedzialny, cechy, inne informacje | Parametry (§2) |
 | tytuł Merchant Center | Tytuł (§2) |
-| „Dodaj do Merchant Center” | Wystawienie |
+| „Dodaj do Merchant Center” | Tytuł (§2) |
 | EAN | wyłączony także dziś |
 | SKU | nadawany automatycznie przy pierwszej publikacji, raz na kolor |
 | okres gwarancji, pasujące kategorie | pominięte. Stare dane zostają w bazie |
@@ -420,7 +421,8 @@ const DraftPhoto = z.object({
 const DraftColor = z.object({
   id: z.string(), color: z.string(), shade: z.string().optional(), additionalColor: z.string().optional(),
   photoIds: z.array(z.string()),                             // kolejność = numery zdjęć w opisie
-  title: z.string(), merchantTitle: z.string(),
+  title: z.string(),
+  merchantTitle: z.string().optional(),                      // brak = taki jak title, wartość = zmieniony ręcznie
   stock: z.record(z.string(), z.number().int().min(0).nullable()).optional(), // gdy rozdzielone na kolory
 });
 const DraftSection = z.object({
@@ -517,14 +519,14 @@ W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Częś�
 
 **Parametry, tytuł, opis** (część K2)
 - [ ] K14. Parametry są identyczne w ofertach wszystkich kolorów, poza kolorem.
-- [ ] K15. „Kopiuj do pozostałych kolorów” wpisuje ten sam tytuł i pokazuje „Popraw kolor” tam, gdzie tytuł zawiera nazwę innego koloru modelu. Uwaga nie blokuje. Tytuł dłuższy niż limit z §2 blokuje „Gotowe”.
+- [ ] K15. „Kopiuj pierwszy tytuł do pozostałych” wpisuje ten sam tytuł i pokazuje „Popraw kolor” tam, gdzie tytuł zawiera nazwę innego koloru modelu. Uwaga nie blokuje. Tytuł dłuższy niż limit z §2 blokuje „Gotowe”.
 - [ ] K16. Sekcję można wstawić w dowolnym miejscu, przestawić i usunąć. Rozmiarówki nie da się usunąć ani edytować. Układu z dwoma tekstami nie ma.
 - [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca (serwer: część K1).
 - [ ] K18. Zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie i pokazuje starą i nową wartość. Teksty i Tytuł się nie zmieniają.
 - [ ] K19. Import opisu przenosi teksty, układ i numery zdjęć, bez tytułu, specyfikacji i rozmiarówki. Nie wymaga akceptacji i da się go cofnąć.
 - [ ] K20. Niezaakceptowana propozycja AI nigdy nie trafia do oferty, a pusta sekcja tekstowa blokuje „Gotowe”.
 - [ ] K31. Brak producenta odpowiedzialnego blokuje „Gotowe” w Parametrach. Producent spoza konta Allegro jest zamieniany na domyślnego, a Wystawienie mówi o tym przed publikacją.
-- [ ] K32. Zmiana tytułu oferty zmienia tytuł Merchant Center tego koloru, a odwrotnie nie. Przy wyłączonym „Dodaj do Merchant Center” wpisy nie powstają.
+- [ ] K32. Zmiana tytułu oferty zmienia tytuł Merchant Center tego koloru, dopóki nie zmieniono go ręcznie, a odwrotnie nigdy. Przy wyłączonym „Dodaj do Merchant Center” wpisy nie powstają.
 
 **Publikacja** (część K1, karta i wynik: część K2)
 - [ ] K21. Powstają oferty tylko dla rozmiarów ze stanem większym niż 0. Model z samymi zerami nie daje się wystawić.

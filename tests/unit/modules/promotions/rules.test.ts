@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  isNewColour,
-  pickProposals,
-  scoreOffer,
-  seasonIndex,
-} from "@/modules/promotions/rules";
-import {
   CRITERIA,
   MIN_PROVEN_SCORE,
   NEW_QUEUE_START,
@@ -20,10 +14,14 @@ import {
   categoryAssignments,
   POPULARITY,
 } from "@/modules/promotions/rules/popularity";
+import { pickProposals } from "@/modules/promotions/rules/proposals";
 import {
+  isNewColour,
   scoreColour,
+  scoreOffer,
   WAITING_FOR_SEASON,
 } from "@/modules/promotions/rules/score";
+import { seasonIndex } from "@/modules/promotions/rules/season";
 import type { PromotionColour } from "@/modules/promotions/schemas";
 import {
   BOOTS,

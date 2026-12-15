@@ -1,5 +1,5 @@
-import { scoreOffer } from "@/modules/promotions/rules";
 import { addDays } from "@/modules/promotions/rules/dates";
+import { scoreOffer } from "@/modules/promotions/rules/score";
 import type { PromotionColour } from "@/modules/promotions/schemas";
 
 type Category = NonNullable<PromotionColour["category"]>;

@@ -8,7 +8,6 @@ import {
 import {
   CRITERIA,
   MIN_PROVEN_SCORE,
-  NEW_QUEUE_BACKLOG_DAYS,
   NEW_QUEUE_START,
   PROPOSAL_COUNT,
 } from "@/modules/promotions/rules/config";
@@ -198,6 +197,18 @@ describe("score", () => {
     );
     // Same input, same output.
     expect(score(colour("proven"), "38")).toEqual(provenScore);
+    // The score is never below 1, even when every criterion is near zero (communion shoes in December, no sales).
+    const floor = colour("floor", {
+      category: { rootCategory: "obuwie dziecięce", name: "komunijne" },
+      highlight: { state: "running", endsOn: null, sales: 0 },
+      visits: 10_000_000,
+      sizes: [size("37", 1, 0, 0, 0), size("38", 0, 0, 0, 0)],
+    });
+    const lowest = score(floor, "37");
+    expect(lowest.criteria.reduce((sum, c) => sum + c.points, 0)).toBeLessThan(
+      0.5,
+    );
+    expect(lowest.score).toBe(1);
     // A size without an active offer has no score.
     const noOffer = colour("none", {
       sizes: [{ ...size("37", 3, 0, 0, 0), offerId: null }, ...strongSizes()],
@@ -310,14 +321,8 @@ describe("new colours", () => {
           size("39", 1, 0, 0, 0),
         ],
       });
-    const inQueue = never(
-      "in",
-      addDays(NEW_QUEUE_START, -NEW_QUEUE_BACKLOG_DAYS),
-    );
-    const older = never(
-      "older",
-      addDays(NEW_QUEUE_START, -NEW_QUEUE_BACKLOG_DAYS - 1),
-    );
+    const inQueue = never("in", addDays(NEW_QUEUE_START, -30));
+    const older = never("older", addDays(NEW_QUEUE_START, -31));
 
     expect([
       isNewColour(inQueue),

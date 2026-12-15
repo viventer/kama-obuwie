@@ -2,7 +2,7 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-14: spec i makieta D zaakceptowane, kodu brak. F0 (fundament AI) i F9 (akcje w tle) nie są jeszcze zrobione, a F0 nie ma nawet spec. Ścieżki do ich kodu niżej są więc opisane rolą, nie nazwą pliku. Koordynator sprawdza je na starcie.
+Stan na 2026-12-15: spec i makieta D zaakceptowane, kodu brak. F9 jest w `main`. F0 ma spec i plan, kodu jeszcze nie: nazwy F0 niżej pochodzą z jego [spec](../F0-fundament-ai/spec.md) i [implementation.md](../F0-fundament-ai/implementation.md) §6. Gdy kod F0 nazwał coś inaczej, obowiązuje kod, a koordynator zapisuje różnicę w `tech-notes.md`.
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 
@@ -20,10 +20,10 @@ Niespełniony warunek 1–4 oznacza stop i informację dla użytkownika.
 | # | Warunek | Jak sprawdzić |
 |---|---|---|
 | 1 | F9 jest w lokalnym `main`: silnik `src/server/background-actions` z `reportTaskFailure`/`reportTaskSuccess` i wskaźnik „Akcje w tle” w layoucie panelu | `git branch --merged main` pokazuje `feature/F9-akcje-w-tle`, pliki istnieją |
-| 2 | F0 jest w lokalnym `main`: serwis AI z limitami i budżetem, komponent i serwis „propozycja AI”, prompty wersjonowane | `git branch --merged main` pokazuje gałąź F0. Koordynator zapisuje w `tech-notes.md` dokładne nazwy funkcji F0, których użyje F10 |
+| 2 | F0 jest w lokalnym `main`: silnik `src/server/ai` (`defineAiTask`, `requestProposal`, `markProposalAccepted`, `untrusted`) i moduł `src/modules/ai` (`server/tasks.ts`, `getProposals`, `AiProposalBar`, `useAiProposal`) | `git branch --merged main` pokazuje `feature/F0-fundament-ai`, pliki istnieją |
 | 3 | `npm run check` przechodzi na czystym `main` | uruchomić |
 | 4 | Aplikacja AL1 na **sandboxie** ma zakresy `allegro:api:messaging` i `allegro:api:disputes` | robi użytkownik, kroki niżej. Wynik w prompcie startowym |
-| 5 | Klucz modelu AI działa na dev-stacku przez serwis F0 | A1 wywołuje F0 raz na stałym wejściu. Gdy nie działa: propozycje tylko z danych testowych, a koordynator pyta użytkownika o klucz |
+| 5 | Klucz dev `AI_GATEWAY_API_KEY` działa na dev-stacku, także dla `openai/gpt-6.2-sol` z Zero Data Retention | `grep -c '^AI_GATEWAY_API_KEY=.' /home/oskar/kama-obuwie/.env.dev` daje 1 (wartości nie wypisuj), potem A1 robi jedno wywołanie. Zatrzymuje dopiero V1 |
 
 **Kroki dla użytkownika (warunek 4):**
 1. Zaloguj się na https://apps.developer.allegro.pl.allegrosandbox.pl i otwórz aplikację, której używa dev-stack (ta z `ALLEGRO_CLIENT_ID` w `.env.dev`).
@@ -81,8 +81,9 @@ Fala 3   odbiór                    użytkownik
 - `typecheck`, `build`, `check` i testy int przez wspólną blokadę: `flock /tmp/kama-heavy.lock <polecenie>`. Biome i testy unit bez blokady.
 - Agenci uruchamiają `typecheck`, `lint`, `test:unit` i swoje pliki int. Pełne `npm run check` i E2E tylko koordynator.
 - Działa **jeden** dev-stack z własną bazą (`scripts/dev-stack.sh up --own-db`), na gałęzi głównej: w fali 0 dla A1, potem od fali 2. F10 dodaje kolekcje, więc wspólna baza dev odpada. Przed `up` sprawdź, co już działa (`docs/dev-stack.md`), i nie zatrzymuj cudzych stacków bez pytania.
-- `TEST_SLOT` nie może się powtarzać między agentami ani z `DEV_SLOT` innych działających worktree.
+- `TEST_SLOT`: koordynator prosi orkiestratora o cztery wolne numery ([wdrozenie.md](../../wdrozenie.md) §3). Numer nie może się powtarzać między agentami ani z `DEV_SLOT` innych działających worktree.
 - **Sandbox Allegro jest wspólny.** Wolno: czytać wątki i sprawy, pisać w wątkach i sprawach utworzonych do testów F10, uznawać reklamacje testowe. Nie wolno: operacji na ofertach, masowych operacji, synchronizacji ofert (zeruje stany, `docs/NOTES.md`).
+- **Płatne wywołania AI** tylko kluczem dev i tylko: A1 jedno sprawdzające i V1. Razem najwyżej 1 USD. Testy int i unit używają udawanego Gateway z F0 (`tests/drivers/fakeServices.ts`).
 - E2E czyści bazę `e2e-*` i Redis stacka. Uruchamiaj je przed przygotowaniem danych do V1 i odbioru, nie po.
 
 ## 5. Zakres i własność plików
@@ -101,6 +102,7 @@ Najpierw sprawdź na sandboxie i zapisz w `tech-notes.md` w tym katalogu (spec �
 - czy `text` jest wymagany przy `RETURN_ALLEGRO_FREE_RETURN`,
 - gdzie widać nadanie i doręczenie paczki zwrotnej z reklamacji,
 - jak założyć na sandboxie testowy wątek, dyskusję i reklamację (konto kupującego testowego, zamówienie). **Gdy się nie da, zapisz to:** K17 będzie wtedy „niesprawdzone” i koordynator powie o tym użytkownikowi, a nie obejdzie zaślepką.
+- z jakich znaków składają się identyfikatory wątków, spraw i wiadomości (klucz F0: `A-Za-z0-9_-`, do 200 znaków),
 - prawdziwe kształty odpowiedzi do schematów Zod, bez loginów i treści w zapisanych przykładach.
 
 Potem:
@@ -109,9 +111,17 @@ Potem:
 2. `modul/schemas.ts`: `CustomerThread`, szablony, zasady, `replyLog` (spec §5) i wejścia akcji.
 3. `modul/types.ts`: modele widoku dla listy, wątku, panelu „Do sprawdzenia”, okna uznania i wskaźnika, bez kodu. Ekran importuje z niego tylko typy.
 4. `modul/fixtures.ts`: dane z `mockup/f10.js` i początku `obsluga-d.js` w kształcie typów, dla każdego stanu z przełącznika makiety D. Nie wchodzą do produkcji.
-5. Puste, otypowane funkcje z błędem „not implemented”: `modul/server/{sync,state,service,queries,summary,proposals,variant-rules,salutation,templates}.ts`. Kontrakt między S1 i AI1: `requestProposal(threadId, { actor })` i `chooseVariant`, `answerQuestions`, `regenerate`, `refine` w `proposals.ts`.
-6. `modul/actions.ts` przez `createAction` (wysyłka, załączniki, stany, przypomnienie, notatka, uznanie, dokończenie, prośba o zakończenie, akcje propozycji, zapis szablonu i zasad). Wpisy w `tests/int/auth-matrix/policy.ts`.
-7. Strony z `requirePageUser()`: `src/app/admin-panel/customer-service/[tab]/page.tsx` (adresy `messages`, `disputes`, `claims`), `src/app/admin-panel/settings/reply-templates/page.tsx`, `…/settings/reply-rules/page.tsx`. Route workera zadania pobierania przez `qstashPostHandler`.
+5. Puste, otypowane funkcje z błędem „not implemented”: `modul/server/{sync,state,service,queries,summary,proposals,variant-rules,salutation,templates}.ts` i `modul/tasks/{reply,claim}.ts`. Kontrakt między S1, AI1 i U1, wszystko w `proposals.ts`:
+
+   | Funkcja | Kto woła | Co robi |
+   |---|---|---|
+   | `requestReply(actor, threadId, { instruction?, basedOn?, currentText? })` | pobieranie (S1, aktor „System”), akcja `generate` dla `useAiProposal` (U1) | buduje wejście, woła `requestProposal` z F0, zapisuje `proposal` w wątku |
+   | `chooseVariant(actor, threadId, variantId)`, `answerQuestions(actor, threadId, answers)` | akcje strony | zapisują wybór albo `answers`, potem `requestReply` |
+   | `requestClaimMessage(actor, threadId, choices, { instruction?, basedOn?, currentText? })` | akcja okna uznania | klucz z wyborami, bez zmiany `proposal` w wątku |
+   | `replySubjectKey`, `claimSubjectKey` | wszyscy | czyste funkcje, jedyne miejsce budowania kluczy |
+   | `applyReplyResult(subjectKey, result)` | `onResult` zadania `F10.reply` | ustawia `proposal.status`, szablon i wariant, tylko gdy klucz wątku się zgadza, potem odświeża podsumowanie wskaźnika |
+6. `modul/actions.ts` przez `createAction` (wysyłka, załączniki, stany, przypomnienie, notatka, uznanie, dokończenie, prośba o zakończenie, akcje propozycji z punktu 5, zapis szablonu i zasad). Wysyłka i uznanie przyjmują `proposal: { subjectKey, n, edited } | null`. Wpisy w `tests/int/auth-matrix/policy.ts`.
+7. Strony z `requirePageUser()`: `src/app/admin-panel/customer-service/[tab]/page.tsx` (adresy `messages`, `disputes`, `claims`), `src/app/admin-panel/settings/reply-templates/page.tsx`, `…/settings/reply-rules/page.tsx`. Strona czyta stan propozycji przez `getProposals` i podaje go hookowi jako `initial`. Route zadania pobierania przez `qstashPostHandler`. Workera propozycji daje F0.
 8. `modul/data/names.ts`: imiona jednoznaczne z publicznej listy imion PESEL (dane.gov.pl), żeńskie i męskie osobno. Imię, które występuje w obu listach z udziałem powyżej 1%, wypada.
 9. **Teksty z użytkownikiem.** Koordynator przygotowuje szkic szablonów A–F z wariantami i zasad (w tym zasadę wymiany, F) według spec §8, z tonem z makiety D, i pokazuje je użytkownikowi w jednym formularzu z 3–4 próbnymi wiadomościami. Zaakceptowane teksty trafiają do `modul/server/seed-templates.ts` (zapis do pustej bazy, wywoływany ręcznie). Fala 1 nie czeka na ten krok, czeka na niego V1.
 
@@ -121,8 +131,8 @@ Koniec: `npm run check` przechodzi, R1 sprawdził schematy i kontrakt, scalone. 
 
 | Agent | Zakres | Pliki |
 |---|---|---|
-| **S1. Serwer** | pobieranie co 15 min (7–21, `CRON_TZ=Europe/Warsaw`) jako zadanie automatyczne F9, stany i przejścia (spec §3.4), przypomnienia, „ktoś ma otwarty wątek”, podsumowanie wskaźnika w Redis, sprzątanie po 90 dniach, wysyłka z załącznikami, prośba o odesłanie, uznanie, „Dokończ”, prośba o zakończenie, „Zwróć wpłatę” (link do formularza z `returns` albo do Sales Center), `replyLog` | `modul/server/{sync,state,service,queries,summary}.ts`, route workera, `klient/{messaging,issues}.ts` (tylko poprawki), testy |
-| **AI1. Propozycje** | wywołanie F0, wejście i schemat wyjścia (spec §7), reguły wyboru wariantu z danych, wstawianie pól przez kod, sprawdzanie wartości po generowaniu, zwracanie się, pytania, „wybór wariantu” bez generowania, prompt i jego testy | `modul/server/{proposals,variant-rules,salutation,templates}.ts`, `modul/prompts/*`, testy |
+| **S1. Serwer** | pobieranie co 15 min (7–21, `CRON_TZ=Europe/Warsaw`) jako zadanie automatyczne F9, stany i przejścia (spec §3.4), przypomnienia, „ktoś ma otwarty wątek”, podsumowanie wskaźnika w Redis, sprzątanie po 90 dniach, wysyłka z załącznikami, prośba o odesłanie, uznanie, „Dokończ”, prośba o zakończenie, „Zwróć wpłatę” (link do formularza z `returns` albo do Sales Center), `replyLog`, `markProposalAccepted` po wysyłce | `modul/server/{sync,state,service,queries,summary}.ts`, route pobierania, wpisy w `src/server/background-actions/system-tasks.ts` (`AUTOMATIC_TASKS`) i `src/modules/background-actions/server/system-tasks.ts` („Ponów”), `klient/{messaging,issues}.ts` (tylko poprawki), testy |
+| **AI1. Propozycje** | zadania `F10.reply` i `F10.claim` (prompt, schemat, `check`), wejście (spec §7), klucze, `onResult`, reguły wyboru wariantu z danych, wstawianie pól przez kod, zwracanie się, pytania z odpowiedziami, testy promptów | `modul/tasks/*`, `modul/server/{proposals,variant-rules,salutation,templates}.ts`, po jednym wpisie w `src/modules/ai/server/tasks.ts` i konfiguracji modeli `src/server/ai/models.ts`, `prompts.lock.json`, `tests/fixtures/ai/F10.*`, testy |
 | **U1. Strona** | zakładki z licznikami, kolejka z filtrami, wyszukiwaniem i sortowaniem, wątek z rozmową na żywo, propozycja (wszystkie stany), panel „Do sprawdzenia”, dane oferty i zamówienia, przypomnienie z kalendarzem, „Nie wymaga odpowiedzi” z cofnięciem, „Co dalej”, okno „Uznaj reklamację” z „Jak zwrot w 30 dni”, pasek Odesłanie → Decyzja → Zwrot wpłaty, stany strony (spec §4) | `modul/components/page/*`, `modul/hooks/*`, strony `customer-service` |
 | **P1. Ustawienia i wskaźnik** | strony szablonów (edytor z polami danych, warianty, statystyka) i zasad, sekcja „Ustawienia” w menu, pozycja „Obsługa klienta” w menu, kafel wskaźnika pod kaflem F9 z podglądem i stanem „Brak aktualnych danych” | `modul/components/settings/*`, `modul/components/indicator/*`, strony `settings`, `src/app/admin-panel/layout.tsx`, `src/components/admin/AppSidebar.tsx` |
 
@@ -135,19 +145,24 @@ Koniec: `npm run check` przechodzi, R1 sprawdził schematy i kontrakt, scalone. 
 6. Licznik wskaźnika i zakładek według spec §3.2 i §3.3: przypomnienia na później nie liczą się, pilna reklamacja (bez decyzji, termin ≤ 3 dni) zawsze się liczy, także z przypomnieniem.
 7. Treści rozmów nie trafiają do Firestore, Redis ani logów. Do logów przez `logError`, bez obiektu błędu i bez loginu.
 8. Awaria przebiegu przez `reportTaskFailure`, sukces przez `reportTaskSuccess`. Przebieg po awarii pobiera od ostatniego udanego.
+9. **Propozycje w przebiegu:** `requestReply` dla wątku bez propozycji do ostatniej wiadomości i dla stanu `LIMIT`. Stan `ERROR` zostawia człowiekowi (K25), a `GENERATING` starsze niż 3 minuty zmienia na `ERROR`. Odmowa z powodu limitu to nie awaria przebiegu.
+10. Nowa wiadomość kupującego czyści `proposal` i `answers` (K22).
+11. `markProposalAccepted` dopiero po udanej wysyłce i zapisie wątku. Jego błąd tylko w logu (K24).
 
 **AI1, zasady:**
-1. Każde wywołanie przez serwis F0. `templateId` i `variantId` jako enum z aktualnych szablonów. Gdy reguła z danych wybrała wariant, model dostaje tylko ten wariant.
-2. Kwoty, daty, rozmiary i stany wstawia kod. Po generowaniu kod sprawdza, że każda wartość jest w tekście bez zmian i że nie ma innych kwot ani dat (K5).
-3. W stanie „Wybór wariantu” żadnego wywołania modelu (K20). Jedno generowanie na raz.
-4. Zwracanie się (spec §7): z treści, potem z imienia z `names.ts`, potem „Państwo”. Pierwsze dwa zawsze z ostrzeżeniem i źródłem. Rozpoznanie formy z treści to czysta funkcja z testem unit na kilkunastu zdaniach.
-5. Rozmowa trafia do modelu jako dane, nie polecenia. Testy na stałych wejściach: jeden przypadek na wariant, pytanie bez szablonu, brak danych, próba wstrzyknięcia poleceń (K16). Testy nie wołają prawdziwego modelu: stałe odpowiedzi modelu sprawdzają kod wokół, a jeden test ręczny z prawdziwym modelem robi V1.
+1. Każde wywołanie przez `requestProposal` z F0. Schemat zadania jest stały, a szablony zmienia się w panelu, więc `templateId` i `variantId` sprawdza `check` z listą z wejścia. Zgodność wariantu z danymi też (spec §7).
+2. Rejestr `src/modules/ai/server/tasks.ts` bierze zadania z `modul/server/service.ts`. `modul/server` nie importuje niczego z `src/modules/ai`, bo powstałby cykl. Komponenty strony mogą.
+3. Kwoty, daty i stany wstawia kod. `check` sprawdza, że każda wartość jest w tekście bez zmian i że nie ma innych kwot ani dat (K5).
+4. Pierwsze wywołanie tylko rozpoznaje szablon (`VARIANT_CHOICE`, bez tekstu). Tekst powstaje po wyborze człowieka (K20).
+5. Zwracanie się (spec §7): z treści, potem z imienia z `names.ts`, potem „Państwo”. Pierwsze dwa zawsze z ostrzeżeniem i źródłem. Rozpoznanie formy z treści to czysta funkcja z testem unit na kilkunastu zdaniach.
+6. Rozmowa i odpowiedzi administratora idą przez `untrusted`. Testy przez `expectPromptSnapshot` i zapisane odpowiedzi: jeden przypadek na wariant, pytanie bez szablonu, brak danych, próba wstrzyknięcia poleceń (K16). Testy nie wołają prawdziwego modelu: stałe odpowiedzi modelu sprawdzają kod wokół, a jeden test ręczny z prawdziwym modelem robi V1.
 
 **U1, zasady:**
 - Teksty, układ i zachowanie z makiety D dosłownie, także nazwy dla czytnika ekranu i fokus po akcjach. Kalendarz: `npx shadcn add calendar`, który dodaje zależność `react-day-picker` (zgoda użytkownika, spec §14). RadioGroup już jest w `src/components/ui`.
 - Rozmowa pobierana przy otwarciu wątku, bez zapisu. Błąd Allegro: lista działa dalej, wątek pokazuje „Spróbuj ponownie”.
 - „Ktoś inny w wątku” i „nowa wiadomość w międzyczasie” według makiety, bez blokady.
-- Komponent propozycji z F0, rozszerzony tylko o to, czego F0 nie ma (pytania, wybór wariantu, panel „Do sprawdzenia”). Zmianę w komponencie F0 zgłasza koordynatorowi.
+- `AiProposalBar` i `useAiProposal` z F0 bez zmian, w odpowiedzi i w oknie uznania, z tekstami F0. W `children(version)` F10 rysuje pytania, wybór wariantu albo pole odpowiedzi. Przełącznik wersji może więc wrócić także do pytań. Zmianę w komponencie F0 zgłasza koordynatorowi.
+- Tekst zmieniony ręcznie zastępuje dopiero „Wstaw propozycję”. „Popraw” wysyła tekst z pola jako `currentText`.
 
 **P1, zasady:**
 - Edytor szablonu podpowiada pola danych dla zakładki i nie zapisze tekstu z nieznanym polem (K15, walidacja także na serwerze).
@@ -165,8 +180,8 @@ Zgodnie z `docs/testing.md` testów jest mało: int dla stanów, wysyłki i uzna
 | Agent | Kryteria |
 |---|---|
 | A1 | K15 (schemat), kontrakt dla K3 |
-| S1 | K1, K2, K3, K8, K9, K10, K11, K12, K13 (licznik), K14, K18, K19 |
-| AI1 | K4, K5, K6, K7, K16, K20 |
+| S1 | K1, K2, K3, K8, K9, K10, K11, K12, K13 (licznik), K14, K18, K19, K22 (nowa wiadomość), K24, K25 |
+| AI1 | K4, K5, K6, K7, K16, K20, K21, K22 (`onResult`), K23 |
 | U1 | K11, K12, K18, K19, K20 (zachowanie ekranu), jeden test E2E: wiadomość z propozycją → Wyślij → następna sprawa |
 | P1 | K13 (wskaźnik), K15 (edytor) |
 | V1 | K17 na sandboxie |
@@ -177,13 +192,13 @@ Zgodnie z `docs/testing.md` testów jest mało: int dla stanów, wysyłki i uzna
 
 | | Zakres |
 |---|---|
-| R1 (serwer i AI) | ścieżka do wysyłki bez sesji, podwójna wysyłka i podwójna decyzja przy zgubionej odpowiedzi, częściowa porażka uznania, przypomnienie w dniach roboczych, liczniki zgodne z listą, prompt: wstrzykiwanie poleceń, obietnice spoza zasad, wartości zmienione przez model, dane osobowe w Firestore, Redis i logach |
+| R1 (serwer i AI) | ścieżka do wysyłki bez sesji, podwójna wysyłka i podwójna decyzja przy zgubionej odpowiedzi, częściowa porażka uznania, przypomnienie w dniach roboczych, liczniki zgodne z listą, prompt: wstrzykiwanie poleceń, obietnice spoza zasad, wartości zmienione przez model, spóźniony `onResult`, propozycja dla innych wyborów niż w oknie, dane osobowe w Firestore, Redis (poza `ai:job:*`) i logach |
 | R2 (ekran) | zgodność z makietą D i tekstami, klawiatura i fokus, stany strony ze spec §4, okno uznania przy każdej kombinacji wyborów, wpływ na inne strony panelu |
 
 **V1, sprawdzenie w aplikacji** na dev-stacku z własną bazą, przy 1280 i 1440 px, w obu motywach:
 - każdy stan z przełącznika makiety D, na danych z sandboxa, a gdzie się nie da, z `fixtures.ts` wczytanych do bazy `e2e-*`,
 - na sandboxie (K17): odpowiedź w wątku z załącznikiem, prośba o odesłanie z darmowym zwrotem albo naszą etykietą, uznanie, prośba o zakończenie starszej dyskusji. Stan w panelu porównany z Allegro,
-- jeden przebieg z prawdziwym modelem przez F0 dla każdego szablonu z zaakceptowanymi tekstami, z kosztem z dziennika F0,
+- jeden przebieg z prawdziwym modelem przez F0 dla każdego szablonu z zaakceptowanymi tekstami, w tym poprawka i powrót do wcześniejszej wersji. Koszt i tokeny z `aiUsage`, przeliczone na miesiąc i porównane ze spec §6,
 - wymuszona awaria pobierania (chwilowo błędny adres API w kontenerze): wpis w „Akcjach w tle”, po udanym przebiegu znika.
 
 **Odbiór.** Użytkownik loguje się przez Google. We własnej bazie jego konto powstaje bez uprawnień, więc koordynator prosi o zalogowanie się, a potem ustawia mu `role: "VERIFIED"` w bazie `e2e-*`. Przed odbiorem odnawia token Allegro.
@@ -197,11 +212,11 @@ Scalenie do lokalnego `main` dopiero po akceptacji. W tym samym commicie: aktual
 1. W produkcyjnej aplikacji Allegro AL1 włączyć zakresy `allegro:api:messaging` i `allegro:api:disputes`, potem połączyć konto ponownie (kroki jak w §1, na https://apps.developer.allegro.pl).
 2. W panelu Upstash sprawdzić, że plan QStash obejmuje dodatkowy harmonogram (ok. 57 wiadomości dziennie plus propozycje).
 3. Wczytać zaakceptowane szablony i zasady do bazy produkcyjnej (`seed-templates.ts`), jednorazowo.
-4. Nowych zmiennych środowiskowych nie ma, chyba że F0 je dodał.
+4. Kroki F0 z jego `implementation.md` §8, jeśli jeszcze nie zrobione: klucz prod z budżetem, kupione kredyty (wymaga ich Zero Data Retention), usuwanie starych `aiProposals`. F10 nie dodaje zmiennych środowiskowych.
 
 ## 9. Zakazy i kiedy zapytać
 
-**Zakazy:** klucze produkcyjne, produkcyjny Firebase, push i wdrożenie; automatyczna wysyłka czegokolwiek do kupującego; wiadomości i decyzje na koncie produkcyjnym Allegro; operacje na ofertach sandboxa i masowe operacje na sandboxie; zapis do wspólnej bazy dev; kopiowanie treści rozmów do bazy, Redis, logów i fixtures; prawdziwe loginy i dane kupujących w repozytorium; zmiana istniejących kolekcji Firestore i kluczy Redis; nowe zależności poza `react-day-picker` dla kalendarza; wywołania modelu poza serwisem F0; zmiana asercji w istniejących testach albo `skip`; `any`; rozszerzanie zakresu. **Nie należą do F10:** automatyczne odpowiedzi, zniesienie limitu jednego zwrotu na zamówienie, tworzenie etykiet zwrotnych w panelu, strona zamówienia (link zostaje nieaktywny), zmiany w F0 i F9 poza zgłoszonymi koordynatorowi.
+**Zakazy:** klucze produkcyjne, produkcyjny Firebase, push i wdrożenie; automatyczna wysyłka czegokolwiek do kupującego; wiadomości i decyzje na koncie produkcyjnym Allegro; operacje na ofertach sandboxa i masowe operacje na sandboxie; zapis do wspólnej bazy dev; kopiowanie treści rozmów do bazy, logów i fixtures, a w Redis poza wejściem zlecenia F0 (`ai:job:*`, 10 minut); tekst propozycji w `customerThreads`; prawdziwe loginy i dane kupujących w repozytorium; zmiana istniejących kolekcji Firestore i kluczy Redis; nowe zależności poza `react-day-picker` dla kalendarza; wywołania modelu poza `requestProposal` z F0 i powyżej 1 USD; zmiana asercji w istniejących testach albo `skip`; `any`; rozszerzanie zakresu. **Nie należą do F10:** automatyczne odpowiedzi, zniesienie limitu jednego zwrotu na zamówienie, tworzenie etykiet zwrotnych w panelu, strona zamówienia (link zostaje nieaktywny), zmiany w F0 i F9 poza wpisami z §5 i zgłoszonymi koordynatorowi.
 
 **Koordynator pyta użytkownika, gdy:** spec i makieta są sprzeczne, API Allegro działa inaczej niż spec §6 i §13 (zwłaszcza punkty z §11 spec), F0 nie daje czegoś, czego F10 potrzebuje, koszt AI w V1 przekracza szacunek ze spec §6, kryterium nie da się spełnić. Pozostali agenci pracują dalej. Decyzje trafiają do spec §14.
 
@@ -219,7 +234,7 @@ docs/new-version/features/F10-wiadomosci-allegro/implementation.md i spec.md.
 Zaakceptowana makieta: mockup/obsluga-d.html w tym samym katalogu.
 
 Najpierw sprawdź warunki z §1 implementation.md. Jeśli któryś z 1–4 nie jest spełniony
-(np. F0 albo F9 nie są jeszcze w main), zatrzymaj się i napisz, czego brakuje.
+(np. F0 nie jest jeszcze w main), zatrzymaj się i napisz, czego brakuje.
 Zakresy Allegro na sandboxie (warunek 4): [zakresy były / dodałem i połączyłem ponownie]
 
 Potem pracuj dokładnie według implementation.md, wariant B: fala 0 (A1, z tekstami
@@ -233,7 +248,7 @@ Zgadzam się na:
   (scripts/dev-stack.sh allegro-token),
 - na sandboxie Allegro: odczyt wątków i spraw, zakładanie testowych wątków, dyskusji
   i reklamacji, odpowiedzi, prośby o odesłanie i uznania w tych testowych sprawach,
-- wywołania modelu AI przez serwis F0 w ramach jego budżetu dev.
+- płatne wywołania AI przez F0, tylko kluczem dev, razem najwyżej 1 USD.
 
 Nie zgadzam się na push, wdrożenie ani scalenie do main bez mojej akceptacji.
 

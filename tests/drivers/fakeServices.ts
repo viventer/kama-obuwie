@@ -16,6 +16,8 @@ interface Mode {
   allegro: "ok" | "down";
   /** ok creates an offer; stalled creates it too, but its answer breaks off in the middle and never ends. */
   allegroCreate: "ok" | "stalled";
+  /** ignored never answers a PATCH of an offer and changes nothing. */
+  allegroPatch: "ok" | "ignored";
   /** The offer list, searched by `external.id`. */
   allegroSearch: "ok" | "down";
   /** The order events read by the orders import. */
@@ -66,6 +68,7 @@ function initialState() {
       emails: "ok",
       allegro: "ok",
       allegroCreate: "ok",
+      allegroPatch: "ok",
       allegroSearch: "ok",
       allegroEvents: "ok",
       allegroRefund: "ok",
@@ -185,6 +188,7 @@ async function startFakeServices(): Promise<FakeServices> {
       errors: [{ code: "REFUSED", message: "refused", userMessage: "Odmowa" }],
     };
     if (req.method === "PATCH" && url.startsWith("/sale/product-offers/")) {
+      if (fake.mode.allegroPatch === "ignored") return;
       const id = url.split("/")[3];
       const offer = fake.allegroOffers.get(id);
       if (fake.refusedOffers.has(id)) return send(422, refused);

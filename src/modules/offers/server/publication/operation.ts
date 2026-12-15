@@ -19,7 +19,7 @@ import {
   readExternalId,
 } from "../allegro/sizeOffers";
 import { addOfferToGmc } from "../gmc/sync";
-import { readOffer, requireOffer } from "../queries";
+import { requireOffer } from "../queries";
 import { dataError, toItemError } from "./fixes";
 import { PUBLICATION_TYPE, parseItemKey, publishModel } from "./model";
 
@@ -41,8 +41,8 @@ type ModelPublication = BackgroundOperation<typeof PublicationSettingsSchema>;
  * - After every created or found offer `publishModel` puts the model in the shop. Only the first call changes it.
  * - `verify` of a size connects the offer also when its id is saved or its stock is 0: the attempt may have ended
  *   between the id and the stock. It does not know when that attempt was, so one empty search proves nothing.
- * - `verify` of Merchant Center never answers "unknown", because adding again only replaces the entry. An attempt cut
- *   off by the signal is still "unknown" for the engine, so `confirm` gets such items too and refuses them.
+ * - `verify` of Merchant Center always answers "not done", because adding again only replaces the entry. Even a marked
+ *   offer may miss the stock sold while it was being added. An attempt cut off by the signal is still "unknown" for the engine, so `confirm` gets such items too and refuses them.
  * - A repeat after an unknown outcome can put a second offer on sale, so a person decides (`repeatRisk`).
  */
 export const modelPublication: ModelPublication &
@@ -90,12 +90,7 @@ export const modelPublication: ModelPublication &
 
   async verify(item, { settings: { productId }, signal }) {
     const { offerId, size } = parseItemKey(item.key);
-    if (size === null) {
-      const offer = await readOffer(offerId);
-      return offer?.isAddedToMerchantCenter
-        ? { status: "done", result: GMC_RESULT }
-        : { status: "not_done" };
-    }
+    if (size === null) return { status: "not_done" };
     let allegroId = await findSizeOffer(offerId, size, signal);
     if (!allegroId) {
       await wait(LISTING_DELAY_MS, signal);

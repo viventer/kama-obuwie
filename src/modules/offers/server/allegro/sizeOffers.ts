@@ -142,10 +142,6 @@ export async function createMissingSizeOffer(
     releaseCreateLock(offerId, size, lockOwner).catch((error) =>
       logError("offers.releaseCreateLock", error, offerId),
     );
-  // After an earlier attempt with an unknown outcome only a success settles whether the offer exists.
-  const releaseAfterFailure = async () => {
-    if (lock === "new") await release();
-  };
 
   let allegroId: string | null;
   let newOffer: AllegroOffer | null = null;
@@ -158,14 +154,17 @@ export async function createMissingSizeOffer(
         : [null, await buildNewOffer(offerId, size, signal)];
     });
   } catch (error) {
-    await releaseAfterFailure();
+    // After an earlier attempt with an unknown outcome nobody knows yet whether the offer exists.
+    if (lock === "new") await release();
     throw error;
   }
   if (newOffer) {
     try {
       allegroId = await createAllegroOffer(newOffer, signal);
     } catch (error) {
-      if (isRefusal(error)) await releaseAfterFailure();
+      // Also after an earlier attempt with an unknown outcome: the search above found nothing, and a background item
+      // gets here only after its `verify` (two searches 30 s apart) or after a person said that nothing was created.
+      if (isRefusal(error)) await release();
       throw error;
     }
   }
@@ -287,8 +286,10 @@ async function buildNewOffer(
 }
 
 /**
- * The `external.id` that `buildSizeOffer` gives to this size. Null when the offer has no data for it, so nothing could
- * have been created. It needs nothing else, so an incomplete or a legacy offer without stock is not refused.
+ * The `external.id` that `buildSizeOffer` gives to this size: from the signature saved in the offer, and from the
+ * product only when there is none. A brand or a code corrected later must not hide an offer that Allegro already has.
+ * Null when the offer has no data for it, so nothing could have been created. It needs nothing else, so an incomplete
+ * or a legacy offer without stock is not refused.
  */
 export async function readExternalId(
   offer: OfferWithId,
@@ -296,14 +297,13 @@ export async function readExternalId(
 ): Promise<string | null> {
   const { SKU } = offer;
   if (!SKU) return null;
-  const productId = offer.productId || (await findProductId(offer));
-  if (!productId) {
-    const { signature } = offer;
-    return signature ? buildExternalId({ signature, SKU, size }) : null;
+  if (offer.signature) {
+    return buildExternalId({ signature: offer.signature, SKU, size });
   }
+  if (!offer.productId) return null;
   const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
-    productId,
+    offer.productId,
   );
   const variant = product && getVariant(product, offer.colorVariantName);
   if (!variant) return null;

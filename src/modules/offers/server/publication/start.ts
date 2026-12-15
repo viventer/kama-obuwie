@@ -18,7 +18,7 @@ import {
   resolveReplacedAction,
   startBackgroundAction,
 } from "@/server/background-actions/service";
-import type { NewItem } from "@/server/background-actions/types";
+import type { ActionSummary, NewItem } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
 import {
   DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME,
@@ -52,7 +52,8 @@ const PRODUCERS_LIMIT_MS = 10_000;
  * With every size published the product goes to the shop here: the attempt that saved the last id may have ended
  * before that write. When nothing is missing at all there is no new action.
  *
- * `actionId` is made by the browser once per opened form, so a double click starts one action. Earlier failed actions
+ * `actionId` is made by the browser once per opened form, so a double click starts one action. The id of an action that
+ * ended without publishing everything is refused, because nothing would start. Earlier failed actions
  * of the model are marked as resolved only after the new one exists. One with a warning or a check stays: the new
  * action does not settle them.
  *
@@ -119,13 +120,14 @@ export async function startModelPublication(
   if (sizeItems.length === 0) await publishModel(productId);
   const items: NewItem[] = [...sizeItems, ...gmcItems];
   if (items.length > 0) {
-    await startBackgroundAction(actor, modelPublication, {
+    const action = await startBackgroundAction(actor, modelPublication, {
       id: actionId,
       title: `Wystawianie: ${`${product.brand ?? ""} ${product.manufacturerCode}`.trim()}`,
       items,
       groups: colors,
       settings: { productId, ...(draftId ? { draftId } : {}) },
     });
+    refuseEndedAction(action);
   }
   // The publication has started: a failure here only leaves an old entry on the list.
   await resolveEarlierActions(actor, actionId, productId).catch((error) =>
@@ -137,6 +139,15 @@ export async function startModelPublication(
     warnings:
       sizeItems.length > 0 && producer ? await checkProducer(producer) : [],
   };
+}
+
+/** The same `actionId` cannot start again. One that runs or published everything is a repeated click, not a mistake. */
+export function refuseEndedAction({ state }: ActionSummary): void {
+  if (state === "running" || state === "succeeded") return;
+  throw new AppError(
+    "CONFLICT",
+    "To wystawianie już się zakończyło, ale nie wszystkie oferty powstały. Popraw je i ponów w zakładce „Akcje w tle” albo otwórz formularz od nowa.",
+  );
 }
 
 const describeItem = (name: string, offer: OfferWithId) => ({

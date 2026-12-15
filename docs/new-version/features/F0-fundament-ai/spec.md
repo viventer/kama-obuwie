@@ -71,7 +71,7 @@ Skala z plan.md: 20–30 modeli miesięcznie, średnio ok. 3 kolory.
 2. **F0 sprawdza i rezerwuje** w jednym skrypcie Redis: limit osoby (5 USD, 200 wywołań dziennie), bezpiecznik „Systemu” (200 wywołań dziennie) i budżet firmy (50 USD w miesiącu). Rezerwuje najwyższy możliwy koszt tego wywołania (§5.3). Brak miejsca: odpowiedź „limit” z rodzajem i datą odnowienia, bez wywołania modelu.
 3. **F0 oznacza pole jako „generowanie”** w `aiProposals`. Gdy pole już się generuje, zwraca trwające generowanie i nic nie zleca (podwójny klik, druga osoba).
 4. **Zlecenie.** Wejście trafia do Redis na 10 minut, a jego identyfikator jako wiadomość QStash do workera F0. Akcja kończy się w czasie poniżej 1 s. Gdy wysłanie wiadomości się nie uda, F0 zwalnia rezerwację, zdejmuje „generowanie” i zwraca błąd „Nie udało się wygenerować propozycji. Spróbuj ponownie.”
-5. **Worker** woła model przez AI Gateway z limitem czasu, sprawdza wynik schematem Zod zadania i jego dodatkowym sprawdzeniem, zapisuje nową wersję (obraz do Storage), rozlicza rezerwację prawdziwym kosztem i dopisuje wpis do dziennika. Przy błędzie zapisuje stan „błąd”. Na koniec woła opcjonalne `onResult` zadania (np. F10 aktualizuje wątek).
+5. **Worker** zajmuje zlecenie: jednym poleceniem odczytuje i usuwa jego wejście z Redis (`GETDEL`), więc druga doręczona wiadomość nic nie robi (D11). Potem woła model przez AI Gateway z limitem czasu, sprawdza wynik schematem Zod zadania i jego dodatkowym sprawdzeniem, zapisuje nową wersję (obraz do Storage), rozlicza rezerwację prawdziwym kosztem i dopisuje wpis do dziennika. Przy błędzie zapisuje stan „błąd”. Na koniec woła opcjonalne `onResult` zadania (np. F10 aktualizuje wątek).
 6. **Przeglądarka** odczytuje stan pola co 2 s, dopóki trwa generowanie, i pokazuje nową wersję.
 7. **Akceptacja** to akcja funkcji: zapisuje wynik u siebie (np. tytuł w wersji roboczej) i woła `markProposalAccepted`. F0 nigdy nie zapisuje wyniku AI poza `aiProposals`.
 
@@ -176,7 +176,7 @@ Bez treści promptów, odpowiedzi i danych osobowych. Kilka tysięcy wpisów mie
 | `ai:spend:user:{uid}:{YYYY-MM-DD}`, `ai:calls:user:{uid}:{YYYY-MM-DD}` | koszt i liczba wywołań osoby | 2 dni |
 | `ai:calls:system:{YYYY-MM-DD}` | liczba wywołań „Systemu” | 2 dni |
 | `ai:reservations` | rezerwacje w toku: zlecenie → kwota, osoba, dzień, miesiąc, termin | wpis po 5 min od terminu zadania |
-| `ai:job:{jobId}` | wejście zlecenia dla workera | 10 min |
+| `ai:job:{jobId}` | wejście zlecenia dla workera, usuwane przy zajęciu. Przy F10 zawiera treść rozmowy (D12) | 10 min |
 
 - **Rezerwacja** w jednym skrypcie Lua: rozliczone + rezerwacje w toku + nowa rezerwacja ≤ limit, dla osoby i firmy naraz. Po wywołaniu skrypt usuwa rezerwację i dodaje prawdziwy koszt. Rezerwacja po terminie liczy się jak wydana w całości (ostrożnie: wywołanie mogło się odbyć).
 - **Najwyższy możliwy koszt:** tekst: szacowane tokeny wejścia (znaki / 3 plus stała na obraz wejściowy) × cena wejścia + `maxOutputTokens` × cena wyjścia; obraz: cena za obraz × liczba obrazów. Ceny w konfiguracji modelu (§9). Prawdziwy koszt: `providerMetadata.gateway.cost`, a gdy go brak, szacunek z tokenów i `costSource: "ESTIMATE"`.
@@ -198,7 +198,7 @@ const ProposalKeys = z.array(z.string().regex(/^[A-Za-z0-9_-]{1,200}$/)).min(1).
 |---|---|---|
 | Vercel AI Gateway | AI SDK 7, `generateText` z `Output.object` (tekst), generowanie obrazu (F5), klucz `AI_GATEWAY_API_KEY`, opcjonalny `AI_GATEWAY_BASE_URL` dla testów | ceny dostawców bez marży, z budżetu 50 USD (§2). Własne zużycie F0: zadanie testowe, centy |
 | Vercel AI Gateway | ZDR per zapytanie dla zadań z danymi osób (F10, D9). Zakaz trenowania na danych, jeśli dostępny bez opłaty | ok. 0,10 USD za 1000 zapytań ZDR |
-| QStash | jedna wiadomość na generowanie, `retries: 0`, worker zawsze odpowiada 200 | w planie QStash (kilka tysięcy wiadomości miesięcznie) |
+| QStash | jedna wiadomość na generowanie, `retries: 3` tylko dla doręczenia (D11). Błąd przed zajęciem zlecenia: 500 i ponowne doręczenie. Po zajęciu zawsze 200 | w planie QStash (kilka tysięcy wiadomości miesięcznie) |
 | Firestore, Storage | `aiProposals`, `aiUsage`, obrazy propozycji | pomijalny |
 
 - **Limit czasu:** tekst 60 s, obraz 3 min (D10 #5), w granicy 4 min na wiadomość z F9. `AbortSignal` przerywa wywołanie.
@@ -250,7 +250,7 @@ defineAiTask({
 - [ ] K6. „System” nie ma limitu osoby, ma bezpiecznik 200 wywołań dziennie i liczy się do budżetu firmy.
 
 **Propozycje**
-- [ ] K7. Podwójne kliknięcie i dwie osoby naraz dają jedno wywołanie modelu i jedną nową wersję.
+- [ ] K7. Podwójne kliknięcie i dwie osoby naraz dają jedno wywołanie modelu i jedną nową wersję. Tak samo wiadomość QStash doręczona dwa razy.
 - [ ] K8. Wynik zapisuje się, gdy przeglądarka została zamknięta w trakcie. Po powrocie pole pokazuje nową wersję.
 - [ ] K9. Wynik niezgodny ze schematem albo odrzucony przez `check` daje stan „Błąd”, jest w dzienniku z kosztem i liczy się do limitów. Nie trafia do `versions`.
 - [ ] K10. Przekroczenie limitu czasu przerywa wywołanie i daje „Błąd”. Generowanie, które wisi dłużej niż limit czasu i 60 s, jest pokazywane jako „Błąd” i da się je ponowić. Spóźniony wynik starego zlecenia nie nadpisuje nowszego.
@@ -302,3 +302,5 @@ Dwa miejsca w kodzie, jak w F9, bo moduły zależą od siebie w jedną stronę:
 | 2026-12-14 | P3. F10 zapisuje propozycje w `aiProposals` przez F0, a w `customerThreads.proposal` trzyma tylko to, czego potrzebuje lista (stan, szablon, wariant), aktualizowane przez `onResult`. Do uwzględnienia przy domknięciu F10 (jego spec nie jest plikiem F0) | projektant, zaakceptowane przez użytkownika |
 | 2026-12-14 | P4. Podobne oferty z jednego zapytania po `categoryId` i filtra marki w pamięci, bez nowego indeksu Firestore | projektant, zaakceptowane przez użytkownika |
 | 2026-12-14 | P5. Konfiguracja na start (użytkownik, §8 implementation.md): polityki TTL Firestore dla `aiProposals.expireAt` i `aiUsage.expireAt`, reguła cyklu życia Storage `ai-proposals/` 40 dni. Bez nich dane się tylko gromadzą, nic nie psują | projektant, zaakceptowane przez użytkownika |
+| 2026-12-15 | D11. Doręczenie jak w F9: `retries: 3`, a przed drugim płatnym wywołaniem chroni zajęcie zlecenia (`GETDEL`). Zastępuje `retries: 0`. Nieudane wywołanie modelu nadal nie wraca do kolejki | użytkownik |
+| 2026-12-15 | D12. Treść rozmowy z F10 może leżeć w `ai:job:{jobId}` do 10 minut, zwykle kilka sekund. To jedyny wyjątek od zakazu F10: nadal nie trafia do Firestore, logów, dziennika ani treści wiadomości QStash. Zapis w dokumentach F10 trzeba do tego dostosować | użytkownik |

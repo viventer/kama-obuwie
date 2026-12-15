@@ -117,8 +117,8 @@ A1 dopisuje do `docs/architecture.md`: `src/server/ai` i `src/modules/ai` w ukł
 
 **S1, zasady:**
 
-1. **Kolejność w `requestProposal`:** autoryzacja → walidacja polecenia → rezerwacja (Lua: osoba albo „System”, firma) → transakcja Firestore: gdy `generating` trwa i nie minął jego termin, zwolnij rezerwację i zwróć trwające; inaczej zapisz `generating` → wejście do `ai:job:{jobId}` → wiadomość QStash (`retries: 0`, `deduplicationId: jobId`). Błąd wysyłki: zwolnij rezerwację, zdejmij `generating`, `AppError` z tekstem błędu ze spec §4.
-2. **Worker** zawsze odpowiada 200. Brak wejścia w Redis albo `jobId` inny niż w `generating`: nic nie rób. Wywołanie z `AbortSignal` na `timeoutMs`. Kolejność po wywołaniu: rozlicz rezerwację → dziennik → zapis wersji albo błędu w transakcji sprawdzającej `jobId` → `onResult`. Błąd `onResult` tylko w logu.
+1. **Kolejność w `requestProposal`:** autoryzacja → walidacja polecenia → rezerwacja (Lua: osoba albo „System”, firma) → transakcja Firestore: gdy `generating` trwa i nie minął jego termin, zwolnij rezerwację i zwróć trwające; inaczej zapisz `generating` → wejście do `ai:job:{jobId}` → wiadomość QStash (`retries: 3`, `deduplicationId: jobId`, w treści tylko `jobId`). Błąd wysyłki: zwolnij rezerwację, zdejmij `generating`, `AppError` z tekstem błędu ze spec §4.
+2. **Worker** najpierw zajmuje zlecenie przez `GETDEL` na `ai:job:{jobId}` (spec D11). Błąd przed zajęciem: 500, QStash doręczy ponownie. Po zajęciu zawsze 200, bo ponowne doręczenie i tak nic nie znajdzie. Brak wejścia w Redis albo `jobId` inny niż w `generating`: odpowiedz 200 i nic nie rób, a w drugim przypadku zwolnij rezerwację. Wywołanie z `AbortSignal` na `timeoutMs`. Kolejność po wywołaniu: rozlicz rezerwację → dziennik → zapis wersji albo błędu w transakcji sprawdzającej `jobId` → `onResult`. Błąd `onResult` tylko w logu.
 3. **Rezerwacja i rozliczenie** w jednym skrypcie Lua każde, kwoty w mikrodolarach (liczby całkowite). Rezerwacja po terminie liczy się w całości. Rozliczenie dopisuje do dnia i miesiąca z rezerwacji, nie z chwili rozliczenia (przełom miesiąca).
 4. **Odtworzenie liczników:** gdy klucza nie ma, suma z `aiUsage` i zapis NX, zanim skrypt rezerwacji policzy limit. Test: usunięcie kluczy w trakcie miesiąca nie odblokowuje limitu (K5).
 5. **Wynik:** schemat Zod zadania, potem `check`. Niezgodny wynik to `INVALID_OUTPUT` w dzienniku z kosztem, stan „błąd”, bez nowej wersji.
@@ -169,7 +169,7 @@ Testy: zgodnie z `docs/testing.md` jest ich mało. Kilka testów int silnika, pr
 
 | | Zakres |
 |---|---|
-| R1 (serwer) | przekroczenie budżetu: równoległe zlecenia, przełom dnia i miesiąca, rezerwacja po terminie, utrata Redis, worker przerwany w każdym kroku, spóźniona wiadomość, podwójne kliknięcie; wynik AI zapisany gdziekolwiek poza `aiProposals`; dane osobowe i treść promptów w logach i dzienniku; podpis QStash; import `ai` poza klientem i silnikiem; strona i zadanie testowe na produkcji |
+| R1 (serwer) | przekroczenie budżetu: równoległe zlecenia, przełom dnia i miesiąca, rezerwacja po terminie, utrata Redis, worker przerwany w każdym kroku, spóźniona wiadomość, wiadomość doręczona dwa razy naraz, podwójne kliknięcie; wynik AI zapisany gdziekolwiek poza `aiProposals`; dane osobowe i treść promptów w logach i dzienniku; podpis QStash; import `ai` poza klientem i silnikiem; strona i zadanie testowe na produkcji |
 | R2 (interfejs) | zgodność z `aiBar` makiety D F1 i tekstami spec §4, klawiatura, liczba odczytów (tylko w trakcie generowania, jeden na stronę), brak wpływu na sklep i inne strony panelu |
 
 **V1, sprawdzenie w aplikacji** na dev-stacku z własną bazą, 1280 i 1440 px, oba motywy, na stronie demonstracyjnej:

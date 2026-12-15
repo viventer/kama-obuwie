@@ -100,6 +100,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **React Compiler** (etap 6 refaktoru) właściciel odłożył na czas po wdrożeniu. Reguły kompilatora dawały w etapie 2 32 błędy.
 - **Powiązanie produktu z ofertą jest zapisane w kilku miejscach**: `offer.productId`, `product.offersIds`, `product.SKU`, sygnatura. Sklep łączy przez `offersIds`, a `updatePublished` w `product-content.ts` szuka po `SKU`, więc przy rozjeździe edycja produktu nie zmieni pokazywanej oferty. Jedno źródło to zmiana danych: decyzja właściciela przed F6.
 - **Kasa**: drugi koszyk, cztery kopie obiektu analityki i podwójna walidacja w `OrderSummary.tsx`. Ruszać tylko razem z poprawkami kasy z `docs/code-review-proposals.md`.
+- **Duże dane do server action tylko jako `File`/`Blob`/`FormData`** (2026-12-15, sprawdzone w logach produkcji i źródłach Next 16.5.1): React odrzuca argumenty akcji, które razem mają ponad 1e6 elementów tablic, a string w liście argumentów liczy się swoją długością (`Maximum array nesting exceeded`). Limitu nie da się zmienić w Next. Tak padało wgrywanie zdjęć w base64 powyżej ok. 750 kB. Blob się nie liczy.
 - **Formularze produktu** powtarzają pola (`ProductCreateForm`, `EditProductParametersForm`), a `rules` w pierwszym nigdy nie działają. Scalić przy najbliższej zmianie formularza.
 
 ## Środowisko i testy

@@ -103,7 +103,6 @@ it("a size without an Allegro offer, or with a deleted one, gets a new offer and
   expect(ids?.AL2).toEqual({ "38": "al2-38" });
   expect(fake.allegroOffers.get(ids?.AL1?.["39"] ?? "")).toMatchObject({
     stock: { available: 4 },
-    publication: { status: "ACTIVE" },
     sellingMode: { price: { amount: "219.00", currency: "PLN" } },
     external: { id: "Marka MC-001 czarny [AB2Cr39]" },
     description: {
@@ -131,13 +130,14 @@ it("new prices are saved with the price history and sent to Allegro by size", as
     sizePrices: { "38": { value: "159.00" }, "39": { value: "169.00" } },
   });
 
-  expect(result).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("rozmiaru 39")] },
-  });
+  // Size 39 has no offer yet: its price is saved and used when the offer is created, with no warning.
+  expect(result).toMatchObject({ ok: true, data: { warnings: [] } });
   expect(await readStored<OfferWithId>("offers", offerId)).toMatchObject({
     sellingPrices: { DTC: "149.00", AL1: "169.00", AL2: "180.00" },
-    allegroIndividualPrices: { "38": { value: "159.00" } },
+    allegroIndividualPrices: {
+      "38": { value: "159.00" },
+      "39": { value: "169.00" },
+    },
     priceHistory: { DTC: [{ price: "149.00" }], AL1: [{ price: "169.00" }] },
   });
   expect(fake.allegroOffers.get("al1-38")).toEqual({

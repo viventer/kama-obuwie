@@ -54,7 +54,7 @@ export async function setAvailability(
   { offerId, availability }: SetAvailability,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  const invalid = validateAvailability(availability, "edit");
+  const invalid = validateAvailability(availability);
   if (invalid) throw new AppError("INVALID", invalid.message);
 
   const offer = { ...(await requireOffer(offerId)), availability };
@@ -86,12 +86,11 @@ export async function changePrices(
 
   const warnings = await Promise.all(
     Object.keys(offer.availability).map(async (size) => {
+      // A size without an offer has nothing to update: the saved price is used when its offer is created.
+      const allegroId = offer.allegroOffersIds?.AL1?.[size];
+      if (!allegroId) return;
       const amount = sizePrices[size]?.value;
       if (!amount) return `Cena dla rozmiaru ${size} jest wymagana.`;
-      const allegroId = offer.allegroOffersIds?.AL1?.[size];
-      if (!allegroId) {
-        return `Brak oferty na AL1 dla rozmiaru ${size}. Nie można zaktualizować ceny.`;
-      }
       try {
         await patchAllegroOffer(allegroId, {
           sellingMode: { price: { amount, currency: "PLN" } },

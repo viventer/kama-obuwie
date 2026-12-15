@@ -45,8 +45,11 @@ import { SALE_TERMS } from "./saleTerms";
 export type FailedSize = { size: string; reason: string };
 
 /**
- * Sends the patch of every size to Allegro, all sizes in parallel. A size without an Allegro offer, or with one that
- * Allegro no longer has, gets a new offer first, unless its stock is 0. One failed size does not stop the others.
+ * Sends the patch of every size to Allegro, all sizes in parallel. A size that has no Allegro offer, or one that
+ * Allegro no longer has, gets it from `createMissingSizeOffer` (none for a stock of 0), which also sends the current
+ * stock and price from our database. So after it the stock and the price of the request are not sent: they may be
+ * older, e.g. a sale during the creation. A size whose offer is being created elsewhere is a failed size with that
+ * reason, and our data is saved by then. One failed size does not stop the others.
  */
 export async function updateSizeOffers(
   offer: OfferWithId,
@@ -76,7 +79,12 @@ export async function updateSizeOffers(
             lockOwner: randomUUID(),
           },
         );
-        if (allegroId) await patchAllegroOffer(allegroId, patch);
+        // A connected offer is older than the request and has to get the rest of it, e.g. the title. A new one has it
+        // already, and sending it again changes nothing.
+        const rest = withoutStockAndPrice(patch);
+        if (allegroId && Object.keys(rest).length > 0) {
+          await patchAllegroOffer(allegroId, rest);
+        }
         if (warning) return { size, reason: warning };
       } catch (error) {
         const reason = reportFailure("offers.updateSize", error, offer.id);
@@ -85,6 +93,16 @@ export async function updateSizeOffers(
     }),
   );
   return results.filter((result) => result !== undefined);
+}
+
+/** The stock, the status and the price are the ones that `connectSizeOffer` sends from our database. */
+function withoutStockAndPrice({
+  stock,
+  publication,
+  sellingMode,
+  ...rest
+}: AllegroOfferPatch): AllegroOfferPatch {
+  return rest;
 }
 
 /** An attempt gets 4 minutes, less than the life of the lock. Background items get the same from their signal. */

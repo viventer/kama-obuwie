@@ -1,3 +1,4 @@
+import { Query } from "firebase-admin/firestore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { getProposals } from "@/modules/ai/server/queries";
@@ -12,9 +13,9 @@ import {
   money,
   panelUser,
   pastUsage,
-  resetQstash,
   runTask,
   setTime,
+  startQstash,
   usageLog,
   watchLogs,
 } from "../../drivers/ai";
@@ -22,7 +23,7 @@ import { fake } from "../../drivers/fakeServices";
 import { wipeAll } from "../../support/firebase";
 import { isolateTests } from "../../support/intTests";
 
-/** Reserves 0.30 USD and a little: 10 million tokens of the demo model. */
+/** Reserves 0.30 USD and a little: two attempts of 5 million tokens of the demo model. */
 const task = defineAiTask({
   id: "DEMO.expensive",
   feature: "DEMO",
@@ -31,7 +32,7 @@ const task = defineAiTask({
   kind: "text",
   zeroDataRetention: false,
   timeoutMs: 60_000,
-  maxOutputTokens: 10_000_000,
+  maxOutputTokens: 5_000_000,
   system: "System",
   build: (input: { text: string }) => ({ prompt: input.text }),
   output: () => z.object({ text: z.string() }),
@@ -43,7 +44,7 @@ let kasia: Actor;
 
 isolateTests();
 beforeEach(async () => {
-  resetQstash();
+  startQstash();
   watchLogs();
   anna = await panelUser("Anna");
   kasia = await panelUser("Kasia");
@@ -287,5 +288,65 @@ describe("AI limits", () => {
       calls: 1,
       reservations: 2,
     });
+  });
+
+  it("a slow restoration does not overwrite what was settled in the meantime (K5)", async () => {
+    await pastUsage(system, 10);
+    // Anna's request has read the log and waits before it saves the counter.
+    const read = Query.prototype.get;
+    let hasRead = () => {};
+    let goOn = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      hasRead = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      goOn = resolve;
+    });
+    vi.spyOn(Query.prototype, "get").mockImplementationOnce(async function (
+      this: Query,
+    ) {
+      const snapshot = await read.call(this);
+      hasRead();
+      await gate;
+      return snapshot;
+    });
+    const slow = request(anna);
+    await waiting;
+
+    fake.aiCostUsd = "0.25";
+    await runTask(jobOf(await request(kasia)), task);
+    expect((await money(kasia)).spent).toBe(10_250_000);
+    goOn();
+    jobOf(await slow);
+    expect(await money(kasia)).toMatchObject({
+      spent: 10_250_000,
+      reservations: 1,
+    });
+  });
+
+  it("a call that ends after midnight belongs to the day and the month it was requested in (K2, K3, K4)", async () => {
+    const before = new Date("2026-12-31T22:59:30.000Z");
+    setTime(before.toISOString());
+    const jobId = jobOf(await request(anna));
+    setTime("2026-12-31T23:00:30.000Z");
+    // The counters of the new day and month exist already.
+    await getProposals(anna, ["x"]);
+    fake.aiCostUsd = "0.2";
+    await runTask(jobId, task);
+    expect(await money(anna, before)).toEqual({
+      spent: 200_000,
+      userSpent: 200_000,
+      calls: 1,
+      reserved: 0,
+      reservations: 0,
+    });
+    expect(await money(anna)).toMatchObject({
+      spent: 0,
+      userSpent: 0,
+      calls: 0,
+    });
+    expect(await usageLog()).toMatchObject([
+      { month: "2026-12", day: "2026-12-31", costUsd: 0.2 },
+    ]);
   });
 });

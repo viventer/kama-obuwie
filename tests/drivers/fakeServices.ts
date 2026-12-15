@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend, InPost shipments, AI Gateway and the Allegro orders, offers and refunds, the one
+ * Local stand-in for P24, Resend, InPost shipments, AI Gateway, QStash and the Allegro orders, offers and refunds, the one
  * approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
  * RESEND_BASE_URL when its module loads) and resets it before every test.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
@@ -21,6 +21,11 @@ interface Mode {
   inpostLabel: "ok" | "down";
   /** down answers 500, which the AI SDK repeats once after 2 s. budget answers 402, which it does not repeat. */
   ai: "ok" | "down" | "budget";
+  /**
+   * down, the default, drops the connection like a closed port: tests deliver the messages themselves. ok accepts a
+   * message. lost accepts it, delivers it with `deliverQstash` and drops the response.
+   */
+  qstash: "ok" | "down" | "lost";
 }
 
 /** A 1 x 1 PNG. */
@@ -69,7 +74,15 @@ function initialState() {
       allegroRefund: "ok",
       inpostLabel: "ok",
       ai: "ok",
+      qstash: "down",
     } as Mode,
+    /** Bodies of the single messages QStash accepted (`publishJSON`), in order. A repeated send is there once. */
+    qstashMessages: [] as Record<string, unknown>[],
+    qstashIds: new Set<string>(),
+    /** For `lost`: hands a message to the worker. The fake does not know the app, which starts after it. */
+    deliverQstash: null as
+      | ((body: Record<string, unknown>) => Promise<unknown>)
+      | null,
     /** What the text model answers, sent as JSON. A value that does not fit the schema of the task is an invalid result. */
     aiOutput: { text: "Propozycja AI" } as unknown,
     /** `providerMetadata.gateway.cost`, a decimal string like in the real answer. Null: the answer has no cost. */
@@ -121,6 +134,21 @@ async function startFakeServices(): Promise<FakeServices> {
       res.end(JSON.stringify(payload));
     };
     const url = req.url ?? "";
+
+    // Not in `requests`: what the app sends to QStash is no call of a business service.
+    if (url.startsWith("/v2/")) {
+      const { qstash } = fake.mode;
+      if (qstash === "down") return void req.socket.destroy();
+      const id = String(req.headers["upstash-deduplication-id"] ?? "");
+      if (!id || !fake.qstashIds.has(id)) {
+        fake.qstashIds.add(id);
+        fake.qstashMessages.push(body);
+        if (qstash === "lost") await fake.deliverQstash?.(body);
+      }
+      if (qstash === "lost") return void req.socket.destroy();
+      return send(200, { messageId: `msg-${fake.qstashMessages.length}` });
+    }
+
     fake.requests.push({ method: req.method ?? "", url, body });
     const lookupPrefix = "/transaction/by/sessionId/";
 
@@ -327,6 +355,7 @@ async function startFakeServices(): Promise<FakeServices> {
   process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_INPOST_API_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID = "1";
+  process.env.QSTASH_URL = fake.url;
   process.env.AI_GATEWAY_BASE_URL = `${fake.url}/v4/ai`;
   process.env.INPOST_API_SHIPX = "fixture-inpost-token";
   process.env.INPOST_GEOWIDGET = "fixture-geowidget";

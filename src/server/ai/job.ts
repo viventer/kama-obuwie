@@ -7,6 +7,7 @@ import {
   generateObject,
 } from "@/integrations/ai/client";
 import { logError } from "@/server/errors";
+import { withoutMessage } from "./errors";
 import { release, settle } from "./limits";
 import { type AiModelConfig, modelOf, tokensCost, toMicroUsd } from "./models";
 import type { AiErrorReason, AiProposal, AiUsage } from "./schemas";
@@ -77,7 +78,6 @@ export async function executeJob(
       model: usage.model,
       costUsd: cost.costUsd,
       createdBy: job.reservation.actorId,
-      createdAt: new Date().toISOString(),
     }),
   );
   if (!saved.ok) await finishWithError(job, task, "FAILED", null);
@@ -303,15 +303,4 @@ async function step<T>(
     logError(operation, error, jobId);
     return { ok: false };
   }
-}
-
-/** The text of an error thrown by the code of a task can quote its input or the answer. The log gets the place only. */
-function withoutMessage(error: unknown): Error {
-  const safe = new Error();
-  safe.name = error instanceof Error ? error.name : typeof error;
-  const frames = (error instanceof Error ? (error.stack ?? "") : "")
-    .split("\n")
-    .filter((line) => /^\s+at /.test(line));
-  safe.stack = [safe.name, ...frames].join("\n");
-  return safe;
 }

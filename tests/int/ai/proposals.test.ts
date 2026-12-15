@@ -4,7 +4,12 @@ import { publicEnv } from "@/lib/public-env";
 import { getDemoField, getProposals } from "@/modules/ai/server/queries";
 import { acceptDemo, generateDemo } from "@/modules/ai/server/service";
 import { findTask } from "@/modules/ai/server/tasks";
-import { markProposalAccepted, requestProposal } from "@/server/ai/service";
+import { findSimilarProducts } from "@/modules/offers/server/queries";
+import {
+  getProposalVersion,
+  markProposalAccepted,
+  requestProposal,
+} from "@/server/ai/service";
 import { defineAiTask } from "@/server/ai/task";
 import type { AiTaskResult } from "@/server/ai/types";
 import type { Actor } from "@/server/auth/permissions";
@@ -17,10 +22,9 @@ import {
   money,
   panelUser,
   pastUsage,
-  qstash,
-  resetQstash,
   runTask,
   setTime,
+  startQstash,
   stored,
   usageLog,
   viewOf,
@@ -66,7 +70,7 @@ let logs: () => string;
 
 isolateTests();
 beforeEach(async () => {
-  resetQstash();
+  startQstash();
   results.length = 0;
   logs = watchLogs();
   anna = await panelUser("Anna");
@@ -96,7 +100,7 @@ describe("AI proposals", () => {
     const jobId = jobOf(first);
     expect(jobOf(second)).toBe(jobId);
     expect(jobOf(await askReply())).toBe(jobId);
-    expect(qstash.sent).toEqual([jobId]);
+    expect(fake.qstashMessages).toEqual([{ jobId }]);
     expect(await viewOf(anna, KEY)).toMatchObject({
       state: "GENERATING",
       versions: [],
@@ -196,6 +200,7 @@ describe("AI proposals", () => {
     let calls = 0;
     for (const { name, set, reason, message, cost, task } of cases) {
       fake.reset();
+      startQstash();
       fake.aiCostUsd = "0.001";
       set();
       const jobId = jobOf(await askReply(anna, task ?? reply));
@@ -232,6 +237,15 @@ describe("AI proposals", () => {
     expect(await usageLog()).toHaveLength(cases.length);
     expect(logs()).toContain("ai budget exceeded at gateway");
 
+    const unbuildable = {
+      ...reply,
+      build: () => {
+        throw new Error(`build failed on ${SECRET}`);
+      },
+    };
+    expect(await errorOf(askReply(anna, unbuildable))).toBe("EXTERNAL");
+    expect(logs()).toContain("ai.estimate");
+
     // Neither the log of calls, nor the console, nor the proposal holds what was sent, answered or rejected.
     const written = [
       logs(),
@@ -259,33 +273,45 @@ describe("AI proposals", () => {
     ]);
   });
 
-  it("a generation that hangs shows as an error and can be repeated, and its late result changes nothing (K10)", async () => {
-    setTime("2026-12-15T12:00:00.000Z");
-    const late = jobOf(await askReply());
-    let open = () => {};
-    fake.aiGate = new Promise((resolve) => {
-      open = resolve;
-    });
-    const working = runTask(late, reply);
-    await vi.waitFor(() => expect(fake.aiRequests).toHaveLength(1));
+  it("a generation that hangs shows as an error and can be repeated, and its late result or failure changes nothing (K10)", async () => {
+    const start = Date.parse("2026-12-15T12:00:00.000Z");
+    for (const [round, outcome] of (["ok", "budget"] as const).entries()) {
+      const at = start + round * 60 * MINUTE;
+      setTime(at);
+      results.length = 0;
+      fake.aiRequests.length = 0;
+      const { calls } = await money(anna);
+      const late = jobOf(await askReply());
+      let open = () => {};
+      fake.aiGate = new Promise((resolve) => {
+        open = resolve;
+      });
+      const working = runTask(late, reply);
+      await vi.waitFor(() => expect(fake.aiRequests).toHaveLength(1));
 
-    setTime(Date.parse("2026-12-15T12:00:00.000Z") + 2 * MINUTE);
-    expect((await viewOf(anna, KEY)).state).toBe("ERROR");
-    const next = jobOf(await askReply());
-    expect(next).not.toBe(late);
-    open();
-    await working;
-    expect(await viewOf(anna, KEY)).toMatchObject({
-      state: "GENERATING",
-      versions: [],
-    });
-    expect(results).toEqual([]);
-    // Dropped, but paid.
-    expect(await money(anna)).toMatchObject({ calls: 1, reservations: 1 });
+      setTime(at + 2 * MINUTE);
+      expect((await viewOf(anna, KEY)).state).toBe("ERROR");
+      const next = jobOf(await askReply());
+      expect(next).not.toBe(late);
+      fake.mode.ai = outcome;
+      open();
+      await working;
+      expect((await stored(KEY)).generating?.jobId, outcome).toBe(next);
+      expect(await viewOf(anna, KEY), outcome).toMatchObject({
+        state: "GENERATING",
+      });
+      expect(results).toEqual([]);
+      // Dropped, but counted.
+      expect(await money(anna)).toMatchObject({
+        calls: (calls ?? 0) + 1,
+        reservations: 1,
+      });
 
-    fake.aiGate = null;
-    await runTask(next, reply);
-    expect((await viewOf(anna, KEY)).versions).toHaveLength(1);
+      fake.mode.ai = "ok";
+      fake.aiGate = null;
+      await runTask(next, reply);
+      expect((await viewOf(anna, KEY)).versions).toHaveLength(round + 1);
+    }
   });
 
   it("the eleventh version removes the oldest one that is not accepted (K11)", async () => {
@@ -343,13 +369,13 @@ describe("AI proposals", () => {
   });
 
   it("a message that was not sent frees the money and the field, unless the worker already has the job", async () => {
-    qstash.mode = "down";
+    fake.mode.qstash = "down";
     expect(await errorOf(askReply())).toBe("EXTERNAL");
     expect((await viewOf(anna, KEY)).state).toBe("NONE");
     expect(await money(anna)).toMatchObject({ calls: 0, reservations: 0 });
 
     // The message arrives, only the answer of QStash is lost.
-    qstash.mode = "lost";
+    fake.mode.qstash = "lost";
     expect(await generateDemo(anna, {})).toMatchObject({
       status: "GENERATING",
     });
@@ -430,5 +456,27 @@ describe("AI proposals", () => {
       [KEY, "PROPOSAL"],
       ["none", "NONE"],
     ]);
+  });
+
+  it("refuses every operation to a role without access to the panel", async () => {
+    await runTask(jobOf(await askReply()), reply);
+    const nobody: Actor = { kind: "user", userId: "x", role: "UNVERIFIED" };
+    const operations = {
+      requestProposal: () => askReply(nobody),
+      getProposalVersion: () => getProposalVersion(nobody, KEY, 1),
+      markProposalAccepted: () =>
+        markProposalAccepted(nobody, KEY, 1, { edited: false }),
+      getProposals: () => getProposals(nobody, [KEY]),
+      findSimilarProducts: () =>
+        findSimilarProducts(nobody, { categoryId: "sandals" }),
+    };
+    const refusals: Record<string, unknown> = {};
+    for (const [name, call] of Object.entries(operations))
+      refusals[name] = await errorOf(call());
+    expect(refusals).toEqual(
+      Object.fromEntries(
+        Object.keys(operations).map((name) => [name, "FORBIDDEN"]),
+      ),
+    );
   });
 });

@@ -6,6 +6,7 @@ import { type Actor, authorize } from "@/server/auth/permissions";
 import { getQstashEnv } from "@/server/env";
 import { AppError, logError } from "@/server/errors";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
+import { withoutMessage } from "./errors";
 import { actorIdOf, periodOf, release, reserve } from "./limits";
 import { estimateCost, toMicroUsd } from "./models";
 import {
@@ -25,6 +26,7 @@ import {
   versionNotFound,
 } from "./store";
 import type {
+  AiCorrection,
   AiReservation,
   AiTask,
   AiVersionContent,
@@ -73,7 +75,7 @@ export async function requestProposal<Input>(
     actorId: actorIdOf(actor),
     day,
     month,
-    amountMicroUsd: toMicroUsd(estimateCost(task, input, correction)),
+    amountMicroUsd: amountToReserve(task, subjectKey, input, correction),
     expiresAt: now.getTime() + task.timeoutMs + RESERVATION_SPARE_MS,
   };
 
@@ -126,10 +128,31 @@ export async function requestProposal<Input>(
       release(reservation),
       cancelGenerating(subjectKey, jobId, before),
     ]);
-    throw new AppError(
-      "EXTERNAL",
-      "Nie udało się wygenerować propozycji. Spróbuj ponownie.",
-    );
+    throw requestFailed();
+  }
+}
+
+const requestFailed = () =>
+  new AppError(
+    "EXTERNAL",
+    "Nie udało się wygenerować propozycji. Spróbuj ponownie.",
+  );
+
+/** The client calls a text model once more after a failure, and both calls may cost money (spec D20). */
+const TEXT_ATTEMPTS = 2;
+
+function amountToReserve<Input>(
+  task: AiTask<Input>,
+  subjectKey: string,
+  input: Input,
+  correction: AiCorrection | undefined,
+): number {
+  try {
+    const attempts = task.kind === "text" ? TEXT_ATTEMPTS : 1;
+    return toMicroUsd(attempts * estimateCost(task, input, correction));
+  } catch (error) {
+    logError("ai.estimate", withoutMessage(error), subjectKey);
+    throw requestFailed();
   }
 }
 

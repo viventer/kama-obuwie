@@ -134,7 +134,8 @@ export function useHighlightActions(
         ...staleItems(offerIds, sourcesOf()),
       ]);
       commit(markWaiting(current.current, offerIds));
-      refresh();
+      // At once, not after the 15 s gap: the person has just sent the offers and must see that something runs.
+      refresh({ now: true });
     },
   };
 }

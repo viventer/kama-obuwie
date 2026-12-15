@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
 } from "react";
 import { useRunAction } from "@/hooks/useRunAction";
 import { refreshPromotionsAction } from "@/modules/promotions/actions";
@@ -93,17 +94,17 @@ export default function HighlightsScreen({
   const [pinned, setPinned] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
+  const [starting, startRefresh] = useTransition();
   const run = useRunAction();
 
   const refreshing = view.refresh.status === "running";
   useReread(refreshing);
 
-  const refresh = async () => {
-    setStarting(true);
-    await run(refreshPromotionsAction());
-    setStarting(false);
-  };
+  // A transition: it stays pending until the page shows the state that the action set, so the old date never flashes.
+  const refresh = () =>
+    startRefresh(async () => {
+      await run(refreshPromotionsAction());
+    });
 
   // ---------- Data of the page, computed once per set of data ----------
 
@@ -244,7 +245,13 @@ export default function HighlightsScreen({
     if (!kept) return;
     anchor.current = null;
     const row = document.getElementById(rowId(kept.id));
-    if (row) window.scrollBy(0, row.getBoundingClientRect().top - kept.top);
+    if (row) {
+      // `html` has smooth scrolling, which would show the jump this corrects.
+      window.scrollBy({
+        top: row.getBoundingClientRect().top - kept.top,
+        behavior: "instant",
+      });
+    }
     if (kept.focus) {
       document
         .getElementById(scoreButtonId(kept.id))

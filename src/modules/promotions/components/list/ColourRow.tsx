@@ -262,7 +262,7 @@ function ColourRowView({
             <div className="min-w-0">
               <div className="font-medium">{colour.model}</div>
               <div>{colour.colour}</div>
-              <div className="truncate text-xs text-muted-foreground">
+              <div className="truncate text-xs text-muted-foreground first-letter:uppercase">
                 {colour.name}
               </div>
               {colour.createdOn && (

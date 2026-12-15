@@ -10,12 +10,22 @@ export const MAX_SHOWN = 3;
 export const isHighlightAction = (action: ActionSummary): boolean =>
   action.type === HIGHLIGHT_OPERATION_TYPE;
 
+const RESULT_MS = 24 * 60 * 60_000;
+
+/** The action that ended last, if that was in the last day. */
+export const lastResult = (
+  actions: ActionSummary[],
+): ActionSummary | undefined =>
+  actions
+    .filter(({ finishedAt }) => Date.now() - (finishedAt ?? 0) < RESULT_MS)
+    .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))[0];
+
 /**
  * Which actions of highlights stand above the list. Always the running ones and the ones that need a person
  * ("Nieudana" and "Wymaga uwagi"), newest first and at most `MAX_SHOWN`; when there are more, running ones come first,
  * then those that need a person.
- * Finished actions stay while the page is open (`openedHere`); they leave with a reload, and the tab keeps them for
- * 7 days.
+ * Finished actions stay while the page is open (`openedHere`), the newest one for a day (`lastResult`); the tab keeps
+ * them for 7 days.
  */
 export function chooseShown(
   actions: ActionSummary[],

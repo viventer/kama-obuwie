@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/useToast";
 import { disableRenewalAction } from "@/modules/promotions/actions";
 import type { RenewalWarning } from "@/modules/promotions/schemas";
 import { offerCount, pln, polishDate } from "./format";
+import { STATUS_ID } from "./highlight-actions";
 
 /** What is wrong with one highlight, in plain words. */
 function describe({ renewsOn, costGrosze, source }: RenewalWarning): string {
@@ -48,7 +49,11 @@ export default function RenewalWarnings({
     inFlight.current.delete(offerId);
     setBusy(new Set(inFlight.current));
     // The action refreshes the page: a warning that is settled is gone from the list.
-    if (result) showToast("Odnowienie wyłączone", "success");
+    if (result) {
+      showToast("Odnowienie wyłączone", "success");
+      // The button is gone, and the focus with it.
+      document.getElementById(STATUS_ID)?.focus({ preventScroll: true });
+    }
   };
 
   return (

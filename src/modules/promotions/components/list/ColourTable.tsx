@@ -152,6 +152,9 @@ function Head({
   );
 }
 
+/** A button that gets the focus backwards must not stop under the sticky bar and the sticky header. */
+const rows = "[&_button]:scroll-mt-[calc(var(--bar-h)+5rem)]";
+
 const table =
   "w-full table-fixed border-separate border-spacing-0 text-sm leading-5";
 
@@ -192,7 +195,7 @@ export function GroupedTable({
       <Columns maxSizes={context.maxSizes} />
       <Head />
       {groups.map((group) => (
-        <tbody key={group.key}>
+        <tbody key={group.key} className={rows}>
           {group.title && (
             <tr>
               <th
@@ -229,7 +232,7 @@ export function SortableTable({
     <table aria-label={label} className={table}>
       <Columns maxSizes={context.maxSizes} />
       <Head sort={sort} onSort={onSort} />
-      <tbody>
+      <tbody className={rows}>
         <Rows models={models} context={context} />
       </tbody>
     </table>

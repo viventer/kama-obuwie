@@ -15,7 +15,12 @@ import type {
   ActionSummary,
 } from "@/server/background-actions/types";
 import { actionCount } from "./format";
-import { chooseShown, isHighlightAction, STATUS_ID } from "./highlight-actions";
+import {
+  chooseShown,
+  isHighlightAction,
+  lastResult,
+  STATUS_ID,
+} from "./highlight-actions";
 import RenewalWarnings from "./RenewalWarnings";
 
 /** Changes of an action that make its loaded items old. */
@@ -51,14 +56,17 @@ export default function HighlightStatus({
   const loading = useRef(new Set<string>());
 
   // The actions that are shown while the page is open, also after they end: the ones that ran when it was opened or
-  // started later. The ones that were already finished at the first read stay in the tab.
+  // started later, and the newest one that ended in the last day, so whoever left the page comes back to the result.
+  // The others that were already finished at the first read stay in the tab.
   const [openedHere, setOpenedHere] = useState<ReadonlySet<string>>(new Set());
   const finishedAtOpen = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => {
     if (!data) return;
     const actions = data.actions.filter(isHighlightAction);
     finishedAtOpen.current ??= new Set(
-      actions.filter((a) => a.state !== "running").map((a) => a.id),
+      actions
+        .filter((a) => a.state !== "running" && a !== lastResult(actions))
+        .map((a) => a.id),
     );
     const fresh = actions
       .filter((a) => !finishedAtOpen.current?.has(a.id))

@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { ImageOff, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -196,10 +196,12 @@ export default function ConfirmHighlightsDialog({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          // The button that opened the window is disabled once the offers are sent: the focus goes to the actions.
-          const target = startedHere.current
-            ? document.getElementById(STATUS_ID)
-            : opener.current;
+          // The button that opened the window is disabled once the offers are sent or all removed: the focus goes to the
+          // actions.
+          const target =
+            startedHere.current || opener.current?.matches(":disabled")
+              ? document.getElementById(STATUS_ID)
+              : opener.current;
           target?.focus({ preventScroll: true });
           // Sent from deep in the list: the block of the action is at the top of the page and must be seen.
           if (startedHere.current) window.scrollTo({ top: 0 });
@@ -215,25 +217,21 @@ export default function ConfirmHighlightsDialog({
         <DialogDescription asChild>
           <dl className="m-0 grid grid-cols-[1fr_1.7fr_1.3fr] gap-4 bg-card px-4 py-3.5 text-sm text-foreground">
             <div>
-              <dt className="text-[0.8125rem] text-muted-foreground">Koszt</dt>
+              <dt className="text-[0.8125rem]">Koszt</dt>
               <dd className="m-0">
                 <b className="font-medium">{pln(cost)}</b>, po{" "}
                 {pln(HIGHLIGHT_COST_GROSZE)} za ofertę
               </dd>
             </div>
             <div>
-              <dt className="text-[0.8125rem] text-muted-foreground">
-                Dodatkowa prowizja
-              </dt>
+              <dt className="text-[0.8125rem]">Dodatkowa prowizja</dt>
               <dd className="m-0">
                 <b className="font-medium">0,75 prowizji podstawowej</b> od
                 sprzedaży wyróżnionej oferty
               </dd>
             </div>
             <div>
-              <dt className="text-[0.8125rem] text-muted-foreground">
-                Koniec po 10 dniach
-              </dt>
+              <dt className="text-[0.8125rem]">Koniec po 10 dniach</dt>
               <dd className="m-0">
                 <b className="font-medium">{endsOn}</b>, bez odnowienia
               </dd>
@@ -259,7 +257,7 @@ export default function ConfirmHighlightsDialog({
         >
           <table className="w-full text-sm tabular-nums">
             <thead className="sticky top-0 z-1 bg-background shadow-[0_1px_0_var(--border)]">
-              <tr className="text-left text-[0.8125rem] text-muted-foreground">
+              <tr className="text-left text-[0.8125rem]">
                 <th scope="col" className="w-12 p-2 font-normal">
                   <span className="sr-only">Zdjęcie</span>
                 </th>
@@ -299,7 +297,9 @@ export default function ConfirmHighlightsDialog({
                           className="h-7 w-8 rounded-xs bg-white object-cover"
                         />
                       ) : (
-                        <div className="h-7 w-8 rounded-xs bg-muted" />
+                        <div className="flex h-7 w-8 items-center justify-center rounded-xs bg-card text-muted-foreground">
+                          <ImageOff aria-hidden className="size-4" />
+                        </div>
                       )}
                     </td>
                     <td className={cn("px-2 py-1.5", dim)}>

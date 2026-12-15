@@ -113,7 +113,7 @@ export default function SizeGrid({
             <span>{size.pairs}</span>
             <span>{size.visits}</span>
             <span>{size.watchers}</span>
-            <span className="text-muted-foreground">
+            <span className={cn(!isChosen && "text-muted-foreground")}>
               {offer ? offer.score.score : "–"}
             </span>
           </button>

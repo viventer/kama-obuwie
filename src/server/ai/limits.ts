@@ -27,14 +27,20 @@ export function periodOf(_now: Date): {
   throw new Error("not implemented");
 }
 
-/** Checks the limits and takes the place in one script. A missing counter is first restored from the usage log. */
+/**
+ * Checks the limits and takes the place in one script. A missing counter is first restored from the usage log. A job
+ * that already has its place gets RESERVED again.
+ */
 export async function reserve(
   _reservation: AiReservation,
 ): Promise<{ status: "RESERVED" } | { status: "LIMIT"; scope: AiLimitScope }> {
   throw new Error("not implemented");
 }
 
-/** After a model call, also a failed one: the real cost replaces the reservation, in its day and month. */
+/**
+ * After a model call, also a failed one, and after its entry in the usage log: the real cost replaces the reservation,
+ * in its day and month. When a counter is missing, the reservation stays with the real cost, so the cost is not lost.
+ */
 export async function settle(
   _reservation: AiReservation,
   _costMicroUsd: number,

@@ -25,7 +25,10 @@ export async function generateDemo(
   throw new Error("not implemented");
 }
 
-/** Saves the text in the demo data of the person, then calls `markProposalAccepted`. */
+/**
+ * Reads the version with `getProposalVersion` to work out `edited`, saves the text in the demo data of the person, then
+ * calls `markProposalAccepted`.
+ */
 export async function acceptDemo(
   _actor: Actor,
   _input: AcceptDemoInput,

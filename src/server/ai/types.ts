@@ -19,7 +19,21 @@ export type AiMessage = {
 /** For `onResult`. `n` is the number of the saved version. */
 export type AiTaskResult<T = unknown> =
   | { status: "OK"; n: number; output: T }
-  | { status: "ERROR"; reason: AiErrorReason };
+  | {
+      status: "ERROR";
+      reason: AiErrorReason;
+      /**
+       * The reason from `check`, else null. It can quote a conversation, so it goes only to `onResult`: never to a log,
+       * `aiUsage` or `aiProposals`.
+       */
+      message: string | null;
+    };
+
+/** What a version holds: the answer of a text task, or the Storage path of the image. */
+export type AiVersionContent = { output: unknown; imagePath: string | null };
+
+/** "Popraw": the instruction and the version it is about. A previous image is one more input image. */
+export type AiCorrection = { instruction: string; previous: AiVersionContent };
 
 type AiTaskBase<Input, Output> = {
   /** Unique, saved in the usage log, e.g. "F3.titles". */

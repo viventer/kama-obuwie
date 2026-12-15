@@ -2,11 +2,11 @@ import "server-only";
 
 import type { z } from "zod";
 import type {
+  AiCorrection,
   AiImageTask,
   AiMessage,
   AiTask,
   AiTextTask,
-  AiVersionView,
 } from "./types";
 
 /**
@@ -30,11 +30,7 @@ export function defineAiTask(task: AiTask): AiTask {
 export function buildTaskMessage<Input>(
   _task: AiTask<Input>,
   _input: Input,
-  _correction?: {
-    instruction: string;
-    /** A previous image goes to the model as one more input image. */
-    previous: Pick<AiVersionView, "output"> & { imagePath: string | null };
-  },
+  _correction?: AiCorrection,
 ): AiMessage & { system: string } {
   throw new Error("not implemented");
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AiTask } from "./types";
+import type { AiCorrection, AiTask } from "./types";
 
 /**
  * Prices in USD. With fallback models: the highest price of them all, because the reservation must cover every model
@@ -30,10 +30,14 @@ export const AI_MODELS = {
 
 export type AiModelKey = keyof typeof AI_MODELS;
 
-/** The highest cost of one call in USD (spec §5.3): for the reservation, and for the price next to a button (F5). */
+/**
+ * The highest cost of one call in USD (spec §5.3): for the reservation, and for the price next to a button (F5). A
+ * correction costs more, because it also sends the previous version.
+ */
 export function estimateCost<Input>(
   _task: AiTask<Input>,
   _input: Input,
+  _correction?: AiCorrection,
 ): number {
   throw new Error("not implemented");
 }

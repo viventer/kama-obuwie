@@ -33,7 +33,13 @@ Obowiązują S1, U1 i koordynatora. Każdy fakt ma źródło:
 
 `generateText` sam sprawdza wynik schematem i przy niezgodności, niepoprawnym JSON-ie albo urwanej odpowiedzi (`finishReason: "length"`) rzuca `NoObjectGeneratedError`. **Ten błąd nie ma `providerMetadata`, więc koszt przepada.** Callback `onStepEnd` dostaje koszt także wtedy (sprawdzone dla wszystkich trzech przypadków). [kod] Klient ma brać koszt i zużycie z `onStepEnd`, a `NoObjectGeneratedError` zamieniać na `status: "invalid"`.
 
+Dwa przypadki obok, też `invalid` z kosztem: [kod]
+- **Pusta odpowiedź** (np. `finishReason: "content-filter"`): `generateText` kończy się bez błędu, a `NoOutputGeneratedError` rzuca dopiero odczyt `result.output`. Odczyt musi być w tym samym `try`.
+- **Odpowiedź bez obrazu:** `generateImage` uznaje ją za błąd do ponowienia i przy `maxRetries: 1` **płaci drugi raz**. Dlatego obrazy mają `maxRetries: 0` (D17). `NoImageGeneratedError` ma koszt w `calls[].providerMetadata.gateway.cost`.
+
 ### Błędy
+
+Liczba żądań dotyczy tekstu (`maxRetries: 1`). Obrazy mają 0, czyli zawsze jedno żądanie.
 
 | Odpowiedź | Co rzuca SDK [kod] | Żądań przy `maxRetries: 1` |
 |---|---|---|
@@ -42,7 +48,8 @@ Obowiązują S1, U1 i koordynatora. Każdy fakt ma źródło:
 | 500 | `AI_RetryError`, w `lastError` `GatewayInternalServerError` | 2, odstęp 2 s |
 | 400, brak dostawcy bez trenowania | `GatewayInvalidRequestError`, bez ponowienia [nagrane] | 1 |
 | 403, model niedostępny na darmowych kredytach | `GatewayInternalServerError` ze `statusCode: 403`, bez ponowienia [nagrane] | 1 |
-| przerwanie `AbortSignal.timeout` | `TimeoutError` bez opakowania | – |
+| przerwanie `AbortSignal.timeout` w trakcie wywołania | `TimeoutError` bez opakowania | – |
+| przerwanie w czasie czekania na ponowienie | `AbortError`, więc limit czasu rozpoznawaj po `signal.aborted`, nie po nazwie błędu | 1 |
 
 - Treść 402: `{ "error": { "message": "API key budget exceeded. Current spend: …", "type": "quota_for_entity_exceeded" } }`. 402 z innym `type` znaczy brak kredytów. 429: `type: "rate_limit_exceeded"`, czasem z nagłówkiem `retry-after`. [dok], [niepotwierdzone]
 - Nagrane odmowy mają `error.param.name` z dokładną nazwą: 400 `NoNonTrainingProvidersError` (`type: "invalid_request_error"`), 403 `RestrictedModelsError` (`type: "no_providers_available"`). Mają też `providerMetadata.gateway.generationId`, ale bez kosztu. Wywołania modelu nie było (`totalProviderAttemptCount: 0`), więc koszt to 0. [nagrane]
@@ -114,12 +121,21 @@ Suma liczb zmiennoprzecinkowych daje np. `0.30000000000000004`: zamień ją na c
 Pułapki `cjson` i klienta Redis: [tech-notes F9](../F9-akcje-w-tle/tech-notes.md) §1. Kwoty to całkowite mikrodolary, koszt z Gateway zaokrąglany w górę. `ai:reservations` to hash `jobId` → JSON `AiReservation`. Każdy skrypt dostaje w `KEYS` wszystkie klucze, których dotyka: miesiąc firmy, koszt osoby, liczba wywołań (osoby albo „Systemu”), rezerwacje.
 
 **`RESERVE`**
+0. Wpis tego `jobId` już jest: zwraca `RESERVED` i nic nie zmienia (ponowienie żądania do Redis).
 1. Brak licznika, którego potrzebuje: zwraca `{ status: "missing" }`. TS odtwarza go z dziennika (`SET … NX EX`) i woła skrypt ponownie. Licznik zerowy też się zapisuje, inaczej pętla się nie skończy.
 2. Z hasha sumuje rezerwacje tego miesiąca (firma) oraz tej osoby i dnia (koszt i liczba). Termin nie ma znaczenia: **rezerwacja po terminie zostaje w hashu i dalej liczy się w całości**. Nie trzeba jej przenosić do liczników, więc skrypt nie dotyka kluczy spoza `KEYS`, a spóźnione rozliczenie podmienia ją na prawdziwy koszt.
 3. Najpierw firma, potem osoba. Za dużo: `{ status: "limit", scope }`, nic nie zapisuje.
 4. Zapisuje rezerwację i usuwa z hasha te po terminie **z poprzednich miesięcy**.
 
-**`SETTLE`**: usuwa rezerwację, a potem dodaje koszt i jedno wywołanie do liczników dnia i miesiąca **z rezerwacji**. Dodaje tylko do klucza, który istnieje: `INCRBY` na brakującym kluczu utworzyłby licznik z samym tym kosztem i odtworzenie z dziennika (NX) już by go nie poprawiło. Brak rezerwacji nie wstrzymuje dodania (mogła zginąć razem z Redis).
+**Kolejność w workerze:** dziennik → `SETTLE` → zapis wersji. Nieudany zapis dziennika nie zatrzymuje rozliczenia.
+
+**`SETTLE`**
+- Są wszystkie liczniki, których potrzebuje: usuwa rezerwację i dodaje koszt oraz jedno wywołanie do dnia i miesiąca **z rezerwacji**. Dodaje także wtedy, gdy rezerwacji już nie ma (mogła zginąć razem z Redis).
+- Brakuje któregokolwiek: nie dodaje do żadnego i zapisuje rezerwację z powrotem (`HSET`, także gdy zginęła) z prawdziwym kosztem zamiast szacunku. `INCRBY` na brakującym kluczu utworzyłby licznik z samym tym kosztem, a odtworzenie (NX) już by go nie poprawiło.
+
+**Znane niedokładności po utracie Redis:**
+- Zawyżenie: licznik odtworzony z dziennika zawiera już koszt, który `SETTLE` trzyma też w rezerwacji albo doda po odtworzeniu. Koszt liczy się wtedy dwa razy, do końca dnia (osoba) albo miesiąca (firma). To bezpieczny kierunek błędu.
+- Zaniżenie: rezerwacje trwających wywołań giną, a w dzienniku jeszcze ich nie ma, więc nowe rezerwacje ich nie widzą. Budżet można przekroczyć o koszt tych wywołań. Chroni wtedy tylko budżet klucza w Vercel, o ile jest ustawiony (D15).
 
 **`RELEASE`**: tylko usuwa rezerwację.
 
@@ -143,12 +159,15 @@ Doprecyzowania wobec spec §5, §7.1 i implementation.md §6:
 - **`output` w zadaniu to funkcja** `output(input)`, bo F2 buduje schemat z list Allegro dla kategorii z wejścia, a rejestr zadań jest stały. Zwykły przypadek: `output: () => Schema`.
 - **Zadanie obrazu** nie ma `output`, `check` ani `maxOutputTokens`. Wynikiem wersji jest plik, `output` to `null`.
 - **Poprawka** to jeden argument `fix: { instruction, basedOn }`, bo jedno bez drugiego nie ma sensu. Schemat `ProposalFixSchema` jest gotowy do wejść akcji funkcji.
-- **`onResult`** dostaje wynik albo błąd (`AiTaskResult`). Nie jest wołane, gdy worker zginął, więc F10 nie może trzymać stanu „generuje się” tylko na podstawie `onResult`.
+- **`onResult`** dostaje wynik albo błąd (`AiTaskResult`), a przy odrzuceniu przez `check` także jego tekst w `message` (D16). Ten tekst może cytować rozmowę, więc nie trafia do logów, dziennika ani `aiProposals`. Nie jest wołane, gdy worker zginął, więc F10 nie może trzymać stanu „generuje się” tylko na podstawie `onResult`.
 - **`AiProposalView.current`**: którą wersję pokazać najpierw. Zaakceptowana, gdy po akceptacji nic nie wygenerowano, inaczej najnowsza.
 - **`AiLimits.resetsAt`**: daty odnowienia z serwera. Pasek bierze z nich nazwę miesiąca i nie liczy czasu polskiego w przeglądarce.
-- **Odmowa z powodu limitu** zostaje w hooku do `resetsAt`. Blisko limitu odczyt może mówić „OK”, choć kolejne, droższe wywołanie już się nie mieści.
+- **Odmowa z powodu limitu** zostaje w hooku do `resetsAt` albo `refresh()`. Blisko limitu odczyt może mówić „OK”, choć kolejne, droższe wywołanie już się nie mieści.
 - **Oba limity naraz**: wygrywa firma, bo blokuje dłużej.
-- **`refresh()` w hooku**: jeden odczyt po akcji akceptacji funkcji. Odczyt co 2 s nadal tylko w trakcie generowania.
+- **`getProposalVersion`** (D16): serwerowy odczyt wersji dla akcji akceptacji (kopiowanie obrazu w F5, ustalenie `edited`).
+- **Plik obrazu** to `ai-proposals/{subjectKey}/{n}-{jobId}.png` (D17), więc spóźnione zlecenie nie nadpisze nowszej wersji.
+- **`refresh()` w hooku**: jeden odczyt po akcji akceptacji funkcji, zdejmuje też zapamiętaną odmowę z powodu limitu. Odczyt co 2 s nadal tylko w trakcie generowania, tylko o pola, które się generują, po najwyżej 50 kluczy.
+- **`fixtures.ts`** importuje tylko serwerowy `page.tsx` strony demonstracyjnej i przekazuje stany w propsach, żeby nie trafiły do paczki przeglądarki.
 - Akceptacja zdejmuje stan „Błąd”: osoba może przyjąć wcześniejszą wersję po nieudanym generowaniu.
 - **Strona demonstracyjna**: `DemoOutputSchema`, wejścia akcji i `DemoField` są w `src/modules/ai/schemas.ts`. Funkcje serwisu (`generateDemo`, `acceptDemo`, `saveDemoNote`) pisze S1, akcje `createAction` i stronę U1.
 

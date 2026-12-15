@@ -27,7 +27,7 @@ export type AiProposalControls = {
   accepted: AiProposalView["accepted"];
   /** The instruction being carried out, only in FIXING. */
   instruction: string | null;
-  /** A refusal (`status: "LIMIT"`) stays as LIMIT until its `resetsAt`, also when a later read says OK. */
+  /** A refusal (`status: "LIMIT"`) stays as LIMIT until its `resetsAt` or `refresh`, also when a later poll says OK. */
   limits: AiLimits;
   /** A call of the generate action is on its way: the buttons are off. */
   pending: boolean;
@@ -37,13 +37,13 @@ export type AiProposalControls = {
   /** "Popraw": corrects the version that is shown. */
   fix(instruction: string): void;
   regenerate(): void;
-  /** Reads the state once. The feature calls it after its accept action. */
+  /** Reads the state of this field once and drops a kept refusal. The feature calls it after its accept action. */
   refresh(): void;
 };
 
 /**
- * The state of one AI field. All fields of a page share one `GET /api/ai/proposals`, every 2 s and only while one of
- * them generates.
+ * The state of one AI field. All fields of a page share one poll of `GET /api/ai/proposals`, every 2 s. It asks only for
+ * the fields that generate, at most 50 keys in one request, and stops when none is left.
  */
 export function useAiProposal(
   _options: UseAiProposalOptions,

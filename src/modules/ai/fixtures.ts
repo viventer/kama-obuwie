@@ -7,8 +7,9 @@ import type {
 import type { DemoOutput } from "./schemas";
 
 /**
- * Every state of the AI bar (spec §4) in the shape the panel reads. Only for the test page and tests: nothing that
- * reaches production may import this file.
+ * Every state of the AI bar (spec §4) in the shape the panel reads. Only the server component of the test page,
+ * `src/app/admin-panel/dev/ai/page.tsx`, imports this file and passes the states in props, so they never get into the
+ * browser bundle.
  */
 
 const ANNA: AiPerson = { id: "u-anna", name: "Anna" };

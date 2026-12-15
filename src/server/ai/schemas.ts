@@ -44,7 +44,7 @@ export const AiProposalVersionSchema = z.object({
   n: z.number().int().positive(),
   /** Fits the schema of the task, and the feature reads it with that schema. Null for images. */
   output: z.unknown(),
-  /** Storage path, image tasks only. */
+  /** `ai-proposals/{subjectKey}/{n}-{jobId}.png` in Storage, image tasks only. */
   imagePath: z.string().nullable(),
   instruction: z.string().max(500).nullable(),
   /** The corrected version. */

@@ -43,13 +43,20 @@ export async function generateObject<Schema extends z.ZodType>(
   throw new Error("not implemented");
 }
 
-/** One image. Throws `GatewayCallError` when there is none. */
+/**
+ * One image, with `maxRetries: 0`: the SDK repeats and pays again for an answer without an image (spec D17). Such an
+ * answer is `invalid`. Throws `GatewayCallError` when there is no answer.
+ */
 export async function generateImage(
   _call: ModelCall & { system: string },
-): Promise<{
-  image: { bytes: Uint8Array; mediaType: string };
-  usage: CallUsage;
-}> {
+): Promise<
+  | {
+      status: "ok";
+      image: { bytes: Uint8Array; mediaType: string };
+      usage: CallUsage;
+    }
+  | { status: "invalid"; usage: CallUsage }
+> {
   throw new Error("not implemented");
 }
 

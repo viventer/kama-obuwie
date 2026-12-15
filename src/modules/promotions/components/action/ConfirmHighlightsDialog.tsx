@@ -110,6 +110,8 @@ export default function ConfirmHighlightsDialog({
   const reported = useRef<string | null>(null);
   const startedHere = useRef(false);
   const content = useRef<HTMLDivElement>(null);
+  // The window has no trigger element, so Radix does not return the focus: it goes back to where it was.
+  const opener = useRef<HTMLElement | null>(null);
 
   // The list is the state at the moment of opening (the page may change the selection while the window is open).
   if (open !== wasOpen) {
@@ -186,13 +188,19 @@ export default function ConfirmHighlightsDialog({
         className="max-h-[calc(100svh-4rem)]! gap-3 md:max-w-4xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
+          opener.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
           content.current?.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
-          // The button that opened the window is disabled once the offers are sent: the focus goes to the actions.
-          if (!startedHere.current) return;
           event.preventDefault();
-          document.getElementById(STATUS_ID)?.focus({ preventScroll: true });
+          // The button that opened the window is disabled once the offers are sent: the focus goes to the actions.
+          const target = startedHere.current
+            ? document.getElementById(STATUS_ID)
+            : opener.current;
+          target?.focus({ preventScroll: true });
         }}
         onEscapeKeyDown={(event) => sending && event.preventDefault()}
         onInteractOutside={(event) => sending && event.preventDefault()}

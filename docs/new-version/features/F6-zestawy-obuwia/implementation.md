@@ -2,7 +2,7 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-15: spec i makieta A po testach na sandboxie, kodu brak. F9 jest w `main`, F7 i K1 (publikacja F1) w trakcie. Ścieżki sprawdzono w `main` z 2026-12-15. Jeśli F7 albo K1 coś przeniosły, obowiązuje nowe miejsce.
+Stan na 2026-12-15: spec i makieta A zaakceptowane, kodu brak. F9 jest w `main`, F7 i K1 (publikacja F1) w trakcie. Ścieżki sprawdzono w `main` z 2026-12-15. Jeśli F7 albo K1 coś przeniosły, obowiązuje nowe miejsce.
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 

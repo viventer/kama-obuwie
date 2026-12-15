@@ -1,6 +1,6 @@
 # F6. Automatyczne zestawy obuwia na Allegro
 
-Status: do akceptacji po zmianach z 2026-12-15
+Status: gotowa do implementacji (DoR), zaakceptowana 2026-12-15
 Makieta: wariant A ([mockup/zestawy-a.html](mockup/zestawy-a.html))
 Wdrożenie: [implementation.md](implementation.md). Co wiemy o API: [api-notes.md](api-notes.md)
 
@@ -208,8 +208,9 @@ Nie dotyczy. Dobór to stałe reguły.
 | 2026-12-15 | Publikacja: sprawdzenie, usunięcie automatycznego, utworzenie. Zastępuje „najpierw utworzenie, potem usunięcie”, na co Allegro nie pozwala | użytkownik |
 | 2026-12-15 | Bez sprawdzania usuwania zestawów automatycznych na produkcji przed kodem | użytkownik („Na pewno się da”). Agent: przez API nadal niesprawdzone, stąd pierwsza publikacja na jednym modelu |
 | 2026-12-15 | Niedziałające zestawy pokazujemy na pasku, usuwa je użytkownik w Allegro. Zastępuje przyjęte wcześniej ryzyko | użytkownik |
+| 2026-12-15 | Spec i zmieniona makieta A (pas akcji F9 zamiast ekranu „Wynik”) zaakceptowane | użytkownik |
 
-**Wartości domyślne agenta z 2026-12-15, do akceptacji:**
+**Wartości domyślne agenta, zatwierdzone przez użytkownika 2026-12-15:**
 
 1. Sprawdzanie to też akcja F9, a nie osobne zadanie QStash: samo się ponawia i daje znać po zakończeniu. Nie pokazuje licznika „214 z 388”.
 2. Poprawki w propozycjach zapisują się od razu na serwerze i widzi je cały zespół. Dotąd żyły tylko w otwartym ekranie.

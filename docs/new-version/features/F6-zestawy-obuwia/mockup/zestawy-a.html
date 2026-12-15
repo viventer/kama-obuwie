@@ -151,7 +151,7 @@
             <button class="tabs-trigger" data-list="warn" data-state="inactive">Wymagają uwagi <span data-count="warn"></span></button>
           </div>
           <div class="row">
-            <span class="text-sm text-muted">Sprawdzono dziś o 9:14</span>
+            <span class="text-sm text-muted">Sprawdzono dziś o 9:14, pominięto 3 modele bez kategorii</span>
             <button class="btn btn-important" id="publish"></button>
           </div>
         </div>
@@ -390,6 +390,8 @@ function render() {
   if (!P.some((p) => p.list === tab && visible(p))) $("proposals").innerHTML = `<p class="text-sm text-muted" style="padding: 2rem 1rem">Wszystkie propozycje z tej zakładki są opublikowane.</p>`;
   $("publish").textContent = n ? `Opublikuj ${plural(n, "zestaw", "zestawy", "zestawów")}` : "Opublikuj";
   $("publish").disabled = !n;
+  const going = (ACTION ?? []).some((e) => BUSY.includes(e.st)), prep = document.querySelector("[data-prepare]");
+  prep.disabled = going || state === "Sprawdzanie"; prep.title = going ? "Poczekaj na koniec publikacji" : "";
 }
 
 function picker(mode, at) {

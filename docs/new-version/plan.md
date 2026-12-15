@@ -210,3 +210,4 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F0: spec gotowa do implementacji, bez makiety. Limit osoby w dolarach i wywołaniach, generowanie jako zlecenie QStash, historia wersji w `aiProposals`, ZDR tylko dla F10, bez widoku zużycia na start | projekt F0 | użytkownik |
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-15 | F6: spec gotowa do implementacji, makieta A bez ekranu „Wynik”. Automatyczny zestaw Allegro jest usuwany przed utworzeniem nowego | Allegro nie pozwala na odwrotną kolejność (test na sandboxie) | użytkownik |

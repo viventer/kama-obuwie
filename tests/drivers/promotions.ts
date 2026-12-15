@@ -118,7 +118,7 @@ export async function seedShoeColour(input: {
 /** A paid order. The buyer is in it as at Allegro: the tests check that it is not kept. */
 export function fakeOrder(
   id: string,
-  lines: { offerId: string; boughtAt: string }[],
+  lines: { offerId: string; boughtAt: string; externalId?: string }[],
   status = "READY_FOR_PROCESSING",
 ): void {
   fake.promotions.checkoutForms.push({
@@ -127,7 +127,11 @@ export function fakeOrder(
     buyer: { email: "buyer-secret@example.test", login: "buyer-secret" },
     delivery: { address: { street: "Secret street 1" } },
     lineItems: lines.map((line) => ({
-      offer: { id: line.offerId, name: "x" },
+      offer: {
+        id: line.offerId,
+        name: "x",
+        ...(line.externalId && { external: { id: line.externalId } }),
+      },
       quantity: 3,
       boughtAt: line.boughtAt,
     })),

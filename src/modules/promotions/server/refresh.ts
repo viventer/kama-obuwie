@@ -311,7 +311,11 @@ async function runRefresh(
   return summary;
 }
 
-/** Every active offer with a highlight that Allegro renews for money, whoever switched it on. */
+/**
+ * Every highlight that Allegro will charge for again, whoever switched it on: it renews, or another package waits for
+ * the end of this one. An offer that is no longer active is included when it is one of the panel: its renewal is paid
+ * too, and nobody sees the offer any more.
+ */
 function renewalWarnings(input: {
   active: AllegroActiveOffer[];
   promo: AllegroPromoOption[];
@@ -325,22 +329,27 @@ function renewalWarnings(input: {
   for (const option of input.promo) {
     const pkg = option.basePackage;
     const offer = activeById.get(option.offerId);
-    if (!pkg || !offer || !isRunning(option, input.now)) continue;
-    if (pkg.validTo !== null && pkg.nextCycleDate === null) continue;
+    const fromPanel = input.panelOfferIds.has(option.offerId);
+    if (!pkg || !isRunning(option, input.now)) continue;
+    if (!offer && !fromPanel) continue;
+    const renews = pkg.validTo === null || pkg.nextCycleDate !== null;
+    const pending = option.pendingBasePackageId;
+    if (!renews && pending === null) continue;
 
     const slot = input.linked.slots.get(option.offerId);
     const draft = slot ? drafts.get(slot.colourId) : undefined;
+    // The date of the next charge: the next cycle, or the end of this package when another one waits for it.
+    const renewsOn = pkg.nextCycleDate ?? (pending ? pkg.validTo : null);
+    const charged = renews ? pkg.id : pending;
     warnings.push({
       offerId: option.offerId,
       name:
         slot && draft
           ? `${draft.model}, ${draft.colour}, rozmiar ${slot.size}`
-          : offer.name,
-      renewsOn: pkg.nextCycleDate
-        ? warsawDate(new Date(pkg.nextCycleDate))
-        : null,
-      costGrosze: pkg.id === "emphasized10d" ? HIGHLIGHT_COST_GROSZE : null,
-      source: input.panelOfferIds.has(option.offerId) ? "panel" : "allegro",
+          : (offer?.name ?? `Oferta ${option.offerId}`),
+      renewsOn: renewsOn ? warsawDate(new Date(renewsOn)) : null,
+      costGrosze: charged === "emphasized10d" ? HIGHLIGHT_COST_GROSZE : null,
+      source: fromPanel ? "panel" : "allegro",
     });
   }
   return warnings;

@@ -158,7 +158,8 @@ const PromoOptionsPageSchema = z.object({
       basePackage: z
         .object({
           id: z.string(),
-          validFrom: Iso,
+          // One malformed start must not fail the whole list: the package still runs, only its start is unknown.
+          validFrom: Iso.nullish().catch(null),
           validTo: Iso.nullish(),
           nextCycleDate: Iso.nullish(),
         })
@@ -169,18 +170,26 @@ const PromoOptionsPageSchema = z.object({
   totalCount: z.number().int().min(0),
 });
 
+/** A package that waits for the end of the running one: `pendingChanges.basePackage`. */
+const PendingChangesSchema = z.object({
+  basePackage: z.object({ id: z.string() }).nullish(),
+});
+
 export type AllegroPromoOption = {
   offerId: string;
   /** Null: no base package now. An offer that had one is on the list with null, one that never had is not there. */
   basePackage: {
     id: string;
-    validFrom: string;
+    /** Null when Allegro did not give a valid one. */
+    validFrom: string | null;
     /** Null while the package renews. */
     validTo: string | null;
     /** The next paid cycle. Null after the renewal is switched off. */
     nextCycleDate: string | null;
   } | null;
   hasPendingChanges: boolean;
+  /** The base package that starts after the running one, which Allegro charges for. Null: none. */
+  pendingBasePackageId: string | null;
 };
 
 /** The promotion options of every offer that ever had one, also ended and archived offers. */
@@ -215,12 +224,15 @@ export async function fetchPromoOptions(
       basePackage: option.basePackage
         ? {
             id: option.basePackage.id,
-            validFrom: option.basePackage.validFrom,
+            validFrom: option.basePackage.validFrom ?? null,
             validTo: option.basePackage.validTo ?? null,
             nextCycleDate: option.basePackage.nextCycleDate ?? null,
           }
         : null,
       hasPendingChanges: option.pendingChanges != null,
+      pendingBasePackageId:
+        PendingChangesSchema.safeParse(option.pendingChanges).data?.basePackage
+          ?.id ?? null,
     }));
   }, "opcji promowania");
 }
@@ -236,7 +248,13 @@ const OrdersPageSchema = z.object({
       id: z.string(),
       status: z.string(),
       lineItems: z.array(
-        z.object({ offer: z.object({ id: z.string() }), boughtAt: Iso }),
+        z.object({
+          offer: z.object({
+            id: z.string(),
+            external: z.object({ id: z.string() }).nullish(),
+          }),
+          boughtAt: Iso,
+        }),
       ),
     }),
   ),
@@ -247,6 +265,8 @@ const OrdersPageSchema = z.object({
 export type AllegroOrderLine = {
   orderId: string;
   offerId: string;
+  /** The signature of the offer when it was bought: it places an order of an offer that has ended. */
+  externalId: string | null;
   boughtAt: string;
 };
 
@@ -295,6 +315,7 @@ export async function fetchOrderLines(
           lines.push({
             orderId: order.id,
             offerId: line.offer.id,
+            externalId: line.offer.external?.id ?? null,
             boughtAt: line.boughtAt,
           });
         }

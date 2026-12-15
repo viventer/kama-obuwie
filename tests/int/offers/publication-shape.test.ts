@@ -94,6 +94,7 @@ async function publish(productId: string): Promise<void> {
   const draft = await createDraftAsAdmin(productId);
   if (!draft.ok) throw new Error(draft.error.message);
   const posted = await postOfferAsAdmin({
+    actionId: crypto.randomUUID(),
     offerId: draft.data.offerId,
     values: {
       title: {

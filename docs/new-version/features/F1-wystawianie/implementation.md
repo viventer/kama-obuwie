@@ -242,8 +242,8 @@ Nazwy może doprecyzować A1, znaczenia nie zmienia.
 **Kolejność w `createMissingSizeOffer`:**
 
 1. blokada Redis `offer-create:{offerId}:{size}` (NX, 5 min) z nazwą właściciela: akcja i element albo losowa przy edycji. Zajęta przez kogoś innego = `RetryableError`. Ten sam element może wejść ponownie, bo silnik wcześniej wywołał `verify`,
-2. świeży odczyt oferty. Jest identyfikator: gotowe. Stan 0: gotowe bez oferty,
-3. **zawsze** szukanie po `external.id`, bo o przerwanej próbie z innej akcji albo edycji nic nie wiemy. Znaleziona i niezakończona = podłączenie. Zakończone oferty się pomija. Nieudany odczyt = `RetryableError`, niczego nie tworzymy,
+2. świeży odczyt oferty. Jest identyfikator: wyrównanie stanu i ceny, gotowe. Przy stanie 0 oferta nie powstaje, ale szukanie z kroku 3 i tak się odbywa, bo przerwana próba mogła zostawić aktywną ofertę,
+3. **zawsze** szukanie po `external.id`, bo o przerwanej próbie z innej akcji albo edycji nic nie wiemy. Znaleziona i niezakończona = podłączenie razem z wysłaniem aktualnego stanu i ceny rozmiaru. Zakończone oferty się pomija. Nieudany odczyt = `RetryableError`, niczego nie tworzymy,
 4. utworzenie z ceną tego rozmiaru, VAT i fakturą (`SALE_TERMS`), tak samo w publikacji i po zmianie stanu,
 5. zapis samego pola `allegroOffersIds.AL1.<rozmiar>` przez `FieldPath`, bo rozmiar może zawierać myślnik,
 6. ponowny odczyt stanu. Zmienił się w trakcie: poprawka na Allegro,

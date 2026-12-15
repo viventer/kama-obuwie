@@ -77,6 +77,7 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
   const { offerId } = draft.data;
 
   const posted = await postOfferAsAdmin({
+    actionId: crypto.randomUUID(),
     offerId,
     values: {
       ...terms,

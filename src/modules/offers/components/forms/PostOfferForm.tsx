@@ -40,6 +40,7 @@ export default function PostOfferForm({
   options: OfferOptions;
 }) {
   const [isPosting, setIsPosting] = useState(false);
+  const [actionId] = useState(() => crypto.randomUUID());
   const colorVariants = (productData.colorVariants ?? []).map(
     getColorVariantName,
   );
@@ -78,7 +79,11 @@ export default function PostOfferForm({
 
     setIsPosting(true);
     const posted = await runAction(
-      postOfferAction({ offerId: oldOfferData.id, values: form.getValues() }),
+      postOfferAction({
+        actionId,
+        offerId: oldOfferData.id,
+        values: form.getValues(),
+      }),
     );
     setIsPosting(false);
     if (!posted) return;

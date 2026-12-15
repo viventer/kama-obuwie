@@ -153,6 +153,7 @@ it("posting an offer keeps the sizes Allegro took, and can be repeated when it r
   const offerId = await seedOffer({ productId } as OfferWithId);
   const post = () =>
     postOfferAsAdmin({
+      actionId: crypto.randomUUID(),
       offerId,
       values: {
         ...terms,

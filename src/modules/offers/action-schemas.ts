@@ -89,6 +89,8 @@ export type AddOfferToGmc = z.infer<typeof AddOfferToGmcSchema>;
 export const CreateOfferDraftSchema = z.object({ productId: id });
 
 export const PostOfferSchema = z.object({
+  /** Of the background action. Made by the browser once per opened form. */
+  actionId: z.uuid(),
   offerId: id,
   values: PostOfferFormSchema.superRefine(requireSaleTerms),
 });

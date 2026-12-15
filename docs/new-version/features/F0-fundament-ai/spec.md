@@ -91,12 +91,12 @@ F0 nie ma ekranu. Daje **pasek AI** przy polu i hook ze stanem. Treść propozyc
 | Stan | Kiedy | Pasek pokazuje | Treść funkcji |
 |---|---|---|---|
 | Brak | brak wersji i nic się nie generuje | przycisk akcji z ikoną `sparkles`, tekst od funkcji („Zaproponuj tytuły”, „Uzupełnij z AI”, „Generuj tekst”) | pole puste albo wpisane ręcznie, edycja działa |
-| Generowanie | pierwsza wersja albo „Generuj ponownie” w toku | `loader-circle` i „Przygotowuję propozycję. Możesz w tym czasie zająć się czymś innym.” Przyciski AI nieaktywne | poprzednia wersja, jeśli była, wyszarzona |
+| Generowanie | pierwsza wersja albo „Generuj ponownie” w toku | `loader-circle` i „Przygotowuję propozycję. Możesz w tym czasie zająć się czymś innym.” Przyciski AI niewidoczne, jak w `aiBar` | poprzednia wersja, jeśli była, wyszarzona |
 | Poprawka | generowanie z poleceniem „Co poprawić?” w toku | „Poprawiam według polecenia: „krócej, bez słowa damskie”.” | jak wyżej |
 | Propozycja | ostatnia pokazana wersja nie jest zaakceptowana | pole „Co poprawić?” (do 500 znaków) z „Popraw”, „Generuj ponownie”, a przy 2+ wersjach przełącznik „‹ Wersja 2 z 3 ›”. Przy wersji z poprawki podpowiedź z treścią polecenia | propozycja i przycisk akceptacji funkcji |
 | Zaakceptowane | pokazana wersja jest zaakceptowana | `check` i „Zaakceptowano 14:02, Anna”, „Generuj ponownie” i przełącznik wersji | wartość w polu jest zwykłą treścią, edycja działa |
 | Błąd | ostatnie generowanie się nie udało albo „generowanie” trwa dłużej niż limit czasu zadania i 60 s | „Nie udało się wygenerować propozycji. Spróbuj ponownie.” z „Spróbuj ponownie”. Przełącznik wersji, jeśli były | poprzednia wersja, jeśli była |
-| Limit osoby | dzienny limit osoby (D3) | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.” Przyciski AI nieaktywne do odnowienia | edycja ręczna działa, wcześniejsze wersje dostępne |
+| Limit osoby | dzienny limit osoby (D3) | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.” Przyciski AI niewidoczne, jak w `aiBar` do odnowienia | edycja ręczna działa, wcześniejsze wersje dostępne |
 | Limit firmy | budżet miesięczny (D4) | „Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia, możesz wpisać treść ręcznie.” (miesiąc odmieniony) | jak wyżej |
 
 - **Budżet blisko końca:** gdy wydano co najmniej 80% (40 USD), pasek w stanach Brak, Propozycja, Zaakceptowane i Błąd ma dopisek „Budżet AI na grudzień: zostało 9,80 USD.”

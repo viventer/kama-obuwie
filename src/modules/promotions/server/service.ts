@@ -17,7 +17,8 @@ export async function enableHighlights(
 
 /**
  * Switches off only the renewal of a running highlight. Safe to repeat. For the warnings of the page
- * (`PromotionView.warnings.renewals`); an item of a background action has its own button, `resolveWarning` of F9.
+ * (`PromotionView.warnings.renewals`) about highlights of the panel, also those left as `intent`; a highlight from
+ * outside the panel is refused. An item of a background action has its own button, `resolveWarning` of F9.
  */
 export async function disableRenewal(
   _actor: Actor,

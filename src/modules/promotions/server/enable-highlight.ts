@@ -13,10 +13,18 @@ export const highlightOperation: BackgroundOperation<
   settings: HighlightSettingsSchema,
   parallelism: 3,
 
+  /**
+   * Once the highlight is on, this never throws: a renewal that could not be switched off is a success with a
+   * `warning`, because a failure or a retry would hide an offer that is already paid for.
+   */
   async perform() {
     throw new Error("not implemented");
   },
 
+  /**
+   * The engine skips `perform` after "done", so with our own intent and a running package this must finish the job:
+   * switch the renewal off, save the history, and answer "done", with a `warning` when the renewal stays on.
+   */
   async verify() {
     throw new Error("not implemented");
   },

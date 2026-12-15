@@ -6,6 +6,11 @@ export const HIGHLIGHT_OPERATION_TYPE = "highlights";
 /** One 10-day highlight (`emphasized10d`) in the shoe categories, gross. */
 export const HIGHLIGHT_COST_GROSZE = 590;
 export const HIGHLIGHT_DAYS = 10;
+/**
+ * `ItemResult.text` of an offer that a highlight already ran on, so nothing was bought. The other success of the
+ * operation costs HIGHLIGHT_COST_GROSZE: the page tells them apart by this text.
+ */
+export const ALREADY_HIGHLIGHTED_RESULT = "Już była wyróżniona";
 
 /** A calendar day in Europe/Warsaw, `YYYY-MM-DD`. */
 const DaySchema = z.iso.date();
@@ -78,7 +83,11 @@ export const PromotionColourSchema = z.object({
   sizes: z.array(PromotionOfferSchema),
 });
 
-/** A running highlight that Allegro will renew for money, or whose end is not confirmed. */
+/**
+ * A running highlight that Allegro will renew for money, or whose end is not confirmed. Also an `intent` of the panel
+ * whose offer is in no active background action: a person settled it ("Wykonało się") or the action is gone, so
+ * nobody has switched the renewal off.
+ */
 export const RenewalWarningSchema = z.object({
   offerId: z.string(),
   /** Ready to show: "Norden TX-42, czarny, rozmiar 43". The offer may be missing from `colours`. */
@@ -96,6 +105,10 @@ export const PromotionViewSchema = z.object({
   /** The last complete data from Allegro. Null: there was none yet, `colours` is empty. */
   data: z
     .object({
+      /**
+       * The moment BEFORE the first read from Allegro. A highlight switched on while the refresh was reading is later,
+       * so it is added to the data and not lost.
+       */
       fetchedAt: TimeSchema,
       /** Full days since then. From 1 the page says that the data is old. */
       ageDays: CountSchema,
@@ -168,7 +181,7 @@ export const PROMOTION_HIGHLIGHTS_COLLECTION = "promotionHighlights";
  *
  * `intent` is saved BEFORE the paid request: after a lost answer it tells that a running package was bought by this
  * action and must not be bought again. The refresh, which finds a running package, completes the document of the panel
- * instead of adding another one.
+ * instead of adding another one, and never overwrites newer fields saved by the operation.
  */
 export const PromotionHighlightSchema = z.object({
   offerId: z.string(),

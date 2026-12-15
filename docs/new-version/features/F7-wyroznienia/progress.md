@@ -8,15 +8,30 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 
 | Część | Gałąź | Stan | Commit |
 |---|---|---|---|
-| warunki startu (§1) | `feature/F7-wyroznienia` od `70bf8863` | w toku | |
-| A0 | `feature/F7-A0` | | |
-| A1 | `feature/F7-A1` | | |
-| A2 | `feature/F7-A2` | | |
-| S1 | `feature/F7-S1` | | |
-| S3 | `feature/F7-S3` | | |
-| U1 | `feature/F7-U1` | | |
-| U2 | `feature/F7-U2` | | |
+| warunki startu (§1) | `feature/F7-wyroznienia` od `70bf8863` | spełnione | |
+| A0 | `feature/F7-A0` | scalone, [api-notes.md](api-notes.md) | `1c586b89` |
+| A1 | `feature/F7-A1` | scalone, R1 sprawdził kontrakty, poprawki w gałęzi głównej | `19108338` |
+| A2 | `feature/F7-A2` | scalone | `6813e25f` |
+| S1 | `feature/F7-S1` | w toku | |
+| S3 | `feature/F7-S3` | w toku | |
+| U1 | `feature/F7-U1` | w toku | |
+| U2 | `feature/F7-U2` | w toku | |
+
+**Oferty testowe na sandboxie** (zakończyć na koniec): `7782722174` (wyróżniona do 25.12), `7782722175`, `7782722176` (nieaktywna).
+
+## Ustalenia koordynatora
+
+- Postęp akcji: `ActionBlock` z F9, nie komunikat z makiety (AGENTS.md §6).
+- Płatne odnowienia spoza panelu: samo ostrzeżenie, bez przycisku (spec §6).
+- Zamówienia: opłacone i wszystkie anulowane (spec §11). Kolejka nowych: 30 dni wstecz (spec §8).
+- `client.ts` nie przyjmuje `signal` i F7 go nie zmienia. S3 sprawdza token i czas przed płatnym żądaniem. Docelowo `signal` powinien dodać właściciel pliku (K1).
+
+## Na odbiór
+
+- Konwersja: spec §4 mówi sztuki / wizyty, makieta i zatwierdzony skrypt zamówienia / wizyty. Przyjęte zamówienia.
+- Data `NEW_QUEUE_START`, mapa kategorii, teksty spoza makiety, koszt 5,90 zł (sandbox naliczył 19,00 zł).
+- Czekanie nowych liczone od daty dodania, także poza sezonem (jak w `ocena.mts`).
 
 ## Otwarte pytania
 
-Brak.
+Brak blokujących.

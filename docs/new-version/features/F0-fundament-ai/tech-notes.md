@@ -5,7 +5,8 @@ Obowiązują S1, U1 i koordynatora. Każdy fakt ma źródło:
 - **[kod]**: zainstalowany pakiet albo próba z podstawionym `fetch`, bez sieci,
 - **[dok]**: dokumentacja Vercel albo publiczna lista modeli, 2026-12-15,
 - **[sprawdzone]**: wykonane na emulatorze albo na Firestore projektu dev (sam odczyt),
-- **[czeka]**: wymaga prawdziwej odpowiedzi Gateway. **Na razie żaden fakt o odpowiedziach Gateway nie jest potwierdzony prawdziwym wywołaniem** (§5).
+- **[nagrane]**: prawdziwa odpowiedź Gateway na klucz dev, 2026-12-15: jedno udane wywołanie tekstu i dwie odmowy dla modeli obrazów (400 i 403),
+- **[niepotwierdzone]**: nie było takiej odpowiedzi. **Udanej odpowiedzi obrazowej, 402, 429 i 500 nie nagrano.**
 
 ## 1. Pakiety i adres
 
@@ -15,7 +16,7 @@ Obowiązują S1, U1 i koordynatora. Każdy fakt ma źródło:
 
 ## 2. Protokół (dla udawanego Gateway)
 
-Wszystko w tej sekcji to [kod]: żądania złapane z prawdziwego SDK, odpowiedzi w kształcie, który SDK przyjmuje.
+Żądania i odpowiedź tekstowa: [kod] i [nagrane], zgodne ze sobą. Udana odpowiedź obrazowa: tylko [kod], czyli kształt, którego wymaga schemat w SDK.
 
 | | Tekst | Obraz |
 |---|---|---|
@@ -25,8 +26,8 @@ Wszystko w tej sekcji to [kod]: żądania złapane z prawdziwego SDK, odpowiedzi
 | Odpowiedź | `content: [{ type: "text", text: "<JSON>" }]`, `finishReason: { unified, raw }`, `usage: { inputTokens: { total }, outputTokens: { total } }`, `providerMetadata` | `images: ["<base64>"]`, `usage`, `providerMetadata` |
 
 - Autoryzacja: `authorization: Bearer …`. Zapis żądań w `fakeServices` nie może obejmować nagłówków.
-- **Koszt: `providerMetadata.gateway.cost` to tekst dziesiętny** (`"0.0045405"`), nie liczba; obok `generationId` (`gen_…`) i `routing`. [dok], [czeka]
-- `response.modelId` w SDK to zawsze model, o który prosiliśmy. [kod] Model, który odpowiedział, trzeba wziąć z `routing` (wpis `modelAttempts` z `success: true`, pole `canonicalSlug`). [dok], [czeka]
+- **Koszt: `providerMetadata.gateway.cost` to tekst dziesiętny** (nagrane `"0.000002297"`), nie liczba; obok `generationId` (`gen_…`) i `routing`. [nagrane] dla tekstu, dla obrazu [niepotwierdzone]. Są też `gatewayCost`, `marketCost`, `surchargeCost`, `inferenceCost`, także jako tekst. Jedno wywołanie może kosztować kilka mikrodolarów, więc zaokrąglaj w górę.
+- `response.modelId` w SDK to zawsze model, o który prosiliśmy. [kod] Model, który odpowiedział, trzeba wziąć z `routing` (wpis `modelAttempts` z `success: true`, pole `canonicalSlug`). [nagrane] Przy jednym modelu to samo jest w `routing.canonicalSlug`; co tam stoi po przejściu na model zapasowy: [niepotwierdzone], dlatego bierz z `modelAttempts`.
 
 ### Niezgodny wynik a koszt (K9)
 
@@ -39,9 +40,13 @@ Wszystko w tej sekcji to [kod]: żądania złapane z prawdziwego SDK, odpowiedzi
 | 402 | `GatewayInternalServerError` ze `statusCode: 402`, bez ponowienia. Nazwa myli, rozpoznawaj po `statusCode` | 1 |
 | 429 | `AI_RetryError`, w `lastError` `GatewayRateLimitError` | 2, odstęp 2 s albo `retry-after` |
 | 500 | `AI_RetryError`, w `lastError` `GatewayInternalServerError` | 2, odstęp 2 s |
+| 400, brak dostawcy bez trenowania | `GatewayInvalidRequestError`, bez ponowienia [nagrane] | 1 |
+| 403, model niedostępny na darmowych kredytach | `GatewayInternalServerError` ze `statusCode: 403`, bez ponowienia [nagrane] | 1 |
 | przerwanie `AbortSignal.timeout` | `TimeoutError` bez opakowania | – |
 
-- Treść 402: `{ "error": { "message": "API key budget exceeded. Current spend: …", "type": "quota_for_entity_exceeded" } }`. 402 z innym `type` znaczy brak kredytów. 429: `type: "rate_limit_exceeded"`, czasem z nagłówkiem `retry-after`. [dok], [czeka]
+- Treść 402: `{ "error": { "message": "API key budget exceeded. Current spend: …", "type": "quota_for_entity_exceeded" } }`. 402 z innym `type` znaczy brak kredytów. 429: `type: "rate_limit_exceeded"`, czasem z nagłówkiem `retry-after`. [dok], [niepotwierdzone]
+- Nagrane odmowy mają `error.param.name` z dokładną nazwą: 400 `NoNonTrainingProvidersError` (`type: "invalid_request_error"`), 403 `RestrictedModelsError` (`type: "no_providers_available"`). Mają też `providerMetadata.gateway.generationId`, ale bez kosztu. Wywołania modelu nie było (`totalProviderAttemptCount: 0`), więc koszt to 0. [nagrane]
+- Darmowe kredyty (D15) mają niższe limity zapytań, więc 429 będzie częstsze. SDK ponawia raz, potem pole pokazuje „Błąd” ze „Spróbuj ponownie”. [dok]
 - Błędy SDK trzymają żądanie razem z promptem (`cause`). Nie loguj ich i nie przekazuj dalej: klient rzuca `GatewayCallError`, który ma tylko powód i status.
 - Budżet klucza w Vercel to limit miękki, sprawdzany na starcie zapytania, i odnawia się o północy **UTC**, a nie w czasie polskim. [dok] Przez 1–2 h na przełomie miesiąca nasz licznik jest już wyzerowany, a licznik Vercel jeszcze nie.
 
@@ -51,26 +56,42 @@ Wszystko w tej sekcji to [kod]: żądania złapane z prawdziwego SDK, odpowiedzi
 
 | Opcja | Nazwa | Koszt i uwagi |
 |---|---|---|
-| ZDR | `zeroDataRetention: true` | **Per zapytanie za darmo.** 0,10 USD za 1000 kosztuje tylko przełącznik zespołu (spec §2 i §6 podają ten koszt także dla zapytania). Wymaga kupionych kredytów, inaczej 403. Brak dostawcy z ZDR dla modelu: 400 |
-| zakaz trenowania | `disallowPromptTraining: true` | Istnieje per zapytanie i jest darmowy. Zgodnie ze spec §6 klient wysyła go **zawsze** |
+| ZDR | `zeroDataRetention: true` | **Per zapytanie za darmo.** 0,10 USD za 1000 kosztuje tylko przełącznik zespołu (spec §2 i §6 podają ten koszt także dla zapytania). Wymaga kupionych kredytów, inaczej 403 [dok]. **Przy D15 (tylko darmowe kredyty) raczej niedostępne, a F10 go wymaga.** Na koncie nie sprawdzano. Brak dostawcy z ZDR dla modelu: 400 |
+| zakaz trenowania | `disallowPromptTraining: true` | Istnieje per zapytanie i jest darmowy. Zgodnie ze spec §6 klient wysyła go **zawsze**. Wyklucza modele bez takiego dostawcy: odpowiedź 400 [nagrane] |
 | zapasowe modele | `models: ["dostawca/model"]` | Zakazy ZDR i trenowania obowiązują też modele zapasowe. Cena w `AI_MODELS` to najwyższa z listy |
 
 ## 4. Model zadania testowego
 
-`mistral/mistral-nemo`: **0,029 USD za 1 mln tokenów wejścia, 0,03 USD za 1 mln wyjścia**, źródło `https://ai-gateway.vercel.sh/v1/models` (bez klucza), 2026-12-15. Najtańszy płatny model tekstowy ze znacznikiem `structured-output`, nie jest modelem rozumującym, dostawca nie trenuje na danych. Wywołanie z 1000 tokenów kosztuje ok. 0,00003 USD. [dok]
+`mistral/mistral-nemo`: **0,029 USD za 1 mln tokenów wejścia, 0,03 USD za 1 mln wyjścia**, źródło `https://ai-gateway.vercel.sh/v1/models` (bez klucza), 2026-12-15. Najtańszy płatny model tekstowy ze znacznikiem `structured-output`, nie jest modelem rozumującym, dostawca nie trenuje na danych. Wywołanie z 1000 tokenów kosztuje ok. 0,00003 USD. [dok] Nagrane wywołanie (43 tokeny wejścia, 35 wyjścia, 2,9 s) kosztowało 0,000002297 USD, dokładnie według tych cen. [nagrane]
 
 - Modele za 0 USD pominięto: nie da się na nich sprawdzić rozliczenia kosztu.
 - Ma jednego dostawcę (`deepinfra`), który nie daje ZDR. Nie używaj go do sprawdzania `zeroDataRetention` na prawdziwym Gateway.
-- `Output.object` z tym modelem: [czeka]. Gdy zawiedzie, następny jest `openai/gpt-oss-20b` (0,03 / 0,14 USD, czterech dostawców, rozumujący).
+- `Output.object` z tym modelem działa i model jest dostępny na darmowych kredytach. [nagrane] Gdyby zawodził, następny jest `openai/gpt-oss-20b` (0,03 / 0,14 USD, czterech dostawców, rozumujący).
 
 ## 5. Obrazy wejściowe
 
-- SDK przyjmuje bajty (wysyła base64 w treści) i adres `http(s)` (przekazuje go do Gateway bez pobierania). [kod] Czy Gateway sam pobiera adres: [czeka], dokumentacja tego nie opisuje.
+- SDK przyjmuje bajty (wysyła base64 w treści) i adres `http(s)` (przekazuje go do Gateway bez pobierania). [kod] Czy Gateway sam pobiera adres: [niepotwierdzone], dokumentacja tego nie opisuje. Czy model przyjmuje bajty: też [niepotwierdzone], obie próby zostały odrzucone przed wywołaniem modelu.
 - **Decyzja w kontrakcie: bajty.** Pliki w Storage nie mają publicznego adresu, adres z emulatora nie działa z internetu, a podpisany adres zdjęcia byłby widoczny u dostawcy modelu. Zadanie podaje ścieżki w Storage, worker czyta pliki.
-- Limit wielkości żądania: [czeka]. Zdjęcia trzeba pewnie zmniejszyć przed wysłaniem, to sprawa spec F5.
+- Limit wielkości żądania: [niepotwierdzone]. Zdjęcia trzeba pewnie zmniejszyć przed wysłaniem, to sprawa spec F5.
 - Dla F5: część modeli obrazów (np. rodzina `google/gemini-*-image`) to modele językowe, które oddają obraz przez `generateText` w `result.files`, a nie przez `generateImage`. [dok] `generateImage` w kliencie obsłuży tylko modele typu `image`; gdy F5 wybierze model językowy, zmienia się wnętrze klienta, nie kontrakt.
 
-**Po otrzymaniu klucza** skrypt rejestrujący (poza repo, ścieżka w raporcie A1) robi jedno wywołanie tekstu i jedno obrazu. Potwierdza: kształt i typ kosztu, `generationId`, `routing`, `usage`, `Output.object` na wybranym modelu i bajty obrazu na wejściu. 402 i 429 nie da się tanio wywołać, zostają z dokumentacji.
+### Wybór modelu w F5
+
+- **Modele obrazów są niedostępne na darmowych kredytach:** 403 `RestrictedModelsError` dla `meta/muse-image-1.0`. [nagrane] Przy D15 F5 nie ruszy bez zakupu kredytów.
+- **`disallowPromptTraining` wyklucza 25 z 44 modeli typu `image`** (`no_training: "none"` w `/v1/models`): całą rodzinę `bfl/*`, `recraft/*`, `minimax/*` i `topaz/*`. [dok], dla `bfl/flux-3-image-klein` odmowa 400 [nagrane]. Odpada więc podany w spec §2 przykład `bfl/flux-kontext-pro`. F5 wybiera z pozostałych albo prosi właściciela o zgodę na dostawcę, który może trenować na zdjęciach.
+- Po zakupie kredytów trzeba nagrać jedną udaną odpowiedź obrazową i porównać ją z `fakeServices.ts`, zanim F5 zacznie na niej polegać.
+
+### Udawany Gateway w testach int
+
+`fake` z `tests/drivers/fakeServices.ts`, adres ustawia sam (`AI_GATEWAY_BASE_URL`), stan zeruje się przed każdym testem:
+
+| Pole | Działanie |
+|---|---|
+| `fake.aiOutput` | wynik modelu tekstowego, domyślnie `{ text: "Propozycja AI" }`. Wartość niezgodna ze schematem zadania daje `INVALID_OUTPUT` |
+| `fake.aiCostUsd` | koszt jako tekst, `null` to odpowiedź bez kosztu (`costSource: "ESTIMATE"`) |
+| `fake.mode.ai` | `"ok"`, `"down"` (500, SDK ponawia po 2 s, więc test trwa ponad 2 s), `"budget"` (402) |
+| `fake.aiGate` | `Promise`, na którą czeka odpowiedź. `new Promise(() => {})` to brak odpowiedzi, do testu limitu czasu |
+| `fake.aiRequests` | `{ kind, model, body }` każdego wywołania, bez nagłówków: ZDR w `body.providerOptions.gateway`, poprawka w `body.prompt` |
 
 ## 6. Liczniki: Firestore i plan Lua
 
@@ -82,10 +103,9 @@ Wszystko w tej sekcji to [kod]: żądania złapane z prawdziwego SDK, odpowiedzi
 | `actor ==`, `day ==` + `sum(costUsd)` | działa | **`FAILED_PRECONDITION`: wymaga indeksu** |
 | `actor ==`, `day ==` + `count()` | działa | działa |
 
-[sprawdzone] Testy int tego nie wykryją. To nie jest tylko droga awaryjna: licznika nie ma też przy **pierwszym wywołaniu każdego miesiąca i każdego dnia osoby**, więc bez indeksu AI nie ruszy w ogóle. Dwa wyjścia, decyzja należy do koordynatora:
+[sprawdzone] Testy int tego nie wykryją. Licznika nie ma też przy **pierwszym wywołaniu każdego miesiąca i każdego dnia osoby**, więc to zwykła droga, nie tylko awaryjna.
 
-1. **Bez agregacji (rekomendacja):** pobrać same `costUsd` przez `select("costUsd")` i zsumować w kodzie. Działa bez indeksu i tak samo w emulatorze. W normalnej pracy czyta 0 dokumentów, po utracie Redis najwyżej kilka tysięcy (ułamek centa).
-2. `sum` i dwa indeksy w `firestore.indexes.json` (`month, costUsd` oraz `actor, day, costUsd`), które trzeba wdrożyć przed F0 w każdej bazie.
+**Decyzja D13:** bez `sum` i bez indeksów. `sumMonth` i `sumActorDay` pobierają same kwoty przez `select("costUsd")` i sumują je w kodzie, a liczba wywołań to liczba dokumentów. W normalnej pracy czyta to 0 dokumentów, po utracie Redis najwyżej kilka tysięcy.
 
 Suma liczb zmiennoprzecinkowych daje np. `0.30000000000000004`: zamień ją na całkowite mikrodolary przez zaokrąglenie.
 
@@ -108,7 +128,7 @@ Pułapki `cjson` i klienta Redis: [tech-notes F9](../F9-akcje-w-tle/tech-notes.m
 ### Uwagi dla S1
 
 - Szacunek wejścia musi obejmować `system`, prompt, poprzednią wersję przy poprawce **i schemat JSON wyniku**. SDK wysyła schemat w żądaniu, a w F2 (listy Allegro) będzie większy od promptu. Bez tego rezerwacja nie jest „najwyższym możliwym kosztem”.
-- Nieudane wywołanie bez odpowiedzi: 4xx (w tym 402) kosztuje 0. Przy przekroczeniu czasu i 5xx nie wiadomo, czy dostawca policzył koszt, więc rozlicz całą rezerwację z `costSource: "ESTIMATE"`.
+- Nieudane wywołanie bez odpowiedzi: 4xx (w tym 400, 402 i 403) kosztuje 0. Przy przekroczeniu czasu i 5xx nie wiadomo, czy dostawca policzył koszt, więc rozlicz całą rezerwację z `costSource: "ESTIMATE"`.
 - Błąd wysyłki wiadomości nie znaczy, że nie dotarła. Przed `release` zabierz zlecenie przez `takeJob`: gdy worker zdążył je zająć, zostaw rezerwację i „generowanie” bez zmian.
 - Klient QStash F9 ma krótkie ponowienia (`src/server/background-actions/service.ts`), bo domyślny trzyma klik przez kilka sekund. Akcja ma się skończyć poniżej 1 s.
 - `imageUrl`: podpisany adres zmienia się z każdym podpisem, więc obraz ładowałby się od nowa co 2 s. Początek i koniec ważności zaokrąglij do wspólnego okna, np. godziny.
@@ -119,7 +139,7 @@ Pułapki `cjson` i klienta Redis: [tech-notes F9](../F9-akcje-w-tle/tech-notes.m
 
 Doprecyzowania wobec spec §5, §7.1 i implementation.md §6:
 
-- **`generating.expiresAt`**, nowe pole w `aiProposals`. „Błąd” po limicie czasu i 60 s zależy od `timeoutMs` zadania, a dokument nie mówił, które zadanie trwa.
+- **`generating.expiresAt`**, nowe pole w `aiProposals` (zatwierdzone, D14). „Błąd” po limicie czasu i 60 s zależy od `timeoutMs` zadania, a dokument nie mówił, które zadanie trwa.
 - **`output` w zadaniu to funkcja** `output(input)`, bo F2 buduje schemat z list Allegro dla kategorii z wejścia, a rejestr zadań jest stały. Zwykły przypadek: `output: () => Schema`.
 - **Zadanie obrazu** nie ma `output`, `check` ani `maxOutputTokens`. Wynikiem wersji jest plik, `output` to `null`.
 - **Poprawka** to jeden argument `fix: { instruction, basedOn }`, bo jedno bez drugiego nie ma sensu. Schemat `ProposalFixSchema` jest gotowy do wejść akcji funkcji.

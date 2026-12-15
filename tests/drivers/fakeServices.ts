@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend, InPost shipments and the Allegro orders, offers and refunds, the one approved
- * exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
+ * Local stand-in for P24, Resend, InPost shipments, AI Gateway and the Allegro orders, offers and refunds, the one
+ * approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
  * RESEND_BASE_URL when its module loads) and resets it before every test.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
@@ -19,7 +19,13 @@ interface Mode {
   /** ok refunds; lost refunds and drops the response; reject refuses. */
   allegroRefund: "ok" | "lost" | "reject";
   inpostLabel: "ok" | "down";
+  /** down answers 500, which the AI SDK repeats once after 2 s. budget answers 402, which it does not repeat. */
+  ai: "ok" | "down" | "budget";
 }
+
+/** A 1 x 1 PNG. */
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 /** What a test can read and set; `reset` brings it back to this. */
 function initialState() {
@@ -62,7 +68,20 @@ function initialState() {
       allegroEvents: "ok",
       allegroRefund: "ok",
       inpostLabel: "ok",
+      ai: "ok",
     } as Mode,
+    /** What the text model answers, sent as JSON. A value that does not fit the schema of the task is an invalid result. */
+    aiOutput: { text: "Propozycja AI" } as unknown,
+    /** `providerMetadata.gateway.cost`, a decimal string like in the real answer. Null: the answer has no cost. */
+    aiCostUsd: "0.000002297" as string | null,
+    /** Calls of AI Gateway in order, also refused ones. Without headers, so without the key. */
+    aiRequests: [] as {
+      kind: "text" | "image";
+      model: string;
+      body: Record<string, unknown>;
+    }[],
+    /** When set, AI Gateway answers only after the gate resolves, e.g. never for a timeout. */
+    aiGate: null as Promise<void> | null,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
   };
@@ -104,6 +123,52 @@ async function startFakeServices(): Promise<FakeServices> {
     const url = req.url ?? "";
     fake.requests.push({ method: req.method ?? "", url, body });
     const lookupPrefix = "/transaction/by/sessionId/";
+
+    const aiCall = /^\/v4\/ai\/(language|image)-model$/.exec(url);
+    if (req.method === "POST" && aiCall) {
+      const kind = aiCall[1] === "image" ? "image" : "text";
+      const model = String(
+        req.headers[kind === "image" ? "ai-model-id" : "ai-language-model-id"],
+      );
+      fake.aiRequests.push({ kind, model, body });
+      await fake.aiGate;
+      if (fake.mode.ai === "down")
+        return send(500, {
+          error: { message: "down", type: "internal_server_error" },
+        });
+      // The shape comes from the documentation of Vercel: a real 402 was not recorded.
+      if (fake.mode.ai === "budget")
+        return send(402, {
+          error: {
+            message: "API key budget exceeded.",
+            type: "quota_for_entity_exceeded",
+          },
+        });
+      const providerMetadata = {
+        gateway: {
+          routing: {
+            canonicalSlug: model,
+            modelAttempts: [{ canonicalSlug: model, success: true }],
+          },
+          ...(fake.aiCostUsd === null ? {} : { cost: fake.aiCostUsd }),
+          generationId: `gen_${fake.aiRequests.length}`,
+        },
+      };
+      // No real image was recorded (the free credits refuse image models): this is the least the AI SDK accepts.
+      if (kind === "image")
+        return send(200, { images: [PNG_BASE64], providerMetadata });
+      // As in a real answer of 2026-12-15 (F0 tech-notes.md §2).
+      return send(200, {
+        content: [{ type: "text", text: JSON.stringify(fake.aiOutput) }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: {
+          inputTokens: { total: 43, noCache: 43, cacheRead: 0 },
+          outputTokens: { total: 35, text: 35, reasoning: 0 },
+        },
+        providerMetadata,
+        warnings: [],
+      });
+    }
 
     if (req.method === "PUT" && url === "/transaction/verify") {
       fake.calls.verify += 1;
@@ -262,6 +327,7 @@ async function startFakeServices(): Promise<FakeServices> {
   process.env.NEXT_PUBLIC_ALLEGRO_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_INPOST_API_BASE_URL = fake.url;
   process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID = "1";
+  process.env.AI_GATEWAY_BASE_URL = `${fake.url}/v4/ai`;
   process.env.INPOST_API_SHIPX = "fixture-inpost-token";
   process.env.INPOST_GEOWIDGET = "fixture-geowidget";
   return fake;

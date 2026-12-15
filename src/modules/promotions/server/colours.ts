@@ -7,6 +7,7 @@ import type {
 } from "@/integrations/allegro/promotions";
 import { getImageUrl } from "@/lib/image-url";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
+import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import type { CategoryWithId, ProductWithId } from "@/modules/catalog/schemas";
 import { parseExternalId } from "@/modules/offers/externalId";
 import type { OfferWithId } from "@/modules/offers/schemas";
@@ -61,10 +62,13 @@ export function compareSizes(a: string, b: string): number {
 export function linkOffers(input: {
   offers: OfferWithId[];
   products: ProductWithId[];
+  /** Old offers have no product but one of these, with the category. */
+  legacyProducts: LegacyProductWithId[];
   categories: CategoryWithId[];
   active: AllegroActiveOffer[];
 }): Linked {
   const products = new Map(input.products.map((p) => [p.id, p]));
+  const legacy = new Map(input.legacyProducts.map((p) => [p.id, p]));
   const categories = new Map(input.categories.map((c) => [c.id, c]));
 
   type Doc = {
@@ -80,9 +84,13 @@ export function linkOffers(input: {
 
   for (const offer of input.offers) {
     const product = offer.productId ? products.get(offer.productId) : undefined;
+    const legacyProduct =
+      !product && offer.legacyProductId
+        ? legacy.get(offer.legacyProductId)
+        : undefined;
+    const categoryId = product?.categoryId ?? legacyProduct?.categoryId;
     const category =
-      (product?.categoryId ? categories.get(product.categoryId) : undefined) ??
-      null;
+      (categoryId ? categories.get(categoryId) : undefined) ?? null;
     const al1 = offer.allegroOffersIds?.AL1 ?? {};
     if (
       product?.productType === "akcesoria" ||

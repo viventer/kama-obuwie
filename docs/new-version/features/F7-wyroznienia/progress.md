@@ -12,10 +12,12 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 | A0 | `feature/F7-A0` | scalone, [api-notes.md](api-notes.md) | `1c586b89` |
 | A1 | `feature/F7-A1` | scalone, R1 sprawdził kontrakty, poprawki w gałęzi głównej | `19108338` |
 | A2 | `feature/F7-A2` | scalone | `6813e25f` |
-| S1 | `feature/F7-S1` | w toku | |
-| S3 | `feature/F7-S3` | w toku | |
-| U1 | `feature/F7-U1` | w toku | |
-| U2 | `feature/F7-U2` | w toku | |
+| S1 | `feature/F7-S1` | scalone | `79119652` |
+| S3 | `feature/F7-S3` | scalone | `2d77311a` |
+| U1 | `feature/F7-U1` | scalone | `d5a68fc8` |
+| U2 | `feature/F7-U2` | scalone | `0576b354` |
+| R1, R2 | recenzje gałęzi głównej | w toku | |
+| V1 | dev-stack z własną bazą | po recenzjach | |
 
 **Oferty testowe na sandboxie** (zakończyć na koniec): `7782722174` (wyróżniona do 25.12), `7782722175`, `7782722176` (nieaktywna).
 

@@ -53,7 +53,9 @@ const proposedOffers = (
 
 /**
  * Chosen offers, at first the proposals. Lives only in the state of the page. Reading the data again keeps the choice:
- * only colours that were never proposed or touched are chosen when they become proposals (the first data, a refresh).
+ * only NEW data from Allegro brings new chosen proposals, and only in colours never proposed or touched. The page is also
+ * read after an action ends: the proposals then move up, and choosing them would undo "the choice is empty after
+ * sending".
  */
 export function useSelection(
   view: PromotionView,
@@ -65,9 +67,10 @@ export function useSelection(
   );
 
   // Adjusting state while rendering, so the new proposals are chosen in the same pass and nothing flashes.
-  const [seen, setSeen] = useState(view);
-  if (seen !== view) {
-    setSeen(view);
+  const fetchedAt = view.data?.fetchedAt;
+  const [seen, setSeen] = useState(fetchedAt);
+  if (seen !== fetchedAt) {
+    setSeen(fetchedAt);
     setChoices((current) =>
       withProposals(current, proposedOffers(view, index)),
     );

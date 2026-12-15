@@ -5,13 +5,13 @@ import { PROMO_MODELS } from "./support/promotions";
 const PAGE = "/admin-panel/offers/highlights";
 
 /**
- * The offers come from `seedPromotionSnapshot`: Allegro does not know them, so nothing is ever bought. Whether the
- * action ends refused, retried or still running, the page must show it with exactly the offers that were sent.
+ * The offers come from `seedPromotionSnapshot`: Allegro does not know them, so the server refuses and nothing is ever
+ * bought. Leaving the page during an action is covered by background-actions.spec.ts.
  */
 test.describe("with an admin session", () => {
   test.use({ storageState: STORAGE_STATE });
 
-  test("an offer removed in the confirmation is not sent, and the action shows after leaving the page", async ({
+  test("an offer removed in the confirmation is neither counted in the cost nor sent", async ({
     page,
   }) => {
     await page.goto(PAGE);
@@ -33,21 +33,13 @@ test.describe("with an admin session", () => {
       dialog.getByRole("heading", { name: /Włączyć wyróżnienia\?/ }),
     ).toHaveText("Włączyć wyróżnienia? 2 oferty, 11,80 zł");
     await dialog.getByRole("button", { name: "Włącz za 11,80 zł" }).click();
-    await expect(dialog).toBeHidden();
 
-    // The action of two offers stands above the list (progress, or the result when Allegro refuses at once).
-    const actions = page.getByRole("region", { name: "Akcje wyróżnień" });
-    const block = actions.locator("li[id^='akcja-']");
-    await expect(block).toHaveCount(1);
-    await expect(block).toContainText(/ z 2\b/);
-    await expect(block).not.toContainText(/ z 3\b/);
-
-    // Another page and back: the same action, with its progress or result.
-    await page.goto("/admin-panel/orders/processing");
-    await expect(page.getByText("Brak zamówień.")).toBeVisible();
-    await page.goto(PAGE);
-    await expect(block).toHaveCount(1);
-    await expect(block).toContainText(/ z 2\b/);
-    await expect(block).not.toContainText(/ z 3\b/);
+    // The server asks Allegro again before it starts anything, and its refusal names exactly the offers it received.
+    const refusal = page.getByText(/Nieaktywne na Allegro: /);
+    await expect(refusal).toContainText(PROMO_MODELS[0]);
+    await expect(refusal).toContainText(PROMO_MODELS[2]);
+    await expect(refusal).not.toContainText(PROMO_MODELS[1]);
+    // Nothing started: the window keeps the choice for another try.
+    await expect(dialog).toBeVisible();
   });
 });

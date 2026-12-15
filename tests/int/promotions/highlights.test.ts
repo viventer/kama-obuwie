@@ -11,13 +11,13 @@ import {
   ALREADY_HIGHLIGHTED_RESULT,
   HIGHLIGHT_COST_GROSZE,
   type PromotionHighlight,
-  type PromotionView,
 } from "@/modules/promotions/schemas";
 import {
   disableRenewal,
   enableHighlights,
   highlightOperation,
 } from "@/modules/promotions/server/service";
+import { saveSnapshot } from "@/modules/promotions/server/snapshot";
 import type { Actor } from "@/server/auth/permissions";
 import { RetryableError } from "@/server/background-actions/errors";
 import { startBackgroundAction } from "@/server/background-actions/service";
@@ -34,12 +34,6 @@ import {
 } from "../../drivers/fakeServices";
 import { connectFakeAllegro } from "../../drivers/orders";
 import { flushRedis } from "../../support/redis";
-
-// Stands in only for the data of the page, which is filled by another part of the feature.
-let view: PromotionView;
-vi.mock("@/modules/promotions/server/queries", () => ({
-  getPromotionView: async () => view,
-}));
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -441,22 +435,25 @@ describe("switching a highlight on", () => {
 
 describe("starting the action", () => {
   /** The data of the page with one colour whose sizes are these offers. */
-  function showOnPage(...offerIds: string[]) {
+  async function showOnPage(...offerIds: string[]) {
     const [colour] = promotionViews.list.colours;
     const [size] = colour.sizes;
-    view = {
-      ...promotionViews.list,
-      colours: [
-        {
-          ...colour,
-          sizes: offerIds.map((offerId, i) => ({
-            ...size,
-            offerId,
-            size: String(36 + i),
-          })),
-        },
-      ],
-    };
+    const sizes = offerIds.map((offerId, i) => ({
+      ...size,
+      offerId,
+      size: String(36 + i),
+    }));
+    await saveSnapshot(
+      {
+        fetchedAt: new Date(),
+        colours: [{ ...colour, sizes }],
+        renewals: [],
+        billingAccess: true,
+        activeOffers: sizes.length,
+        unlinkedOffers: 0,
+      },
+      async () => true,
+    );
   }
 
   it("checks every offer at Allegro again and starts nothing when one has changed", async () => {
@@ -466,7 +463,7 @@ describe("starting the action", () => {
       { changed: allegroOffer(undefined, false), message: /Nieaktywne na / },
       { changed: "123", message: /nie ma już w danych/ },
     ];
-    showOnPage(free, cases[0].changed, cases[1].changed);
+    await showOnPage(free, cases[0].changed, cases[1].changed);
     for (const { changed, message } of cases) {
       const id = randomUUID();
       await expect(
@@ -481,7 +478,7 @@ describe("starting the action", () => {
 
   it("starts one action for a double click and for two people, and pays once", async () => {
     const key = allegroOffer();
-    showOnPage(key);
+    await showOnPage(key);
     const id = randomUUID();
     const input = { id, offerIds: [key] };
     const clicks = await Promise.all([

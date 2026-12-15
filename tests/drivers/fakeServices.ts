@@ -91,7 +91,7 @@ function initialState() {
     } as Mode,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
-    // ---- F7 promotions (S1): the reads of the highlights page. S3 adds its own block below this one. ----
+    /** Highlights: the reads of the page. */
     promotions: {
       /** `GET /sale/offers` (every offer here is ACTIVE), as Allegro answers it. */
       offers: [] as Record<string, unknown>[],
@@ -130,6 +130,13 @@ async function readJson(
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
+
+const promoOptionsOf = (id: string) => ({
+  offerId: id,
+  marketplaceId: "allegro-pl",
+  basePackage: fake.promo.offers.get(id)?.base ?? null,
+  pendingChanges: null,
+});
 
 async function startFakeServices(): Promise<FakeServices> {
   const fake: FakeServices = {
@@ -218,27 +225,17 @@ async function startFakeServices(): Promise<FakeServices> {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
     }
-    if (url.startsWith("/sale/offers")) {
-      const { offers, charges, fault } = fake.promo;
-      const { pathname, searchParams } = new URL(url, fake.url);
-      const optionsOf = (id: string) => ({
-        offerId: id,
-        basePackage: offers.get(id)?.base ?? null,
-        pendingChanges: null,
+    if (url.startsWith("/sale/offers?offer.id="))
+      return send(200, {
+        offers: new URL(url, fake.url).searchParams
+          .getAll("offer.id")
+          .filter((id) => fake.promo.offers.get(id)?.active)
+          .map((id) => ({ id })),
       });
-      if (pathname === "/sale/offers")
-        return send(200, {
-          offers: searchParams
-            .getAll("offer.id")
-            .filter((id) => offers.get(id)?.active)
-            .map((id) => ({ id })),
-        });
-      if (pathname === "/sale/offers/promo-options")
-        return send(200, {
-          promoOptions: [...offers.keys()].map(optionsOf),
-          totalCount: offers.size,
-        });
-
+    // One offer: `promo-options` and `promo-options-modification`. The lists are in the reads of the highlights page.
+    if (/^\/sale\/offers\/\d+\/promo-options/.test(url)) {
+      const { offers, charges, fault } = fake.promo;
+      const { pathname } = new URL(url, fake.url);
       const id = pathname.split("/")[3];
       const [change] = (body.modifications ?? []) as {
         modificationType: PromoRequest;
@@ -267,7 +264,7 @@ async function startFakeServices(): Promise<FakeServices> {
           };
         }
       }
-      const answer = optionsOf(id);
+      const answer = promoOptionsOf(id);
       await planned?.after;
       if (planned?.reply === "lost") return void req.socket.destroy();
       if (typeof planned?.reply === "number")
@@ -351,7 +348,7 @@ async function startFakeServices(): Promise<FakeServices> {
       res.setHeader("content-type", "application/pdf");
       return void res.end("%PDF-1.4 fake label");
     }
-    // ---- F7 promotions (S1) ----
+    // The reads of the highlights page.
     const [path, search = ""] = url.split("?");
     const promo = fake.promotions;
     const promoPaths = [
@@ -380,11 +377,15 @@ async function startFakeServices(): Promise<FakeServices> {
         });
       }
       if (path === "/sale/offers/promo-options") {
-        const promoOptions = page(promo.promoOptions);
+        const all = [
+          ...promo.promoOptions,
+          ...[...fake.promo.offers.keys()].map(promoOptionsOf),
+        ];
+        const promoOptions = page(all);
         return send(200, {
           promoOptions,
           count: promoOptions.length,
-          totalCount: promo.promoOptions.length,
+          totalCount: all.length,
         });
       }
       if (path === "/order/checkout-forms") {
@@ -421,7 +422,6 @@ async function startFakeServices(): Promise<FakeServices> {
       );
       return send(200, { billingEntries: page(matching) });
     }
-    // ---- end of F7 promotions (S1) ----
 
     return send(404, {});
   });

@@ -94,13 +94,20 @@ export async function listSizingTables(
   return getDocumentsFromAdminDB<SizingTableWithId>("sizingTables");
 }
 
+export async function listLegacyProducts(
+  actor: Actor,
+): Promise<LegacyProductWithId[]> {
+  authorize(actor, "panel.access");
+  return getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts");
+}
+
 /** Legacy products without a sizing table, or whose table no longer exists. */
 export async function listLegacyProductsWithoutSizingTable(
   actor: Actor,
 ): Promise<LegacyProductWithId[]> {
   authorize(actor, "panel.access");
   const [products, tables] = await Promise.all([
-    getDocumentsFromAdminDB<LegacyProductWithId>("legacyProducts"),
+    listLegacyProducts(actor),
     getDocumentsFromAdminDB<SizingTableWithId>("sizingTables"),
   ]);
   const tableIds = new Set(tables.map((table) => table.id));

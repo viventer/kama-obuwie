@@ -4,7 +4,7 @@ import type { PromotionColour } from "@/modules/promotions/schemas";
 
 /**
  * Three colours for the highlights page, all new and with orders, so the rules propose each of them. Their Allegro
- * offers do not exist: switching a highlight on never reaches a paid request, Allegro refuses the unknown offer.
+ * offers do not exist, so the server refuses to switch them on and nothing is ever bought.
  */
 export const PROMO_MODELS = [
   "E2ePromo A1",

@@ -11,7 +11,11 @@ import {
   fetchOrderLines,
   fetchPromoOptions,
 } from "@/integrations/allegro/promotions";
-import { listCategories, listProducts } from "@/modules/catalog/server/queries";
+import {
+  listCategories,
+  listLegacyProducts,
+  listProducts,
+} from "@/modules/catalog/server/queries";
 import { getOffers } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
@@ -225,18 +229,33 @@ async function runRefresh(
   const ordersFrom = new Date(now - ORDER_DAYS * DAY_MS);
   const counter: CallCounter = { calls: 0 };
 
-  const [active, promo, orders, charges, offers, products, categories] =
-    await Promise.all([
-      fetchActiveOffers(counter),
-      fetchPromoOptions(counter),
-      fetchOrderLines(counter, ordersFrom, fetchedAt),
-      fetchHighlightCharges(counter, ordersFrom, fetchedAt),
-      getOffers(actor),
-      listProducts(actor),
-      listCategories(actor),
-    ]);
+  const [
+    active,
+    promo,
+    orders,
+    charges,
+    offers,
+    products,
+    legacyProducts,
+    categories,
+  ] = await Promise.all([
+    fetchActiveOffers(counter),
+    fetchPromoOptions(counter),
+    fetchOrderLines(counter, ordersFrom, fetchedAt),
+    fetchHighlightCharges(counter, ordersFrom, fetchedAt),
+    getOffers(actor),
+    listProducts(actor),
+    listLegacyProducts(actor),
+    listCategories(actor),
+  ]);
 
-  const linked = linkOffers({ offers, products, categories, active });
+  const linked = linkOffers({
+    offers,
+    products,
+    legacyProducts,
+    categories,
+    active,
+  });
   const { periods, panelOfferIds } = await syncHistory({
     now,
     since: now - HISTORY_DAYS * DAY_MS,

@@ -12,6 +12,7 @@ import type {
   RequestProposalResult,
 } from "@/server/ai/types";
 import {
+  activeLimit,
   isGenerating,
   type LocalGeneration,
   newestVersion,
@@ -23,6 +24,7 @@ import {
   type PollEntry,
   readNow,
   registerEntry,
+  touch,
   wake,
 } from "./proposalsPoller";
 
@@ -58,6 +60,8 @@ export type AiProposalControls = {
 };
 
 type HookState = {
+  /** The field this state is about. Another `subjectKey` starts it again. */
+  key: string;
   /** The last state read from the server, or `initial`. */
   server: { proposal: AiProposalView; limits: AiLimits };
   userSelected: number | null;
@@ -66,12 +70,28 @@ type HookState = {
   pending: boolean;
 };
 
+const freshState = (
+  key: string,
+  initial: UseAiProposalOptions["initial"],
+): HookState => ({
+  key,
+  server: initial,
+  userSelected: null,
+  generation: null,
+  refusal: null,
+  pending: false,
+});
+
 /** `setTimeout` takes at most 2^31 − 1 ms (24.8 days), and a month is longer. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
+/** A limit that the server still reports after its time: the clock of the server may be a little behind. */
+const RENEWAL_RETRY_MS = 30_000;
 
 /**
  * The state of one AI field. All fields of a page share one poll of `GET /api/ai/proposals`, every 2 s. It asks only for
  * the fields that generate, at most 50 keys in one request, and stops when none is left.
+ *
+ * A bar whose `subjectKey` changes (a title per colour) starts again from `initial` of the new key.
  */
 export function useAiProposal({
   subjectKey,
@@ -79,30 +99,58 @@ export function useAiProposal({
   generate,
 }: UseAiProposalOptions): AiProposalControls {
   const run = useRunAction();
-  const asking = useRef(false);
-  const [state, setState] = useState<HookState>({
-    server: initial,
-    userSelected: null,
-    generation: null,
-    refusal: null,
-    pending: false,
-  });
+  // The key whose action is on its way, so a second click on the same field is refused.
+  const asking = useRef<string | null>(null);
+  const currentKey = useRef(subjectKey);
+  // The last correction sent from here, for "Spróbuj ponownie" after a failed one. Gone after a page refresh.
+  const lastFix = useRef<{ key: string; fix: ProposalFix } | null>(null);
+  const [stored, setStored] = useState(() => freshState(subjectKey, initial));
+  let state = stored;
+  if (stored.key !== subjectKey) {
+    state = freshState(subjectKey, initial);
+    setStored(state);
+  }
+
+  /** A change of the state of the field `key`, dropped when the hook is about another field by now. */
+  const [update] = useState(
+    () => (key: string, change: (current: HookState) => HookState) =>
+      setStored((current) => (current.key === key ? change(current) : current)),
+  );
+
   // One object for the whole life of the component: the poller keeps it and changes its fields.
   const [entry] = useState<PollEntry>(() => ({
     key: subjectKey,
     polling: false,
     readNow: false,
+    failedReads: 0,
     staleUpTo: 0,
     receive: (proposal, limits) =>
-      setState((previous) => ({
+      setStored((previous) => {
+        if (!proposal) {
+          return { ...previous, server: { ...previous.server, limits } };
+        }
+        // An answer about the field that was shown before the key changed.
+        if (proposal.subjectKey !== previous.key) return previous;
+        const arrived =
+          newestVersion(proposal) !== newestVersion(previous.server.proposal);
+        // A correction that worked is done with.
+        if (arrived) lastFix.current = null;
+        return {
+          ...previous,
+          server: { proposal, limits },
+          // What this page started is now in the answer. A new version is shown as soon as it arrives.
+          generation: null,
+          userSelected: arrived ? null : previous.userSelected,
+        };
+      }),
+    lost: () =>
+      setStored((previous) => ({
         ...previous,
-        server: { proposal, limits },
-        // What this page started is now in the answer. A new version is shown as soon as it arrives.
         generation: null,
-        userSelected:
-          newestVersion(proposal) === newestVersion(previous.server.proposal)
-            ? previous.userSelected
-            : null,
+        server: {
+          ...previous.server,
+          proposal: { ...previous.server.proposal, state: "ERROR" },
+        },
       })),
   }));
 
@@ -116,7 +164,12 @@ export function useAiProposal({
   const generating = isGenerating(snapshot.state);
 
   useEffect(() => {
+    currentKey.current = subjectKey;
     entry.key = subjectKey;
+    // Reads that were sent for the field shown before are about another one.
+    entry.staleUpTo = lastReadId();
+    entry.readNow = false;
+    entry.failedReads = 0;
     return registerEntry(entry);
   }, [entry, subjectKey]);
 
@@ -125,47 +178,56 @@ export function useAiProposal({
     if (generating) wake();
   }, [entry, generating]);
 
-  // A kept refusal ends at its `resetsAt`.
-  const { refusal } = state;
+  function refresh() {
+    touch(subjectKey);
+    entry.staleUpTo = lastReadId();
+    update(subjectKey, (current) => ({ ...current, refusal: null }));
+    readNow(entry);
+  }
+
+  // A limit ends at its `resetsAt`: one clock, then a read, so the buttons come back on an open tab.
+  const scope = activeLimit(snapshot.limits);
+  const resetsAt = scope
+    ? snapshot.limits.resetsAt[scope === "USER" ? "user" : "company"]
+    : null;
   useEffect(() => {
-    if (!refusal) return;
-    const wait = Date.parse(refusal.resetsAt) - Date.now();
-    const timeout = setTimeout(
-      () =>
-        setState((current) =>
-          current.refusal !== refusal
-            ? current
-            : {
-                ...current,
-                // A month does not fit in one timeout: go on with a copy, which starts the effect again.
-                refusal:
-                  Date.now() >= Date.parse(refusal.resetsAt)
-                    ? null
-                    : { ...refusal },
-              },
-        ),
-      Math.min(Math.max(wait, 0), MAX_TIMEOUT_MS),
-    );
+    if (!resetsAt) return;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      const wait = Date.parse(resetsAt) - Date.now();
+      if (wait > 0) {
+        // A month does not fit in one timeout: wait in parts.
+        timeout = setTimeout(arm, Math.min(wait, MAX_TIMEOUT_MS));
+        return;
+      }
+      refresh();
+      timeout = setTimeout(arm, RENEWAL_RETRY_MS);
+    };
+    arm();
     return () => clearTimeout(timeout);
-  }, [refusal]);
+  }, [scope, resetsAt, subjectKey]);
 
   async function start(fix?: ProposalFix) {
+    const key = subjectKey;
     // A second click before the action answers would ask for a second generation.
-    if (asking.current) return;
-    asking.current = true;
+    if (asking.current === key) return;
+    asking.current = key;
+    touch(key);
     entry.staleUpTo = lastReadId();
-    setState((current) => ({ ...current, pending: true }));
+    update(key, (current) => ({ ...current, pending: true }));
     const result = await run(generate(fix));
-    asking.current = false;
+    if (asking.current === key) asking.current = null;
+    // The answer is about a field that is not shown any more: it must not change this one.
+    if (currentKey.current !== key) return;
     entry.staleUpTo = lastReadId();
     if (!result) {
       // The answer may have been lost after the server started the generation: read how it is.
-      setState((current) => ({ ...current, pending: false }));
+      update(key, (current) => ({ ...current, pending: false }));
       readNow(entry);
       return;
     }
     const proposal = result.data;
-    setState((current) => ({
+    update(key, (current) => ({
       ...current,
       pending: false,
       refusal:
@@ -179,21 +241,26 @@ export function useAiProposal({
     }));
   }
 
+  const retried =
+    lastFix.current?.key === subjectKey ? lastFix.current.fix : undefined;
+
   return {
     ...snapshot,
     pending: state.pending,
-    select: (n) => setState((current) => ({ ...current, userSelected: n })),
-    generate: () => void start(),
-    regenerate: () => void start(),
+    select: (n) =>
+      update(subjectKey, (current) => ({ ...current, userSelected: n })),
+    // "Spróbuj ponownie" repeats a correction that failed, as it was.
+    generate: () => void start(retried),
+    regenerate: () => {
+      lastFix.current = null;
+      void start();
+    },
     fix: (instruction) => {
-      if (snapshot.selected) {
-        void start({ instruction, basedOn: snapshot.selected.n });
-      }
+      if (!snapshot.selected) return;
+      const fix = { instruction, basedOn: snapshot.selected.n };
+      lastFix.current = { key: subjectKey, fix };
+      void start(fix);
     },
-    refresh: () => {
-      entry.staleUpTo = lastReadId();
-      setState((current) => ({ ...current, refusal: null }));
-      readNow(entry);
-    },
+    refresh,
   };
 }

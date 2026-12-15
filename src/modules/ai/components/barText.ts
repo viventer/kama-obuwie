@@ -90,13 +90,6 @@ export function limitMessage(scope: AiLimitScope, limits: AiLimits): string {
   return `Miesięczny budżet AI jest wykorzystany. Odnowi się ${renewalDay(limits.resetsAt.company)}, możesz wpisać treść ręcznie.`;
 }
 
-/** The limit that stops the buttons. The company budget wins: it blocks for longer. */
-export function activeLimit(limits: AiLimits): AiLimitScope | null {
-  if (limits.company === "LIMIT") return "COMPANY";
-  if (limits.user === "LIMIT") return "USER";
-  return null;
-}
-
 /** Only from 80% of the budget, when the server sends the remaining amount. */
 export function budgetNote(limits: AiLimits): string | null {
   if (limits.remainingUsd === null) return null;

@@ -55,3 +55,7 @@ D łączy warianty A–C według wyboru użytkownika z 2026-12-14 (`mockup-plan.
 ## Nowe komponenty względem kitu
 
 Calendar (shadcn, brak w `src/components/ui`), RadioGroup (jest w aplikacji, nie w kicie), pasek przebiegu reklamacji, panel „Do sprawdzenia”, wskaźnik, szkielet ładowania (statyczny), powód pod wyłączonym przyciskiem.
+
+## Poprawka 2026-12-15: wspólny pasek AI z F0
+
+Decyzja użytkownika. „Popraw promptem” i „Wygeneruj ponownie” pod polem oraz własne teksty generowania, błędu i limitu zastąpił pasek F0 (spec F0 §4) nad polem odpowiedzi, z przełącznikiem wersji. Ten sam pasek jest w oknie uznania. Błąd nie podaje przyczyny. Tekst zmieniony ręcznie czeka na „Wstaw propozycję”. Nowy stan: „druga wersja po poprawce”. Warianty A–C i `f10.js` bez zmian.

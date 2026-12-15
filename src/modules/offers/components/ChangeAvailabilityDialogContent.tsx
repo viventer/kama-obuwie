@@ -39,7 +39,7 @@ export default function ChangeAvailabilityDialogContent({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const values = form.getValues();
-    const invalid = validateAvailability(values, "edit");
+    const invalid = validateAvailability(values);
     if (invalid) {
       showToast(invalid.message, "error");
       return;
@@ -54,7 +54,7 @@ export default function ChangeAvailabilityDialogContent({
 
   return (
     <Form {...form}>
-      <AvailabilityField sizes={sizes} mode="edit" namePrefix="" isModal />
+      <AvailabilityField sizes={sizes} namePrefix="" isModal />
       <div className="flex mt-2 gap-4">
         <Button onClick={handleSubmit} className="w-fit">
           Zapisz

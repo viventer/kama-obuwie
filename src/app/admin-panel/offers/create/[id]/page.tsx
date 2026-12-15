@@ -55,7 +55,14 @@ export default async function CreateOfferPage(props: Props) {
       <PostOfferForm
         oldOfferData={data}
         productData={productData}
-        sizes={(sizingTable?.insoleLengths ?? []).map(({ size }) => size)}
+        sizingTable={
+          sizingTable
+            ? {
+                insoleLengths: sizingTable.insoleLengths,
+                allegroId: sizingTable.allegroId,
+              }
+            : null
+        }
         options={options}
       />
     </FormWrapper>

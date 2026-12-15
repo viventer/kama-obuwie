@@ -19,10 +19,11 @@ import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import type { PostOffer, SavedWithWarnings } from "../action-schemas";
-import type { AllegroOffer, Offer, OfferWithId } from "../schemas";
+import type { Offer, OfferWithId } from "../schemas";
 import { buildSignature } from "../signature";
 import { createAllegroOffer } from "./allegro/offers";
 import { buildProductOffer, type VariantSource } from "./allegro/productOffer";
+import { SALE_TERMS } from "./allegro/saleTerms";
 import {
   type FailedSize,
   readAllegroCategory,
@@ -35,11 +36,6 @@ import { insertOffer, patchOffer } from "./store";
 
 /** Offers of one product sent to Allegro at once. */
 const CONCURRENCY = 4;
-
-const SALE_TERMS = {
-  payments: { invoice: "VAT" },
-  taxSettings: { rates: [{ rate: "23.00", countryCode: "PL" }] },
-} satisfies Partial<AllegroOffer>;
 
 /** The offer of a product that waits for "Wystaw ofertę". Creates it when there is none. */
 export async function createOfferDraft(

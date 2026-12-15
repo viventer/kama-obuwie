@@ -13,7 +13,8 @@ Gałąź główna: `feature/F9-akcje-w-tle`. TEST_SLOT: koordynator 0, S1 1, U1 
 | V1 | – | raport `v1-raport.md`, B1–B7 | 41e8887 |
 | poprawki po V1 | `feature/F9-v1-serwer`, `-ekran` | scalone, potwierdzone przez V1 (§7 raportu) | d8edb7b, 211f95a |
 | check, E2E | – | zielone na 430cf6e | – |
-| odbiór | – | czeka na logowanie użytkownika | – |
+| poprawki N1, N2 | – | koordynator, lint i typecheck | f1b1995 |
+| odbiór | – | dane przygotowane 2026-12-15 (konto VERIFIED, token Allegro, 6 akcji testowych, wpis System), czeka na akceptację | – |
 
 ## Decyzje użytkownika (2026-12-14)
 

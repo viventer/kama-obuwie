@@ -217,7 +217,7 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | 2B | F7 · wdrożenie | trwa, fala 1: gotowe S3, U1, U2, zostaje S1, TEST_SLOT 6–9. Sandbox ma uprawnienie billing, na produkcji doda je użytkownik (lista „Produkcja”) | [F7 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:59e05043d97cbd799f85961a1b7305ff7ad178de209b8f89b3b45e05ff568d5f) | `feature/F7-wyroznienia` | agent |
 | 2C | F1 · K1 publikacja | nie zaczęte, F9 w `main` | – | – | 1F |
 | 2D | F6 · domknięcie projektu | trwa (od 2026-12-15), TEST_SLOT 14, bez dev-stacku. Testy na sandboxie skończone, oferty posprzątane | [F6 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7d20988b056b3c13d368deeb0e135cc6b06f461e8d1ab02ffc7e9cdc41590c15) | `docs/F6-domkniecie` | agent, potem użytkownik (formularze) |
-| 2E | F11 · projekt | nie zaczęte | – | – | zakończenie 1F (najwyżej dwa wątki projektowe naraz) |
+| 2E | F11 · projekt | trwa (od 2026-12-15), TEST_SLOT 13, bez dev-stacku. Trzeci wątek projektowy naraz, bo użytkownik miał wolny czas i o to poprosił | [F11 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:31b2b07d4a5e5aa0142a7f30e7c4bdb1ac74bfe4c98a80d805ecdceadd18fcfa) | `docs/F11-rabaty-ilosciowe` | użytkownik (formularze) |
 | 3A–3G | etap 3 | nie zaczęte | – | – | etap 2 |
 | 4A–4C | etap 4 | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
 

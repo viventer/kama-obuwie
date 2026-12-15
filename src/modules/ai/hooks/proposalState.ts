@@ -26,6 +26,13 @@ export type ProposalSnapshot = {
   limits: AiLimits;
 };
 
+/** The limit that stops the buttons. The company budget wins: it blocks for longer. */
+export function activeLimit(limits: AiLimits): AiLimitScope | null {
+  if (limits.company === "LIMIT") return "COMPANY";
+  if (limits.user === "LIMIT") return "USER";
+  return null;
+}
+
 export const isGenerating = (state: AiProposalState): boolean =>
   state === "GENERATING" || state === "FIXING";
 

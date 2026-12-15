@@ -1,6 +1,7 @@
 import "server-only";
 
 import { publicEnv } from "@/lib/public-env";
+import { modelPublication } from "@/modules/offers/server/service";
 import type {
   BackgroundOperation,
   SystemTask,
@@ -11,6 +12,7 @@ import { testOperation } from "./test-operation";
 
 /** Features export their operations from their `server/service.ts`; they are listed here. */
 const operations: BackgroundOperation[] = [
+  modelPublication,
   // Only outside production (implementation.md §5, S1 rule 12): a message of the test type is dropped there.
   ...(publicEnv.nodeEnv === "production" ? [] : [testOperation]),
 ];

@@ -1,7 +1,27 @@
 import "server-only";
 
 import { z } from "zod";
-import type { BackgroundOperation } from "@/server/background-actions/types";
+import { AllegroError } from "@/integrations/allegro/client";
+import type { ProductWithId } from "@/modules/catalog/schemas";
+import { RetryableError } from "@/server/background-actions/errors";
+import type {
+  BackgroundOperation,
+  PerformResult,
+} from "@/server/background-actions/types";
+import { getAllegroEnv } from "@/server/env";
+import { AppError } from "@/server/errors";
+import { getDocumentFromAdminDB } from "@/server/firestore";
+import { getAllegroOffer } from "../allegro/offers";
+import {
+  connectSizeOffer,
+  createMissingSizeOffer,
+  findSizeOffer,
+  readExternalId,
+} from "../allegro/sizeOffers";
+import { addOfferToGmc } from "../gmc/sync";
+import { readOffer, requireOffer } from "../queries";
+import { dataError, toItemError } from "./fixes";
+import { PUBLICATION_TYPE, parseItemKey, publishModel } from "./model";
 
 const PublicationSettingsSchema = z.object({
   productId: z.string().min(1),
@@ -9,32 +29,27 @@ const PublicationSettingsSchema = z.object({
   draftId: z.string().min(1).optional(),
 });
 
-/**
- * Publishes a model in the background: one item is the Allegro offer of one size (`{offerId}:{size}`) or the Merchant
- * Center entry of one color (`{offerId}:gmc`, all its sizes). Not registered until `perform` and `verify` work.
- *
- * - `perform` of a size: `createMissingSizeOffer` with `context.signal` and the lock owner `{actionId}:{item key}`.
- *   After the first created offer one write sets `offersIds` and `SKU` of all colors and `creationStage: "done"`.
- * - `perform` of `gmc`: `RetryableError` "Modelu nie ma jeszcze w sklepie" until that write.
- * - `verify` of a size: `findSizeOffer`, then `connectSizeOffer` without `sent`, also for a saved id and a stock of 0:
- *   the attempt may have ended between the id and the stock. Then "done", with its `warning`. `verify` does not know
- *   when that attempt was, and Allegro lists a new offer with a delay. So when nothing is found it waits about 30 s,
- *   stops waiting when `context.signal` aborts (then "unknown"), and searches once more. Only then "not_done".
- *   A failed search is "unknown".
- * - `verify` of `gmc`: "done" or "not_done" from our offer, never "unknown", because adding again only replaces the
- *   entry. An attempt cut off by the signal is still "unknown" for the engine, so `repeatRisk.serviceHref` and
- *   `confirm` get such items too: `confirm` refuses them with a `DataError`, the person repeats them.
- * - `repeatRisk` is required: a repeat after an unknown outcome can put a second offer on sale, so a person decides.
- * - `confirmManually` is required too: `confirm` reads the Allegro offer with this number, refuses one that is ended or
- *   has another `external.id` with a `DataError`, and connects it with `connectSizeOffer`.
- * - Errors: see `createMissingSizeOffer`. `AllegroError` with 429 or 401 is a `RetryableError`, another 4xx is a
- *   `DataError` with a fix from `allegroErrors[].path`, status 0 and 5xx are thrown on unchanged.
- */
+/** Allegro lists a new offer with a delay: about 1–2.4 s in the sandbox, the rest is a margin. */
+const LISTING_DELAY_MS = 30_000;
+
 type ModelPublication = BackgroundOperation<typeof PublicationSettingsSchema>;
 
+/**
+ * Publishes a model in the background: one item is the Allegro offer of one size (`{offerId}:{size}`) or the Merchant
+ * Center entry of one color (`{offerId}:gmc`, all its sizes).
+ *
+ * - After every created or found offer `publishModel` puts the model in the shop. Only the first call changes it.
+ * - `verify` of a size connects the offer also when its id is saved or its stock is 0: the attempt may have ended
+ *   between the id and the stock. It does not know when that attempt was, so one empty search proves nothing.
+ * - `verify` of Merchant Center never answers "unknown", because adding again only replaces the entry. An attempt cut
+ *   off by the signal is still "unknown" for the engine, so `confirm` gets such items too and refuses them.
+ * - A repeat after an unknown outcome can put a second offer on sale, so a person decides (`repeatRisk`).
+ */
 export const modelPublication: ModelPublication &
-  Required<Pick<ModelPublication, "repeatRisk" | "confirmManually">> = {
-  type: "offers.publish",
+  Required<
+    Pick<ModelPublication, "repeatRisk" | "confirmManually" | "resolveWarning">
+  > = {
+  type: PUBLICATION_TYPE,
   label: "Wystawianie",
   itemNoun: ["oferta", "oferty", "ofert"],
   settings: PublicationSettingsSchema,
@@ -44,10 +59,56 @@ export const modelPublication: ModelPublication &
     serviceLabel: "Sprawdź w Allegro",
     serviceIn: "w Allegro",
     serviceFrom: "z Allegro",
-    serviceHref() {
-      throw new Error("modelPublication.serviceHref is not implemented");
+    serviceHref(item) {
+      if (parseItemKey(item.key).size === null) {
+        return "https://merchants.google.com/";
+      }
+      const isSandbox =
+        getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL.includes("allegrosandbox");
+      return `https://salescenter.allegro.com${isSandbox ? ".allegrosandbox.pl" : ""}/my-assortment`;
     },
   },
+
+  async perform(item, { actionId, settings: { productId }, signal }) {
+    const { offerId, size } = parseItemKey(item.key);
+    if (size === null) return addColorToGmc(offerId, productId, signal);
+
+    let created: Awaited<ReturnType<typeof createMissingSizeOffer>>;
+    try {
+      created = await createMissingSizeOffer(offerId, size, {
+        signal,
+        lockOwner: `${actionId}:${item.key}`,
+      });
+    } catch (error) {
+      throw await toItemError(error, { offerId, productId });
+    }
+    const { allegroId, warning } = created;
+    if (!allegroId) return { text: "Bez oferty, stan 0" };
+    await publishModel(productId, offerId);
+    return describe(allegroId, warning);
+  },
+
+  async verify(item, { settings: { productId }, signal }) {
+    const { offerId, size } = parseItemKey(item.key);
+    if (size === null) {
+      const offer = await readOffer(offerId);
+      return offer?.isAddedToMerchantCenter
+        ? { status: "done", result: GMC_RESULT }
+        : { status: "not_done" };
+    }
+    let allegroId = await findSizeOffer(offerId, size, signal);
+    if (!allegroId) {
+      await wait(LISTING_DELAY_MS, signal);
+      allegroId = await findSizeOffer(offerId, size, signal);
+    }
+    if (!allegroId) return { status: "not_done" };
+    const { warning } = await connectSizeOffer(offerId, size, allegroId, {
+      signal,
+    });
+    await publishModel(productId, offerId);
+    return { status: "done", result: describe(allegroId, warning) };
+  },
+
   confirmManually: {
     field: {
       label: "Numer oferty",
@@ -55,14 +116,104 @@ export const modelPublication: ModelPublication &
       pattern: "^\\d{10,11}$",
       hint: "Bez numeru nie połączymy oferty z naszym stanem i ceną.",
     },
-    async confirm() {
-      throw new Error("modelPublication.confirm is not implemented");
+    async confirm(item, number, { settings: { productId }, signal }) {
+      const { offerId, size } = parseItemKey(item.key);
+      const refuse = (reason: string) =>
+        dataError(reason, "offer", { offerId, productId });
+      if (size === null) {
+        throw await refuse(
+          "Wpis w Merchant Center nie ma numeru oferty. Wybierz „Nie wykonało się, ponów”: ponowne dodanie tylko go zastąpi.",
+        );
+      }
+      const expected = await readExternalId(await requireOffer(offerId), size);
+      let offer: Awaited<ReturnType<typeof getAllegroOffer>> & {
+        publication?: { status?: string };
+      };
+      try {
+        offer = await getAllegroOffer(number, signal);
+      } catch (error) {
+        const isUnknown =
+          error instanceof AllegroError && [403, 404].includes(error.status);
+        if (!isUnknown) throw error;
+        throw await refuse("Na koncie Allegro nie ma oferty o tym numerze.");
+      }
+      if (!expected || offer.external?.id !== expected) {
+        throw await refuse("Ten numer należy do innej oferty.");
+      }
+      if (offer.publication?.status === "ENDED") {
+        throw await refuse("Oferta o tym numerze jest zakończona.");
+      }
+      const { warning } = await connectSizeOffer(offerId, size, number, {
+        signal,
+      });
+      await publishModel(productId, offerId);
+      return describe(number, warning);
     },
   },
-  async perform() {
-    throw new Error("modelPublication.perform is not implemented");
-  },
-  async verify() {
-    throw new Error("modelPublication.verify is not implemented");
+
+  /** "Wyślij ponownie": only the stock and the price are missing on Allegro. */
+  async resolveWarning(item, { signal }) {
+    const { offerId, size } = parseItemKey(item.key);
+    if (size === null) return;
+    const allegroId = await findSizeOffer(offerId, size, signal);
+    if (!allegroId) {
+      throw new AppError("CONFLICT", "Tej oferty nie ma już na Allegro.");
+    }
+    const { warning } = await connectSizeOffer(offerId, size, allegroId, {
+      signal,
+    });
+    if (warning) throw new AppError("EXTERNAL", warning);
   },
 };
+
+const GMC_RESULT: PerformResult = { text: "Dodano do Merchant Center" };
+
+const describe = (allegroId: string, warning?: string): PerformResult => ({
+  text: `Oferta ${allegroId}`,
+  ...(warning
+    ? { warning: { text: warning, buttonLabel: "Wyślij ponownie" } }
+    : {}),
+});
+
+/** The entry leads to the page of the product, so the model has to be in the shop first. */
+async function addColorToGmc(
+  offerId: string,
+  productId: string,
+  signal: AbortSignal,
+): Promise<PerformResult> {
+  const offer = await requireOffer(offerId);
+  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+    "products",
+    productId,
+  );
+  const isInShop =
+    product?.creationStage === "done" &&
+    product.offersIds?.[offer.colorVariantName ?? ""] === offerId;
+  if (!isInShop) {
+    throw new RetryableError("Modelu nie ma jeszcze w sklepie.");
+  }
+  try {
+    await addOfferToGmc(offer, signal);
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+    // Google refused or did not answer. Adding again only replaces the entry.
+    if (error.code === "EXTERNAL") throw new RetryableError(error.message);
+    throw await dataError(error.message, "parameters", { offerId, productId });
+  }
+  return GMC_RESULT;
+}
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}

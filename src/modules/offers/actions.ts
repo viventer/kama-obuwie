@@ -26,12 +26,12 @@ import {
   addToMerchantCenter,
   resetLegacyMerchantCenterFlags,
 } from "./server/merchant-center";
-import { createOfferDraft, postOffer } from "./server/post-offer";
 import {
   saveProductDescription,
   saveProductParameters,
   saveProductPhotos,
 } from "./server/product-content";
+import { createOfferDraft, postOffer } from "./server/publication/form";
 import { getAllegroSyncStatus } from "./server/queries";
 import { startAllegroSync } from "./server/sync/startSync";
 

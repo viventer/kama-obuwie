@@ -74,8 +74,10 @@ Tylko obuwie. Akcesoria poza tą wersją.
 
 - **Story:** zdjęcia po imporcie same się wycinają. Złe wycięcie podmieniam własnym plikiem wyciętym ręcznie.
 - **Implementacja:**
-  - nowy kod w TS (obecny skrypt w Pythonie nie jest bazą) jako job w tle (QStash),
-  - technika (model ONNX na otwartej licencji albo płatne API) do wyboru w spec po porównaniu na naszych zdjęciach,
+  - skrypt właściciela ([obrobka.py](features/F1b-usuwanie-tla/skrypt-wlasciciela/obrobka.py) z ustawieniami) dopracowany i przepisany na TypeScript, jako akcja w tle F9,
+  - program działa u nas, bez płatnych usług i bez generatywnego AI,
+  - wycinanie lokalnym modelem, na start BiRefNet ze skryptu (rembg). Próba na naszych zdjęciach może wskazać inny lokalny model,
+  - znane wady skryptu: ucina jasne części buta, zostawia podstawkę, zostawia tło wokół odstających elementów,
   - wersje zdjęcia: surowe, wycięte automatycznie, podmienione.
 
 ### F0. Fundament AI (techniczny, bez osobnego ekranu)
@@ -183,8 +185,8 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 ## 8. Ryzyka i otwarte pytania
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
-- Usuwanie tła: jakość do porównania przed wyborem techniki, licencje bibliotek do sprawdzenia (np. AGPL).
-- **Model do zdjęć AI nieustalony.** Dziś zdjęcia powstają w ChatGPT (domyślnie model „6.2 Sol”, w trudnych przypadkach „6.2 Astra”), ale nie wiadomo, który model obrazów jest pod spodem. W spec F5: wybór modelu dostępnego w AI Gateway, porównanie jakości z obecnymi zdjęciami, koszt na zdjęcie i weryfikacja, że mieści się w budżecie: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
+- Usuwanie tła: jakość do sprawdzenia na naszych zdjęciach. Przy BiRefNet także pamięć i czas na serwerze oraz licencja modelu i bibliotek.
+- **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Nie wiadomo, który dokładnie model działa w ChatGPT, więc wynik może się różnić. Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji. Spec F5 sprawdza koszt: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
 - Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
 
 ## 9. Zmiany planu
@@ -211,3 +213,6 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-15 | F1: blokada całego modelu zamiast etapu, bez filtra „mój etap”, otwarte karty pamiętane w przeglądarce, publikacja jako akcja w tle F9, bez migracji `creationStage` i z usunięciem starych ekranów (akcesoria bez ścieżki wystawiania) | domknięcie projektu F1, decyzje P7–P13 | użytkownik |
+| 2026-12-15 | F5: bez porównania modeli zdjęć przed wdrożeniem. Start z modelem obrazów OpenAI, jakość oceniana na produkcji, w dev bez testów jakości | porównanie w dev nie jest potrzebne, każde zdjęcie i tak zatwierdza człowiek | użytkownik |
+| 2026-12-15 | F1b: bazą jest skrypt właściciela przepisany na TypeScript. Bez płatnych usług i bez generatywnego AI. Zastępuje porównanie technik i zapis, że skrypt nie jest bazą | skrypt wymaga tylko lekkiego dopracowania | użytkownik |
+| 2026-12-15 | F1b: wycinanie lokalnym modelem (BiRefNet ze skryptu albo lepszy), nie klasycznym algorytmem | skrypt już z niego korzysta, resztę błędów poprawia ręczna podmiana zdjęcia | użytkownik |

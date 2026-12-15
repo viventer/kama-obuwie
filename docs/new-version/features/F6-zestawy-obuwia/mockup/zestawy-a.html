@@ -42,7 +42,24 @@
     .progress { height: 0.375rem; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 12%, transparent); overflow: hidden; }
     .progress > i { display: block; height: 100%; background: var(--primary); }
     .notice { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: 0.875rem; }
-    .result td { white-space: normal; }
+    /* Pas akcji w tle: wygląd z makiety F9 (akcje-d.css), w kodzie gotowy komponent ActionBlock. */
+    :root { --zle: color-mix(in oklab, var(--destructive) 65%, var(--foreground)); --dobrze: color-mix(in oklab, var(--success) 75%, var(--foreground)); --fokus: #7fb2d9; }
+    :root.light { --fokus: #2e5e90; }
+    .zle { color: var(--zle); } .dobrze { color: var(--dobrze); }
+    .akcja { border: 1px solid var(--border); font-size: 0.875rem; line-height: 1.25rem; }
+    .pas { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 13.5rem 24rem; align-items: center; gap: 0 0.875rem; min-height: 3.75rem; padding: 0.5rem 0.875rem; background: var(--card); }
+    .postep { height: 0.375rem; margin-block: 0.125rem; overflow: hidden; border-radius: 1rem; background: color-mix(in oklab, var(--foreground) 18%, transparent); }
+    .postep > span { display: block; height: 100%; background: var(--fokus); transition: width 0.6s; }
+    .wiersz { display: grid; grid-template-columns: 1.25rem 16rem minmax(0, 1fr) auto; align-items: center; gap: 0 0.875rem; min-height: 3.5rem; padding: 0.5rem 0.875rem; border-top: 1px solid var(--border); }
+    .kroki { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+    .rozwin { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--muted-foreground); font-size: 0.75rem; text-decoration: underline; text-underline-offset: 3px; }
+    .linia { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0.5rem; padding: 0.375rem 0.875rem 0.375rem 3rem; }
+    .szczegoly { border-top: 1px solid var(--border); padding-block: 0.25rem; }
+    .proposal.sent .proposal-head { color: var(--muted-foreground); }
+    .proposal.flash { outline: 2px solid var(--fokus); outline-offset: 1px; }
+    .broken-row { display: grid; grid-template-columns: 16rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.5rem 1rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .broken { border: 1px solid var(--border); border-radius: var(--radius-xs); }
+    .broken > .notice { border: 0; }
     .tcheck { width: 6rem; }
     .list { margin: 0; padding-left: 1.1rem; font-size: 0.875rem; }
   </style>
@@ -67,7 +84,8 @@
           <div class="select-item" data-season="Zima" data-close aria-selected="true">Zima</div>
         </div>
       </div>
-      <button class="btn"><svg class="icon"><use href="../../../shared/icons.svg#i-refresh-cw"/></svg> Przygotuj propozycje</button>
+      <a class="btn btn-ghost" href="#sezony-kategorii">Sezony kategorii</a>
+      <button class="btn" data-prepare><svg class="icon"><use href="../../../shared/icons.svg#i-refresh-cw"/></svg> Przygotuj propozycje</button>
     </div>
   </div>
 
@@ -76,35 +94,17 @@
     <span class="grow">Propozycje są przygotowane dla innego sezonu. Przygotuj je ponownie, żeby zmienić dobór.</span>
   </div>
 
-  <div data-states="Gotowe,Przed pierwszym użyciem,Sprawdzanie,Wszystko ma zestaw,Błąd,Brak sezonów">
-    <div data-when="Gotowe">
-      <div class="tabs" id="tabs">
-        <div class="actionbar row between">
-          <div class="tabs-list" id="tab-list">
-            <button class="tabs-trigger" data-list="new" data-state="active">Nowe <span data-count="new"></span></button>
-            <button class="tabs-trigger" data-list="old" data-state="inactive">Starsze bez zestawu <span data-count="old"></span></button>
-            <button class="tabs-trigger" data-list="warn" data-state="inactive">Wymagają uwagi <span data-count="warn"></span></button>
-          </div>
-          <div class="row">
-            <span class="text-sm text-muted">Sprawdzono dziś o 9:14</span>
-            <button class="btn btn-important" id="publish"></button>
-          </div>
-        </div>
-      </div>
-      <div class="stack gap-2" id="proposals" style="margin-top: 0.5rem"></div>
-    </div>
-
+  <div data-states="Gotowe,Publikowanie,Opublikowano,Część nieudana,Niedziałające zestawy,Brak sezonów,Przed pierwszym użyciem,Sprawdzanie,Wszystko ma zestaw,Błąd">
     <div data-when="Przed pierwszym użyciem" class="empty">
       <svg class="icon icon-xl"><use href="../../../shared/icons.svg#i-package"/></svg>
       <p class="font-medium">Nie ma jeszcze propozycji</p>
       <p class="text-sm text-muted" style="max-width: 30rem">Sprawdzimy aktywne oferty i zestawy na Allegro, a potem dobierzemy obuwie z sezonu. Nic nie zostanie opublikowane bez Twojej zgody.</p>
-      <button class="btn btn-important">Przygotuj propozycje</button>
+      <button class="btn btn-important" data-state-go="Sprawdzanie">Przygotuj propozycje</button>
     </div>
 
     <div data-when="Sprawdzanie" class="empty">
-      <p class="font-medium row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Sprawdzam zestawy na Allegro: 214 z 388</p>
-      <div class="progress" style="width: 24rem"><i style="width: 55%"></i></div>
-      <p class="text-sm text-muted">Możesz wyjść z tej strony. Propozycje będą tu czekać.</p>
+      <p class="font-medium row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Sprawdzam oferty i zestawy na Allegro</p>
+      <p class="text-sm text-muted">Możesz wyjść z tej strony. Damy znać, gdy propozycje będą gotowe.</p>
     </div>
 
     <div data-when="Wszystko ma zestaw" class="empty">
@@ -116,65 +116,52 @@
     <div data-when="Błąd" class="empty">
       <svg class="icon icon-xl text-destructive"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
       <p class="font-medium">Nie udało się pobrać wszystkich zestawów z Allegro</p>
-      <p class="text-sm text-muted" style="max-width: 32rem">Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na modele bez zestawu. Spróbuj ponownie za kilka minut.</p>
-      <button class="btn">Spróbuj ponownie</button>
+      <p class="text-sm text-muted" style="max-width: 32rem">Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na modele bez zestawu. Panel próbował 3 razy.</p>
+      <button class="btn" data-state-go="Sprawdzanie">Spróbuj ponownie</button>
     </div>
 
-    <div data-when="Brak sezonów">
+  </div>
+
+  <div id="with-list" class="stack gap-4">
+    <div class="notice" data-only="Brak sezonów">
+      <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+      <span class="grow">4 kategorie nie mają ustawionego sezonu, więc nie trafią do zestawów: mokasyny, espadryle, japonki, obuwie robocze.</span>
+      <a class="btn btn-sm btn-outline" href="#sezony-kategorii">Ustaw sezony</a>
+    </div>
+    <div class="broken" data-only="Niedziałające zestawy">
       <div class="notice">
         <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
-        <span class="grow">4 kategorie nie mają ustawionego sezonu, więc nie trafią do zestawów: mokasyny, espadryle, japonki, obuwie robocze.</span>
-        <a class="btn btn-sm btn-outline" href="#sezony-kategorii">Ustaw sezony</a>
+        <span class="grow"><span class="font-medium">3 Wasze zestawy nie działają, bo dobrane buty się wyprzedały.</span><br>
+          <span class="text-muted">Zestaw wróci sam, gdy buty znów będą na stanie. Jeśli ich nie będzie, usuń zestaw w Allegro, a przy następnym sprawdzeniu model dostanie nową propozycję.</span></span>
+        <button class="btn btn-sm btn-ghost" id="broken-toggle" aria-expanded="true" aria-controls="broken-list">Ukryj</button>
       </div>
-      <p class="mockup-note" style="margin-top: 1rem">Pasek pojawia się nad listą propozycji. Lista pod nim wygląda jak w stanie „Gotowe”.</p>
-    </div>
-  </div>
-</section>
-
-<section data-screen="Wynik" class="stack gap-4">
-  <div data-states="W trakcie,Wszystko gotowe,Część nieudana" data-initial="Część nieudana">
-    <div data-when="W trakcie" class="stack">
-      <h1 class="text-2xl font-medium">Publikuję zestawy: 3 z 6</h1>
-      <div class="progress"><i style="width: 50%"></i></div>
-      <p class="text-sm text-muted">Nie zamykaj tej strony. Jeśli ją zamkniesz, pozostałe zestawy nie powstaną, a te modele wrócą na listę przy następnym sprawdzeniu.</p>
-      <div class="table-container"><table class="table result"><tbody>
-        <tr><td>Półbuty męskie Norvik 415</td><td class="text-success">Opublikowany</td></tr>
-        <tr><td>Botki damskie Lavora 2207</td><td class="text-success">Opublikowany</td></tr>
-        <tr><td>Kapcie damskie Domisia 118</td><td class="text-success">Opublikowany</td></tr>
-        <tr><td>Śniegowce dziecięce Pikolo 77</td><td><span class="row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Publikuję…</span></td></tr>
-        <tr><td>Trzewiki męskie Norvik 820</td><td class="text-muted">Czeka</td></tr>
-      </tbody></table></div>
-    </div>
-    <div data-when="Wszystko gotowe" class="empty">
-      <svg class="icon icon-xl text-success"><use href="../../../shared/icons.svg#i-check-check"/></svg>
-      <h1 class="text-2xl font-medium">Opublikowano 6 zestawów</h1>
-      <p class="text-sm text-muted">Usunięto 2 automatyczne zestawy Allegro. Trzewiki męskie Norvik 812 nie mają teraz zestawu i pojawią się przy następnym sprawdzeniu.</p>
-      <a class="btn" href="#propozycje">Wróć do propozycji</a>
-    </div>
-    <div data-when="Część nieudana" class="stack">
-      <div class="row between">
-        <h1 class="text-2xl font-medium">Opublikowano 4 z 6 zestawów</h1>
-        <a class="btn btn-outline" href="#propozycje">Wróć do propozycji</a>
+      <div id="broken-list">
+        <div class="broken-row"><div><div class="font-medium">Norvik 377</div><div class="text-xs text-muted">Trzewiki męskie, 12 ofert</div></div><span>Wyprzedane: Kapcie (Domisia 301)</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
+        <div class="broken-row"><div><div class="font-medium">Lavora 2098</div><div class="text-xs text-muted">Botki damskie, 6 ofert</div></div><span>Wyprzedane: Kozaki (Tamaro Iga), Śniegowce (Lavora Polar)</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
+        <div class="broken-row"><div><div class="font-medium">Pikolo 41</div><div class="text-xs text-muted">Trampki dziecięce, 8 ofert</div></div><span>Wyprzedane: pasta do butów bezbarwna 75 ml</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
       </div>
-      <div class="table-container"><table class="table result">
-        <thead><tr><th>Model</th><th>Wynik</th><th></th></tr></thead>
-        <tbody>
-          <tr><td>Śniegowce dziecięce Pikolo 77, zestaw 2 z 2</td><td><span class="text-destructive">Nie powstał.</span> Allegro: dwie oferty dotyczą tego samego produktu.</td><td class="row end"><a class="btn btn-sm" href="#propozycje">Popraw propozycję</a></td></tr>
-          <tr><td>Trzewiki męskie Norvik 820</td><td><span class="text-destructive">Nie powstał.</span> W międzyczasie ktoś dodał zestaw do tego modelu.</td><td></td></tr>
-          <tr><td>Botki damskie Lavora 2207</td><td>Zestaw powstał, ale <span class="text-destructive">automatyczny zestaw Allegro nie został usunięty.</span></td><td class="row end"><button class="btn btn-sm">Usuń ponownie</button></td></tr>
-          <tr><td>Półbuty męskie Norvik 415</td><td class="text-success">Opublikowany, usunięto 1 automatyczny zestaw</td><td></td></tr>
-          <tr><td>Kapcie damskie Domisia 118</td><td class="text-success">Opublikowany</td><td></td></tr>
-          <tr><td>Śniegowce dziecięce Pikolo 77, zestaw 1 z 2</td><td class="text-success">Opublikowany</td><td></td></tr>
-        </tbody>
-      </table></div>
+    </div>
+    <div id="action" aria-live="polite"></div>
+    <div>
+      <div class="tabs" id="tabs">
+        <div class="actionbar row between">
+          <div class="tabs-list" id="tab-list">
+            <button class="tabs-trigger" data-list="new" data-state="active">Nowe <span data-count="new"></span></button>
+            <button class="tabs-trigger" data-list="old" data-state="inactive">Starsze bez zestawu <span data-count="old"></span></button>
+            <button class="tabs-trigger" data-list="warn" data-state="inactive">Wymagają uwagi <span data-count="warn"></span></button>
+          </div>
+          <div class="row">
+            <span class="text-sm text-muted">Sprawdzono dziś o 9:14, pominięto 3 modele bez kategorii</span>
+            <button class="btn btn-important" id="publish"></button>
+          </div>
+        </div>
+      </div>
+      <div class="stack gap-2" id="proposals" style="margin-top: 0.5rem"></div>
     </div>
   </div>
 </section>
 
 <section data-screen="Sezony kategorii" class="stack gap-4">
-  <p class="mockup-note">Do wyboru. Tabela zbiorcza wystarcza na jednorazowe ustawienie wszystkich kategorii. Pole w formularzu wymaga otwarcia każdej kategorii osobno.</p>
-  <div data-states="Tabela zbiorcza,Pole w formularzu" data-states-label="Rozwiązanie">
-    <div data-when="Tabela zbiorcza" class="stack">
       <div class="row between">
         <div class="stack gap-1">
           <h1 class="text-2xl font-medium">Sezony kategorii</h1>
@@ -186,21 +173,6 @@
         <thead><tr><th>Kategoria</th><th class="tcheck">Wiosna</th><th class="tcheck">Lato</th><th class="tcheck">Jesień</th><th class="tcheck">Zima</th></tr></thead>
         <tbody></tbody>
       </table></div>
-    </div>
-    <div data-when="Pole w formularzu" class="stack" style="max-width: 32rem">
-      <h1 class="text-2xl font-medium">Edytuj kategorię</h1>
-      <div class="field"><label class="label" for="cn">Nazwa</label><input class="input" id="cn" value="trzewiki"></div>
-      <div class="field"><span class="label">Kategoria główna</span><button class="select"><span>obuwie męskie</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button></div>
-      <div class="field"><span class="label">Kategoria Allegro</span><button class="select"><span>Trzewiki</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button></div>
-      <div class="field"><span class="label">Sezony w zestawach</span>
-        <div class="toggle-group" data-multiple style="justify-content: flex-start">
-          <button class="toggle toggle-outline">Wiosna</button><button class="toggle toggle-outline">Lato</button><button class="toggle toggle-outline" data-state="on">Jesień</button><button class="toggle toggle-outline" data-state="on">Zima</button>
-        </div>
-        <span class="field-description">Bez sezonu kategoria nie trafia do zestawów.</span>
-      </div>
-      <button class="btn btn-outline" style="width: fit-content">Zapisz</button>
-    </div>
-  </div>
 </section>
 </main>
 
@@ -220,12 +192,26 @@
   <div class="dialog" role="dialog" aria-labelledby="confirm-title">
     <div class="dialog-header">
       <h2 class="dialog-title" id="confirm-title"></h2>
-      <p class="dialog-description">Zestawy będą bez rabatu i wyświetlą się tylko w ofertach nowych modeli.</p>
+      <p class="dialog-description">Zestawy będą bez rabatu i wyświetlą się tylko w ofertach nowych modeli. Publikacja działa w tle, możesz wyjść z tej strony.</p>
     </div>
     <div id="confirm-body" class="stack gap-2 text-sm"></div>
     <div class="dialog-footer">
       <button class="btn btn-outline" data-close>Anuluj</button>
       <button class="btn btn-important" data-close data-go>Opublikuj</button>
+    </div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="again" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="again-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="again-title">Przygotować propozycje od nowa?</h2>
+      <p class="dialog-description">Nowe propozycje zastąpią obecne. Przepadną poprawki w modelach: <span id="again-models"></span>.</p>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>Anuluj</button>
+      <button class="btn btn-important" data-close data-state-go="Sprawdzanie">Przygotuj od nowa</button>
     </div>
     <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
   </div>
@@ -279,7 +265,7 @@ const P = [
   { list: "old", cat: "Kozaki", date: "2 paź", model: M("Lavora Ada", "d", [1,3,4,4,2,0], 1), slots: pick("d", [["Botki",1],["Kapcie",0],["Sneakersy",0],["Śniegowce",0]]) },
   { list: "warn", cat: "Halówki", date: "4 gru", model: M("Pikolo Set", "y", [3,4,5,4,5,3], 1), slots: pick("y", [["Trampki",0]]) },
   { list: "warn", cat: "Półbuty", date: "28 lis", model: M("Norvik 398", "m", [0,0,0,0,5,4], 1), slots: pick("m", [["Trzewiki",0],["Sneakersy",0],["Śniegowce",0]]), partial: "41–44" },
-].map((p) => ({ ...p, checked: p.list === "new", open: false }));
+].map((p, id) => ({ ...p, id, checked: p.list === "new", open: false }));
 
 const $ = (id) => document.getElementById(id);
 const icon = (n, c = "") => `<svg class="icon ${c}"><use href="../../../shared/icons.svg#i-${n}"/></svg>`;
@@ -290,14 +276,80 @@ const cats = (p) => 1 + p.slots.length;
 const ready = (p) => cats(p) >= 3;
 const sizes = (m) => Object.entries(m.s).map(([r, n]) => n ? `<span class="size"><b>${r}</b> ${plural(n, "para", "pary", "par")}</span>` : `<span class="size size-none">${r}</span>`).join("");
 const meta = (m) => `${plural(m.colors, "kolor", "kolory", "kolorów")}, ${plural(m.o, "oferta", "oferty", "ofert")}`;
-let tab = "new", target = null;
+let tab = "new", target = null, state = "Gotowe", timer = null, flash = null;
+
+// Publikacja w tle (F9). Jeden element = jeden zestaw. st: done, run, wait, data, again, warn.
+let ACTION = null;
+const item = (id, part, st, why = "", btn = "") => ({ id, part, st, why, btn });
+const itemName = (e) => P[e.id].model.name + (P[e.id].split ? `, zestaw ${e.part} z ${P[e.id].split}` : "");
+const PRESET = {
+  "Publikowanie": () => [item(0,1,"done"), item(1,1,"done"), item(2,1,"run"), item(3,1,"run"), item(3,2,"wait"), item(4,1,"wait")],
+  "Opublikowano": () => [item(0,1,"done"), item(1,1,"done"), item(2,1,"done"), item(3,1,"done"), item(3,2,"done"), item(4,1,"done")],
+  "Część nieudana": () => [item(0,1,"done"), item(3,1,"done"),
+    item(1,1,"data","Oferta „Kozaki Lavora Nela 38” zakończyła się w trakcie publikacji. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu."),
+    item(4,1,"data","Oferty „Domisia 340 41” i „Domisia 340 42” mają w Allegro ten sam produkt, a w zestawie może być tylko jedna. Niczego nie zmieniliśmy."),
+    item(3,2,"again","Allegro nie odpowiada. 3 próby"),
+    item(2,1,"warn","Zestaw powstał, ale nie wyświetla się w rozmiarze 38.","Wyświetl we wszystkich")],
+};
+const BAD = ["data", "again", "warn"], BUSY = ["run", "wait"];
+const ofModel = (i) => (ACTION ?? []).filter((e) => e.id === i);
+const busy = (i) => ofModel(i).some((e) => BUSY.includes(e.st));
+const published = (i) => ofModel(i).length > 0 && ofModel(i).every((e) => ["done", "warn"].includes(e.st));
+const failed = (i) => ofModel(i).find((e) => ["data", "again"].includes(e.st));
+const visible = (p) => !published(p.id);
+
+function setState(name) { [...document.querySelectorAll(".mockup-states button")].find((b) => b.textContent === name)?.click(); }
+function onState(name) {
+  clearInterval(timer);
+  state = name; ACTION = PRESET[name]?.() ?? null; flash = null;
+  for (const p of P) { p.checked = p.list === "new" && !ACTION; p.open = false; }
+  draw();
+}
+function draw() {
+  const list = ["Gotowe", "Niedziałające zestawy", "Brak sezonów", ...Object.keys(PRESET)].includes(state);
+  $("with-list").hidden = !list;
+  document.querySelectorAll("[data-only]").forEach((n) => (n.hidden = n.dataset.only !== state));
+  action(); render();
+}
+function run() { // każdy krok kończy jeden element, jak prawdziwa akcja
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const now = ACTION.find((e) => e.st === "run"); if (now) now.st = "done";
+    const next = ACTION.find((e) => e.st === "wait"); if (next && !ACTION.some((e) => e.st === "run")) next.st = "run";
+    if (!ACTION.some((e) => BUSY.includes(e.st))) clearInterval(timer);
+    action(); render();
+  }, 1500);
+}
+let details = false;
+function action() {
+  if (!ACTION) return ($("action").innerHTML = "");
+  const n = (...st) => ACTION.filter((e) => st.includes(e.st)).length, all = ACTION.length, bad = n(...BAD), done = n("done");
+  const running = n(...BUSY) > 0, ends = all - n(...BUSY);
+  const head = running ? `Trwa, ${ends} z ${all}` : bad ? `Nieudane: ${bad}` : "Udana";
+  const sub = running ? [bad && `<b>nieudane: ${bad}</b>`, `w toku: ${n("run")}`, n("wait") && `czeka: ${n("wait")}`].filter(Boolean).join(", ") : `udane ${done} z ${all}`;
+  const rows = ACTION.map((e, k) => ({ ...e, k })).filter((e) => BAD.includes(e.st)).map((e) => {
+    const name = itemName(e), [ic, title] = { data: ["pencil", "Do poprawy"], again: ["circle-alert", "Nieudane"], warn: ["triangle-alert", "Udane z ostrzeżeniem"] }[e.st];
+    const btns = e.st === "data" ? `<button class="btn btn-sm btn-important" data-fix="${e.id}" aria-label="Popraw propozycję: ${name}">${icon("pencil")} Popraw propozycję</button><button class="btn btn-sm btn-outline" data-retry="${e.k}" aria-label="Ponów: ${name}">${icon("refresh-cw")} Ponów</button>`
+      : `<button class="btn btn-sm btn-important" data-retry="${e.k}" aria-label="${e.btn || "Ponów"}: ${name}">${icon("refresh-cw")} ${e.btn || "Ponów"}</button>`;
+    return `<li class="wiersz">${icon(ic, "zle")}<div><p class="font-medium">${name}</p><p class="text-xs text-muted">${P[e.id].cat} ${ROOT[P[e.id].model.root]}</p></div><div><p class="font-medium">${title}</p><p>${e.why}</p></div><div class="kroki">${btns}</div></li>`;
+  }).join("");
+  const line = (st, label, ic, cls) => n(st) ? `<div class="linia"><span class="row gap-1">${icon(ic, cls)} ${label} (${n(st)})</span><span>${ACTION.filter((e) => e.st === st).map(itemName).join(" · ")}</span></div>` : "";
+  $("action").innerHTML = `<div class="akcja"><div class="pas">${running ? icon("loader-circle", "icon-lg spin") : bad ? icon("circle-alert", "icon-lg zle") : icon("circle-check", "icon-lg dobrze")}
+    <div><h2 class="font-medium">Publikacja zestawów (${all})</h2><p class="text-xs text-muted">Anna, dziś o 9:20</p></div>
+    <div><p class="font-medium">${head}</p>${running ? `<div class="postep" role="progressbar" aria-label="Postęp publikacji" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${ends}"><span style="width:${100 * ends / all}%"></span></div>` : ""}<button class="rozwin" id="details" aria-expanded="${details}">${sub} ${icon("chevron-down", "icon-sm chev")}</button></div>
+    <div class="kroki">${running && n("wait") ? `<button class="btn btn-sm btn-outline" data-stop>${icon("circle-stop")} Zatrzymaj</button>` : ""}${!running && bad ? `<button class="btn btn-sm btn-ghost" data-resolve>${icon("check-check")} Oznacz jako załatwione</button>` : ""}</div></div>
+    ${rows ? `<ul style="margin:0;padding:0;list-style:none">${rows}</ul>` : ""}
+    ${details ? `<div class="szczegoly">${line("done", "Udane", "check", "dobrze")}${line("run", "W toku", "loader-circle", "spin")}${line("wait", "Czeka", "clock", "text-muted")}</div>` : ""}</div>`;
+}
 
 function flags(p) {
-  const out = [];
+  const out = [], bad = failed(p.id);
+  if (busy(p.id)) return `<div class="flags"><span class="flag">${icon("loader-circle", "icon-sm spin")} Publikuję w tle. Propozycję można znów zmienić, gdy publikacja się skończy.</span></div>`;
+  if (bad) out.push(`<span class="flag flag-warn">${icon("circle-alert", "icon-sm zle")} <span><b>Ostatnia publikacja się nie udała.</b> ${bad.why}${bad.st === "again" ? "." : ""}</span></span>`);
   if (!ready(p)) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Za mało kategorii z sezonu: ${cats(p)} z 3. Dodaj kategorię, żeby opublikować.</span>`);
   if (p.partial) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Rozmiary ${p.partial} mają już Wasz zestaw. Ten obejmie tylko pozostałe.</span>`);
-  if (p.removal) out.push(`<span class="flag">${icon("trash-2", "icon-sm")} Usunie automatyczny zestaw Allegro</span>`);
-  if (p.split) out.push(`<span class="flag">${icon("info", "icon-sm")} Powstaną ${p.split} zestawy, bo model ma ${p.model.o} ofert, a limit to 30</span>`);
+  if (p.removal && !bad) out.push(`<span class="flag">${icon("trash-2", "icon-sm")} Usunie automatyczny zestaw Allegro</span>`);
+  if (p.split && !bad) out.push(`<span class="flag">${icon("info", "icon-sm")} Powstaną ${p.split} zestawy, bo model ma ${p.model.o} ofert, a limit to 30</span>`);
   return out.length ? `<div class="flags">${out.join("")}</div>` : "";
 }
 
@@ -324,19 +376,22 @@ function body(p, i) {
 }
 
 function render() {
-  for (const l of ["new", "old", "warn"]) document.querySelector(`[data-count="${l}"]`).textContent = P.filter((p) => p.list === l).length;
-  $("proposals").innerHTML = P.map((p, i) => p.list !== tab ? "" : `<article class="proposal">
+  for (const l of ["new", "old", "warn"]) document.querySelector(`[data-count="${l}"]`).textContent = P.filter((p) => p.list === l && visible(p)).length;
+  $("proposals").innerHTML = P.map((p, i) => p.list !== tab || !visible(p) ? "" : `<article class="proposal ${busy(i) ? "sent" : ""} ${flash === i ? "flash" : ""}" id="p-${i}">
     <div class="proposal-head">
-      <input type="checkbox" class="checkbox" data-check="${i}" ${p.checked ? "checked" : ""} ${ready(p) ? "" : "disabled"} aria-label="Zaznacz ${p.model.name}">
+      <input type="checkbox" class="checkbox" data-check="${i}" ${p.checked ? "checked" : ""} ${ready(p) && !busy(i) ? "" : "disabled"} aria-label="Zaznacz ${p.model.name}">
       <span class="thumb">${icon("image", "icon-lg")}</span>
       <div style="min-width: 0"><div class="font-medium">${p.model.name}</div><div class="text-sm text-muted">${p.cat} ${ROOT[p.model.root]}, od ${p.date}</div></div>
       <div class="picks">${p.slots.map((s) => `<div class="pick"><span class="text-muted">${s.cat}</span><span title="${s.models.map((m) => m.name).join(", ")}">${s.models.map((m) => m.name).join(", ")}</span></div>`).join("")}</div>
-      <button class="btn btn-icon btn-ghost" data-toggle="${i}" aria-expanded="${p.open}" aria-label="Szczegóły ${p.model.name}">${icon("chevron-down", "chev")}</button>
+      <button class="btn btn-icon btn-ghost" ${busy(i) ? "disabled" : ""} data-toggle="${i}" aria-expanded="${p.open}" aria-label="Szczegóły ${p.model.name}">${icon("chevron-down", "chev")}</button>
       ${flags(p)}
     </div>${p.open ? body(p, i) : ""}</article>`).join("");
-  const n = P.filter((p) => p.checked).reduce((a, p) => a + bundles(p), 0);
+  const n = P.filter((p) => p.checked).reduce((a, p) => a + (failed(p.id) ? 1 : bundles(p)), 0);
+  if (!P.some((p) => p.list === tab && visible(p))) $("proposals").innerHTML = `<p class="text-sm text-muted" style="padding: 2rem 1rem">Wszystkie propozycje z tej zakładki są opublikowane.</p>`;
   $("publish").textContent = n ? `Opublikuj ${plural(n, "zestaw", "zestawy", "zestawów")}` : "Opublikuj";
   $("publish").disabled = !n;
+  const going = (ACTION ?? []).some((e) => BUSY.includes(e.st)), prep = document.querySelector("[data-prepare]");
+  prep.disabled = going || state === "Sprawdzanie"; prep.title = going ? "Poczekaj na koniec publikacji" : "";
 }
 
 function picker(mode, at) {
@@ -365,31 +420,53 @@ document.addEventListener("click", (e) => {
   if (se) { $("season").textContent = se.dataset.season; document.querySelectorAll("[data-season]").forEach((b) => b.setAttribute("aria-selected", b === se)); $("season-changed").hidden = se.dataset.season === "Zima"; }
   if (act) {
     const at = act.dataset.at.split(",").map(Number), p = P[at[0]];
-    if (act.dataset.act === "remove") { const s = p.slots[at[1]]; s.models.splice(at[2], 1); if (!s.models.length) p.slots.splice(at[1], 1); if (!ready(p)) p.checked = false; render(); }
+    if (act.dataset.act === "remove") { p.edited = true; const s = p.slots[at[1]]; s.models.splice(at[2], 1); if (!s.models.length) p.slots.splice(at[1], 1); if (!ready(p)) p.checked = false; render(); }
     else picker(act.dataset.act, at);
   }
   if (ch) {
-    const { cat, m } = target.options[ch.dataset.choose], p = P[target.i];
+    const { cat, m } = target.options[ch.dataset.choose], p = P[target.i]; p.edited = true;
     if (target.mode === "addcat") p.slots.push({ cat, models: [m] });
     else if (target.mode === "add") p.slots[target.si].models.push(m);
     else p.slots[target.si].models[target.mi] = m;
     $("picker").hidden = true; render();
   }
   if (t.closest("#publish")) {
-    const sel = P.filter((p) => p.checked), n = sel.reduce((a, p) => a + bundles(p), 0), rem = sel.filter((p) => p.removal), others = rem.flatMap((p) => p.removal.others);
+    const sel = P.filter((p) => p.checked), n = sel.reduce((a, p) => a + (failed(p.id) ? 1 : bundles(p)), 0), rem = sel.filter((p) => p.removal && !failed(p.id)), others = rem.flatMap((p) => p.removal.others);
     $("confirm-title").textContent = `Opublikować ${plural(n, "zestaw", "zestawy", "zestawów")}?`;
-    $("confirm-body").innerHTML = `<p>Dotyczy ${plural(sel.length, "modelu", "modeli", "modeli")}.</p>` + (rem.length ? `<p class="font-medium">Usuniemy ${plural(rem.length, "automatyczny zestaw", "automatyczne zestawy", "automatycznych zestawów")} Allegro z modeli:</p><ul class="list">${rem.map((p) => `<li>${p.model.name}</li>`).join("")}</ul>` : "")
-      + (others.length ? `<p>Bez zestawu ${others.length === 1 ? "zostanie" : "zostaną"} też: ${others.join(", ")}.</p>` : "") + (rem.length ? `<p class="text-muted">Usuniętych zestawów nie da się przywrócić.</p>` : "");
+    $("confirm-body").innerHTML = `<p>Dotyczy ${plural(sel.length, "modelu", "modeli", "modeli")}.</p>` + (rem.length ? `<p class="font-medium">Najpierw usuniemy ${plural(rem.length, "automatyczny zestaw", "automatyczne zestawy", "automatycznych zestawów")} Allegro z modeli:</p><ul class="list">${rem.map((p) => `<li>${p.model.name}</li>`).join("")}</ul>` : "")
+      + (others.length ? `<p>Bez zestawu ${others.length === 1 ? "zostanie" : "zostaną"} też: ${others.join(", ")}.</p>` : "") + (rem.length ? `<p class="text-muted">Allegro nie pozwala utworzyć nowego zestawu, dopóki stary istnieje. Usuniętego nie da się przywrócić. Jeśli nowy nie powstanie, model będzie bez zestawu do czasu poprawki.</p>` : "");
     $("confirm").hidden = false;
   }
-  if (t.closest("[data-go]")) location.hash = "wynik";
+  if (t.closest("[data-go]")) {
+    const keep = (ACTION ?? []).filter((e) => e.st === "done");
+    const next = P.filter((p) => p.checked).flatMap((p) => Array.from({ length: bundles(p) }, (_, k) => item(p.id, k + 1, "wait"))).filter((e) => !keep.some((k) => k.id === e.id && k.part === e.part));
+    setState("Publikowanie"); clearInterval(timer);
+    ACTION = next; ACTION[0].st = "run"; P.forEach((p) => (p.checked = false)); action(); render(); run();
+  }
+  const go = t.closest("[data-state-go]"), fix = t.closest("[data-fix]"), again = t.closest("[data-retry]"), st = t.closest(".mockup-states button");
+  if (st) onState(st.textContent);
+  if (go) setState(go.dataset.stateGo);
+  if (t.closest("[data-prepare]")) {
+    const edited = P.filter((p) => p.edited && visible(p));
+    $("again-models").textContent = edited.map((p) => p.model.name).join(", ");
+    if (edited.length) $("again").hidden = false; else setState("Sprawdzanie");
+  }
+  if (fix) {
+    const p = P[fix.dataset.fix]; p.open = true; flash = p.id;
+    document.querySelector(`[data-list="${p.list}"]`).click(); $(`p-${p.id}`).scrollIntoView({ block: "center" });
+  }
+  if (again) { ACTION[again.dataset.retry].st = "run"; action(); render(); run(); }
+  if (t.closest("#details")) { details = !details; action(); }
+  if (t.closest("[data-stop]")) { ACTION = ACTION.filter((e) => e.st !== "wait"); action(); render(); }
+  if (t.closest("[data-resolve]")) { $("action").innerHTML = ""; }
+  if (t.closest("#broken-toggle")) { const l = $("broken-list"); l.hidden = !l.hidden; $("broken-toggle").textContent = l.hidden ? "Pokaż" : "Ukryj"; $("broken-toggle").setAttribute("aria-expanded", !l.hidden); }
 });
 document.addEventListener("change", (e) => { if (e.target.dataset.check) { P[e.target.dataset.check].checked = e.target.checked; render(); } });
 $("picker-search").addEventListener("input", (e) => pickerList(e.target.value));
 
 $("season-table").tBodies[0].innerHTML = [["Obuwie męskie"],["półbuty",1,1,1,1],["trzewiki",0,0,1,1],["sneakersy",1,1,1,1],["klapki",0,1,0,0],["kapcie",0,0,1,1],["Obuwie damskie"],["botki",0,0,1,1],["baleriny",1,1,0,0],["czółenka",1,1,1,0],["espadryle",0,0,0,0],["kozaki",0,0,1,1],["Obuwie dziecięce"],["trampki",1,1,1,1],["kalosze",1,0,1,0],["halówki",1,1,1,1],["śniegowce",0,0,0,1]]
   .map(([c, ...v]) => v.length ? `<tr><td>${c}${v.some(Boolean) ? "" : ` <span class="text-muted">brak sezonu, nie trafia do zestawów</span>`}</td>${v.map((x, i) => `<td class="tcheck"><input type="checkbox" class="checkbox" ${x ? "checked" : ""} aria-label="${c}, ${["wiosna","lato","jesień","zima"][i]}"></td>`).join("")}</tr>` : `<tr><th colspan="5">${c}</th></tr>`).join("");
-render();
+onState("Gotowe");
 </script>
 </body>
 </html>

@@ -146,7 +146,7 @@ const AiProposal = z.object({
 - Najwyżej 10 wersji. Przy jedenastej znika najstarsza niezaakceptowana. Zaakceptowana zostaje zawsze.
 - `edited` przy akceptacji: funkcja mówi, czy człowiek zmienił treść przed akceptacją (ocena promptów, D10 #12).
 - Zapis zmian stanu w transakcji: rozpoczęcie generowania sprawdza `generating`, zapis wyniku sprawdza `jobId`. Spóźniony wynik starego zlecenia nie nadpisuje nowszego.
-- Obrazy: `ai-proposals/{subjectKey}/{n}.png` w Storage, bez publicznego adresu. Funkcja przy akceptacji kopiuje obraz do swoich zdjęć (F5). Worker usuwa plik razem z wersją. Pliki po dokumentach usuniętych przez TTL sprząta reguła cyklu życia Storage: 40 dni na tym przedrostku.
+- Obrazy: `ai-proposals/{subjectKey}/{n}-{jobId}.png` w Storage, bez publicznego adresu. Funkcja przy akceptacji kopiuje obraz do swoich zdjęć (F5). Worker usuwa plik razem z wersją. Pliki po dokumentach usuniętych przez TTL sprząta reguła cyklu życia Storage: 40 dni na tym przedrostku.
 
 ### 5.2. Firestore `aiUsage/{id}`
 
@@ -203,7 +203,7 @@ const ProposalKeys = z.array(z.string().regex(/^[A-Za-z0-9_-]{1,200}$/)).min(1).
 | Firestore, Storage | `aiProposals`, `aiUsage`, obrazy propozycji | pomijalny |
 
 - **Limit czasu:** tekst 60 s, obraz 3 min (D10 #5), w granicy 4 min na wiadomość z F9. `AbortSignal` przerywa wywołanie.
-- **Ponowienia:** AI SDK `maxRetries: 1`. Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
+- **Ponowienia:** AI SDK `maxRetries: 1` dla tekstu, `0` dla obrazów (D17). Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
 - **Druga blokada:** budżet na kluczu w panelu Vercel (prod 50 USD, dev 15 USD, D1) i kredyty bez automatycznego doładowania.
 
 ## 7. AI
@@ -308,3 +308,5 @@ Dwa miejsca w kodzie, jak w F9, bo moduły zależą od siebie w jedną stronę:
 | 2026-12-15 | D13. Liczniki odtwarza suma w kodzie z samych kwot `costUsd`, bez agregacji `sum`: w Firestore wymaga ona dwóch indeksów w każdej bazie | użytkownik |
 | 2026-12-15 | D14. Nowe pole `generating.expiresAt` w `aiProposals`: termin, po którym wiszące generowanie jest pokazywane jako „Błąd” | użytkownik |
 | 2026-12-15 | D15. Na razie tylko darmowe kredyty Vercel (5 USD miesięcznie), bez zakupu 20 USD. Zmienia D1 w części o kredytach i budżecie klucza dev (budżet 5 USD, jego ustawienie niepotwierdzone). Skutki: tylko modele z darmowego poziomu, niższe limity zapytań (429), ZDR raczej niedostępne, modele obrazów niedostępne (403, sprawdzone) | użytkownik (przekazane przez wątek przygotowujący klucz) |
+| 2026-12-15 | D16. Dwa dodatki w kontrakcie dla funkcji: `getProposalVersion(actor, subjectKey, n)` (serwerowy odczyt zapisanej wersji, np. kopiowanie obrazu w F5 i ustalenie `edited`) oraz `message` z `check` w wyniku błędu dla `onResult`. `message` nigdy nie trafia do logów ani dziennika | użytkownik |
+| 2026-12-15 | D17. Obrazy bez automatycznego ponowienia (najwyżej jedna opłata na kliknięcie). Plik obrazu nazywa się `{n}-{jobId}.png`, żeby spóźnione zlecenie nie nadpisało nowszej wersji | użytkownik |

@@ -182,6 +182,7 @@ Jedna czysta funkcja `usableTitles` odsiewa wynik modelu, zanim F0 go zapisze. S
 | ma hasło reklamowe albo cenę | „tani…”, „najta…”, „okazj…”, „nowoś…”, „promocj…”, „wyprzeda…”, „przecen…”, „rabat…”, „gratis…”, całe słowa „hit” i „zł” |
 | ma markę | przy `mentionBrand: false` |
 | ma cechę bez pokrycia | słowo z rdzeniem „skór”, „zamsz”, „wodoodporn”, „ociepl”, „polsk”, „zdrowotn”, „ortopedyczn”, „antypoślizg”, a tego rdzenia nie ma w `facts`, `patternTitle` ani `instruction` |
+| nazywa skórę ekologiczną skórą | jest „skórzan…” albo „skór… naturaln…”, a każda wartość ze „skór” w `facts` jest ekologiczna. `patternTitle` tego nie usprawiedliwia, wyraźne `instruction` tak. Ta sama reguła co w [F4](../F4-opisy-ai/spec.md) §5, najlepiej jedna wspólna funkcja |
 | powtarza wcześniejszy na liście | bez różnicy wielkości liter |
 
 Z pozostałych zapisują się 3 pierwsze. Gdy nie ma ani jednego, `check` odrzuca wynik, a pole pokazuje „Błąd”. Wywołanie jest wtedy płatne i liczy się do limitów (F0).
@@ -232,7 +233,7 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 **Propozycje**
 - [ ] K1. Każdy pokazany tytuł przechodzi wszystkie reguły z tabeli w §5, także gdy model zwróci inne. Widać najwyżej 3.
 - [ ] K2. Propozycja ma 60–69 znaków, a przy krótszym limicie z F1 najwyżej tyle, ile ten limit. Ręcznie da się wpisać do limitu F1 (najwyżej 72). Po poleceniu „krócej” może mieć mniej niż 60.
-- [ ] K3. „Skórzane”, „polskie” i inne cechy z tabeli pojawiają się tylko z pokryciem w danych modelu, tytule innego koloru albo poleceniu.
+- [ ] K3. „Skórzane”, „polskie” i inne cechy z tabeli pojawiają się tylko z pokryciem w danych modelu, tytule innego koloru albo poleceniu. But, którego jedyna skóra w danych jest ekologiczna, nie dostaje tytułu ze „skórzane”.
 - [ ] K4. Marka nie pojawia się, gdy nie ma jej w żadnym podobnym tytule.
 - [ ] K5. Gdy inny kolor ma tytuł, trafia on do wejścia jako wzór. Dla nowego koloru wystawionego modelu jest to tytuł z oferty.
 - [ ] K6. Wynik bez ani jednego dobrego tytułu daje „Błąd”, a nie pustą listę.
@@ -290,6 +291,7 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 | 2026-12-15 | P4. Cechy z tabeli w §5 sprawdza kod po rdzeniach słów. Czasem odrzuci dobry tytuł, np. „ocieplane”, gdy w danych jest tylko „ciepłe” | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | P5. 42 prawdziwe tytuły zapisane w repozytorium jako wzór (`wzory-tytulow.md`). Są publiczne na Allegro, ale repozytorium na GitHubie też jest publiczne | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | Spec i plan wdrożenia zaakceptowane | użytkownik |
+| 2026-12-16 | Tytuł ze „skórzane” odpada, gdy skóra w danych modelu jest tylko ekologiczna. Wcześniejsza reguła rdzenia „skór” go przepuszczała | użytkownik |
 
 ## 11. Ryzyka
 

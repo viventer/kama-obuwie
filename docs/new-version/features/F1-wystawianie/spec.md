@@ -487,7 +487,7 @@ F1 buduje miejsca na AI, a same akcje powstają w F1b i F2–F5. **Cały przepł
 
 | Miejsce | Funkcja | Ustalone w makiecie |
 |---|---|---|
-| Usuwanie tła | F1b | startuje samo, złe wycięcie można ponowić albo podmienić plikiem |
+| Usuwanie tła | F1b | startuje samo, złe wycięcie podmienia się plikiem, a „Przywróć” wraca do wycięcia automatycznego. Bez „Wytnij ponownie” (decyzja w [F1b](../F1b-usuwanie-tla/spec.md), 2026-12-16) |
 | Parametry i cechy | F2 | propozycje i dowolna liczba pytań o to, czego nie widać na zdjęciach |
 | Tytuł | F3 | kilka propozycji dla każdego koloru. Kopiowanie między kolorami działa bez AI i jest dosłowne |
 | Opis | F4 | polecenia: Opis sprzedażowy, Specyfikacja, Zalety produktu, własne. „Wygeneruj teksty” dla całości |

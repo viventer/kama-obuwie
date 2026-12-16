@@ -76,8 +76,8 @@ Tylko obuwie. Akcesoria poza tą wersją.
 - **Implementacja:**
   - skrypt właściciela ([obrobka.py](features/F1b-usuwanie-tla/skrypt-wlasciciela/obrobka.py) z ustawieniami) dopracowany i przepisany na TypeScript, jako akcja w tle F9,
   - program działa u nas, bez płatnych usług i bez generatywnego AI,
-  - wycinanie lokalnym modelem, na start BiRefNet ze skryptu (rembg). Próba na naszych zdjęciach może wskazać inny lokalny model,
-  - znane wady skryptu: ucina jasne części buta, zostawia podstawkę, zostawia tło wokół odstających elementów,
+  - wycinanie modelem BEN3 na osobnej usłudze Cloud Run, wdrażanej automatycznie po pushu,
+  - bez ponownego wycinania: złe zdjęcie podmienia się plikiem, „Przywróć” wraca do wycięcia automatycznego. Szczegóły: [F1b](features/F1b-usuwanie-tla/spec.md),
   - wersje zdjęcia: surowe, wycięte automatycznie, podmienione.
 
 ### F0. Fundament AI (techniczny, bez osobnego ekranu)
@@ -184,7 +184,7 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 ## 8. Ryzyka i otwarte pytania
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
-- Usuwanie tła: jakość do sprawdzenia na naszych zdjęciach. Przy BiRefNet także pamięć i czas na serwerze oraz licencja modelu i bibliotek.
+- Usuwanie tła: białe buty i zbliżenia (wkładka, metka, pudełko) niesprawdzone, pierwszy taki import trzeba obejrzeć zdjęcie po zdjęciu. Czas i pamięć na Cloud Run to szacunki, zmierzy je wdrożenie na dev.
 - **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Nie wiadomo, który dokładnie model działa w ChatGPT, więc wynik może się różnić. Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji. Spec F5 sprawdza koszt: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
 - Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
 
@@ -216,6 +216,9 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F7 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F4: spec gotowa do implementacji, bez osobnej makiety. Teksty Sol (`openai/gpt-6.2-sol`), specyfikacja Luna. Cecha bez pokrycia w danych daje uwagę, a nie blokadę | projekt F4 | użytkownik |
+| 2026-12-16 | F1b: spec i plan zaakceptowane. Usługa dev w projekcie Google dev, JPEG 95, podmiana z kadrem i kolorami, „Przywróć” zamiast „Wytnij ponownie”, lekkie wygładzenie krawędzi, automatyczne wdrażanie po pushu | projekt F1b | użytkownik |
+| 2026-12-16 | F3: tytuł ze „skórzane” odpada, gdy skóra w danych jest tylko ekologiczna | luka znaleziona przy F4 | użytkownik |
+| 2026-12-16 | F11 wdrażane wcześniej, w etapie 2 | warunki spełnione, F6 czeka na K1 | użytkownik |
 | 2026-12-16 | F1b: model BEN3 (licencja MIT i DINOv3 zaakceptowana) na osobnej usłudze Cloud Run. Tylko białe tło, bez wersji przezroczystej, bez reguły na podstawkę, obecna korekta kolorów zostaje. Białe buty oceniane na produkcji | próba F1b | użytkownik |
 | 2026-12-15 | F11: spec, makieta A i plan wdrożenia gotowe. Strona z jedną tabelą kategorii, dostęp VERIFIED i ADMIN, błędy tylko w „Akcjach w tle”, bez e-maila. Start po F7 | projekt F11 | użytkownik |
 | 2026-12-15 | F6: spec gotowa do implementacji, makieta A bez ekranu „Wynik”. Automatyczny zestaw Allegro jest usuwany przed utworzeniem nowego | Allegro nie pozwala na odwrotną kolejność (test na sandboxie) | użytkownik |

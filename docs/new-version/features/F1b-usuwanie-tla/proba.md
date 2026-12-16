@@ -1,6 +1,6 @@
 # F1b: próba usuwania tła
 
-Stan na 2026-12-15. Badanie na bazie skryptu właściciela (`skrypt-wlasciciela/`), na 33 zdjęciach z `/media/oskar/nvmecommon/obrobka v2/wejscie`. Zdjęcia nie opuściły komputera, koszt 0 zł. Dokument zbiera fakty, decyzje są w pytaniach na końcu.
+Stan na 2026-12-16. Badanie na bazie skryptu właściciela (`skrypt-wlasciciela/`), na 33 zdjęciach z `/media/oskar/nvmecommon/obrobka v2/wejscie`. Zdjęcia nie opuściły komputera, koszt 0 zł. Decyzje użytkownika są na końcu i mają pierwszeństwo przed rekomendacjami w tekście.
 
 **Najkrócej:** model BEN3 poprawia 6 z 7 nieudanych zdjęć, całość działa w TypeScripcie, a koszt to najwyżej kilka dolarów miesięcznie. Nie sprawdziliśmy białych butów, bo nie ma ich w zestawie.
 
@@ -10,12 +10,12 @@ Stan na 2026-12-15. Badanie na bazie skryptu właściciela (`skrypt-wlasciciela/
 2. Najlepszy sprawdzony model to BEN3: 32 dobre, 1 do poprawy, 0 złych. Działa lokalnie, bez opłat.
 3. BEN3 ma około dwóch tygodni, więc nikt go długo nie sprawdzał. Zawiera też część na licencji DINOv3 firmy Meta. Nie zabrania ona użycia komercyjnego, ale nie jest to czyste MIT.
 4. Obecny model (BiRefNet lite) to dobry plan awaryjny: czyste MIT i 2,5–3 razy szybszy, ale 7 zdjęć z uwagami zostaje.
-5. Z tanich poprawek pomaga jedna: czyszczenie koloru krawędzi. Usuwa jasną obwódkę widoczną na ciemnym tle.
+5. Tanie poprawki obecnego modelu nie naprawiają żadnego z 7 zdjęć. Czyszczenie krawędzi pomaga tylko na ciemnym tle.
 6. Podstawki nie warto usuwać regułą w kodzie, bo reguła niszczy też czarne podeszwy i białe buty. Lepiej ustawiać ją tak, żeby nie było jej widać.
 7. Cały proces działa w Node i daje praktycznie ten sam wynik co Python (zgodność masek co najmniej 99,89%).
 8. Żaden model nie zmieści się na obecnym serwerze sklepu (512 MB). BEN3 potrzebuje 3,5 GB, obecny model 2,5 GB.
 9. Najrozsądniej uruchomić to jako osobną usługę Cloud Run, która działa tylko podczas obróbki. Szacunek: do 2 USD miesięcznie za obliczenia, prawdopodobnie 0 w darmowym limicie. Jedno zdjęcie: około 30 s.
-10. Wada „wycina jasne części buta” jest słabo sprawdzona: w zestawie nie ma ani jednego białego buta. Przed ostatecznym wyborem modelu potrzebne są takie zdjęcia.
+10. Wada „wycina jasne części buta” jest słabo sprawdzona: w zestawie nie ma ani jednego białego buta. Użytkownik zdecydował, że oceni to na produkcji.
 
 ## 1. Punkt wyjścia: obecny skrypt
 
@@ -37,7 +37,7 @@ Odtworzyłem wynik skryptu, więc porównania dotyczą tego, co właściciel ma 
 
 | Poprawka | Wynik | Ocena |
 |---|---|---|
-| Czyszczenie koloru krawędzi i węższe przejście | usuwa jasną obwódkę na ciemnym tle, na białym prawie niewidoczne | **warto** |
+| Czyszczenie koloru krawędzi i węższe przejście | usuwa jasną obwódkę na ciemnym tle, na białym niewidoczne | zbędne, używamy białego tła |
 | Usuwanie oderwanych plamek | nie było żadnej na 33 zdjęciach | bez efektu |
 | Wypełnianie dziur | wypełniło jedną dziurę (5 pikseli); naklejka w 07 ma kolor tła, więc reguła ją pomija | bez efektu |
 | Drugie przejście na przyciętym bucie | w 11 odzyskało 981 z około 59 000 brakujących pikseli | nie warto, czas ×2 |
@@ -55,7 +55,7 @@ Odtworzyłem wynik skryptu, więc porównania dotyczą tego, co właściciel ma 
 | BiRefNet lite 2K, 1536 px | gorszy: zostawia ramę namiotu w 06, 23 i 32, zjada filc w 11 i 19 | [MIT](https://huggingface.co/ZhengPeng7/BiRefNet_lite-2K) |
 
 - **BEN3 naprawia** 01, 07, 11, 28, 29 i 30. W 04 zostaje mały kawałek podstawki, w 29 jej ślad widać tylko w zbliżeniu.
-- **Wada BEN3:** drobne ząbki na krawędzi, widoczne na ciemnym tle po powiększeniu (01, 12, 24). Może pomóc lekkie wygładzenie maski (niesprawdzone).
+- **Wada BEN3:** drobne ząbki na krawędzi, widoczne po powiększeniu (np. 01, 12, 24). Może pomóc lekkie wygładzenie maski (niesprawdzone).
 - **Licencja BEN3:** autorzy podają MIT z zastrzeżeniem licencji składników. Składnikiem jest DINOv3. Jego [licencja](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) jest bezpłatna i nie zabrania użycia komercyjnego. Zabrania m.in. zastosowań wojskowych i inżynierii wstecznej, a przy przekazywaniu modelu innym wymaga dołączenia umowy. U nas model działałby tylko na serwerze. To moje odczytanie, nie porada prawna.
 - **Odrzucone przez licencję:** BRIA RMBG 1.4, 2.0 i 3.0 (bez użycia komercyjnego). Pełny BEN3 Fusion jest płatny.
 
@@ -63,7 +63,7 @@ Odtworzyłem wynik skryptu, więc porównania dotyczą tego, co właściciel ma 
 
 ## 4. TypeScript w Node
 
-Działa. Cały proces jest w jednym pliku TypeScript: obrót, kolory, maska, kadr, korekta kolorów, białe tło i wersja przezroczysta.
+Działa. Cały proces jest w jednym pliku TypeScript: obrót, kolory, maska, kadr, korekta kolorów, białe tło (oraz wersja przezroczysta, tylko na potrzeby próby).
 
 | Porównanie na 33 zdjęciach | Zgodność masek, najgorsza | Średnia |
 |---|---|---|
@@ -130,15 +130,24 @@ Pliki są tylko na tym komputerze, poza repozytorium:
 
 Katalog zajmuje 5,1 GB. Można go usunąć po decyzjach, ale przy wyborze BiRefNet lite trzeba najpierw zachować własny eksport modelu.
 
-## Pytania do użytkownika
+## Decyzje użytkownika (2026-12-16)
 
-1. **Który model?** Rekomendacja: BEN3, bo poprawia 6 z 7 nieudanych zdjęć. BiRefNet lite zostaje planem awaryjnym. Wybór jest wstępny do czasu testu z pytania 2.
-2. **Czy dasz 10–15 zdjęć białych i jasnych butów, zrobionych w tym samym miejscu?** Rekomendacja: tak, przed pisaniem kodu. To jedyna zgłoszona wada, której ten zestaw prawie nie sprawdza.
-3. **Czy akceptujesz licencję BEN3 (MIT i DINOv3)?** Rekomendacja: tak, przy użyciu tylko na naszym serwerze. Jeśli chcesz wyłącznie czyste MIT, zostaje BiRefNet lite.
-4. **Osobna usługa czy większy serwer sklepu?** Rekomendacja: osobna usługa Cloud Run. Obróbka nie spowolni wtedy sklepu. Ceną jest drugie wdrożenie do utrzymania.
-5. **Co z podstawką?** Rekomendacja: zmienić sposób robienia zdjęć (mniejsza lub głębiej wsunięta), a pojedyncze wpadki podmieniać ręcznie.
-6. **Czy zapisywać też wersję przezroczystą?** Rekomendacja: tak. Przyda się do innych teł bez ponownej obróbki, kosztem dodatkowego pliku na zdjęcie.
-7. **Czy zostawić obecne ustawienia kolorów (jasność 10, kontrast 10, nasycenie 5)?** Rekomendacja: tak, skoro to ustawienia właściciela. Brązowy zamsz wychodzi jednak wyraźnie bardziej pomarańczowy niż na surowym zdjęciu, więc warto porównać go z prawdziwym butem.
+1. **Model:** BEN3. Licencja (MIT i DINOv3) zaakceptowana.
+2. **Białe buty:** bez osobnego testu, ocena na produkcji. Złe zdjęcie podmienia się ręcznie.
+3. **Serwer:** osobna usługa Cloud Run.
+4. **Podstawka:** bez reguły w kodzie, wpadki poprawia się ręcznie.
+5. **Kolory:** obecna korekta zostaje (jasność 10, kontrast 10, nasycenie 5).
+6. **Tło:** tylko białe, zdjęć na ciemnym tle nie robimy.
+
+Wynika z tego:
+
+- **Wersji przezroczystej nie zapisujemy.** Rekomendacja wycofana: zajmowałaby drugie tyle miejsca (około 1,1 MB na zdjęcie obok 1,1 MB wersji białej), a nie ma zastosowania. W razie potrzeby można ją odtworzyć z surowego zdjęcia.
+- **Czyszczenia krawędzi nie wdrażamy.** Na białym tle nie widać różnicy.
+- **Do sprawdzenia przy implementacji:** lekkie wygładzenie maski BEN3. Drobne ząbki widać w dwukrotnym powiększeniu także na białym tle.
+
+## Dodatkowa próba (2026-12-16)
+
+W folderze `wejscie` są teraz inne zdjęcia: 8 sztuk ciemnoszarych kapci z jasnym futerkiem. BEN3 bez czyszczenia krawędzi: 8 dobrych z 8. Futerko jest całe, rama namiotu i plastikowy element w tle zniknęły. Podgląd: `/home/oskar/.cache/kama-f1b/sheets/nowe.jpg`. Pierwotnych 33 surowych zdjęć nie ma już w `wejscie`, więc tamtej próby nie da się powtórzyć bez ich przywrócenia.
 
 ## Czego nie sprawdzono
 

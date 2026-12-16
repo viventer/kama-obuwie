@@ -24,11 +24,16 @@ import {
 } from "@/server/background-actions/store";
 import { adminDB, adminStorage } from "@/server/firebase";
 import { panelUser } from "../../drivers/ai";
-import { basisOf, hasFile, savedDraft, savedPhoto } from "../../drivers/drafts";
+import {
+  basisOf,
+  completeDraft as completeDraftOf,
+  hasFile,
+  savedPhoto,
+} from "../../drivers/drafts";
 import { fake } from "../../drivers/fakeServices";
 import { readStored, runPublication } from "../../drivers/offers";
 import { connectFakeAllegro } from "../../drivers/orders";
-import { buildCategory, buildSizingTable } from "../../fixtures/category";
+import { buildSizingTable } from "../../fixtures/category";
 import { buildOffer } from "../../fixtures/offer";
 import { buildProduct } from "../../fixtures/product";
 import { isolateTests } from "../../support/intTests";
@@ -46,31 +51,10 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   anna = await panelUser("Anna");
   await connectFakeAllegro();
-  await adminDB.collection("categories").doc("category").set(buildCategory());
-  await adminDB
-    .collection("sizingTables")
-    .doc("sizing")
-    .set(buildSizingTable({ allegroId: "size-table-1" }));
 });
 
-/** Three colors with 2 pairs in size 38 and none in 39, so one offer per color. */
-async function completeDraft(
-  change: Partial<ProductDraft> = {},
-): Promise<ProductDraft> {
-  const { basics, offerSettings } = await savedDraft(draftId);
-  return savedDraft(draftId, {
-    categoryId: "category",
-    responsibleProducer: "Producent",
-    basics: {
-      ...basics,
-      sizingTableId: "sizing",
-      stockPerColor: false,
-      stock: { "38": 2, "39": 0 },
-    },
-    offerSettings: { ...offerSettings, addToMerchantCenter: false },
-    ...change,
-  });
-}
+const completeDraft = (change?: Partial<ProductDraft>) =>
+  completeDraftOf(draftId, change);
 
 const input = (change: Partial<Parameters<typeof publishDraft>[1]> = {}) => ({
   draftId,
@@ -352,6 +336,11 @@ describe("after a publication", () => {
     await publishDraft(anna, click);
     await runPublication(click.actionId);
     expect(fake.allegroOffers.size).toBe(colors.length - 1);
+    // The lost answer comes again, but another click with the ended action must not look like a success.
+    await expect(publishDraft(anna, click)).resolves.toBeDefined();
+    await expect(
+      publishDraft(anna, { ...click, ...basisOf(2) }),
+    ).rejects.toEqual(refused("CONFLICT", "już się zakończyła"));
     const { offers } = await publicationOf();
     const live = adminDB.collection("offers").doc(offers[colors[0].id].offerId);
     await live.update({ "availability.38.value": "1" });

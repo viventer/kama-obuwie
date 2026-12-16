@@ -127,14 +127,14 @@ async function prepareContext(
     current.revision === draft.revision ? context : read(current);
 }
 
-const NO_CONTEXT: StageContext = {
+export const NO_CONTEXT: StageContext = {
   photos: {},
   sizingTable: null,
   requiredParameters: null,
 };
 
 /** A draft with a new color of a model takes these from the model (K27). */
-function requireOwnData(draft: ProductDraft, change: StageChange): void {
+export function requireOwnData(draft: ProductDraft, change: StageChange): void {
   if (
     isInheritedStage(draft, change.stage) ||
     (inheritsModel(draft) &&
@@ -148,7 +148,7 @@ function requireOwnData(draft: ProductDraft, change: StageChange): void {
 }
 
 /** Photos that were not in the draft have to belong to it, and each one is in one place. */
-async function requireOwnPhotos(
+export async function requireOwnPhotos(
   draft: ProductDraftWithId,
   change: StageChange,
 ): Promise<void> {

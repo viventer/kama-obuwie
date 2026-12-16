@@ -58,9 +58,20 @@ export async function publishDraft(
   await requireLock(actor, draftId, input.windowId);
   const saved = await readDraft(draftId);
   if (!saved) throw draftIsGone();
-  // The answer to the first click got lost.
-  if (saved.publication?.actionId === actionId && (await getAction(actionId)))
-    return { ...savedOf(saved), warnings: [] };
+  const started =
+    saved.publication?.actionId === actionId ? await getAction(actionId) : null;
+  if (started) {
+    // The answer to this very click got lost.
+    if (saved.lastSaveId === input.saveId)
+      return { ...savedOf(saved), warnings: [] };
+    // The same action never starts twice, so this click would do nothing.
+    throw new AppError(
+      "CONFLICT",
+      started.state === "running"
+        ? PUBLICATION_REFUSALS.publishing
+        : "Ta publikacja już się zakończyła. Odśwież kartę i sprawdź jej wynik.",
+    );
+  }
 
   const isPublished = (await requirePublishable(saved)) === "published";
   const ready = isPublished ? saved : await requireComplete(actor, saved);

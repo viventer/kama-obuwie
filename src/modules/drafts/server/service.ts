@@ -19,7 +19,8 @@ export {
 export { lockDraft, unlockDraft } from "./lock";
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
-export { acceptTitle, generateTitles, titlesTask } from "./titlesAi";
+export { acceptTitle, generateTitles } from "./titlesAi";
+export { titlesTask } from "./titlesTask";
 export {
   confirmReplacement,
   confirmUploads,

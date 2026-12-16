@@ -4,7 +4,7 @@ import { addDays } from "./dates";
 // Dates are calendar dates in Europe/Warsaw, written as "YYYY-MM-DD".
 
 /** The day the queue of new colours starts. Set it to the deployment day (implementation.md §8 p. 3). */
-export const NEW_QUEUE_START = "2026-12-22";
+export const NEW_QUEUE_START = "2026-12-17";
 
 /**
  * At the start, only colours listed in the last N days before NEW_QUEUE_START may be new (spec §8, "Przy wdrożeniu").

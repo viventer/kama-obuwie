@@ -19,6 +19,7 @@ import {
   coveredText,
   isReady,
   offersOf,
+  partsAfterRemoval,
   pendingRemovals,
   type SlotChange,
   unpublishedParts,
@@ -65,6 +66,31 @@ function splitText(proposal: Proposal): string | undefined {
   return `${sets} ${parts.length} ${noun}, bo model ma ${offers} ${pluralForm(offers, ["ofertę", "oferty", "ofert"])}, a limit to 30`;
 }
 
+/** How the reasons of the server say it (`whatIsLeft`). The row does not repeat them. */
+const REMOVED = "Automatyczny zestaw Allegro jest już usunięty";
+
+/** The warning that stays while a deleted automatic bundle is not replaced by ours, or nothing. */
+function removedText(
+  proposal: Proposal,
+  failures: Failure[],
+): string | undefined {
+  const bare = partsAfterRemoval(proposal).filter(
+    ({ number }) =>
+      !failures.some(
+        (failure) =>
+          failure.number === number && failure.reason.includes(REMOVED),
+      ),
+  );
+  if (bare.length === 0) return undefined;
+  const total = proposal.parts.length;
+  if (total === 1)
+    return `${REMOVED}, a nowy jeszcze nie powstał. Opublikuj propozycję, żeby model miał zestaw.`;
+  const sets = bare
+    .map(({ number }) => `zestaw ${number} z ${total}`)
+    .join(" i ");
+  return `${REMOVED}, a ${sets} jeszcze nie ${bare.length > 1 ? "powstały" : "powstał"}. Opublikuj propozycję, żeby te oferty miały zestaw.`;
+}
+
 /** The warnings of the row, under its name. */
 function Flags({
   proposal,
@@ -98,6 +124,13 @@ function Flags({
               : "Ostatnia publikacja się nie udała."}
           </b>{" "}
           {reason}
+        </Flag>,
+      );
+    const removed = removedText(proposal, failures);
+    if (removed)
+      flags.push(
+        <Flag key="removed" warn icon={<Warning />}>
+          {removed}
         </Flag>,
       );
     if (!isReady(proposal))

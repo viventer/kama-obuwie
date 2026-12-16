@@ -54,15 +54,48 @@ export function AllHaveBundles({ checkedAt }: { checkedAt: string }) {
 
 const FAILED_TITLE = "Nie udało się pobrać wszystkich zestawów z Allegro";
 
-export function CheckFailed({ onRetry }: { onRetry: () => void }) {
+/** `MAX_ATTEMPTS` of F9, whose module is for the server only. */
+const ATTEMPTS = 3;
+
+/** What F9 knows about the failed check. Undefined: not read, the page says what the mockup says. */
+export type CheckFailure = { reason?: string; attempts: number };
+
+/**
+ * The first sentence is the reason of F9; the explanation of an incomplete list belongs only to the failed download.
+ * The three attempts are named only when there were three.
+ */
+function failureText(failure: CheckFailure | undefined) {
+  const reason = failure?.reason?.replace(/\.$/, "");
+  const download = !reason || reason === FAILED_TITLE;
+  return {
+    title: download ? FAILED_TITLE : reason,
+    download,
+    tried:
+      !failure || failure.attempts >= ATTEMPTS
+        ? `Panel próbował ${ATTEMPTS} razy.`
+        : "",
+  };
+}
+
+export function CheckFailed({
+  failure,
+  onRetry,
+}: {
+  failure: CheckFailure | undefined;
+  onRetry: () => void;
+}) {
+  const { title, download, tried } = failureText(failure);
   return (
     <Empty>
       <TriangleAlert aria-hidden className="text-destructive" />
-      <p className="font-medium">{FAILED_TITLE}</p>
-      <p className="max-w-128 text-sm text-muted-foreground">
-        Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na
-        modele bez zestawu. Panel próbował 3 razy.
-      </p>
+      <p className="max-w-128 font-medium">{title}</p>
+      {(download || tried) && (
+        <p className="max-w-128 text-sm text-muted-foreground">
+          {download &&
+            "Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na modele bez zestawu. "}
+          {tried}
+        </p>
+      )}
       <Button type="button" onClick={onRetry}>
         Spróbuj ponownie
       </Button>
@@ -72,18 +105,23 @@ export function CheckFailed({ onRetry }: { onRetry: () => void }) {
 
 /** The last check failed, the proposals of the one before stay below. */
 export function CheckFailedNotice({
+  failure,
   checkedAt,
   onRetry,
 }: {
+  failure: CheckFailure | undefined;
   checkedAt: string;
   onRetry: () => void;
 }) {
+  const { title, tried } = failureText(failure);
   return (
     <Alert variant="destructive" role="alert">
       <TriangleAlert aria-hidden />
       <span className="grow">
-        <span className="font-medium">{FAILED_TITLE}.</span> Panel próbował 3
-        razy. Poniżej są propozycje sprawdzone {checkedAt}.
+        <span className="font-medium">
+          {/[.!?…]$/.test(title) ? title : `${title}.`}
+        </span>{" "}
+        {tried} Poniżej są propozycje sprawdzone {checkedAt}.
       </span>
       <Button type="button" size="sm" onClick={onRetry}>
         Spróbuj ponownie

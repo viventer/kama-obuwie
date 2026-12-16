@@ -99,6 +99,21 @@ export const unpublishedParts = (proposal: Proposal) =>
 export const pendingRemovals = (proposal: Proposal) =>
   proposal.automaticBundles.filter((bundle) => !bundle.deleted);
 
+/**
+ * The unpublished parts whose offers displayed an automatic bundle that is already deleted: until they get ours, they
+ * have none. Known from the proposal alone, also after a stopped action or a dead worker.
+ */
+export function partsAfterRemoval(proposal: Proposal) {
+  const removed = new Set(
+    proposal.automaticBundles
+      .filter((bundle) => bundle.deleted)
+      .flatMap((bundle) => bundle.offerIds),
+  );
+  return unpublishedParts(proposal).filter((part) =>
+    part.offerIds.some((offerId) => removed.has(offerId)),
+  );
+}
+
 /** Keys of the proposals with a part in an action of publishing. */
 export const busyKeys = (itemKeys: string[]): Set<string> =>
   new Set(itemKeys.map((itemKey) => parsePartItemKey(itemKey).key));
@@ -178,7 +193,7 @@ export function changedSlots(
 export type PickerOption = {
   candidate: Candidate;
   offSeason: boolean;
-  /** Sizes of the new model that the candidate has pairs in, and those pairs. */
+  /** Sizes the new model has offers in that the candidate has pairs in, and those pairs. */
   sizes: number;
   pairs: number;
 };
@@ -202,7 +217,8 @@ export function pickerOptions(
     proposal.model.category.allegroCategoryId,
     ...proposal.slots.map((slot) => slot.category.allegroCategoryId),
   ]);
-  const newSizes = proposalSizes(proposal);
+  // As `sizesOf` of the server counts them: a size without an offer of the new model gets no shoes.
+  const newSizes = [...pairsBySize(proposal.model).keys()];
   return candidates
     .filter(
       (candidate) =>

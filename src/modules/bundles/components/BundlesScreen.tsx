@@ -2,7 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -24,11 +24,21 @@ import { useToast } from "@/hooks/useToast";
 import { succeededItems } from "@/modules/background-actions/components/indicator/logic";
 import { SEASONS, type Season } from "@/modules/catalog/schemas";
 import { startCheckAction } from "../actions";
-import { isPublishAction, useBundleActions } from "../hooks/useBundleActions";
+import {
+  failedCheckItem,
+  isPublishAction,
+  useBundleActions,
+} from "../hooks/useBundleActions";
 import { useProposals } from "../hooks/useProposals";
+import { useResolvedItems } from "../hooks/useResolvedItems";
 import { useSelection } from "../hooks/useSelection";
 import { useWindowFocus } from "../hooks/useWindowFocus";
-import type { BundlesView, Candidate, Proposal } from "../schemas";
+import type {
+  BundlesView,
+  Candidate,
+  Proposal,
+  StartCheckInput,
+} from "../schemas";
 import BundleStatus, { STATUS_ID } from "./BundleStatus";
 import {
   ConfirmPublishDialog,
@@ -90,6 +100,12 @@ export default function BundlesScreen({
   const { proposals, saving, save } = useProposals(view);
   const run = useRunAction();
   const { showToast } = useToast();
+  const router = useRouter();
+  /** After a refusal or a lost answer: what the page shows may be old. */
+  const reload = () => {
+    router.refresh();
+    source.refresh();
+  };
   const focus = useWindowFocus(HEADING_ID);
   const { check, checkState } = view;
   const checking = checkState.status === "running";
@@ -110,6 +126,11 @@ export default function BundlesScreen({
       .filter((action) => action.state !== "resolved")
       .map((action) => source.data?.items?.[action.id] ?? []),
   );
+  // A failure settled by hand is not shown any more, but its proposal is still not chosen by itself.
+  const settled = publishFailures(
+    proposals,
+    useResolvedItems(source, sinceCheck),
+  );
   const busy = busyKeys(view.publishingItemKeys);
   const publishing =
     view.publishingItemKeys.length > 0 ||
@@ -118,7 +139,7 @@ export default function BundlesScreen({
     check?.id,
     proposals,
     busy,
-    new Set(failures.keys()),
+    new Set([...failures.keys(), ...settled.keys()]),
   );
   const sets = selection.selected.reduce(
     (sum, proposal) => sum + unpublishedParts(proposal).length,
@@ -152,14 +173,23 @@ export default function BundlesScreen({
     id: string;
     from?: HTMLElement;
   } | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!focusRequest) return;
-    const active = document.activeElement;
-    if (!active || active === document.body || active === focusRequest.from)
-      document.getElementById(focusRequest.id)?.focus({ preventScroll: true });
+    // A frame later: a tab that has just been chosen shows its rows one render after the choice.
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === focusRequest.from)
+        document
+          .getElementById(focusRequest.id)
+          ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [focusRequest]);
 
-  const startCheck = async (chosen: Season) => {
+  const startCheck = async (
+    chosen: Season,
+    discardedEdits: StartCheckInput["discardedEdits"],
+  ) => {
     if (startingNow.current) return;
     startingNow.current = true;
     setStarting(true);
@@ -168,36 +198,38 @@ export default function BundlesScreen({
       startCheckAction({
         id: crypto.randomUUID(),
         season: chosen,
-        discardedEdits: view.proposals
-          .filter((item) => item.edited)
-          .map(({ key, version }) => ({ key, version })),
+        discardedEdits,
       }),
     );
     startingNow.current = false;
     setStarting(false);
-    if (!result) return;
+    if (!result) {
+      reload();
+      return;
+    }
     source.refresh({ now: true });
     setFocusRequest({ id: HEADING_ID });
   };
 
+  /** The corrections as the window lists them: these and no others are given up. */
   const [again, setAgain] = useState<{
     open: boolean;
     season: Season;
-    models: string[];
-  }>({ open: false, season, models: [] });
+    edits: Array<{ key: string; version: number; name: string }>;
+  }>({ open: false, season, edits: [] });
 
   /** New proposals replace the corrections, so they are named first. */
   const prepare = (chosen: Season) => {
     if (blocked) return;
-    const edited = proposals
+    const edits = proposals
       .filter((proposal) => proposal.edited)
-      .map((proposal) => proposal.model.name);
-    if (edited.length === 0) {
-      void startCheck(chosen);
+      .map(({ key, version, model }) => ({ key, version, name: model.name }));
+    if (edits.length === 0) {
+      void startCheck(chosen, []);
       return;
     }
     focus.remember();
-    setAgain({ open: true, season: chosen, models: edited });
+    setAgain({ open: true, season: chosen, edits });
   };
 
   // For those who do not see the page change.
@@ -214,7 +246,10 @@ export default function BundlesScreen({
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
-  const [reveal, setReveal] = useState<{ key: string } | null>(null);
+  /** A row to scroll to. `focus`: false when the window of a model gives the focus back by itself. */
+  const [reveal, setReveal] = useState<{ key: string; focus: boolean } | null>(
+    null,
+  );
 
   // "Popraw propozycję". The parameter is taken out of the address, so the same link works again.
   const requested = useSearchParams().get("model");
@@ -226,7 +261,7 @@ export default function BundlesScreen({
     if (proposal) {
       setTab(proposal.list);
       setExpanded((now) => new Set(now).add(requested));
-      setReveal({ key: requested });
+      setReveal({ key: requested, focus: true });
     }
     // A tick later: on the first load the router of Next patches `history` in an effect that runs after this one.
     const timer = setTimeout(() =>
@@ -241,6 +276,7 @@ export default function BundlesScreen({
     const frame = requestAnimationFrame(() => {
       const row = document.getElementById(rowId(reveal.key));
       row?.scrollIntoView({ block: "start" });
+      if (!reveal.focus) return;
       const toggle = document.getElementById(toggleId(reveal.key));
       (toggle && !toggle.matches(":disabled") ? toggle : row)?.focus({
         preventScroll: true,
@@ -263,7 +299,9 @@ export default function BundlesScreen({
 
   /** The server may move a changed proposal to another tab: follow it. */
   const follow = (proposal: Proposal) => {
-    if (proposal.list !== tab) setTab(proposal.list);
+    if (proposal.list === tab) return;
+    setTab(proposal.list);
+    setReveal({ key: proposal.key, focus: false });
   };
 
   // A row that leaves the list while the focus is in it gives the focus to its neighbour.
@@ -424,12 +462,19 @@ export default function BundlesScreen({
   // ---------- The page ----------
 
   const listed = !checking && check ? check : null;
+  const failure =
+    checkState.status === "failed"
+      ? failedCheckItem(source.data, checkedAt)
+      : undefined;
   let main: React.ReactNode;
   if (checking) main = <Checking />;
   else if (!check)
     main =
       checkState.status === "failed" ? (
-        <CheckFailed onRetry={() => prepare(checkState.season)} />
+        <CheckFailed
+          failure={failure}
+          onRetry={() => prepare(checkState.season)}
+        />
       ) : (
         <NeverChecked onPrepare={() => prepare(season)} />
       );
@@ -576,7 +621,7 @@ export default function BundlesScreen({
         </div>
       </div>
 
-      {check && season !== check.season && <SeasonChangedNotice />}
+      {check && !checking && season !== check.season && <SeasonChangedNotice />}
       {missing && (
         <p role="status" className="rounded-xs border px-4 py-3 text-sm">
           Tej propozycji nie ma już na liście.
@@ -584,6 +629,7 @@ export default function BundlesScreen({
       )}
       {listed && checkState.status === "failed" && (
         <CheckFailedNotice
+          failure={failure}
           checkedAt={momentLabel(listed.finishedAt, readAt)}
           onRetry={() => prepare(checkState.season)}
         />
@@ -625,6 +671,7 @@ export default function BundlesScreen({
           open={confirm.open}
           request={confirm.request}
           onClose={closeConfirm}
+          onRefused={reload}
           onCloseAutoFocus={focus.onCloseAutoFocus}
           onStarted={() => {
             selection.markSent(
@@ -641,13 +688,16 @@ export default function BundlesScreen({
       )}
       <PrepareAgainDialog
         open={again.open}
-        models={again.models}
+        models={again.edits.map(({ name }) => name)}
         onClose={() => setAgain((now) => ({ ...now, open: false }))}
         onCloseAutoFocus={focus.onCloseAutoFocus}
         onConfirm={() => {
           setAgain((now) => ({ ...now, open: false }));
           focus.redirect(HEADING_ID);
-          void startCheck(again.season);
+          void startCheck(
+            again.season,
+            again.edits.map(({ key, version }) => ({ key, version })),
+          );
         }}
       />
     </div>

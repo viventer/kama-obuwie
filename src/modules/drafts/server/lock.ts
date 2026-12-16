@@ -31,7 +31,8 @@ if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) 
 return 0
 `;
 
-function userIdOf(actor: Actor): string {
+/** The users document id, for the lock and for `updatedBy`. */
+export function userIdOf(actor: Actor): string {
   if (actor.kind === "user") return actor.userId;
   throw new Error("A system actor does not edit drafts");
 }

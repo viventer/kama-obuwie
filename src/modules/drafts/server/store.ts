@@ -7,8 +7,10 @@ import {
   type DraftPhoto,
   DraftPhotoSchema,
   type DraftPhotoWithId,
+  type PhotoImport,
   PhotoImportSchema,
   type PhotoImportWithId,
+  type ProductDraft,
   ProductDraftSchema,
   type ProductDraftWithId,
 } from "../schemas";
@@ -35,7 +37,16 @@ export const readDraft = (id: string) =>
 export const readImport = (id: string) =>
   readDocument<PhotoImportWithId>("photoImports", id, PhotoImportSchema);
 
-const photoOf = (
+/** For a document that a transaction has read. */
+export const draftOf = (
+  doc: FirebaseFirestore.DocumentSnapshot,
+): ProductDraftWithId => ({ ...(doc.data() as ProductDraft), id: doc.id });
+
+export const importOf = (
+  doc: FirebaseFirestore.DocumentSnapshot,
+): PhotoImportWithId => ({ ...(doc.data() as PhotoImport), id: doc.id });
+
+export const photoOf = (
   doc: FirebaseFirestore.DocumentSnapshot,
 ): DraftPhotoWithId => ({
   ...(doc.data() as DraftPhoto),

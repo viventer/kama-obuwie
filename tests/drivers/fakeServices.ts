@@ -384,14 +384,16 @@ async function startFakeServices(): Promise<FakeServices> {
           }),
       });
     if (url.startsWith("/sale/flexible-bundles")) {
-      const offers = fake.promotions.offers.map((offer) => ({
-        id: String(offer.id),
-        categoryId: (offer.category as { id: string } | undefined)?.id ?? null,
-        active:
-          isActive(offer) &&
-          (offer.stock as { available: number } | undefined)?.available !== 0,
-      }));
-      const reply = await answerBundles(fake.bundles, offers, {
+      const readOffers = () =>
+        fake.promotions.offers.map((offer) => ({
+          id: String(offer.id),
+          categoryId:
+            (offer.category as { id: string } | undefined)?.id ?? null,
+          active:
+            isActive(offer) &&
+            (offer.stock as { available: number } | undefined)?.available !== 0,
+        }));
+      const reply = await answerBundles(fake.bundles, readOffers, {
         method: req.method ?? "",
         url: new URL(url, fake.url),
         body,

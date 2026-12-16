@@ -13,7 +13,8 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | F1b | `feature/F1b-usuwanie-tla` (`ea152a1c`) | scalona 2026-12-16 (`30f211d4`). Pełne `npm run check` na `f87d5f57`: 277 unit, 231 int, build. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`. Usługa działa w projekcie dev, baza `e2e-f1b-v1` została |
 | F2 | `feature/F2-parametry-ai` (`1a269dc7`) | scalona 2026-12-16 (`6ae472e3`). Pełne `npm run check` na `6ae472e3`: 277 unit, 231 int, build. Decyzje właściciela zapadły (F2 `spec.md` §10), nic na niego nie czeka. K18 z F2 po W1 sprawdzone w kodzie (pasek ukryty, `generateParameters` odmawia), na ekranie sprawdzi V1. Wątek `mcp:launch:a9452652ad97aaac575a11fb030a304bda8bcb6bb7abe32b42743017e59d5404` |
 | F3 | `feature/F3-tytuly-ai` (`72b24e8b`) | scalona 2026-12-16 (`c3e10315`). Pełne `npm run check` na `c1fa3a17`: 283 unit, 238 int, build. Decyzje właściciela: F3 `spec.md` §10, nic na niego nie czeka. Wątek `mcp:launch:9849665c139f7531619da7576b39b7cbb3dfe46b293e257d1c711528cd4112ea` |
-| F4, F5 | własne, scala koordynator K2 | F4 ma już `scripts/ai-try.ts` i `callsFakeLeatherReal` z F3, F5 może ruszyć, F1b jest scalone |
+| F4 | `feature/F4-opisy-ai` (`99aeae06`) | scalona 2026-12-16 (`a0dbd5a1`). Pełne `npm run check` na tym scaleniu: 290 unit, 242 int, build. Wątek `mcp:launch:dd3fa27e5dcba8352200f219ac3315503907f39f94271cdc34126141605db94d`. Poprawka Ctrl+Z w `QuillField.tsx` czeka na odpowiedź użytkownika w wątku F4 (opis: F4 `tech-notes.md`, „Otwarte”): nie robić jej wcześniej. Gdy się zgodzi, wchodzi przed V1 |
+| F5 | własna, scala koordynator K2 | może ruszyć, F1b jest scalone |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -82,6 +83,7 @@ Zostaje wszystko poniżej poza punktami z przejścia wyżej.
 - Sandbox, publikacja: nowy model w 2 kolorach z jednym rozmiarem 0 (liczba ofert, zdjęcia, opis, `isAiCoCreated`, surowe pliki); nowy kolor wystawionego modelu, stare oferty bez zmian; odłożony kolor dostaje tabelę, parametry i opis modelu; odrzucony tytuł: „Popraw”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; poprawka opisu, parametrów, tabeli i zdjęcia, gdy część ofert działa; „Oznacz jako załatwione”, potem „Wznów publikację” tworzy tylko brakujące; usunięcie wersji po nieudanym „Wystaw”.
 - Wynik publikacji: „Wystaw” → postęp → „Model wystawiony” bez 404, także po odświeżeniu; zerwana sieć i ponowny klik; dwa okna i dwie osoby; „Popraw” → „Odrzuć zmianę”; zwykła zmiana po publikacji bez ofert; brak paska AI w Parametrach po „Wystaw” (K18 z F2).
 - F3: w poprawce naprawdę wystawionego modelu nie ma paska AI w Tytule, a nowy kolor wystawionego modelu go ma (K17 z F3). Powiadomienia są na górze, pośrodku, i nie zasłaniają przycisków, także w sklepie (koszyk, menu na telefonie).
+- F4: kliknięcie „Gotowe” w Opisie z przyjętymi i nieprzyjętymi propozycjami, podgląd oferty dla dwóch kolorów i rozmiarów, jednostki w specyfikacji na prawdziwych parametrach Allegro, „Cofnij” po przestawieniu sekcji, a po poprawce edytora także Ctrl+Z po podmianie tekstu.
 - P1: „Ponów” na liście ofert, domyślny kolor w sklepie, oba archiwa ZIP, licznik, menu, edycja produktów i akcesoriów.
 - Karta: tabela rozmiarów na sandboxie, szyna etapów przy węższym oknie, przeciąganie zdjęć, okno „Zmień”.
 - Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
@@ -92,6 +94,9 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 
 1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie.
 2. Allegro może odrzucić sam kolor (w słowniku kategorii nie ma wybranej wartości). „Popraw” prowadzi wtedy do Parametrów, gdzie koloru nie ma, a „Zmień” jest zablokowane od pierwszego „Wystaw”, także gdy nic nie powstało. Zostaje zmiana kategorii albo usunięcie wersji i praca od nowa. Rekomendacja: odblokować „Zmień”, dopóki nie powstała żadna oferta, i tam kierować „Popraw”.
+3. F4: po „Cofnij” w pustej sekcji pasek pokazuje „Zaakceptowano”, a tekst wraca tylko przez płatne „Generuj ponownie”. W F3 właściciel zgodził się na taki pasek, ale tam propozycje nadal widać i można je wybrać. Rekomendacja: po „Cofnij” pokazać propozycję znowu.
+4. F4: uwagi „Sprawdź” nie łapią słowa „kożuch”. Rekomendacja: dodać, bo to nazwa materiału.
+5. Ikony paska edytora opisu są prawie niewidoczne w ciemnym motywie, także przy edycji wystawionego produktu. Rekomendacja: poprawić razem z Ctrl+Z, bo to ten sam plik.
 
 ## Do potwierdzenia przez właściciela
 

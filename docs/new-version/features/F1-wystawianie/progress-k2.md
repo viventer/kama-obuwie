@@ -7,7 +7,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Część | Gałąź | Stan |
 |---|---|---|
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
-| Fala 0: A1 | `feature/F1-wystawianie-a1` | w toku, TEST_SLOT 11 |
+| Fala 0: A1 | `feature/F1-wystawianie-a1` | review R1 zrobione, A1 poprawia 17 uwag i dopisuje decyzje z 2026-12-16. TEST_SLOT 11 |
 | F1b, F2–F5 | – | czekają (F1b na falę 0, F2 i F3 na falę 1) |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Otwartych pytań do użytkownika nie ma.
@@ -40,3 +40,6 @@ Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 
 - Ostrzeżenie o cudzej specyfikacji pamięta nowe, opcjonalne pole sekcji opisu z nazwą modelu źródłowego.
 - Gdy zaimportowane pole zawiera specyfikację, a model nie ma własnej gotowej, import nie dokłada pustej sekcji Specyfikacja, bo byłyby dwie.
 - Wgrane zdjęcie AI dostaje format „pion”, gdy jest wyższe niż szersze, inaczej „kwadrat”.
+- „Zmień” (marka, kod, kolory): kontrakt A1, usługa S1, okno C1.
+- Blokada należy do osoby, ale zwalnia ją tylko okno, które ostatnio jej używało.
+- Sprawdzenie dostępu do `ai-proposals/` przed produkcją (F5 §8) zostaje: decyzja o publicznym odczycie dotyczyła zdjęć wersji roboczych.

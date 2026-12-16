@@ -45,6 +45,8 @@ Zakres:
    Kroki 2–4 odbywają się w jednym wspólnym oknie dla wszystkich modeli z importu.
 5. **Zatwierdzenie.** Osoba od zdjęć kończy pracę, a modele rozdzielają się na osobne karty. Powstają wersje robocze. Zatwierdzić można też tylko modele z kompletem danych, reszta zostaje w imporcie. Od tej chwili w karcie modelu widać zdjęcia po obróbce. Zdjęcia jeszcze nieobrobione są oznaczone.
 
+   **Poprawka po zatwierdzeniu.** Do pierwszego kliknięcia „Wystaw” markę, kod i kolory można zmienić w karcie modelu: „Zmień” przy nazwie otwiera okno z tymi polami i tymi samymi sprawdzeniami co import. Potem już nie, bo z nich powstają numery ofert na Allegro. W wersji roboczej z samym nowym albo odłożonym kolorem zmienia się tylko kolor.
+
 ### Część B: uzupełnianie modelu (osoba wystawiająca)
 
 6. **Wybór z listy.** Przy każdej wersji roboczej widać stan etapów i kto nad nią pracuje. Można otworzyć kilka modeli w kartach.
@@ -139,7 +141,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 12. **Wynik.**
     - **Wszystko się udało:** wersja robocza znika, a karta pokazuje „Model wystawiony” z odnośnikiem do ofert.
     - **Część się nie udała:** karta pokazuje akcję z powodami. Błąd przejściowy ponawia się sam, potem przyciskiem „Ponów”. Przy błędzie danych „Popraw” otwiera właściwy etap karty, w którym do zmiany jest tylko błędne pole. Gdy powodu nie da się przypisać do pola, „Popraw” otwiera Wystawienie, a do zmiany są wszystkie pola oprócz marki, kodu i kolorów. Po „Zapisz poprawkę” wraca się do wyniku i klika „Ponów”.
-    - **Nic się nie udało:** model nie jest jeszcze wystawiony, więc karta jest zwykłą wersją roboczą i można w niej zmienić wszystko.
+    - **Nic się nie udało:** model nie jest jeszcze wystawiony, więc karta jest zwykłą wersją roboczą i można w niej zmienić wszystko oprócz marki, kodu i kolorów.
     - Poprawka wspólnych danych (parametry, opis, zdjęcia, tabela) trafia też do ofert już wystawionych, tak jak w dzisiejszej edycji produktu. Karta mówi o tym przed zapisem.
     - „Zatrzymaj” pomija nierozpoczęte oferty, a „Uruchom pominięte” je tworzy. Gdy akcji nie ma już w „Akcjach w tle” albo ktoś oznaczył ją jako załatwioną, karta wymienia brakujące oferty i ma przycisk „Wznów publikację”. Tworzy on tylko brakujące, w nowej akcji.
     - Model znika z wersji roboczych dopiero, gdy wszystkie oferty powstały.
@@ -165,7 +167,7 @@ Po wpisaniu marki i kodu producenta system szuka modelu o tej samej marce i kodz
 | ten sam kolor w wystawionym modelu | komunikat, że kolor już istnieje. Nie da się go utworzyć drugi raz |
 | stary produkt z importu (`legacyProducts`) | ostrzeżenie i nowy, pełny model. Stare oferty zostają bez zmian |
 
-Użytkownik może odrzucić propozycję i utworzyć osobny model.
+Użytkownik może odrzucić propozycję i utworzyć osobny model. Nie dotyczy to koloru, który wystawiony model o tej samej marce i kodzie już ma: takiego nie da się zatwierdzić także jako osobnego modelu.
 
 Dołączenie koloru do wersji roboczej cofa „Gotowe” w etapach Zdjęcia, Dane podstawowe i Tytuł, bo nikt jeszcze nie sprawdził ich dla nowego koloru. Przy wspólnym stanie nowy kolor przejmuje liczby par, więc trzeba je potwierdzić.
 
@@ -306,6 +308,9 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-15 | Spec i makieta D z poprawkami zaakceptowane | użytkownik |
 | 2026-12-16 | Import opisu, w którym specyfikacja jest w jednym polu z innym tekstem: całe pole przechodzi, z ostrzeżeniem. Propozycja automatycznego wycinania wierszy odrzucona | użytkownik |
 | 2026-12-16 | „Wgraj gotowe” dla zdjęcia AI zrobionego poza panelem, w miejscu na zdjęcia AI. Robi to K2, nie F5 | użytkownik |
+| 2026-12-16 | Marka, kod i kolory do zmiany w karcie („Zmień”) tylko do pierwszego „Wystaw” | użytkownik |
+| 2026-12-16 | Kolor, który wystawiony model o tej samej marce i kodzie już ma, zablokowany także jako osobny model | użytkownik |
+| 2026-12-16 | Zdjęcia wersji roboczych w Storage mogą być publicznie czytelne | użytkownik |
 
 ## 6. Pytania P1–P13
 
@@ -405,7 +410,7 @@ Uprawnienia jak dziś: `panel.access`, role ADMIN i VERIFIED. Panel bez połącz
 | Firestore `productDrafts/{id}` | wersja robocza modelu bez samych zdjęć | po pełnym sukcesie publikacji albo usunięciu |
 | Firestore `draftPhotos/{id}` | jedno zdjęcie: pliki, stan obróbki, źródło. Zapisują je import, karta, F1b i F5, każde osobno | razem z wersją roboczą |
 | Firestore `products`, `offers` | jak dziś. Powstają przy kliknięciu „Wystaw”. Do pierwszej udanej oferty produkt nie ma `offersIds` i nie jest `done`, więc sklep go nie widzi | — |
-| Storage `drafts/…` | surowe zdjęcie, podgląd i wersje po obróbce. Bez publicznych adresów, panel dostaje podpisane adresy odczytu | razem z wersją roboczą |
+| Storage `drafts/…` | surowe zdjęcie, podgląd i wersje po obróbce. Panel dostaje podpisane adresy odczytu, kod nie nadaje plikom publicznego dostępu. Zasobnik może mimo to pozwalać na odczyt bez podpisu i tak może zostać (decyzja z 2026-12-16) | razem z wersją roboczą |
 | Storage `products/raw-photos/obuwie/{productId}`, `products/edited-photos/…` | kopia przy publikacji, w tym samym miejscu co dziś. Publiczne są tylko zdjęcia po obróbce | jak dziś |
 | Redis `draft-lock:{id}` | osoba, która edytuje model albo import. TTL 10 minut, przedłużany zapisem | TTL |
 | Redis `offer-create:{offerId}:{size}` | krótka blokada tworzenia oferty (§10) | po zapisaniu identyfikatora, TTL 5 minut |
@@ -516,6 +521,7 @@ W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Częś�
 - [ ] K7. „Gotowe” jest nieaktywne, dopóki brakuje wymaganego pola. Lista braków prowadzi do pola.
 - [ ] K8. Zmiana zapisuje się sama. Błąd zapisu jest widoczny i nie kasuje wpisanych danych.
 - [ ] K9. Druga osoba widzi model tylko do odczytu i nie może nadpisać zmian, także wysyłając zapis bezpośrednio na serwer. Zapis ze starszego okna tej samej osoby też jest odrzucany.
+- [ ] K38. „Zmień” poprawia markę, kod i kolor do pierwszego „Wystaw”, ze sprawdzeniami z importu. Potem serwer odmawia.
 - [ ] K10. Dołączenie koloru cofa „Gotowe” w Zdjęciach, Danych podstawowych i Tytule.
 
 **Zdjęcia i dane podstawowe** (część K2)

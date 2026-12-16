@@ -10,6 +10,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
 | S1 | `feature/F1-wystawianie-s1` | scalona 2026-12-16 (`01b550fc`). Na gałęzi części: 251 unit, 174 int |
+| C2, I1 | `feature/F1-wystawianie-{c2,i1}` | scalone 2026-12-16, z poprawkami koordynatora w `stages`, `importRules` i stronie importu. Na gałęzi: 263 unit, 177 int. C2 dopisuje import opisu z innej wersji roboczej (jak w makiecie D) |
 | F1b | własna, scala koordynator K2 | w toku od 2026-12-16. Testy całości czekają na S1, ekran na C1: dać znać po scaleniu fali 1 (wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`) |
 | F2–F5 | – | czekają: F2 i F3 na falę 1 |
 
@@ -54,10 +55,6 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - `hooks/useDraftCard.ts` i pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `stages`, `transitions`, `saveQueue`, `revision`) w fali 1 zmienia tylko koordynator.
 - `drafts/server` zwraca produkt i wszystkie wersje robocze istniejącego modelu (`ExistingModel`).
 
-## Po fali 1, koordynator
-
-- `findImportProblems` i `findIdentityProblems`: marka albo kod z samych myślników ma dać brak w oknie (serwer już odmawia). Po scaleniu I1, bo to jego plik.
-
 ## Dla W1, z review S1
 
 - `server/writes.ts`: `isRepeated`, `written`, `setDraft`, `savedOf`. `written` wymaga użytkownika, a `closeDraft` nie ma `actor`. `publicationRefusal.ts` importuje `publish.ts`, odwrotny import dałby cykl.
@@ -65,6 +62,21 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - `deleteDraft` po nieudanym „Wystaw” bez ofert musi posprzątać `products` i `offers` albo kolor dopisany do `colorVariants`.
 - Testy odmów dla każdego `publicationState` i po pierwszym „Wystaw”: S1 nie mógł ich napisać, bo `readPublication` nie ma treści.
 - `isAiCoCreated`, kopie zdjęć i zablokowane nazwy kolorów: `implementation.md` §6 i ustalenia F5 wyżej.
+
+- Poprawka kategorii otwiera też parametry, a poprawka opisu wszystkie sekcje (`isFieldDisabled`). `saveFix` musi przyjąć je razem.
+- Po `closeDraft` strona karty nie znajdzie wersji roboczej: przekierować albo pokazać wynik, nie 404. Strona importu już przekierowuje na listę.
+
+## Do sprawdzenia w przeglądarce (V1)
+
+- Import: ok. 200 zdjęć (płynność, pamięć, postęp, ostrzeżenie przy zamykaniu), przeciąganie w Chrome i Firefoxie, shift-klik, podgląd z klawiatury, zerwana sieć i „Ponów”, odświeżenie w trakcie, druga osoba przy blokadzie, zatwierdzenie części i całości.
+- Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
+- Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
+
+Odstępstwa od makiety: przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.
+
+## Pytania do właściciela, zebrane
+
+1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie.
 
 ## Do potwierdzenia przez właściciela
 

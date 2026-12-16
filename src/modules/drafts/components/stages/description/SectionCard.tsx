@@ -43,8 +43,7 @@ export default function SectionCard({
   const name = sectionName(section, draft.description);
   // "description" opens every section, a problem of one section only that one.
   const isListClosed = isFieldDisabled(props, "description");
-  const isClosed =
-    isListClosed && isFieldDisabled(props, `section:${section.id}`);
+  const isClosed = isFieldDisabled(props, `section:${section.id}`);
   const layout = section.row.elementsTypes.join(".");
   // What an earlier layout had no place for, until the stage is left.
   const spare = useRef<ReturnType<typeof changeLayout>["spare"]>([]);

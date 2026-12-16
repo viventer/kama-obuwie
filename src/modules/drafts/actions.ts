@@ -26,6 +26,7 @@ import {
 import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
   acceptParametersProposal,
+  acceptTitle,
   approveImport,
   changeIdentity,
   confirmReplacement,
@@ -36,6 +37,7 @@ import {
   deleteImport,
   findExistingModels,
   generateParameters,
+  generateTitles,
   lockDraft,
   postponeColor,
   publishDraft,
@@ -49,6 +51,7 @@ import {
   startUploads,
   unlockDraft,
 } from "./server/service";
+import { AcceptTitleSchema, GenerateTitlesSchema } from "./titlesProposal";
 
 // Autosaves, the lock and uploads do not refresh the page: they run while somebody types, and the card keeps its own
 // state (`useDraftCard`). The card refreshes the router once, when it closes.
@@ -205,6 +208,20 @@ export const deleteDraftAction = createAction(
     await deleteDraft(actor, input);
     refresh();
   },
+);
+
+// ---------- AI ----------
+
+export const generateTitlesAction = createAction(
+  "drafts.generateTitles",
+  GenerateTitlesSchema,
+  generateTitles,
+);
+
+export const acceptTitleAction = createAction(
+  "drafts.acceptTitle",
+  AcceptTitleSchema,
+  acceptTitle,
 );
 
 // ---------- Publication ----------

@@ -1,6 +1,7 @@
 import { parametersSubjectKey } from "./parametersProposal";
 import type { ProductDraftWithId } from "./schemas";
 import { inheritsModel } from "./stages";
+import { titleSubjectKey } from "./titlesProposal";
 
 /**
  * The AI fields of a card, as subject keys of F0 (`[A-Za-z0-9_-]{1,200}`). F2–F5 add their functions here, and the
@@ -12,6 +13,7 @@ const SOURCES: Array<(draft: ProductDraftWithId) => string[]> = [
     draft.categoryId && !inheritsModel(draft)
       ? [parametersSubjectKey(draft.id, draft.categoryId)]
       : [],
+  ({ id, colors }) => colors.map((color) => titleSubjectKey(id, color.id)),
 ];
 
 export const proposalKeysOf = (draft: ProductDraftWithId): string[] =>

@@ -30,6 +30,8 @@ export {
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
 export { createRawPhotosArchive } from "./rawArchive";
+export { acceptTitle, generateTitles } from "./titlesAi";
+export { titlesTask } from "./titlesTask";
 export {
   confirmReplacement,
   confirmUploads,

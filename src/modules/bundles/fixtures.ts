@@ -219,6 +219,7 @@ const part = (
   colours: colours.map((colour) => colour.name),
   offerIds: offerIdsOf({ colours }),
   sentOfferIds: null,
+  sentVersion: null,
   published: false,
 });
 
@@ -366,6 +367,7 @@ function publishing(
               ...itsPart,
               sentOfferIds:
                 result && result !== "waiting" ? itsPart.offerIds : null,
+              sentVersion: result && result !== "waiting" ? item.version : null,
               published: isPublished(result),
             };
           }),

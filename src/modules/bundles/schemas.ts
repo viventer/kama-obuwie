@@ -94,6 +94,8 @@ export const ProposalPartSchema = z.object({
    * bundle on Allegro with them. Null before the first attempt.
    */
   sentOfferIds: z.array(OfferIdSchema).min(1).nullable(),
+  /** The version of the proposal sent in the last attempt. An older one than now: the bundle is without the change. */
+  sentVersion: z.number().int().min(1).nullable(),
   published: z.boolean(),
 });
 
@@ -218,6 +220,8 @@ export const StartCheckSchema = z.object({
   /** `crypto.randomUUID()`, made once per click, so a double click starts one check. It becomes `CheckSummary.id`. */
   id: ActionIdSchema,
   season: SeasonSchema,
+  /** The edited proposals the person saw and agreed to lose. Another edit, made by somebody else since, is a refusal. */
+  discardedEdits: z.array(ProposalSchema.pick({ key: true, version: true })),
 });
 
 const uniqueKeys = (keys: string[]) => new Set(keys).size === keys.length;
@@ -257,7 +261,14 @@ export const CheckSettingsSchema = z.object({
 });
 
 /** The proposals are read fresh in every attempt, so "Ponów" publishes the corrected one. Their keys are item keys. */
-export const PublishSettingsSchema = z.object({ checkId: z.uuid() });
+export const PublishSettingsSchema = z.object({
+  checkId: z.uuid(),
+  /**
+   * Proposal key → the version in the confirmation. Only the first attempt requires it, so that a change saved in the
+   * same moment is not published unseen.
+   */
+  versions: z.record(ModelKeySchema, z.number().int().min(1)),
+});
 
 /** The key of an item of `bundle-publish`: one part of one proposal. */
 export const partItemKey = (key: string, number: number): string =>

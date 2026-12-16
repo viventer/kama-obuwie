@@ -44,12 +44,21 @@ const TTL_SECONDS = 24 * 60 * 60;
 
 const PartProgressSchema = ProposalPartSchema.pick({
   published: true,
-}).extend({ sentOfferIds: ProposalPartSchema.shape.sentOfferIds.unwrap() });
+}).extend({
+  sentOfferIds: ProposalPartSchema.shape.sentOfferIds.unwrap(),
+  sentVersion: ProposalPartSchema.shape.sentVersion.unwrap(),
+});
 
 /** A proposal without what publishing did, which has fields of its own. */
 const StoredProposalSchema = ProposalSchema.extend({
   parts: z
-    .array(ProposalPartSchema.omit({ sentOfferIds: true, published: true }))
+    .array(
+      ProposalPartSchema.omit({
+        sentOfferIds: true,
+        sentVersion: true,
+        published: true,
+      }),
+    )
     .min(1),
   automaticBundles: z.array(AutomaticBundleSchema.omit({ deleted: true })),
 });
@@ -105,7 +114,7 @@ export async function readBundles(): Promise<StoredBundles | null> {
           return {
             ...part,
             ...(progress === undefined
-              ? { sentOfferIds: null, published: false }
+              ? { sentOfferIds: null, sentVersion: null, published: false }
               : PartProgressSchema.parse(progress)),
           };
         }),

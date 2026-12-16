@@ -165,7 +165,13 @@ export default function BundlesScreen({
     setStarting(true);
     // One id per click: a double click starts one check.
     const result = await run(
-      startCheckAction({ id: crypto.randomUUID(), season: chosen }),
+      startCheckAction({
+        id: crypto.randomUUID(),
+        season: chosen,
+        discardedEdits: view.proposals
+          .filter((item) => item.edited)
+          .map(({ key, version }) => ({ key, version })),
+      }),
     );
     startingNow.current = false;
     setStarting(false);

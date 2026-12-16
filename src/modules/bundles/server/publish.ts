@@ -166,9 +166,10 @@ async function publishPart(
   const slots = content.slots.map((slot) => slot.offerIds);
   const sentOfferIds = slots[0];
   // False: a new check has replaced the proposal.
-  if (!(await saveProgress(job, { sentOfferIds, published: false })))
+  const sent = { sentOfferIds, sentVersion: job.proposal.version };
+  if (!(await saveProgress(job, { ...sent, published: false })))
     throw proposalGone(item.key);
-  run.job = { ...job, part: { ...job.part, sentOfferIds } };
+  run.job = { ...job, part: { ...job.part, ...sent } };
 
   await deleteConfirmed(item, run, bundles, signal);
   const created = await create(run, slots, signal);
@@ -270,8 +271,9 @@ async function finish(
   const hidden = hiddenOffers(await displayEverywhere(bundle, signal));
   const sentOfferIds = job.part.sentOfferIds ?? job.part.offerIds;
   // Not saved, it stays on the list until the next check, and publishing it again is refused.
-  await saveProgress(job, { sentOfferIds, published: true }).catch((error) =>
-    logError("bundles.savePublished", error, job.proposal.key),
+  const sentVersion = job.part.sentVersion ?? job.proposal.version;
+  await saveProgress(job, { sentOfferIds, sentVersion, published: true }).catch(
+    (error) => logError("bundles.savePublished", error, job.proposal.key),
   );
   return {
     text: "Zestaw utworzony",
@@ -360,7 +362,7 @@ async function findSentBundle(
 
 const saveProgress = (
   { checkId, proposal, part }: Job,
-  progress: { sentOfferIds: string[]; published: boolean },
+  progress: { sentOfferIds: string[]; sentVersion: number; published: boolean },
 ): Promise<boolean> =>
   savePartProgress(
     checkId,

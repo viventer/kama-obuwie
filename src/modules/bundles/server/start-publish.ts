@@ -70,7 +70,12 @@ export async function startPublish(
     id,
     title: "Publikacja zestawów",
     items,
-    settings: { checkId },
+    settings: {
+      checkId,
+      versions: Object.fromEntries(
+        chosen.map(({ key, version }) => [key, version]),
+      ),
+    },
   });
 }
 

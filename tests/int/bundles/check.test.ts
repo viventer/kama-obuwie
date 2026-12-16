@@ -121,7 +121,7 @@ it("saves the proposals of a whole read and keeps them when the next read is inc
   const automatic = addBundle(fake.bundles, "ALLEGRO", [fresh, [insoles]]);
 
   const first = randomUUID();
-  await startCheck(anna, { id: first, season: "zima" });
+  await startCheck(anna, { id: first, season: "zima", discardedEdits: [] });
   expect(await deliverCheck(first)).toMatchObject({ state: "succeeded" });
 
   const view = await getBundlesView(anna);
@@ -163,7 +163,7 @@ it("saves the proposals of a whole read and keeps them when the next read is inc
       return { carriedOut: false, reply: { status: 500, code: "E" } };
   };
   const second = randomUUID();
-  await startCheck(anna, { id: second, season: "zima" });
+  await startCheck(anna, { id: second, season: "zima", discardedEdits: [] });
   let item = await deliverCheck(second);
   vi.useFakeTimers({ toFake: ["Date"] });
   try {

@@ -219,6 +219,7 @@ export function splitParts(model: BundleModel): ProposalPart[] {
         colours: [colour.name],
         offerIds,
         sentOfferIds: null,
+        sentVersion: null,
         published: false,
       });
     }

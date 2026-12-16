@@ -35,6 +35,7 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 15. **Atrapa zestawów** jest gotowa: `tests/drivers/fakeBundles.ts` (`addBundle`, reguły 1–5 i opóźnienie po usunięciu). Właścicielem atrapy jest S2. Kategorie i stan ofert: `fake.promotions.offers` (`tests/drivers/promotions.ts`), produkt z katalogu dla `GET /sale/product-offers/{id}`: `fake.allegroOffers`, dla odmowy `POST`: `fake.bundles.products`.
 16. **Dobór (S1):** próg 5 rozmiarów dla drugiego modelu dotyczy tylko automatu, ręcznie można go dodać zawsze (tak pokazuje makieta). Gdy pasuje więcej niż 4 kategorie, wygrywają te z najlepszym modelem. Podział ponad 30 ofert wypełnia zestawy po kolei (np. 5 kolorów i 1). Kolor z ponad 30 ofertami wypada.
 17. **Okno wyboru (U1)** filtruje kandydatów po kategorii głównej i `allegroCategoryId`, bo `candidates` zawiera wszystkie modele, także nowy.
+18. **Po review fali 2:** `StartCheckSchema.discardedEdits` (poprawki, na których utratę zgodził się użytkownik), `PublishSettings.versions` (wersje z potwierdzenia, sprawdzane tylko w pierwszej próbie bez ręcznego ponowienia), `ProposalPart.sentVersion` (wysłana wersja propozycji). Wiersz propozycji ma stałe ostrzeżenie, gdy potwierdzony automatyczny zestaw jest usunięty, a część nieopublikowana.
 
 ## Zasady dla każdego agenta F6
 

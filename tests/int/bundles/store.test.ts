@@ -75,12 +75,12 @@ it("keeps what was published when the proposal is changed and drops it with the 
     savePartProgress(
       checkId,
       { key: split.key, number: 1 },
-      { sentOfferIds: sent, published: true },
+      { sentOfferIds: sent, sentVersion: 1, published: true },
     ),
     savePartProgress(
       checkId,
       { key: split.key, number: 2 },
-      { sentOfferIds: second.offerIds, published: false },
+      { sentOfferIds: second.offerIds, sentVersion: 1, published: false },
     ),
     // A person read the proposal before the parts were sent.
     saveProposal(checkId, 1, { ...split, slots: split.slots.slice(1) }),
@@ -99,7 +99,7 @@ it("keeps what was published when the proposal is changed and drops it with the 
     await savePartProgress(
       checkId,
       { key: split.key, number: 1 },
-      { sentOfferIds: sent, published: true },
+      { sentOfferIds: sent, sentVersion: 1, published: true },
     ),
   ).toBe(false);
   expect(await stored(split.key)).toEqual(split);

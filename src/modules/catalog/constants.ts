@@ -18,3 +18,18 @@ export const availableProductFeatures = [
   "na co dzień",
   "eleganckie",
 ] as const;
+
+/** Filled in from the sizing table, the color and the model, so the forms do not ask for them. */
+export const allegroParametersToSkip = [
+  "Rozmiar",
+  "Rozmiar (new)",
+  "Długość wkładki wew.",
+  "Kod producenta",
+  "Długość wkładki",
+  "Kolor",
+  "Odcień",
+  "Kolor dodatkowy",
+  "Rozmiar zakresowy",
+  "EAN (GTIN)",
+  "EAN",
+];

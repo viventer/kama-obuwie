@@ -4,8 +4,10 @@ import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import { readDocument } from "@/server/read-document";
+import { allegroParametersToSkip } from "../constants";
 import type { LegacyProductWithId } from "../legacy-schemas";
 import {
+  type AllegroProductParameter,
   type AllegroShoeColors,
   CategorySchema,
   type CategoryWithAllegroCategoryName,
@@ -128,6 +130,17 @@ export async function listCategoriesWithAllegroName(
         (await getAllegroCategoryName(category.allegroCategoryId)) ||
         "błędne ID",
     })),
+  );
+}
+
+/** The parameters a person fills in for an Allegro category. */
+export async function listAllegroParameters(
+  actor: Actor,
+  allegroCategoryId: string,
+): Promise<AllegroProductParameter[]> {
+  authorize(actor, "panel.access");
+  return Object.values(await getProductParameters(allegroCategoryId)).filter(
+    ({ name }) => !allegroParametersToSkip.includes(name),
   );
 }
 

@@ -6,7 +6,7 @@ Obowiązuje dla każdej zmiany w `src/`. Gdy kod i ten plik się różnią, popr
 
 ```
 src/app/            # trasy: strony, layouty, route handlery. Bez logiki biznesowej
-src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, background-actions, ai
+src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, drafts, background-actions, ai
 src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai. Nie znają modułów
 src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle, silnik AI
 src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
@@ -35,7 +35,7 @@ Moduł ma tylko te pliki, których potrzebuje:
 
 ## Kto kogo importuje
 
-`lib`, `server`, `integrations` → `catalog` → `offers` → `orders` → `checkout`, `shipping`, `returns`. Strzałka znaczy: następny może importować poprzednie. `storefront` czyta `catalog` i `offers`. `promotions` (wyróżnienia na Allegro) może czytać `catalog`, `offers` i `orders`, a importuje go tylko `background-actions`.
+`lib`, `server`, `integrations` → `catalog` → `offers` → `orders` → `checkout`, `shipping`, `returns`. Strzałka znaczy: następny może importować poprzednie. `storefront` czyta `catalog` i `offers`. `promotions` (wyróżnienia na Allegro) może czytać `catalog`, `offers` i `orders`, a importuje go tylko `background-actions`. `drafts` (nowe wystawianie) stoi nad `catalog` i `offers`, więc one nigdy nie importują `drafts`.
 
 - Reguła dotyczy kodu serwera i schematów. Komponent może użyć akcji, schematów, hooków i komponentów innego modułu.
 - Z cudzego `server/` wolno importować tylko `service` i `queries`. To samo dotyczy `src/app`.
@@ -69,6 +69,18 @@ Wzór: `src/modules/background-actions/server/test-operation.ts`.
 - **Ofertę rozmiaru tworzy tylko `createMissingSizeOffer`** (`server/allegro/sizeOffers.ts`), także przy zmianie stanu z 0. Blokada w Redis i szukanie po `external.id` przed utworzeniem chronią przed duplikatem, gdy próbę przerwano po wysłaniu. Nie twórz ofert inną drogą.
 - `external.id` powstaje z **zapisanej** sygnatury i SKU oferty. Raz zapisane nie zmieniają się, także po poprawce kodu producenta, inaczej ponowienie nie znalazłoby istniejącej oferty.
 - Po nagłym zatrzymaniu serwera przerwane elementy wznawia dopiero pilnowanie, zwykle po kilkunastu minutach.
+
+### Nowe wystawianie (`drafts`, F1 K2)
+
+Praca w toku nad modelem: import zdjęć (`photoImports`), wersja robocza (`productDrafts`) i jej zdjęcia (`draftPhotos`). Sklep, wyszukiwarka i synchronizacje tych kolekcji nie czytają. `products` i `offers` powstają dopiero przy „Wystaw”.
+
+- **Reguły są czystymi funkcjami, wspólnymi dla karty i serwera:** `stages.ts` (braki etapu, „Gotowe”, limit tytułu), `transitions.ts` (jak zmienia się wersja robocza po zapisie, „Gotowe” i dołączeniu koloru), `importRules.ts` (braki w imporcie). Nie licz tego drugi raz w komponencie ani w usłudze.
+- **Zapis etapu** to zawsze całe dane etapu i `revision`. Usługa bierze `requireLock`, potem w transakcji porównuje `revision`. Kod `CONFLICT` znaczy dla karty „to okno nie może już zapisywać”, więc zwykłe odmowy mają `INVALID`.
+- **W przeglądarce** zapisy idą przez `saveQueue.ts`: po kolei, z najnowszą `revision`, a nieudana zmiana zostaje do ponowienia. Każda inna operacja, która zmienia `revision`, idzie przez `run` tej samej kolejki.
+- **Etap** to `components/stages/<Etap>Stage.tsx` z propsami `StageProps`. Pole ma `data-field` z identyfikatorem `StageField`, bo prowadzą do niego braki i „Popraw”.
+- **Wersję zdjęcia zapisuje tylko `addPhotoVersion`.** Pliki leżą w `drafts/{photoId}/`, zawsze bez `makePublic`. Adresy daje `server/storage.ts`.
+- **Pole AI** dopisuje swoje klucze do `proposalKeys.ts`, a strona karty podaje etapom stan w propsie `ai`.
+- Stany z makiety na stałych danych: `/admin-panel/dev/drafts`, poza produkcją.
 
 ### AI (F0)
 

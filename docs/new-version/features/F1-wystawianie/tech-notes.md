@@ -95,3 +95,42 @@ Dlatego `insertGmcProduct` łączy oba sygnały i podaje wbudowany `fetch`. Praw
 - Niesprawdzone na żywo: odpowiedzi 429 i 401 z Allegro, błąd po stronie Google, ręczne podanie numeru oferty i „Wyślij ponownie” przy „Wymaga sprawdzenia”.
 - Znane luki: parametry zmienione w trakcie publikacji nie trafią do ofert, które już powstały. Trzecia próba Merchant Center (ok. 6 min) może wyprzedzić trzecią próbę rozmiaru.
 - Nazwa oferty na Allegro może pochodzić z produktu w katalogu. Właściciel: poza F1, to osobna funkcja (edycja oferty po wystawieniu).
+
+## K2, fala 0 (A1, 2026-12-16)
+
+### CORS zasobnika dev przed zmianą
+
+`kama-obuwie-ap.firebasestorage.app`, odczyt przed pierwszą zmianą: pola `cors` nie było wcale (`null`), metageneration 3. Powrót do tego stanu to usunięcie całej konfiguracji CORS.
+
+### CORS zasobnika dev po zmianie
+
+```json
+[{"origin":["https://*-dev.kama-obuwie.pl","http://localhost:*"],"method":["PUT"],"responseHeader":["Content-Type","x-goog-content-length-range"],"maxAgeSeconds":3600}]
+```
+
+Cloud Storage przyjmuje `*` w środku adresu i w miejscu portu, więc jedna reguła obejmuje wszystkie dev-stacki. Odczyt obrazków przez `<img>` CORS nie potrzebuje.
+
+### Wysyłka z przeglądarki
+
+Adres robi `createUploadTarget` (`src/modules/drafts/server/storage.ts`): podpis V4, 15 minut. Typ i rozmiar wymusza sam Storage, bo oba nagłówki są częścią podpisu. Przeglądarka musi wysłać dokładnie te, które dostała: `Content-Type` i `x-goog-content-length-range: 0,31457280`. Sprawdzone żądaniami z nagłówkiem `Origin`:
+
+| Żądanie | Odpowiedź |
+|---|---|
+| `OPTIONS` z dev-stacka i z localhost | 200, `access-control-allow-origin` z tym adresem |
+| `OPTIONS` z innej strony | 200 bez `access-control-allow-origin`, więc przeglądarka nie wyśle pliku |
+| `PUT` 1 kB, `PUT` dokładnie 30 MB | 200 |
+| `PUT` 31 MB | 400 `EntityTooLarge` |
+| `PUT` z innym typem albo innym limitem | 403 `SignatureDoesNotMatch` |
+| `PUT` bez nagłówka limitu | 400 `MalformedSecurityHeader` |
+
+Odpowiedzi z błędem też mają nagłówki CORS, więc panel zna status. Wysyłki z prawdziwej przeglądarki nie sprawdzano.
+
+### Kroki dla produkcji (robi właściciel, przed wdrożeniem)
+
+1. Zapisz obecną konfigurację: `gcloud storage buckets describe gs://<zasobnik> --format="json(cors_config)" > cors-przed.json`.
+2. Przygotuj `cors.json`: wszystkie reguły z `cors-przed.json` i dopisana reguła z tej sekcji, z `"origin"` równym tylko adresowi, pod którym otwiera się panel. Polecenie z punktu 3 zastępuje całą konfigurację, więc pominięta reguła znika.
+3. `gcloud storage buckets update gs://<zasobnik> --cors-file=cors.json`.
+4. Sprawdź, zmiana działa po chwili: `curl -i -X OPTIONS -H "Origin: <adres panelu>" -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type,x-goog-content-length-range" "https://storage.googleapis.com/<zasobnik>/drafts/test"`. Odpowiedź ma `access-control-allow-origin` z adresem panelu.
+5. Wgraj w panelu jedno zdjęcie i otwórz jego adres bez części po `?`. Ma być odmowa, bo pliki wersji roboczych czyta się tylko przez podpisany adres (spec §9).
+
+Powrót: ten sam rozkaz z `cors-przed.json`, a gdy reguł nie było, `gcloud storage buckets update gs://<zasobnik> --clear-cors`.

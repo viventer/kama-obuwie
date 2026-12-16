@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import {
+  cancelUploads,
   replacePhoto,
   type UploadState,
   uploadPhotos,
@@ -17,7 +18,7 @@ export type Upload = {
   replaces: boolean;
   colorId: string;
   file: File;
-  ai?: AiPhoto;
+  ai?: Pick<AiPhoto, "kind">;
   /** The new photos chosen together, in the order of choosing. */
   batch: string[];
   state: UploadState;
@@ -29,16 +30,8 @@ const uploads = new Map<string, Upload[]>();
 const placers = new Map<string, (upload: Upload) => void>();
 const listeners = new Set<() => void>();
 
-const isBusy = ({ state }: Upload) =>
-  state.kind !== "done" && state.kind !== "failed";
-
-const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
-
 function set(draftId: string, change: (list: Upload[]) => Upload[]) {
   uploads.set(draftId, change(uploads.get(draftId) ?? NONE));
-  if ([...uploads.values()].some((list) => list.some(isBusy)))
-    window.addEventListener("beforeunload", warnBeforeLeaving);
-  else window.removeEventListener("beforeunload", warnBeforeLeaving);
   for (const listener of listeners) listener();
 }
 
@@ -56,6 +49,16 @@ export const useUploads = (draftId: string): Upload[] =>
 
 export const setPlacer = (draftId: string, place: (upload: Upload) => void) =>
   placers.set(draftId, place);
+
+/** Before the draft is deleted: no new file of it may be on its way. */
+export function cancelDraftUploads(draftId: string): void {
+  // Not a replacement: a cancelled id stays cancelled, and its photo stays when the draft is not deleted after all.
+  const dropped = (uploads.get(draftId) ?? NONE).filter(
+    ({ replaces, state }) => !replaces && state.kind !== "done",
+  );
+  cancelUploads(dropped.map(({ photoId }) => photoId));
+  set(draftId, (list) => list.filter((upload) => !dropped.includes(upload)));
+}
 
 export const dropUpload = (draftId: string, id: string) =>
   set(draftId, (list) => list.filter((upload) => upload.id !== id));

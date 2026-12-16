@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { SizingTableWithId } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
 import type {
@@ -25,7 +26,6 @@ import {
   sizesOf,
   stockOf,
 } from "@/modules/drafts/stages";
-import SearchSelect from "../card/SearchSelect";
 import { plural } from "../card/summaries";
 import PriceField from "./basics/PriceField";
 import SizingTableDialog from "./basics/SizingTableDialog";
@@ -199,11 +199,10 @@ export default function BasicsStage(props: StageProps<"basics">) {
             {inherits && <Lock aria-hidden className="size-3.5" />}
           </span>
           <div data-field="sizingTableId">
-            <SearchSelect
-              aria-label="Tabela rozmiarów"
+            <SingleSearchBox
+              clear="none"
+              aria-label={`Tabela rozmiarów: ${selected?.name || "nie wybrano"}`}
               placeholder="Wybierz tabelę"
-              searchPlaceholder="Szukaj tabeli"
-              emptyText="Nie ma takiej tabeli."
               disabled={isTableDisabled}
               options={tables.map((table) => ({
                 value: table.id,

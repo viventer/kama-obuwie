@@ -3,7 +3,7 @@
 import { Clock, Images, Trash2, Upload, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,10 @@ import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import {
-  createImportAction,
   deleteDraftAction,
   deleteImportAction,
 } from "@/modules/drafts/actions";
+import { cancelUploads } from "@/modules/drafts/client/uploads";
 import { variantName } from "@/modules/drafts/colors";
 import { CARD_STAGES, type CardStage } from "@/modules/drafts/schemas";
 import {
@@ -41,7 +41,9 @@ import {
   publishStatus,
   STAGE_STATUS_LABELS,
 } from "../card/summaries";
-import { keepDroppedFiles } from "./droppedFiles";
+import { dropSession, sessionPhotos } from "../import/uploadSession";
+import { useStartImport } from "../import/useStartImport";
+import { cancelDraftUploads } from "../stages/photos/uploadStore";
 import { deleteRefusal, nextStep } from "./listRules";
 
 const BASE = "/admin-panel/drafts";
@@ -75,7 +77,9 @@ export default function DraftList({
   const { showDialog } = useConfirmDialog();
   const [picked, setPicked] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
-  const [isStarting, setIsStarting] = useState(false);
+  const start = useStartImport();
+  // Pending until the screen of the new import shows, so a second click makes no second one.
+  const [isStarting, startTransition] = useTransition();
   const input = useRef<HTMLInputElement>(null);
 
   const refuseDemo = () => {
@@ -83,13 +87,9 @@ export default function DraftList({
     return isDemo;
   };
 
-  const startImport = async (files: File[] = []) => {
+  const startImport = (files: File[] = []) => {
     if (isStarting || refuseDemo()) return;
-    setIsStarting(true);
-    const created = await runAction(createImportAction());
-    if (!created) return setIsStarting(false);
-    if (files.length > 0) keepDroppedFiles(created.data.id, files);
-    router.push(`${BASE}/import/${created.data.id}`);
+    startTransition(() => start(files));
   };
 
   // Files can be dropped anywhere on the page.
@@ -117,7 +117,7 @@ export default function DraftList({
       depth = 0;
       setIsDragging(false);
       const files = [...(event.dataTransfer?.files ?? [])];
-      if (files.length > 0) void newestStart.current(files);
+      if (files.length > 0) newestStart.current(files);
     };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragleave", leave);
@@ -156,10 +156,18 @@ export default function DraftList({
       `Usunąć ${modelName(draft)}?`,
       `Zniknie wersja robocza i ${photosText(count)}, także surowe pliki.`,
       async () => {
+        cancelDraftUploads(draft.id);
         if (await runAction(deleteDraftAction({ draftId: draft.id })))
           closeModels(draft.id);
       },
     );
+  };
+
+  // Its files that are still on their way have no import to go to.
+  const deleteImport = async (importId: string) => {
+    cancelUploads([...sessionPhotos(importId).keys()]);
+    if (await runAction(deleteImportAction({ importId })))
+      dropSession(importId);
   };
 
   const isEmpty = data.drafts.length === 0 && data.imports.length === 0;
@@ -214,7 +222,7 @@ export default function DraftList({
             onChange={(event) => {
               const files = [...(event.target.files ?? [])];
               event.target.value = "";
-              if (files.length > 0) void startImport(files);
+              if (files.length > 0) startImport(files);
             }}
           />
         </div>
@@ -245,7 +253,7 @@ export default function DraftList({
                 confirmDelete(
                   `Usunąć ${name.replace("Import", "import")}?`,
                   `Znikną wszystkie grupy i ${photosText(photoCount)}, także surowe pliki. Modele już zatwierdzone z tego importu zostają.`,
-                  () => runAction(deleteImportAction({ importId: batch.id })),
+                  () => deleteImport(batch.id),
                 )
               }
             >

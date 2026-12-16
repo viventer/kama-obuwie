@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
+import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
 import type { RunOperation } from "@/modules/drafts/hooks/useDraftCard";
@@ -26,7 +27,6 @@ import { modelKey } from "@/modules/drafts/modelKey";
 import type { ProductDraftWithId } from "@/modules/drafts/schemas";
 import type { DraftCardActions } from "@/modules/drafts/types";
 import { useCardServices } from "./cardServices";
-import SearchSelect from "./SearchSelect";
 
 const LOOKUP_DELAY_MS = 300;
 
@@ -234,40 +234,37 @@ export default function IdentityDialog({
                 Kolor{number}: {variantName(color) || "nie wybrany"}
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
-                <SearchSelect
-                  inDialog
+                <SingleSearchBox
+                  clear="none"
                   disabled={!colors}
-                  aria-label={`Kolor główny${number}`}
-                  placeholder="Kolor główny"
+                  aria-label={`Kolor główny${number}: ${color.color || "nie wybrano"}`}
+                  placeholder={color.color || "Kolor główny"}
                   options={toOptions(colors?.colors ?? [])}
-                  value={color.color || undefined}
+                  value={color.color}
                   onChange={(value) =>
-                    setColor(color.id, {
-                      color: value ?? "",
-                      shade: undefined,
-                    })
+                    setColor(color.id, { color: value, shade: undefined })
                   }
                 />
-                <SearchSelect
-                  inDialog
-                  clearable
+                <SingleSearchBox
+                  clear="item"
                   disabled={!colors || shades.length === 0}
-                  aria-label={`Odcień${number}`}
-                  placeholder="Odcień"
+                  aria-label={`Odcień${number}: ${color.shade || "nie wybrano"}`}
+                  placeholder={color.shade || "Odcień"}
                   options={toOptions(shades)}
                   value={color.shade}
-                  onChange={(shade) => setColor(color.id, { shade })}
+                  onChange={(shade) =>
+                    setColor(color.id, { shade: shade || undefined })
+                  }
                 />
-                <SearchSelect
-                  inDialog
-                  clearable
+                <SingleSearchBox
+                  clear="item"
                   disabled={!colors}
-                  aria-label={`Kolor dodatkowy${number}`}
-                  placeholder="Kolor dodatkowy"
+                  aria-label={`Kolor dodatkowy${number}: ${color.additionalColor || "nie wybrano"}`}
+                  placeholder={color.additionalColor || "Kolor dodatkowy"}
                   options={toOptions(colors?.additionalColors ?? [])}
                   value={color.additionalColor}
-                  onChange={(additionalColor) =>
-                    setColor(color.id, { additionalColor })
+                  onChange={(value) =>
+                    setColor(color.id, { additionalColor: value || undefined })
                   }
                 />
               </div>

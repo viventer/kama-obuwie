@@ -12,15 +12,12 @@ import {
 } from "@dnd-kit/core";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { variantName } from "@/modules/drafts/colors";
 import { missingPhotoNumbers } from "@/modules/drafts/description";
 import type { AiPhoto, StageData } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
-import { openModel } from "../card/openModels";
 import ColorCard from "./photos/ColorCard";
 import {
   addInBatchOrder,
@@ -52,29 +49,9 @@ const collision: CollisionDetection = (args) => {
   return photos.length > 0 ? photos : within;
 };
 
-const formatOf = async (file: File): Promise<AiPhoto["format"]> => {
-  const image = await createImageBitmap(file).catch(() => null);
-  // A file that is not a picture is refused by the upload.
-  if (!image) return "square";
-  const format = image.height > image.width ? "portrait" : "square";
-  image.close();
-  return format;
-};
-
 export default function PhotosStage(props: StageProps<"photos">) {
-  const {
-    draft,
-    photos,
-    disabled,
-    only,
-    save,
-    updatePhotos,
-    setHint,
-    run,
-    actions,
-  } = props;
+  const { draft, photos, only, save, updatePhotos, setHint } = props;
   const { showToast } = useToast();
-  const { showDialog } = useConfirmDialog();
   const uploads = useUploads(draft.id);
   const [openId, setOpenId] = useState<string>();
   /** Uploads that are being put into the draft right now. */
@@ -185,7 +162,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
     setHint(sending ? `Wgrywam zdjęcia: ${sending}.` : null);
   }, [sending, setHint]);
 
-  const add = (colorId: string, files: File[], ai?: AiPhoto) => {
+  const add = (colorId: string, files: File[], ai?: Pick<AiPhoto, "kind">) => {
     const batch = files.map(() => crypto.randomUUID());
     send(
       draft.id,
@@ -287,31 +264,6 @@ export default function PhotosStage(props: StageProps<"photos">) {
     );
   };
 
-  const postpone = (colorId: string) =>
-    showDialog({
-      message: `Odłożyć kolor ${nameOf(colorId)}?`,
-      description:
-        "Trafi do osobnej wersji roboczej razem ze zdjęciami. Wystawisz go dopiero po wystawieniu tego modelu.",
-      confirmText: "Odłóż kolor",
-      cancelText: "Anuluj",
-      onConfirm: async () => {
-        const answer = await run(`postpone:${colorId}`, (basis) =>
-          actions.postponeColor({ ...basis, draftId: draft.id, colorId }),
-        );
-        // Without an answer the card already says why.
-        if (!answer) return;
-        if (!answer.ok) return showToast(answer.message, "error");
-        openModel(answer.data.newDraftId);
-        showToast(`Odłożono kolor ${nameOf(colorId)}.`, "success", UNDO_MS, {
-          label: "Otwórz",
-          onClick: () =>
-            window.location.assign(
-              `/admin-panel/drafts/${answer.data.newDraftId}`,
-            ),
-        });
-      },
-    });
-
   const flat = draft.colors.flatMap((color) =>
     color.photoIds.map((photoId) => ({ colorId: color.id, photoId })),
   );
@@ -376,26 +328,8 @@ export default function PhotosStage(props: StageProps<"photos">) {
               photoIds={color.photoIds}
               isNew={draft.colorsToCheck.photos?.includes(color.id) ?? false}
               locked={locked}
-              postpone={
-                draft.colors.length > 1 &&
-                !only &&
-                !disabled && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    // Its files would arrive in a draft that no longer has the color.
-                    disabled={arriving.length > 0}
-                    title={`Odłóż ${name} do osobnej wersji roboczej`}
-                    onClick={() => postpone(color.id)}
-                  >
-                    Odłóż kolor
-                  </Button>
-                )
-              }
               onAdd={(files) => add(color.id, files)}
-              onAddReady={async (file, kind) =>
-                add(color.id, [file], { kind, format: await formatOf(file) })
-              }
+              onAddReady={(file, kind) => add(color.id, [file], { kind })}
               aiSlot={<PhotoAi {...props} color={color} />}
             >
               {color.photoIds.map((id, index) =>

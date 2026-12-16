@@ -32,7 +32,6 @@ export default function ColorCard({
   photoIds,
   isNew,
   locked,
-  postpone,
   onAdd,
   onAddReady,
   aiSlot,
@@ -43,7 +42,6 @@ export default function ColorCard({
   photoIds: string[];
   isNew: boolean;
   locked: boolean;
-  postpone: React.ReactNode;
   onAdd: (files: File[]) => void;
   /** "Wgraj gotowe". */
   onAddReady: (file: File, kind: AiPhoto["kind"]) => void;
@@ -83,7 +81,6 @@ export default function ColorCard({
           {photosWord(photoIds.length)}
         </span>
         <span className="grow" />
-        {postpone}
         <Button
           size="sm"
           disabled={locked}

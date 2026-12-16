@@ -22,7 +22,7 @@ Niespełniony warunek 1–5 = stop i informacja dla użytkownika. Warunek 6 zatr
 | 2 | F1b jest scalone do tej gałęzi | `src/modules/drafts/server/cutout.ts` |
 | 3 | F2 albo F3 jest scalone do tej gałęzi | `src/modules/ai/server/tasks.ts` |
 | 4 | Koordynator K2 potwierdził punkty „F1 K2” ze spec §9 i powiedział, kto je robi | odpowiedź w wątku |
-| 5 | `npm run check` przechodzi na czystej gałęzi bazowej, a kontrakt F12 w F0 jest ustalony | uruchomić, `wdrozenie.md` pozycja 2F |
+| 5 | `npm run check` przechodzi na czystej gałęzi bazowej, a kontrakt F12 jest ustalony (spełnione 2026-12-16, nie zmienia silnika F0) | uruchomić |
 | 6 | Konto Vercel ma płatne kredyty, klucz dev działa z modelem obrazów | fala 0. Odmowa 403 `RestrictedModelsError` znaczy darmowe kredyty |
 
 ## 2. Pytania na start

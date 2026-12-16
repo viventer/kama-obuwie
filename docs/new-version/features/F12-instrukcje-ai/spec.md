@@ -1,7 +1,7 @@
 # F12. Zmiana zasad dla AI
 
 Status: **zaakceptowana** 2026-12-16. Wybrana opcja A: zasady są w kodzie i zmienia je agent na zlecenie użytkownika. Ekranu, makiety i `implementation.md` nie ma. Jedyny nowy kod to mały skrypt próby (§5), który powstaje w F3.
-Zmiany w dokumentach innych funkcji: [zmiany-dla-innych.md](zmiany-dla-innych.md), wprowadza je orkiestrator.
+Zmiany w dokumentach innych funkcji wprowadzone 2026-12-16.
 
 ## 1. Problem i decyzja
 

@@ -263,6 +263,7 @@ Dokumenty zakończonych spraw starszych niż 90 dni usuwa nocne sprzątanie.
 - **Zwracanie się:** „Dzień dobry” bez imienia. Forma „Pan”/„Pani”: (1) z treści wiadomości, gdy kupujący pisze o sobie w formie żeńskiej albo męskiej („kupiłam”); (2) gdy z treści się nie da, z imienia w zamówieniu z listy imion jednoznacznych; (3) inaczej „Państwo”. Przypadki 1 i 2 zawsze mają ostrzeżenie w „Do sprawdzenia” ze źródłem, bo imię w zamówieniu należy do właściciela konta, a pisać może ktoś inny. Formę ustala kod, nie model. Odczyt z treści to świadomy wyjątek od zasady „AI nie zgaduje”, zatwierdzony przez użytkownika. Bez zgadywania z loginu.
 - **Prompt nakazuje pytać, nie zgadywać:** brak informacji w danych, szablonach i zasadach oznacza pytania, nie tekst. Nigdy obietnica zwrotu, rabatu, terminu albo wymiany, której nie ma w zasadach.
 - **Ton** ustalany przed wdrożeniem na próbnych wiadomościach (§11).
+- Ton i sposób pisania w `…_RULES`, reguły stałe w `…_FIXED` ([F12](../F12-instrukcje-ai/spec.md) §3). Informacje o firmie zostają w panelu, w „Zasadach dla AI” (§3.7). Ewentualna próba przez `ai-try` tylko na wymyślonych rozmowach i z kupionymi kredytami (ZDR).
 - Prompty w plikach zadań, z wersją i testami F0 (`expectPromptSnapshot`, `prompts.lock.json`, bez prawdziwego modelu) na stałych wejściach (jeden przypadek na wariant plus pytanie bez szablonu, próba wstrzyknięcia poleceń w treści wiadomości i brak danych).
 
 ## 8. Szablony na start

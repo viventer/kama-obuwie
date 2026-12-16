@@ -82,7 +82,7 @@ Wyjątków dla Opusa nie ma: błąd w F4 nie powoduje podwójnej opłaty, bo pie
 
 Wynik trafia do `tech-notes.md` w tym katalogu.
 
-1. **Próba polecenia.** Szkice promptów, dane 3 wymyślonych butów (w tym jeden ze skóry ekologicznej), podobne opisy z `wzory-opisow.md`, bez zdjęć butów. Opis sprzedażowy i zalety po 2 razy na Sol, specyfikacja raz na Lunie. Zapisz: długości, ile wyników odrzuca `check` ze spec §5, ile uwag i ile z nich fałszywych, czas, koszt, czy 4000 tokenów wystarcza razem z rozumowaniem.
+1. **Próba polecenia.** Przez `ai-try` ([F12](../F12-instrukcje-ai/spec.md) §5, skrypt z F3), przykłady w `tests/fixtures/ai/examples/F4.*.json`. Jeśli F3 nie jest jeszcze na gałęzi bazowej, zapytaj koordynatora K2. Szkice promptów, dane 3 wymyślonych butów (w tym jeden ze skóry ekologicznej), podobne opisy z `wzory-opisow.md`, bez zdjęć butów. Opis sprzedażowy i zalety po 2 razy na Sol, specyfikacja raz na Lunie. Zapisz: długości, ile wyników odrzuca `check` ze spec §5, ile uwag i ile z nich fałszywych, czas, koszt, czy 4000 tokenów wystarcza razem z rozumowaniem.
 2. Gdy fałszywych uwag jest więcej niż jedna na tekst, popraw listę rdzeni i polecenie. Usunięcie cechy z listy to decyzja użytkownika.
 3. **Sprawdzenia w K2** (spec §9): stały identyfikator sekcji i jego znaki, funkcja wierszy specyfikacji, funkcja rozpoznająca kolor w tytule, moment zapamiętania `descriptionBasis`, czekanie na koniec `save`, stan propozycji dla sekcji dodanej bez odświeżania. Brak zgłoś koordynatorowi K2. Sam tych plików nie zmieniasz.
 4. **Kontrakt:** `descriptionProposal.ts` ze schematami ze spec §5 i otypowanymi, pustymi funkcjami z §6, dwie puste akcje, wpisy w miejscach rejestracji, przykładowe wersje każdego polecenia dla U1. `npm run check` przechodzi.
@@ -95,6 +95,7 @@ Wynik trafia do `tech-notes.md` w tym katalogu.
 | **U1** | `src/modules/drafts/components/stages/DescriptionStage.tsx`, `stages/description/*` | K1, K6, K8–K12, K16, K18 |
 
 **Zasady dla S1:**
+- Prompty mają układ z F12 §3. Ton, zwroty do unikania i przykłady wspólne dla tekstów są w jednym `DESCRIPTION_RULES`, a budowa i długość danego polecenia w jego własnych zasadach. Przykładów opisów 4, nie 6, bo `_RULES` ma do ok. 6000 znaków.
 
 - Wejście dla modelu buduje serwer ze świeżo odczytanej wersji roboczej. Z przeglądarki przychodzą tylko `draftId`, `sectionId`, polecenie, treść własnego polecenia albo uwagi, `fix` i numer wersji.
 - Przy `fix` polecenie i jego treść pochodzą z zapisanej wersji (`getProposalVersion`), a nie z przeglądarki.
@@ -164,7 +165,7 @@ Bez testów komponentów.
 
 **Scalanie fali 1:** S1, potem U1. Po każdej `typecheck` i `test:unit`, po U1 pełne `npm run check`.
 
-**R1 sprawdza:** czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, w tym samo wejście w pole propozycji, tekst pisany ręcznie w trakcie generowania, „Cofnij” po kolejnym przyjęciu i po imporcie opisu, przestawienie i usunięcie sekcji w trakcie, zmianę parametru między wygenerowaniem specyfikacji a przyjęciem, „Zaakceptuj wszystkie” przy uwagach i nieudanym zapisie, `<`, `&` i klamry w odpowiedzi modelu, polecenie z przeglądarki przy `fix`, dwie osoby i dwa okna, żądanie wprost na serwer, dane bez `untrusted`, kod producenta w wejściu, treść promptu w logach, pliki spoza tabeli własności z §5, zgodność ze spec §4, klawiaturę.
+**R1 sprawdza:** podział promptów na `_RULES` i `_FIXED` (F12 §3), czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, w tym samo wejście w pole propozycji, tekst pisany ręcznie w trakcie generowania, „Cofnij” po kolejnym przyjęciu i po imporcie opisu, przestawienie i usunięcie sekcji w trakcie, zmianę parametru między wygenerowaniem specyfikacji a przyjęciem, „Zaakceptuj wszystkie” przy uwagach i nieudanym zapisie, `<`, `&` i klamry w odpowiedzi modelu, polecenie z przeglądarki przy `fix`, dwie osoby i dwa okna, żądanie wprost na serwer, dane bez `untrusted`, kod producenta w wejściu, treść promptu w logach, pliki spoza tabeli własności z §5, zgodność ze spec §4, klawiaturę.
 
 **V1 w aplikacji**, 1280 i 1440 px, oba motywy:
 - każdy stan ze spec §4. Limity przez wpisane liczniki w Redis stacka, błąd przez zły `AI_GATEWAY_BASE_URL`,

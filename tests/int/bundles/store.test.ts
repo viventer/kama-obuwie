@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, expect, it } from "vitest";
 import { bundlesViews } from "@/modules/bundles/fixtures";
 import {
+  markAutomaticBundleDeleted,
   readBundles,
   replaceBundles,
   savePartProgress,
@@ -17,10 +18,18 @@ const split = proposals.find(({ parts }) => parts.length === 2) ?? proposals[0];
 
 beforeEach(flushRedis);
 
+const replace = (id: string, previousCheckId: string | null) =>
+  replaceBundles({
+    check: { ...summary, id },
+    previousCheckId,
+    proposals,
+    candidates,
+  });
+
 /** Saves the proposals of a new check and returns its id. */
-async function newCheck(): Promise<string> {
+async function newCheck(previousCheckId: string | null = null) {
   const id = randomUUID();
-  await replaceBundles({ check: { ...summary, id }, proposals, candidates });
+  expect(await replace(id, previousCheckId)).toBe(true);
   return id;
 }
 
@@ -29,7 +38,7 @@ const stored = async (key: string) =>
 
 it("saves a changed proposal only over the version and the check the person saw", async () => {
   const oldCheck = await newCheck();
-  const checkId = await newCheck();
+  const checkId = await newCheck(oldCheck);
   // An empty list must come back as a list.
   const changed = { ...split, slots: [] };
 
@@ -84,7 +93,7 @@ it("keeps what was published when the proposal is changed and drops it with the 
     ],
   });
 
-  await newCheck();
+  await newCheck(checkId);
   expect(await stored(split.key)).toEqual(split);
   expect(
     await savePartProgress(
@@ -99,4 +108,40 @@ it("keeps what was published when the proposal is changed and drops it with the 
     expect(await testRedis().ttl(`bundles:${key}`), key).toBeGreaterThan(
       86_000,
     );
+});
+
+it("does not let a repeated old check replace a newer one", async () => {
+  const first = await newCheck();
+  const second = await newCheck(first);
+
+  // Started when `first` was on the page, and when there was none.
+  expect(await replace(randomUUID(), first)).toBe(false);
+  expect(await replace(randomUUID(), null)).toBe(false);
+  expect((await readBundles())?.check.id).toBe(second);
+  // The same check again, after an attempt without an answer.
+  expect(await replace(second, first)).toBe(true);
+});
+
+it("remembers a deleted automatic bundle in every proposal that has it, until the next check", async () => {
+  const [first, other] = proposals;
+  const [bundle] = first.automaticBundles;
+  const id = randomUUID();
+  await replaceBundles({
+    check: { ...summary, id },
+    previousCheckId: null,
+    proposals: [first, { ...other, automaticBundles: [bundle] }],
+    candidates,
+  });
+  const deleted = async (key: string) =>
+    (await stored(key))?.automaticBundles.map((item) => item.deleted);
+
+  expect(await markAutomaticBundleDeleted(id, first.key, bundle.id)).toBe(true);
+  expect(await deleted(first.key)).toEqual([true]);
+  expect(await deleted(other.key)).toEqual([true]);
+
+  await newCheck(id);
+  expect(await deleted(first.key)).toEqual([false]);
+  expect(await markAutomaticBundleDeleted(id, first.key, bundle.id)).toBe(
+    false,
+  );
 });

@@ -102,6 +102,13 @@ export const AutomaticBundleSchema = z.object({
   id: z.string(),
   /** What it offers with the model, e.g. "pasta do butów czarna 75 ml". */
   with: z.string(),
+  /** The offers of the new model that display it: which parts of a split model are left without any after the delete. */
+  offerIds: z.array(OfferIdSchema).min(1),
+  /**
+   * Deleted by a publishing of this check, also of another model or part. The page does not announce its delete any
+   * more, and publishing does not delete it again: one that is there anyway was not shown in the confirmation.
+   */
+  deleted: z.boolean(),
   /**
    * Other models that display it and will be left without a bundle. `key` is null for an offer that matches no model
    * of the panel. One that gets a bundle in the same action is not left without one: the confirmation checks the key.
@@ -187,6 +194,8 @@ export const BundlesViewSchema = z.object({
     z.object({
       status: z.literal("failed"),
       failedAt: z.iso.datetime({ offset: true }),
+      /** For "Spróbuj ponownie". */
+      season: SeasonSchema,
     }),
   ]),
   /**
@@ -238,7 +247,14 @@ export const StartPublishSchema = z.object({
 // ---------- Background actions ----------
 
 /** The id of the action is the id of the check. */
-export const CheckSettingsSchema = z.object({ season: SeasonSchema });
+export const CheckSettingsSchema = z.object({
+  season: SeasonSchema,
+  /**
+   * The check on the page when this one was started, null when there was none. Its "Ponów" may come days later and must
+   * not replace the proposals of a newer check.
+   */
+  previousCheckId: z.uuid().nullable(),
+});
 
 /** The proposals are read fresh in every attempt, so "Ponów" publishes the corrected one. Their keys are item keys. */
 export const PublishSettingsSchema = z.object({ checkId: z.uuid() });

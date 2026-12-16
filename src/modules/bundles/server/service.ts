@@ -23,7 +23,8 @@ export async function startCheck(
 
 /**
  * Replaces the slots of a proposal and returns it with its new version. Refuses models that are not candidates of the
- * check, slots against spec §3.3, a version other than the current one, and a proposal that is being published.
+ * check, slots against spec §3.3, a version other than the current one, a proposal that is being published, and any change
+ * while a check works, because the check would drop it.
  */
 export async function updateProposal(
   actor: Actor,

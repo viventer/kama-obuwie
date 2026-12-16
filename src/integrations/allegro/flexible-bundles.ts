@@ -121,12 +121,10 @@ export async function fetchBundles(
       errorMessage: "Błąd podczas pobierania zestawów",
       signal,
     });
-    for (const bundle of page.bundles) {
-      if (bundles.has(bundle.id)) throw incompleteList();
-      bundles.set(bundle.id, bundle);
-    }
-    // Allegro gives no total: the list ends with a page without the next one, or with an empty page.
-    pageId = page.bundles.length ? page.nextPage?.id : undefined;
+    // The same bundle on two pages is not a missing one.
+    for (const bundle of page.bundles) bundles.set(bundle.id, bundle);
+    // Allegro gives no total: only a page without the next one is the end.
+    pageId = page.nextPage?.id;
     if (pageId) {
       if (pages.has(pageId)) throw incompleteList();
       pages.add(pageId);

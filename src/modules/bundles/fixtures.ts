@@ -242,13 +242,21 @@ const proposals: Proposal[] = [
       {
         id: "bac2128a-ec95-4d19-a241-d8be7001b8b8",
         with: "pasta do butów czarna 75 ml",
+        offerIds: offerIdsOf(newModels.norvik415),
+        deleted: false,
         otherModels: [{ key: candidate("Norvik 812").key, name: "Trzewiki męskie Norvik 812" }],
       },
     ],
   }),
   proposal("new", newModels.lavora2207, [["Lavora Nela"], ["Velto Mia"], ["Domisia Miś"], ["Lavora Frost"]], {
     automaticBundles: [
-      { id: "0d6f7b1e-2f43-4b0c-9d53-6a1f0e7c2b11", with: "wkładki żelowe damskie", otherModels: [] },
+      {
+        id: "0d6f7b1e-2f43-4b0c-9d53-6a1f0e7c2b11",
+        with: "wkładki żelowe damskie",
+        offerIds: offerIdsOf(newModels.lavora2207),
+        deleted: false,
+        otherModels: [],
+      },
     ],
   }),
   proposal("new", newModels.domisia118, [["Lavora 2190"], ["Lavora Nela"], ["Velto Mia"], ["Lavora Frost"]]),
@@ -317,6 +325,8 @@ type Progress = Pick<ActionItem, "state"> & Partial<ActionItem>;
 function publishing(
   state: ActionSummary["state"],
   progress: Array<[proposal: Proposal, number: number, Progress]>,
+  /** Their automatic bundles are gone, also when the new one was not created. */
+  deletedOf: Proposal[] = [],
 ): { view: BundlesView; action: ActionSummary; items: ActionItem[] } {
   const items = progress.map(([sent, number, result], index): ActionItem => {
     const { name, category: itsCategory } = sent.model;
@@ -346,6 +356,10 @@ function publishing(
       proposals: proposals
         .map((item) => ({
           ...item,
+          automaticBundles: item.automaticBundles.map((bundle) => ({
+            ...bundle,
+            deleted: deletedOf.includes(item),
+          })),
           parts: item.parts.map((itsPart) => {
             const result = stateOf(item.key, itsPart.number);
             return {
@@ -428,50 +442,54 @@ export const bundleActions = {
     [pikolo77, 2, succeeded],
     [norvik820, 1, succeeded],
   ]),
-  partlyFailed: publishing("failed", [
-    [norvik415, 1, succeeded],
-    [pikolo77, 1, succeeded],
+  partlyFailed: publishing(
+    "failed",
     [
-      lavora2207,
-      1,
-      {
-        state: "data_error",
-        reason:
-          "Oferta „Kozaki Lavora Nela 38” zakończyła się w trakcie publikacji. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu.",
-        fix: fixProposal(lavora2207),
-      },
-    ],
-    [
-      norvik820,
-      1,
-      {
-        state: "data_error",
-        reason:
-          "Oferty „Domisia 340 41” i „Domisia 340 42” mają w Allegro ten sam produkt, a w zestawie może być tylko jedna. Niczego nie zmieniliśmy.",
-        fix: fixProposal(norvik820),
-      },
-    ],
-    [
-      pikolo77,
-      2,
-      {
-        state: "transient_error",
-        attempts: 3,
-        reason: "Allegro nie odpowiada",
-      },
-    ],
-    [
-      domisia118,
-      1,
-      {
-        state: "warning",
-        warning: {
-          text: "Zestaw powstał, ale nie wyświetla się w rozmiarze 38.",
-          buttonLabel: "Wyświetl we wszystkich",
+      [norvik415, 1, succeeded],
+      [pikolo77, 1, succeeded],
+      [
+        lavora2207,
+        1,
+        {
+          state: "data_error",
+          reason:
+            "Oferta „Kozaki Lavora Nela 38” zakończyła się w trakcie publikacji. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu.",
+          fix: fixProposal(lavora2207),
         },
-      },
+      ],
+      [
+        norvik820,
+        1,
+        {
+          state: "data_error",
+          reason:
+            "Oferty „Domisia 340 41” i „Domisia 340 42” mają w Allegro ten sam produkt, a w zestawie może być tylko jedna. Niczego nie zmieniliśmy.",
+          fix: fixProposal(norvik820),
+        },
+      ],
+      [
+        pikolo77,
+        2,
+        {
+          state: "transient_error",
+          attempts: 3,
+          reason: "Allegro nie odpowiada",
+        },
+      ],
+      [
+        domisia118,
+        1,
+        {
+          state: "warning",
+          warning: {
+            text: "Zestaw powstał, ale nie wyświetla się w rozmiarze 38.",
+            buttonLabel: "Wyświetl we wszystkich",
+          },
+        },
+      ],
     ],
-  ]),
+    [lavora2207],
+  ),
 };
 
 /** The page in every state of the mockup. The tab, the choice and the windows are states of the page. */
@@ -506,6 +524,10 @@ export const bundlesViews = {
   allHaveBundles: { ...ready, proposals: [] },
   checkFailed: {
     ...neverChecked,
-    checkState: { status: "failed", failedAt: "2026-12-10T09:30:00+01:00" },
+    checkState: {
+      status: "failed",
+      failedAt: "2026-12-10T09:30:00+01:00",
+      season: "zima",
+    },
   },
 } satisfies Record<string, BundlesView>;

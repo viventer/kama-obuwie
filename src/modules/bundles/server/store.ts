@@ -4,16 +4,18 @@
  *
  * - `bundles:check`: CheckSummary,
  * - `bundles:proposals`: hash. `<model key>` → the proposal, `<model key>-<part number>` → what publishing did with
- *   that part. Two fields, because a person and several workers write at the same time: a change of the proposal and the
- *   progress of its parts cannot overwrite each other.
+ *   that part, `deleted-<bundle id>` → an automatic bundle that publishing deleted. Separate fields, because a person and
+ *   several workers write at the same time and cannot overwrite each other.
  * - `bundles:candidates`: Candidate[].
  *
  * Who guards what:
  *
  * - This file: a write goes only to the proposals of the check it was made for, and a change of a proposal only over the
  *   version the person saw, each in one Lua script.
- * - The service, with the locks of F9 (`getActiveItems`): no change of a proposal and no new check while it is being
- *   published, one check at a time. F9 itself refuses the same part in two actions.
+ *   A check replaces only the one that was on the page when it started.
+ * - The service, with the locks of F9 (`getActiveItems`): no change of a proposal while it is being published or a check
+ *   works, no new check while anything is being published and no publishing while a check works, one check at a time. F9
+ *   itself refuses the same part in two actions.
  *
  * A publishing that started in the same moment as a check can still find its proposals replaced. Then `savePartProgress`
  * answers false, so it must be called before anything is deleted on Allegro.
@@ -24,6 +26,7 @@ import { z } from "zod";
 import { logError } from "@/server/errors";
 import { redis } from "@/server/redis";
 import {
+  AutomaticBundleSchema,
   type Candidate,
   CandidateSchema,
   type CheckSummary,
@@ -43,14 +46,17 @@ const PartProgressSchema = ProposalPartSchema.pick({
   published: true,
 }).extend({ sentOfferIds: ProposalPartSchema.shape.sentOfferIds.unwrap() });
 
-/** A proposal without the progress of its parts, which has fields of its own. */
+/** A proposal without what publishing did, which has fields of its own. */
 const StoredProposalSchema = ProposalSchema.extend({
   parts: z
     .array(ProposalPartSchema.omit({ sentOfferIds: true, published: true }))
     .min(1),
+  automaticBundles: z.array(AutomaticBundleSchema.omit({ deleted: true })),
 });
 
-/** What a check or a change makes. A `Proposal` fits too: the progress of its parts is not taken from it. */
+const deletedField = (bundleId: string) => `deleted-${bundleId}`;
+
+/** What a check or a change makes. A `Proposal` fits too: what publishing did is not taken from it. */
 export type ProposalContent = Omit<
   z.input<typeof StoredProposalSchema>,
   "version" | "edited"
@@ -90,6 +96,10 @@ export async function readBundles(): Promise<StoredBundles | null> {
       const proposal = StoredProposalSchema.parse(value);
       proposals.set(field, {
         ...proposal,
+        automaticBundles: proposal.automaticBundles.map((bundle) => ({
+          ...bundle,
+          deleted: values.has(deletedField(bundle.id)),
+        })),
         parts: proposal.parts.map((part) => {
           const progress = values.get(partItemKey(field, part.number));
           return {
@@ -113,35 +123,48 @@ export async function readBundles(): Promise<StoredBundles | null> {
   }
 }
 
-// KEYS: check, proposals, candidates. ARGV: seconds, check, candidates, then field and value of every proposal.
+// KEYS: check, proposals, candidates.
+// ARGV: seconds, check, candidates, check id, id of the previous check, then field and value of every proposal.
 const REPLACE_SCRIPT = `
+local current = redis.call("GET", KEYS[1])
+if current then
+  local id = cjson.decode(current).id
+  if id ~= ARGV[4] and id ~= ARGV[5] then return 0 end
+end
 redis.call("DEL", KEYS[2])
-for i = 4, #ARGV, 2 do redis.call("HSET", KEYS[2], ARGV[i], ARGV[i + 1]) end
+for i = 6, #ARGV, 2 do redis.call("HSET", KEYS[2], ARGV[i], ARGV[i + 1]) end
 redis.call("EXPIRE", KEYS[2], ARGV[1])
 redis.call("SET", KEYS[1], ARGV[2], "EX", ARGV[1])
 redis.call("SET", KEYS[3], ARGV[3], "EX", ARGV[1])
 return 1
 `;
 
-/** Puts the result of a check in place of the previous one. Call it only with complete data, at the end of the check. */
+/**
+ * Puts the result of a check in place of `previousCheckId` (`CheckSettings`). Call it only with complete data, at the
+ * end of the check. False, and nothing is changed, when a newer check is there.
+ */
 export async function replaceBundles(input: {
   check: CheckSummary;
+  previousCheckId: string | null;
   proposals: ProposalContent[];
   candidates: Candidate[];
-}): Promise<void> {
-  await redis.eval(
+}): Promise<boolean> {
+  const replaced = await redis.eval(
     REPLACE_SCRIPT,
     [CHECK_KEY, PROPOSALS_KEY, CANDIDATES_KEY],
     [
       TTL_SECONDS,
       JSON.stringify(CheckSummarySchema.parse(input.check)),
       JSON.stringify(z.array(CandidateSchema).parse(input.candidates)),
+      input.check.id,
+      input.previousCheckId ?? "",
       ...input.proposals.flatMap((proposal) => [
         proposal.key,
         toStored({ ...proposal, version: 1, edited: false }),
       ]),
     ],
   );
+  return replaced === 1;
 }
 
 const toStored = (proposal: z.input<typeof StoredProposalSchema>): string =>
@@ -192,7 +215,7 @@ export async function saveProposal(
   return status === "saved" ? { status, version } : { status };
 }
 
-// KEYS: check, proposals. ARGV: check id, proposal key, field of the part, progress.
+// KEYS: check, proposals. ARGV: check id, proposal key, field, value.
 const PROGRESS_SCRIPT = `${PRELUDE}
 if not known then return 0 end
 redis.call("HSET", KEYS[2], ARGV[3], ARGV[4])
@@ -217,6 +240,24 @@ export async function savePartProgress(
       partItemKey(part.key, part.number),
       JSON.stringify(PartProgressSchema.parse(progress)),
     ],
+  );
+  return saved === 1;
+}
+
+/**
+ * Remembers that a confirmed automatic bundle of this proposal is gone, for every proposal of the check that has it.
+ * Call it right after the delete, and when a fresh read no longer finds the bundle. False: the proposals are no longer
+ * there.
+ */
+export async function markAutomaticBundleDeleted(
+  checkId: string,
+  key: string,
+  bundleId: string,
+): Promise<boolean> {
+  const saved = await redis.eval(
+    PROGRESS_SCRIPT,
+    [CHECK_KEY, PROPOSALS_KEY],
+    [checkId, key, deletedField(bundleId), "1"],
   );
   return saved === 1;
 }

@@ -6,10 +6,10 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 
 | Część | Gałąź | Stan |
 |---|---|---|
-| A1 podstawy | `feature/F6-A1` | scalone, review kontraktu R1 w toku |
-| S1 sprawdzanie i reguły | `feature/F6-S1` | po A1 |
-| S2 publikacja | `feature/F6-S2` | po A1 |
-| U1 ekrany | `feature/F6-U1` | po A1 |
+| A1 podstawy | `feature/F6-A1` | scalone, review kontraktu R1 zrobione, uwagi poprawione |
+| S1 sprawdzanie i reguły | `feature/F6-S1` | w toku |
+| S2 publikacja | `feature/F6-S2` | w toku |
+| U1 ekrany | `feature/F6-U1` | w toku |
 
 Do sprzątnięcia na sandboxie: nic.
 
@@ -24,6 +24,15 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 5. **`bundles:proposals`** ma dwa rodzaje pól: `<klucz modelu>` (treść) i `<klucz modelu>-<nr>` (wysłane oferty i czy opublikowana). Poprawka i publikacja nie mogą się nadpisać. Opublikowana propozycja zostaje w Redis do końca TTL i znika tylko z widoku, bo `verify` po awarii workera potrzebuje wysłanych ofert.
 6. **Publikacja odmawia startu, gdy trwa sprawdzanie** (i odwrotnie, spec §10 pkt 9).
 7. **Druga aktywna oferta tego samego rozmiaru** (`duplicates`): gdy wyświetla się w niej nasz zestaw, rozmiar liczy się jako pokryty; do slotu nigdy nie trafia. Gdy wyświetla się w niej tylko automatyczny, nie jest on do usunięcia.
+
+8. **Usunięte automatyczne zestawy** (`AutomaticBundle.deleted`): po udanym `DELETE`, także gdy świeży odczyt nie znajduje już potwierdzonego zestawu, S2 woła `markAutomaticBundleDeleted`. Usuwa tylko zestawy z `deleted: false`. Zestaw z `deleted: true`, który się mimo to wyświetla, to „automatyczny, którego nie było w potwierdzeniu”: odmowa. Ekran nie zapowiada usunięcia zestawów `deleted`. Odstępstwo od makiety: samo to, że publikacja się nie udała, zapowiedzi nie ukrywa.
+9. **Ostatnia próba publikacji** (`context.attempt === 3`): po zwykłym wyjątku silnik wpisałby własny powód i zdanie „model nie ma teraz żadnego zestawu” by przepadło. Dlatego w ostatniej próbie S2 sam sprawdza wynik i, gdy zestaw nie powstał, rzuca `RetryableError` z pełnym zdaniem. W próbach 1–2 zostaje zwykły wyjątek.
+10. **Zdanie po usunięciu** mówi o ofertach tej części (`AutomaticBundle.offerIds`). W modelu dzielonym nie wolno napisać, że model nie ma żadnego zestawu, gdy inna część już powstała.
+11. **„Ponów” starego sprawdzenia:** `previousCheckId` w ustawieniach akcji, `replaceBundles` zwraca `false`, gdy na stronie jest nowsze. Sprawdzanie odmawia też w trakcie publikacji, a poprawka propozycji w trakcie sprawdzania.
+12. **Nowy model z ofertami w różnych kategoriach Allegro:** S1 niczego nie pomija. Publikacja odmawia według spec §3.4 pkt 2 i mówi, które oferty trzeba poprawić w Allegro.
+13. **Nazwy ofert spoza panelu** (akcesoria, oferty zakończone): `fetchOffersById` z `src/integrations/allegro/bundle-offers.ts`. Gdy Allegro oferty nie zna: „oferta <id>”.
+14. **Powód ostatniej publikacji w wierszu:** tylko z akcji z `startedAt` późniejszym niż `check.finishedAt`. Klucz elementu jest ten sam po każdym sprawdzeniu.
+15. **Atrapa zestawów** jest gotowa: `tests/drivers/fakeBundles.ts` (`addBundle`, reguły 1–5 i opóźnienie po usunięciu). Właścicielem atrapy jest S2. Kategorie i stan ofert: `fake.promotions.offers` (`tests/drivers/promotions.ts`), produkt z katalogu dla `GET /sale/product-offers/{id}`: `fake.allegroOffers`, dla odmowy `POST`: `fake.bundles.products`.
 
 ## Zasady dla każdego agenta F6
 

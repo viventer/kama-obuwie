@@ -10,6 +10,7 @@ import {
   CreateOfferDraftSchema,
   EditOfferSchema,
   PostOfferSchema,
+  RetrySizeOfferSchema,
   SaveProductDescriptionSchema,
   SaveProductParametersSchema,
   SaveProductPhotosSchema,
@@ -20,6 +21,7 @@ import {
   connectOffers,
   disconnectOffer,
   editOffer,
+  retrySizeOffer,
   setAvailability,
 } from "./server/edit-offer";
 import {
@@ -67,6 +69,17 @@ export const setAvailabilityAction = createAction(
   SetAvailabilitySchema,
   async (actor, input) => {
     const result = await setAvailability(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+/** "Ponów" next to a size without an Allegro offer on the offer list. */
+export const retrySizeOfferAction = createAction(
+  "offers.retrySizeOffer",
+  RetrySizeOfferSchema,
+  async (actor, input) => {
+    const result = await retrySizeOffer(actor, input);
     refresh();
     return result;
   },

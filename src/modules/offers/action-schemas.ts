@@ -74,6 +74,12 @@ export const SetAvailabilitySchema = OfferSchema.pick({
 }).extend({ offerId: id });
 export type SetAvailability = z.infer<typeof SetAvailabilitySchema>;
 
+export const RetrySizeOfferSchema = z.object({
+  offerId: id,
+  size: z.string().min(1),
+});
+export type RetrySizeOffer = z.infer<typeof RetrySizeOfferSchema>;
+
 export const ConnectOffersSchema = z.object({
   offerId: id,
   otherOfferId: id,

@@ -9,6 +9,7 @@ import type {
   ChangePrices,
   ConnectOffers,
   EditOffer,
+  RetrySizeOffer,
   SavedWithWarnings,
   SetAvailability,
 } from "../action-schemas";
@@ -74,6 +75,52 @@ export async function setAvailability(
   );
   await publishAfterFirstOffer(before);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
+}
+
+/**
+ * "Ponów" on the offer list: the missing Allegro offer of one size in stock, made the same way as after a change of the
+ * stock. A size that has an offer by now is left as it is.
+ */
+export async function retrySizeOffer(
+  actor: Actor,
+  { offerId, size }: RetrySizeOffer,
+): Promise<SavedWithWarnings> {
+  authorize(actor, "panel.access");
+  const before = await requireOffer(offerId);
+  if (before.allegroOffersIds?.AL1?.[size]) return { warnings: [] };
+  if (!(Number(before.availability[size]?.value) > 0)) {
+    throw new AppError(
+      "CONFLICT",
+      `Rozmiar ${size} nie ma teraz stanu, więc nie dostaje oferty. Odśwież stronę.`,
+    );
+  }
+  await refuseLeftoverOffer(before);
+  const failed = await updateSizeOffers(
+    { ...before, availability: { [size]: before.availability[size] } },
+    () => ({}),
+  );
+  await publishAfterFirstOffer(before);
+  return { warnings: failed.map(describeFailedSize) };
+}
+
+/**
+ * Old failed tries left several documents of one color. An offer created from one that the shop does not use would be a
+ * second offer of that color on sale.
+ */
+async function refuseLeftoverOffer(offer: OfferWithId): Promise<void> {
+  const { id, productId, colorVariantName } = offer;
+  if (!productId || !colorVariantName) return;
+  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+    "products",
+    productId,
+  );
+  const shopOfferId = product?.offersIds?.[colorVariantName];
+  if (shopOfferId && shopOfferId !== id) {
+    throw new AppError(
+      "CONFLICT",
+      "Sklep używa innej oferty tego koloru, więc z tej nie tworzymy nowej.",
+    );
+  }
 }
 
 /** Google does not get the new price: its products keep the price from the day they were added. */

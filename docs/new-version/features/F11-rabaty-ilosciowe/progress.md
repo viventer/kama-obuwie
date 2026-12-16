@@ -4,8 +4,8 @@ Plik koordynatora, znika przy scaleniu do `main`. Gałąź główna: `feature/F1
 
 | Część | Gałąź | Stan |
 |---|---|---|
-| Warunki startu | – | 1 i 2 spełnione, 3 w trakcie (`npm run check` na `main` e2c75d6e, 2026-12-16) |
-| A1 podstawy | `feature/F11-A1` | czeka na warunek 3 |
+| Warunki startu | – | 1–3 spełnione (`npm run check` zielone na kodzie `main` e2c75d6e, 2026-12-16) |
+| A1 podstawy | `feature/F11-A1` | w toku |
 | S1 przebieg | `feature/F11-S1` | po A1 |
 | U1 strona | `feature/F11-U1` | po A1 |
 | R1, R2, V1 | – | po scaleniu |

@@ -70,11 +70,15 @@ function findColorProblems(
   for (const color of colors) {
     const name = variantName(color);
     const sibling = siblings.find((other) => isIn(other.colors, color));
+    const twice = colors.some(
+      (other) => other.id !== color.id && isSameColor(other, color),
+    );
     if (!color.color) problems.set(color.id, "kolor");
     else if (isIn(published, color))
       problems.set(color.id, `kolor ${name} jest już w wystawionym modelu`);
     else if (sibling)
       problems.set(color.id, `kolor ${name} jest już ${sibling.where}`);
+    else if (twice) problems.set(color.id, `ten sam kolor dwa razy (${name})`);
     else if (repeated.includes(name))
       problems.set(color.id, `różne nazwy kolorów (dwa razy ${name})`);
   }

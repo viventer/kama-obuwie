@@ -1,6 +1,6 @@
 # F1b. Usuwanie tła
 
-Status: **gotowa do implementacji (DoR)**, czeka na końcową akceptację użytkownika. Otwartych pytań nie ma.
+Status: **gotowa do implementacji (DoR)**, zaakceptowana przez użytkownika 2026-12-16. Otwartych pytań nie ma.
 Makieta: osobnej nie ma. Ekrany są w [makiecie D z F1](../F1-wystawianie/mockup/wystawianie-d.html#zdjecia) (etap Zdjęcia i okno zdjęcia). Różnice względem niej są w §4 i mają pierwszeństwo.
 Podział prac: [implementation.md](implementation.md). Próba modeli i decyzje z 2026-12-16: [proba.md](proba.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3B).
 
@@ -246,9 +246,10 @@ Usługa dev działa w projekcie Google dev i jest wspólna dla wszystkich dev-st
 | 2026-12-16 | Lekkie wygładzenie krawędzi (wariant B). Zamyka „do sprawdzenia” z próby | użytkownik |
 | 2026-12-16 | Na produkcji usługa wdraża się sama po pushu. Ręczna jest tylko jednorazowa konfiguracja. Zastępuje propozycję ręcznego polecenia przy każdej zmianie | użytkownik |
 | 2026-12-16 | Domyślne bez uwag: kod w `services/cutout`, model w obrazie z kopią w Storage, 2 vCPU i 6 GiB, do 5 serwerów, linki na 15 min zamiast dostępu do Storage, powtórki po 1 i 5 min, jeden wiersz na import z małą rozbudową F9, pierwszeństwo ręcznego pliku, zachowanie bez adresu usługi, brak limitu w aplikacji | użytkownik |
-| 2026-12-16 | P1. Plik bez przezroczystości mieści się cały, bez przycinania i marginesu | projektant, do weta |
-| 2026-12-16 | P2. Limit 60 megapikseli na zdjęcie | projektant, do weta |
-| 2026-12-16 | P3. Kod aplikacji w module `drafts` i `src/integrations/cutout`, a nie we własnym module. Osobny moduł i `drafts` importowałyby się nawzajem, a tego zabrania architektura | projektant, do weta |
+| 2026-12-16 | P1. Plik bez przezroczystości mieści się cały, bez przycinania i marginesu | użytkownik |
+| 2026-12-16 | P2. Limit 60 megapikseli na zdjęcie | użytkownik |
+| 2026-12-16 | P3. Kod aplikacji w module `drafts` i `src/integrations/cutout`, a nie we własnym module. Osobny moduł i `drafts` importowałyby się nawzajem, a tego zabrania architektura | użytkownik |
+| 2026-12-16 | Spec i plan wdrożenia zaakceptowane | użytkownik |
 
 ## 12. Ryzyka
 

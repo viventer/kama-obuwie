@@ -16,7 +16,7 @@
 
 - Listy: Marka 2193 (dorośli) i 2820 (dzieci), Bohater / Bajka 301, potem najwyżej 33 wartości. Limit 900 nie zadziałał w żadnej kategorii.
 - **`requiredIf` występuje**, zawsze zależnie od marki: „EAN (GTIN)” w 53 z 54 kategorii (347 marek, formularz pomija to pole) i „Model” w 257903 i 257929 (337 marek, i tak `required`). Typ w `catalog/schemas.ts` mówi `null`. `displayedIf`: tylko pomijany Odcień. `range`: nigdzie.
-- „Rozmiar US”, „Rozmiar UK” i „Tęgość” nie są na liście pomijanych, więc trafiają do AI i do formularza.
+- „Rozmiar US”, „Rozmiar UK” i „Tęgość” nie są na liście pomijanych, więc są w formularzu. Do AI nie idą (`NOT_FOR_AI`, decyzja użytkownika 2026-12-16). Liczby w ostatniej kolumnie tabeli są sprzed tej zmiany.
 
 ## Zapis etapu
 

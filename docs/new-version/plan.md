@@ -101,8 +101,8 @@ Tylko obuwie. Akcesoria poza tą wersją.
 
 ### F3. Tytuły z AI
 
-- **Story:** AI proponuje kilka tytułów i słowa kluczowe na podstawie podobnych ofert. Wybieram lub poprawiam.
-- **Implementacja:** tytuł per wariant, kopiowany do pozostałych wariantów z podmianą nazwy koloru, limit długości tytułu Allegro walidowany w kodzie.
+- **Story:** AI proponuje do trzech tytułów w stylu naszych podobnych ofert. Wybieram lub poprawiam.
+- **Implementacja:** tytuł per wariant, kopiowanie między wariantami jest dosłowne (F1), a tytuł dopasowany do koloru proponuje AI. Długość 60–69 znaków i zakazane słowa sprawdza kod. Bez osobnej makiety. Szczegóły: [F3](features/F3-tytuly-ai/spec.md).
 
 ### F4. Opisy z AI
 
@@ -210,6 +210,8 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-14 | F10: makieta D zaakceptowana, plan wdrożenia gotowy (`implementation.md`). Nowa zależność `react-day-picker` (kalendarz shadcn) | makieta i plan wdrożenia | użytkownik |
 | 2026-12-15 | F9 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-15 | F2: spec gotowa do implementacji, bez osobnej makiety. Kategorię wybiera człowiek, materiały są zawsze pytaniem, liczby i teksty nie idą do AI. Tani model (`openai/gpt-6-luna`) do parametrów, mocniejszy (Sol) dopiero do opisów F4 | projekt F2 | użytkownik |
+| 2026-12-15 | F3: spec gotowa do implementacji, bez osobnej makiety. Bez listy słów kluczowych, styl z naszych dotychczasowych tytułów, kolor nieobowiązkowy. Start z `openai/gpt-6-luna` i porównanie z `openai/gpt-6.2-sol` przy wdrożeniu | projekt F3 | użytkownik |
+| 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-15 | F11: spec, makieta A i plan wdrożenia gotowe. Strona z jedną tabelą kategorii, dostęp VERIFIED i ADMIN, błędy tylko w „Akcjach w tle”, bez e-maila. Start po F7 | projekt F11 | użytkownik |
 | 2026-12-15 | F6: spec gotowa do implementacji, makieta A bez ekranu „Wynik”. Automatyczny zestaw Allegro jest usuwany przed utworzeniem nowego | Allegro nie pozwala na odwrotną kolejność (test na sandboxie) | użytkownik |
 | 2026-12-15 | F1: blokada całego modelu zamiast etapu, bez filtra „mój etap”, otwarte karty pamiętane w przeglądarce, publikacja jako akcja w tle F9, bez migracji `creationStage` i z usunięciem starych ekranów (akcesoria bez ścieżki wystawiania) | domknięcie projektu F1, decyzje P7–P13 | użytkownik |

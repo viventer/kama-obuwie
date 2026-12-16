@@ -1,6 +1,6 @@
 # F0. Fundament AI
 
-Status: **gotowa do implementacji (DoR)**. Spec zaakceptowana 2026-12-14. Instrukcja dla agentów: [implementation.md](implementation.md). Implementacja w etapie 2, po F9 w `main`.
+Status: **wdrożona**, odebrana i w `main` 2026-12-16. Spec zaakceptowana 2026-12-14. Instrukcja dla agentów: [implementation.md](implementation.md).
 Makieta: brak (D6). Wzór wyglądu: pasek AI z makiety D F1 (`../F1-wystawianie/mockup/wystawianie-d.html`), stany i teksty w §4.
 
 ## 1. Cel i problem

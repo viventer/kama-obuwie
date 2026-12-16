@@ -25,8 +25,12 @@ import {
 
 /** After a POST without an answer, before we look for the discount. */
 const UNKNOWN_OUTCOME_WAIT_MS = 5_000;
+/** The list of active offers shows the end of an offer up to about a second late. */
+const ENDED_OFFER_WAIT_MS = 3_000;
 /** How many times the active offers are read again after Allegro refused an offer that has ended. */
 const MAX_REFETCHES = 2;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Nobody knows whether the discount still exists: no answer to DELETE, and then none to the question about it. */
 export class UnknownDeleteError extends AllegroError {}
@@ -234,9 +238,7 @@ async function create(
   } catch (error) {
     if (!isUnknownOutcome(error)) throw error;
     logFailure("createWithoutAnswer", error, input.plan.categoryId);
-    await new Promise((resolve) =>
-      setTimeout(resolve, UNKNOWN_OUTCOME_WAIT_MS),
-    );
+    await wait(UNKNOWN_OUTCOME_WAIT_MS);
     const found = await findByIntent(input, percentage);
     // The intent stays: the discount may still appear, and the next run will know it.
     if (!found) throw error;
@@ -284,9 +286,10 @@ async function findByIntent(
   }
 }
 
-/** Null when Allegro does not answer. */
+/** After a refusal of an offer that has ended. Null when Allegro does not answer. */
 async function readActive(categoryId: string): Promise<Set<string> | null> {
   try {
+    await wait(ENDED_OFFER_WAIT_MS);
     const offers = await fetchCategorisedOffers();
     return new Set(
       offers

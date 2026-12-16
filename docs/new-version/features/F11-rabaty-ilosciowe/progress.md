@@ -9,7 +9,8 @@ Plik koordynatora, znika przy scaleniu do `main`. Gałąź główna: `feature/F1
 | S1 przebieg | `feature/F11-S1` | scalone |
 | U1 strona | `feature/F11-U1` | scalone |
 | R1, R2 | – | zrobione, poprawki w gałęzi głównej |
-| V1 | – | w toku, dev-stack z bazą `e2e-f11-rabaty-ilosciowe` |
+| V1 | – | zrobione 2026-12-16, poprawki naniesione. Na żywo niesprawdzone K6 i K14 |
+| Odbiór | – | przygotowanie na dev-stacku, baza `e2e-f11-rabaty-ilosciowe` |
 
 **Zasoby:** `TEST_SLOT` 6 (A1, S1, koordynator po kolei), 7 (U1). `DEV_SLOT` tego worktree to 7: gdy działa dev-stack, testów w slocie 7 nie uruchamiać.
 

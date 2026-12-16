@@ -112,7 +112,7 @@ Następny przebieg nie czeka do rana: QStash dostarcza nieudaną wiadomość pon
 
 Stary rabat jest już wtedy usunięty, więc liczy się szybki powrót jakiegokolwiek rabatu:
 
-1. **Oferta zakończyła się w międzyczasie** (`InactiveOfferException`): pobierz aktywne oferty jeszcze raz i powtórz `POST`, najwyżej 2 razy.
+1. **Oferta zakończyła się w międzyczasie** (`InactiveOfferException`): odczekaj 3 s (lista aktywnych ofert spóźnia się ok. 1 s), pobierz aktywne oferty jeszcze raz i powtórz `POST`, najwyżej 2 razy.
 2. **Treść błędu wskazuje oferty z naszej listy:** powtórz `POST` raz bez nich i zapisz je jako **pominięte** z powodem. Pominięta oferta nie wywołuje przebudowy co noc. Próbuje wejść przy każdej następnej przebudowie kategorii. Strona pokazuje ją przy liczbie ofert. Odmowa, która wymienia całą wysłaną listę, nie wskazuje żadnej oferty (punkt 3).
 3. **Inna odmowa:** przywróć ostatnią przyjętą listę, tylko aktywne oferty, z procentem z ustawień. Kategoria liczy się jako nieudana.
 4. **Przywrócenie też się nie udało:** kategoria jest bez rabatu. Powód zaczyna się od „BEZ RABATU”, a następne dostarczenie próbuje od nowa.

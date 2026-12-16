@@ -33,13 +33,17 @@ beforeEach(async () => {
   await connectFakeAllegro();
   for (const method of ["error", "log"] as const)
     vi.spyOn(console, method).mockImplementation(() => {});
-  // The wait after a POST without an answer takes no time.
+  // The waits for Allegro take no time.
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((
     run: (...args: unknown[]) => void,
     ms?: number,
     ...args: unknown[]
   ) =>
-    realSetTimeout(run, ms === 5_000 ? 0 : ms, ...args)) as typeof setTimeout);
+    realSetTimeout(
+      run,
+      ms === 5_000 || ms === 3_000 ? 0 : ms,
+      ...args,
+    )) as typeof setTimeout);
   await settings({ enabled: true });
 });
 
@@ -223,7 +227,7 @@ describe("a run of quantity discounts", () => {
         },
         left: ["11 12 13"],
         next: [],
-        reason: /^BEZ RABATU: 1 \(.*brak odpowiedzi/,
+        reason: /^BEZ RABATU: 1 \(Allegro nie odpowiedziało/,
       },
       {
         name: "POST lost on its way",

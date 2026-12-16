@@ -171,16 +171,20 @@ export default function QuantityDiscountsScreen({
   /** The last run before the one that works now. */
   const [previousAt, setPreviousAt] = useState(lastRunAt);
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
+  /** The run ended while the page was open, and left no result: the server died in the middle. */
+  const [withoutResult, setWithoutResult] = useState(false);
   if (serverRunning !== wasRunning) {
     setWasRunning(serverRunning);
     if (!serverRunning && lastRunAt !== previousAt) {
       setFinishedAt(lastRunAt);
       setSaid(`Zakończono. ${lastRunText(lastRun, now, true)}`);
-    } else if (!serverRunning) {
-      setSaid("Uruchomienie skończyło się bez nowego wyniku.");
     }
+    setWithoutResult(!serverRunning && lastRunAt === previousAt);
   }
-  if (!serverRunning && previousAt !== lastRunAt) setPreviousAt(lastRunAt);
+  if (!serverRunning && previousAt !== lastRunAt) {
+    setPreviousAt(lastRunAt);
+    setWithoutResult(false);
+  }
 
   useEffect(() => {
     if (!serverRunning) return;
@@ -385,6 +389,23 @@ export default function QuantityDiscountsScreen({
           Allegro.
         </p>
       </div>
+      {withoutResult && !running && (
+        <Alert role="alert">
+          <Info aria-hidden />
+          <p className="flex-1">
+            Uruchomienie skończyło się bez wyniku. Jeśli zostało przerwane,
+            system ponowi je w ciągu kilku minut.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => startRereading(() => router.refresh())}
+          >
+            Sprawdź ponownie
+          </Button>
+        </Alert>
+      )}
       {failure && (
         <Alert variant="destructive" role="alert">
           <CircleAlert aria-hidden />

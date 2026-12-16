@@ -51,9 +51,14 @@ export const quoteAllegro = (userMessage: string): string =>
 export function reasonOf(error: unknown, fallback: string): string {
   if (error instanceof LockLostError) return "przebieg trwał za długo";
   if (error instanceof AllegroError) {
-    // The texts with status 0 are our own: no answer, or a list that does not add up.
-    if (error.status === 0) return error.message;
-    if (error.status >= 500) return "Allegro nie odpowiedziało";
+    // The other texts with status 0 are our own too: a list that does not add up.
+    if (
+      error.status === 0 &&
+      !error.message.endsWith("brak odpowiedzi Allegro")
+    )
+      return error.message;
+    if (error.status === 0 || error.status >= 500)
+      return "Allegro nie odpowiedziało";
     if (error.status === 429) return "Allegro ogranicza teraz liczbę zapytań";
     const quote = error.allegroErrors.find((item) => item.userMessage);
     return quote?.userMessage

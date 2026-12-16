@@ -345,9 +345,6 @@ export default function EditProductParametersForm({
         <FormField
           control={form.control}
           name="features"
-          rules={{
-            required: "Cechy produktu są wymagane.",
-          }}
           render={({ field }) => (
             <MultipleSearchSelect
               label="Cechy produktu"

@@ -1,0 +1,164 @@
+[
+  {
+    "name": "Kapcie męskie ocieplane, popularny kolor, bez wzoru",
+    "input": {
+      "category": "Kapcie męskie",
+      "brand": "Lavora",
+      "mentionBrand": false,
+      "color": "brązowy",
+      "mentionColor": true,
+      "facts": [
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "filc"
+        },
+        {
+          "name": "Ocieplenie",
+          "value": "futerko"
+        },
+        {
+          "name": "Wysokość obcasa/platformy",
+          "value": "płaski"
+        },
+        {
+          "name": "Płeć",
+          "value": "mężczyzna"
+        },
+        {
+          "name": "Zapięcie",
+          "value": "wsuwane"
+        },
+        {
+          "name": "Cechy",
+          "value": "lekkie"
+        },
+        {
+          "name": "Cechy",
+          "value": "polski producent"
+        },
+        {
+          "name": "Cechy",
+          "value": "ciepłe"
+        }
+      ],
+      "patternTitle": null,
+      "similarTitles": [
+        "KAPCIE MĘSKIE Na Prezent Bambosze Ocieplane Góralskie Polskie Ciepłe",
+        "KAPCIE MĘSKIE Adanex Pantofle Zdrowotne Laczki Polskie Klapki Ciapy",
+        "KAPCIE DZIECIĘCE Pluszowe Pantofle Pełne Dziewczęce Bambosze Ciepłe"
+      ],
+      "minLength": 60,
+      "maxLength": 69,
+      "instruction": null,
+      "images": []
+    }
+  },
+  {
+    "name": "Botki damskie ze skóry ekologicznej, rzadki kolor, wzór z kolorem",
+    "input": {
+      "category": "Botki damskie",
+      "brand": "Torven",
+      "mentionBrand": false,
+      "color": "bordowy",
+      "mentionColor": false,
+      "facts": [
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "skóra ekologiczna"
+        },
+        {
+          "name": "Materiał wkładki",
+          "value": "tkanina"
+        },
+        {
+          "name": "Ocieplenie",
+          "value": "brak"
+        },
+        {
+          "name": "Wysokość obcasa/platformy",
+          "value": "średni"
+        },
+        {
+          "name": "Rodzaj obcasa",
+          "value": "słupek"
+        },
+        {
+          "name": "Płeć",
+          "value": "kobieta"
+        },
+        {
+          "name": "Zapięcie",
+          "value": "zamek"
+        },
+        {
+          "name": "Cechy",
+          "value": "eleganckie"
+        },
+        {
+          "name": "Cechy",
+          "value": "stabilne"
+        }
+      ],
+      "patternTitle": "BOTKI DAMSKIE Eleganckie Czarne Na Słupku Na Zamek Buty Jesienne",
+      "similarTitles": [
+        "BOTKI DAMSKIE Ocieplane Na Niskim Obcasie Buty Zimowe Na Zamek Ciepłe",
+        "BOTKI DAMSKIE Ocieplane Eleganckie Wysokie Na Obcasie Klocku Czarne",
+        "CZÓŁENKA DAMSKIE Buty Na Niskim Obcasie Eleganckie Zamszowe Czarne"
+      ],
+      "minLength": 60,
+      "maxLength": 69,
+      "instruction": null,
+      "images": []
+    }
+  },
+  {
+    "name": "Trampki dziecięce, popularny kolor, skórzana wkładka",
+    "input": {
+      "category": "Trampki dziecięce",
+      "brand": "Minik",
+      "mentionBrand": false,
+      "color": "granatowy",
+      "mentionColor": true,
+      "facts": [
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "tkanina"
+        },
+        {
+          "name": "Materiał wkładki",
+          "value": "skóra naturalna"
+        },
+        {
+          "name": "Płeć",
+          "value": "chłopiec"
+        },
+        {
+          "name": "Zapięcie",
+          "value": "rzep"
+        },
+        {
+          "name": "Cechy",
+          "value": "lekkie"
+        },
+        {
+          "name": "Cechy",
+          "value": "oddychające"
+        },
+        {
+          "name": "Cechy",
+          "value": "na co dzień"
+        }
+      ],
+      "patternTitle": null,
+      "similarTitles": [
+        "TRAMPKI CHŁOPIĘCE Tenisówki Dziecięce Na Rzep Do Szkoły Lekkie Czarne",
+        "TRAMPKI DZIECIĘCE lekkie tenisówki Wsuwane Unisex na gumki niskie",
+        "TRAMPKI CHŁOPIĘCE tenisówki Dziecięce rzep niskie Skórzana Wkładka"
+      ],
+      "minLength": 60,
+      "maxLength": 69,
+      "instruction": null,
+      "images": []
+    }
+  }
+]

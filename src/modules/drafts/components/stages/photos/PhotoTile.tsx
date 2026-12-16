@@ -132,6 +132,7 @@ export default function PhotoTile({
   return (
     <li
       ref={setNodeRef}
+      data-photo={photo.id}
       {...listeners}
       style={{
         transform: transform
@@ -178,7 +179,7 @@ export default function PhotoTile({
           disabled={locked}
         />
       )}
-      <span className="pointer-events-none absolute bottom-1 left-1 flex gap-1">
+      <span className="pointer-events-none absolute inset-x-1 bottom-1 flex flex-wrap gap-1">
         {number === 1 && <Badge>Miniatura</Badge>}
         {isReplaced(photo) && <Badge variant="secondary">Podmienione</Badge>}
         {photo.ai && (

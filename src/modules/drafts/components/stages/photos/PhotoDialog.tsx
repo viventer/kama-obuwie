@@ -68,6 +68,14 @@ export default function PhotoDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
         className="max-h-[90svh]! overflow-y-auto md:max-w-3xl"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          document
+            .querySelector<HTMLElement>(
+              `[data-photo="${photo.id}"] [data-stays]`,
+            )
+            ?.focus();
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") onStep(-1);
           if (event.key === "ArrowRight") onStep(1);

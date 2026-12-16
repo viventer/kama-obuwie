@@ -113,11 +113,18 @@ function fixOf({ draftId, importId }: DraftPhotoWithId): ItemFix {
   };
 }
 
+/** The browser saves the place of a photo right after the upload, but a refusal can come sooner. */
+const PLACING_MS = 60_000;
+
 /**
  * Saves why the service refused the photo, unless somebody replaced the file in the meantime. A photo that was removed
  * meanwhile is nobody's error.
  */
-async function reject(photoId: string, reason: string): Promise<PerformResult> {
+async function reject(
+  photoId: string,
+  reason: string,
+  isFirstRun: boolean,
+): Promise<PerformResult> {
   const ref = draftPhotos().doc(photoId);
   const photo = await adminDB.runTransaction(async (transaction) => {
     const doc = await transaction.get(ref);
@@ -133,7 +140,10 @@ async function reject(photoId: string, reason: string): Promise<PerformResult> {
   });
   if (!photo) return REMOVED;
   if (photo.state === "ready") return REPLACED;
-  if (await isRemoved(photo)) return REMOVED;
+  // `updatedAt` is still the start of the cutout.
+  const isPlacing =
+    isFirstRun && Date.now() - Date.parse(photo.updatedAt) < PLACING_MS;
+  if (!isPlacing && (await isRemoved(photo))) return REMOVED;
   throw new DataError(reason, fixOf(photo));
 }
 
@@ -191,7 +201,7 @@ export const cutoutOperation: BackgroundOperation = {
     });
     if (result.status === "not_needed") return result.late;
     if (result.status === "rejected")
-      return reject(photo.id, REJECTIONS[result.reason]);
+      return reject(photo.id, REJECTIONS[result.reason], isFirstRun);
     return saveResult(photo.id);
   },
 

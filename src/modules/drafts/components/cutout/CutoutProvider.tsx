@@ -32,6 +32,9 @@ import type { ActionResult } from "@/server/action";
 /** The poll reads within its gap after it is asked. Only then does a missing item of a photo mean something. */
 const ITEM_WAIT_MS = MIN_FETCH_GAP_MS + 5_000;
 
+/** After this long the poll has surely shown the item of an upload or a retry, so a missing one needs no waiting. */
+const SETTLED_MS = 60_000;
+
 /** True on the page of fixed data: no action is called, and a processing photo stays processing. */
 export const CutoutDemoContext = createContext(false);
 
@@ -162,7 +165,12 @@ function useActiveItems(
   const finished: string[] = [];
   const unseen: string[] = [];
   for (const photo of photos) {
-    if (photo.ai || (photo.state !== "processing" && photo.state !== "failed"))
+    // A replaced photo is ready, and its cutout still brings "Przywróć".
+    if (
+      photo.ai ||
+      photo.state === "uploading" ||
+      photo.versions.some(({ kind }) => kind === "cutout")
+    )
       continue;
     // A retry or a result writes the photo again, so it starts anew.
     const version = `${photo.id} ${photo.updatedAt}`;
@@ -180,8 +188,14 @@ function useActiveItems(
   const runningList = running.join();
   const finishedList = finished.join();
   const unseenList = unseen.join();
-  // Not while the read fails or before the first one that has the items.
-  const isKnown = !actions?.error && actions?.data?.items !== undefined;
+  // Not while the read fails or before the first one that has the items. With nothing running or failed it has none.
+  const isKnown =
+    !actions?.error &&
+    actions?.data !== undefined &&
+    (actions.data.items !== undefined ||
+      !actions.data.actions.some(
+        ({ state }) => state === "running" || state === "failed",
+      ));
   useEffect(() => {
     for (const version of running) seen.current.add(version);
     // It runs again, e.g. started in "Akcje w tle", so its end needs a new read.
@@ -206,6 +220,14 @@ function useActiveItems(
     };
     if (finished.length > 0) return read(finished);
     if (unseen.length === 0) return;
+    // E.g. skipped by "Zatrzymaj" before this card was opened.
+    const settled = photos
+      .filter(
+        ({ updatedAt }) => Date.now() - Date.parse(updatedAt) > SETTLED_MS,
+      )
+      .map(({ id, updatedAt }) => `${id} ${updatedAt}`)
+      .filter((version) => unseen.includes(version));
+    if (settled.length > 0) return read(settled);
     actions?.refresh();
     // Also the end of an item that started and finished between two reads of the poll.
     const timer = setTimeout(() => read(unseen), ITEM_WAIT_MS);

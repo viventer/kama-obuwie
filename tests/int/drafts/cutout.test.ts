@@ -235,6 +235,8 @@ describe("the cutout of uploaded photos", () => {
       ...basisOf(),
     });
     // The third photo was taken out while it waited: its refusal is nobody's error any more.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 2 * 60_000);
     await run(replaced, removed, waiting);
 
     expect(await item(replaced)).toMatchObject({
@@ -283,6 +285,15 @@ describe("the cutout of uploaded photos", () => {
     await run(deleted);
     expect((await getAction(actionId))?.state).toBe("succeeded");
     expect(serviceCalls()).toHaveLength(2);
+  });
+
+  it("keeps the refusal that comes before the place of the photo is saved (K11)", async () => {
+    const [id] = await importWith("quick");
+    await saveGroup([]);
+    fake.mode.cutout = "no_subject";
+    await requestCutout(anna, [id]);
+    await run(id);
+    expect((await item(id)).state).toBe("data_error");
   });
 
   it("closes the error of a photo replaced during the last attempt (K14)", async () => {

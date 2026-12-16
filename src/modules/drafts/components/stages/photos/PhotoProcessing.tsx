@@ -30,7 +30,7 @@ export default function PhotoProcessing({
     <div
       className={`absolute inset-0 flex flex-col items-center justify-center text-center ${
         isTile
-          ? "pointer-events-none gap-1 bg-background/70 p-1 text-xs"
+          ? "pointer-events-none gap-1 bg-background/70 px-8 py-1 text-xs"
           : "gap-2 p-4 text-sm"
       }`}
     >

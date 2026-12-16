@@ -5,6 +5,9 @@ const normalize = (value: string): string =>
     .toLowerCase()
     .replace(/[\s\p{Dash}]/gu, "");
 
+/** A brand or a code has at least one character that the key keeps: only hyphens and spaces name no model. */
+export const isModelName = (value: string): boolean => normalize(value) !== "";
+
 /** Two models with the same key are the same model. Null until the brand and the code are filled in. */
 export function modelKey(
   brand: string,

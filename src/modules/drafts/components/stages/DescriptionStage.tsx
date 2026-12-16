@@ -1,18 +1,222 @@
+"use client";
+
+import { Download, Plus } from "lucide-react";
+import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/useToast";
+import { allegroParametersToSkip } from "@/modules/catalog/constants";
+import {
+  sectionImages,
+  sectionName,
+  sectionText,
+} from "@/modules/drafts/description";
+import type { DraftSection } from "@/modules/drafts/schemas";
+import { isFieldDisabled } from "@/modules/drafts/stages";
 import DescriptionAi from "./description/DescriptionAi";
-import SectionAi from "./description/SectionAi";
-import StagePending from "./StagePending";
+import ImportDialog, { type ImportSource } from "./description/ImportDialog";
+import { importDescription } from "./description/importDescription";
+import PhotoNumberDialog from "./description/PhotoNumberDialog";
+import SectionCard from "./description/SectionCard";
+import {
+  moveSection,
+  newSection,
+  setElement,
+  titleSection,
+  updateSection,
+} from "./description/sections";
 import type { StageProps } from "./types";
 
 export default function DescriptionStage(props: StageProps<"description">) {
+  const { draft, photos, lists, parameters, save } = props;
+  const sections = draft.description;
+  const { showToast } = useToast();
+  const isClosed = isFieldDisabled(props, "description");
+  const [picking, setPicking] = useState<{ id: string; element: number }>();
+  const [isImporting, setImporting] = useState(false);
+  /** The last import, until the stage is left. */
+  const [imported, setImported] = useState<{
+    from: string;
+    before: DraftSection[];
+  }>();
+
+  const parameterNames = (
+    parameters?.categoryId === draft.categoryId
+      ? (parameters?.parameters ?? [])
+      : []
+  )
+    .map(({ name }) => name)
+    .filter((name) => !allegroParametersToSkip.includes(name));
+
+  const change = (update: (current: DraftSection[]) => DraftSection[]) =>
+    void save((current) => ({ description: update(current.description) }));
+
+  const offerUndo = (message: string, undo: () => void) =>
+    showToast(message, "default", undefined, {
+      label: "Cofnij",
+      onClick: undo,
+    });
+
+  const insert = (at: number, section: DraftSection) =>
+    change((current) => [
+      ...current.slice(0, at),
+      section,
+      ...current.slice(at),
+    ]);
+
+  const move = (id: string, by: -1 | 1) => {
+    change((current) => moveSection(current, id, by));
+    offerUndo("Przesunięto sekcję.", () =>
+      change((current) => moveSection(current, id, by === 1 ? -1 : 1)),
+    );
+  };
+
+  const remove = (section: DraftSection, at: number) => {
+    change((current) => current.filter(({ id }) => id !== section.id));
+    offerUndo("Usunięto sekcję.", () => insert(at, section));
+  };
+
+  const runImport = ({ name, rows }: ImportSource) => {
+    const next = importDescription({
+      rows,
+      current: sections,
+      source: name,
+      parameterNames,
+      newId: () => crypto.randomUUID(),
+    });
+    setImported({ from: name, before: sections });
+    setImporting(false);
+    change(() => next);
+  };
+
+  const restore = () => {
+    if (!imported) return;
+    change(() => imported.before);
+    setImported(undefined);
+  };
+
+  const picked = sections.find(({ id }) => id === picking?.id);
+  const replaces = sections.some(
+    (section) =>
+      sectionText(section) === "written" ||
+      sectionImages(section).some(Boolean),
+  );
+
   return (
     <>
       <DescriptionAi {...props} />
-      <StagePending problems={props.problems} />
-      {props.draft.description
-        .filter(({ kind }) => kind === "text")
-        .map((section) => (
-          <SectionAi key={section.id} {...props} section={section} />
+      {imported && (
+        <Alert role="status" className="flex-wrap">
+          <span className="grow">
+            Opis z modelu {imported.from}. Tytuł, specyfikacja i rozmiarówka nie
+            są importowane, bo dotyczą tego buta. Sprawdź teksty i zdjęcia.
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isClosed}
+            onClick={restore}
+          >
+            Przywróć poprzedni
+          </Button>
+        </Alert>
+      )}
+      <div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isClosed}
+          onClick={() => setImporting(true)}
+        >
+          <Download aria-hidden />
+          Importuj opis z innego modelu
+        </Button>
+      </div>
+
+      <div data-field="description" className="flex flex-col gap-1">
+        {sections.map((section, index) => (
+          <div key={section.id} className="flex flex-col gap-1">
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={
+                  index === 0
+                    ? "Wstaw sekcję na początku"
+                    : `Wstaw sekcję pod: ${sectionName(sections[index - 1], sections)}`
+                }
+                disabled={isClosed}
+                onClick={() => insert(index, newSection(crypto.randomUUID()))}
+              >
+                <Plus aria-hidden />
+                Wstaw sekcję
+              </Button>
+            </div>
+            <SectionCard
+              {...props}
+              section={section}
+              index={index}
+              parameterNames={parameterNames}
+              onMove={(by) => move(section.id, by)}
+              onRemove={() => remove(section, index)}
+              onPickImage={(element) => setPicking({ id: section.id, element })}
+            />
+          </div>
         ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isClosed}
+          onClick={() =>
+            insert(sections.length, newSection(crypto.randomUUID()))
+          }
+        >
+          <Plus aria-hidden />
+          Dodaj sekcję
+        </Button>
+        {!sections.some(({ kind }) => kind === "title") && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isClosed}
+            onClick={() => insert(0, titleSection(crypto.randomUUID()))}
+          >
+            <Plus aria-hidden />
+            Przywróć tytuł oferty
+          </Button>
+        )}
+      </div>
+
+      {picking && picked && (
+        <PhotoNumberDialog
+          chosen={picked.row.elements[picking.element]?.image ?? ""}
+          colors={draft.colors}
+          photos={photos}
+          sections={sections}
+          onClose={() => setPicking(undefined)}
+          onChoose={(image) => {
+            change((current) =>
+              updateSection(current, picking.id, (section) =>
+                setElement(section, picking.element, { image }),
+              ),
+            );
+            setPicking(undefined);
+          }}
+        />
+      )}
+      {isImporting && (
+        <ImportDialog
+          categories={lists.categories}
+          replaces={replaces}
+          onImport={runImport}
+          onClose={() => setImporting(false)}
+        />
+      )}
     </>
   );
 }

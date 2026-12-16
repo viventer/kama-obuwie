@@ -32,11 +32,28 @@ type MultipleSearchSelectProps = {
 
 export default function MultipleSearchSelect({
   label,
+  ...props
+}: MultipleSearchSelectProps) {
+  return (
+    <FormItem className="w-full">
+      <FormLabel>{label}</FormLabel>
+      <MultipleSearchBox {...props} />
+    </FormItem>
+  );
+}
+
+/** The control without the label of a react-hook-form field. */
+export function MultipleSearchBox({
   value,
   onChange,
   options,
   placeholder = "Wybierz",
-}: MultipleSearchSelectProps) {
+  id,
+  disabled,
+}: Omit<MultipleSearchSelectProps, "label"> & {
+  id?: string;
+  disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -64,52 +81,51 @@ export default function MultipleSearchSelect({
       : placeholder;
 
   return (
-    <FormItem className="w-full">
-      <FormLabel>{label}</FormLabel>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            className="justify-between w-full text-base bg-transparent border-input focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
-          >
-            <span>{buttonLabel}</span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden">
-          <Command className="max-h-60">
-            <CommandInput
-              placeholder="Szukaj…"
-              value={query}
-              onValueChange={setQuery}
-            />
-            <CommandList className="scrollbar overflow-auto">
-              {filtered.length === 0 && (
-                <CommandEmpty>Brak wyników wyszukiwania.</CommandEmpty>
-              )}
-              <CommandGroup>
-                {filtered.map((opt) => (
-                  <CommandItem
-                    key={opt.value}
-                    onSelect={() => toggleOption(opt.value)}
-                  >
-                    <div className="flex items-center gap-2 w-full">
-                      <Check
-                        className={cn(
-                          "h-4 w-4",
-                          isSelected(opt.value) ? "opacity-100" : "opacity-0",
-                        )}
-                      />
-                      {opt.label}
-                    </div>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </FormItem>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          variant="outline"
+          role="combobox"
+          disabled={disabled}
+          className="justify-between w-full text-base bg-transparent border-input focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
+        >
+          <span>{buttonLabel}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden">
+        <Command className="max-h-60">
+          <CommandInput
+            placeholder="Szukaj…"
+            value={query}
+            onValueChange={setQuery}
+          />
+          <CommandList className="scrollbar overflow-auto">
+            {filtered.length === 0 && (
+              <CommandEmpty>Brak wyników wyszukiwania.</CommandEmpty>
+            )}
+            <CommandGroup>
+              {filtered.map((opt) => (
+                <CommandItem
+                  key={opt.value}
+                  onSelect={() => toggleOption(opt.value)}
+                >
+                  <div className="flex items-center gap-2 w-full">
+                    <Check
+                      className={cn(
+                        "h-4 w-4",
+                        isSelected(opt.value) ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    {opt.label}
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

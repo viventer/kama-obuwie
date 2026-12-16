@@ -560,6 +560,19 @@ describe("isFieldDisabled", () => {
       ),
     ).toEqual(expected);
   });
+
+  it("opens the parameters with the category and the sections with the description, not the other way round", () => {
+    const isOpen = (
+      only: Parameters<typeof isFieldDisabled>[0]["only"],
+      field: Parameters<typeof isFieldDisabled>[1],
+    ) => !isFieldDisabled({ disabled: false, only }, field);
+    expect([
+      isOpen("categoryId", "parameter:Materiał"),
+      isOpen("description", "section:s"),
+      isOpen("parameter:Materiał", "categoryId"),
+      isOpen("section:s", "description"),
+    ]).toEqual([true, true, false, false]);
+  });
 });
 
 describe("publicationState", () => {

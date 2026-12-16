@@ -77,7 +77,10 @@ export type StageProblem = {
  */
 export type FixScope = StageField | "all";
 
-/** `disabled` of the stage always wins. The title of a color also opens its Merchant Center title. */
+/**
+ * `disabled` of the stage always wins. Some fields open others: the title of a color its Merchant Center title, the
+ * category its parameters, because another category can need new ones, and the description all its sections.
+ */
 export const isFieldDisabled = (
   { disabled, only }: { disabled: boolean; only: FixScope | null },
   field: StageField,
@@ -86,7 +89,9 @@ export const isFieldDisabled = (
   (only !== null &&
     only !== "all" &&
     field !== only &&
-    field !== only.replace(/^title:/, "merchantTitle:"));
+    field !== only.replace(/^title:/, "merchantTitle:") &&
+    !(only === "categoryId" && field.startsWith("parameter:")) &&
+    !(only === "description" && field.startsWith("section:")));
 
 /** What the rules need and the draft does not hold. The card and the server give the same. */
 export type StageContext = {

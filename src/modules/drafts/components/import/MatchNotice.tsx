@@ -14,6 +14,8 @@ import type { ImportState } from "./useImport";
 /** Another card of this import, or a model on the server. */
 type Option = {
   id: string;
+  /** As it is called there: the card may have the same code in another spelling. */
+  name: string;
   kind: "import" | ExistingModel["kind"];
   label: string;
   colors: ExistingModel["colors"];
@@ -27,7 +29,10 @@ const LABELS = {
   legacy: "stary produkt",
 } as const;
 
-const modelName = ({ brand, manufacturerCode }: ImportCard) =>
+const modelName = ({
+  brand,
+  manufacturerCode,
+}: Pick<ImportCard, "brand" | "manufacturerCode">) =>
   `${brand} ${manufacturerCode}`;
 
 /** Earlier cards with the same brand and code: joining one moves the colors there (spec §3). */
@@ -39,6 +44,7 @@ function earlierOptions(card: ImportCard, cards: ImportCard[]): Option[] {
     .filter((other) => modelKey(other.brand, other.manufacturerCode) === key)
     .map((other) => ({
       id: other.id,
+      name: modelName(other),
       kind: "import",
       label: LABELS.import,
       colors: other.groups,
@@ -86,7 +92,11 @@ export default function MatchNotice({
   const open = lookup.models.filter(({ kind }) => kind !== "legacy");
   const options: Option[] = [
     ...earlierOptions(card, state.cards),
-    ...open.map((model) => ({ ...model, label: LABELS[model.kind] })),
+    ...open.map((model) => ({
+      ...model,
+      name: modelName(model),
+      label: LABELS[model.kind],
+    })),
   ];
   const published = open
     .filter(({ kind }) => kind === "product")
@@ -146,7 +156,7 @@ export default function MatchNotice({
           {chosen.kind === "product"
             ? "Nowy kolor wystawionego modelu"
             : "Dołączy do wersji roboczej"}{" "}
-          {modelName(card)}. {result(card, chosen)}
+          {chosen.name}. {result(card, chosen)}
         </span>
         {change}
       </Alert>
@@ -177,7 +187,7 @@ export default function MatchNotice({
           )}
           <span className="flex-1">
             <b>
-              {modelName(card)}: {option.label}
+              {option.name}: {option.label}
             </b>{" "}
             (
             {option.colors

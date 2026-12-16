@@ -15,7 +15,7 @@ Stan na 2026-12-11: plan i makiety zaakceptowane, kodu brak. Refaktor w trakcie 
 
 ## 1. Warunki startu
 
-Koordynator sprawdza je, zanim uruchomi pierwszego agenta. Niespełniony warunek 1 albo 2 = stop i informacja dla użytkownika.
+Koordynator sprawdza je, zanim uruchomi pierwszego agenta. Niespełniony warunek 1, 2 albo 5 = stop i informacja dla użytkownika.
 
 | # | Warunek | Jak sprawdzić |
 |---|---|---|
@@ -23,7 +23,7 @@ Koordynator sprawdza je, zanim uruchomi pierwszego agenta. Niespełniony warunek
 | 2 | `npm run check` przechodzi na czystym `main` | uruchomić |
 | 3 | Dokumenty F8 są dostępne | jeśli nie ma ich w `main`, scalić gałąź `t3/inpost-returns-plan` do gałęzi F8 |
 | 4 | Nikt inny nie zmienia `returns`, `orders` ani integracji P24 i InPost | `git worktree list`, świeże gałęzie |
-| 5 | Klucze InPost Returns API | same nazwy zmiennych w `.env.dev`. Brak nie blokuje startu, patrz §8 |
+| 5 | InPost odpowiedział w sprawie dostępu do Returns API, a użytkownik zgodził się na start (decyzja z 2026-12-16) | zapytać użytkownika. Jeśli dostęp jest potwierdzony, ale kluczy jeszcze nie ma, patrz §8 |
 
 **Dlaczego nie wcześniej:** refaktor przenosi do modułów dokładnie te pliki, które zmienia F8. Praca równoległa oznaczałaby pisanie ich dwa razy.
 

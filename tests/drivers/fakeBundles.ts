@@ -22,6 +22,8 @@ export type BundleRequest = {
   method: "GET" | "POST" | "PUT" | "DELETE";
   /** Null for the list and for a new bundle. */
   id: string | null;
+  /** The offers of the entry slots that were sent. Empty for GET and DELETE. */
+  entryOfferIds: string[];
 };
 
 /** What happens to one request. Without it Allegro carries it out and answers. */
@@ -29,6 +31,8 @@ export type BundleFault = {
   carriedOut: boolean;
   /** "lost" drops the connection. */
   reply: "lost" | { status: number; code: string; userMessage?: string };
+  /** The answer waits for it. What was carried out is already done. */
+  after?: Promise<void>;
 };
 
 /** Rule 3: how long an offer stays taken after its bundle was deleted. Never zero, or the most important error hides. */
@@ -108,7 +112,7 @@ function insert(
   const bundle: FakeBundle = {
     id,
     createdBy,
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(Date.now()).toISOString(),
     slots: toSlots(id, slots),
     discount: null,
   };
@@ -134,21 +138,30 @@ const refuse = (status: number, code: string, message = code): Reply => ({
 
 export async function answerBundles(
   state: FakeBundles,
-  offers: FakeOffer[],
+  /** Read after the fault, which can change them. */
+  readOffers: () => FakeOffer[],
   request: { method: string; url: URL; body: Record<string, unknown> },
 ): Promise<Reply | "lost"> {
   const method = request.method as BundleRequest["method"];
   const id = request.url.pathname.split("/")[3] ?? null;
-  const fault = await state.fault({ method, id });
+  const slots = (request.body.slots ?? []) as SentSlot[];
+  const fault = await state.fault({
+    method,
+    id,
+    entryOfferIds: slots.flatMap((slot) =>
+      slot.entryPoint ? slot.offers.map((offer) => offer.id) : [],
+    ),
+  });
   const carryOut = () =>
-    answer(state, offers, {
+    answer(state, readOffers(), {
       method,
       id,
       query: request.url.searchParams,
-      slots: (request.body.slots ?? []) as SentSlot[],
+      slots,
     });
   if (!fault) return carryOut();
   if (fault.carriedOut) carryOut();
+  await fault.after;
   if (fault.reply === "lost") return "lost";
   return refuse(fault.reply.status, fault.reply.code, fault.reply.userMessage);
 }

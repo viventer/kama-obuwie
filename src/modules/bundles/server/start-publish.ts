@@ -1,8 +1,24 @@
 import "server-only";
 
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import type { ActionSummary } from "@/server/background-actions/types";
-import type { StartPublishInput } from "../schemas";
+import {
+  getAction,
+  getActiveItems,
+  startBackgroundAction,
+} from "@/server/background-actions/service";
+import type { ActionSummary, NewItem } from "@/server/background-actions/types";
+import { AppError } from "@/server/errors";
+import {
+  CHECK_OPERATION_TYPE,
+  MIN_CATEGORIES,
+  type Proposal,
+  partItemKey,
+  proposalHref,
+  type StartPublishInput,
+} from "../schemas";
+import { publishOperation } from "./publish";
+import { readBundles } from "./store";
 
 /**
  * Starts `bundle-publish` with one item for every part that is not published yet. Refuses a proposal of another check,
@@ -10,8 +26,79 @@ import type { StartPublishInput } from "../schemas";
  */
 export async function startPublish(
   actor: Actor,
-  _input: StartPublishInput,
+  { id, checkId, proposals: chosen }: StartPublishInput,
 ): Promise<ActionSummary> {
   authorize(actor, "panel.access");
-  throw new Error("not implemented");
+  // The same confirmation sent again: its action may have published everything by now.
+  const started = await getAction(id);
+  if (started) return started;
+
+  if (Object.keys(await getActiveItems(CHECK_OPERATION_TYPE)).length > 0)
+    throw new AppError(
+      "CONFLICT",
+      "Trwa przygotowywanie nowych propozycji. Poczekaj na nie i wybierz modele jeszcze raz.",
+    );
+  const stored = await readBundles();
+  if (stored?.check.id !== checkId)
+    throw new AppError(
+      "CONFLICT",
+      "Tych propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Odśwież stronę.",
+    );
+
+  const items = chosen.flatMap(({ key, version }) => {
+    const proposal = stored.proposals.get(key);
+    if (!proposal)
+      throw new AppError(
+        "CONFLICT",
+        "Jednej z wybranych propozycji już nie ma. Odśwież stronę.",
+      );
+    if (proposal.version !== version)
+      throw new AppError(
+        "CONFLICT",
+        `Ktoś zmienił tę propozycję: „${proposal.model.name}”. Odśwież stronę i sprawdź ją jeszcze raz.`,
+      );
+    requireCategories(proposal);
+    return itemsOf(proposal);
+  });
+  if (items.length === 0)
+    throw new AppError(
+      "CONFLICT",
+      "Wybrane zestawy są już opublikowane. Odśwież stronę.",
+    );
+
+  return startBackgroundAction(actor, publishOperation, {
+    id,
+    title: "Publikacja zestawów",
+    items,
+    settings: { checkId },
+  });
+}
+
+function requireCategories({ model, slots }: Proposal): void {
+  // Two categories of the panel with the same category of Allegro count as one.
+  const count = new Set(
+    [model, ...slots].map(({ category }) => category.allegroCategoryId),
+  ).size;
+  if (count < MIN_CATEGORIES)
+    throw new AppError(
+      "INVALID",
+      `Za mało kategorii w zestawie „${model.name}”: ${count} z ${MIN_CATEGORIES}. Dodaj kategorię.`,
+    );
+}
+
+function itemsOf({ key, model, parts }: Proposal): NewItem[] {
+  const category = getCategoryDisplayName(model.category);
+  return parts
+    .filter((part) => !part.published)
+    .map(({ number }) => ({
+      key: partItemKey(key, number),
+      name:
+        parts.length > 1
+          ? `${model.name}, zestaw ${number} z ${parts.length}`
+          : model.name,
+      // The names of categories are in small letters in the database.
+      description: category.charAt(0).toUpperCase() + category.slice(1),
+      imageUrl: model.imageUrl ?? undefined,
+      href: proposalHref(key),
+    }));
 }

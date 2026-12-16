@@ -76,15 +76,22 @@ export async function readCategories(): Promise<QuantityDiscountCategory[]> {
   );
 }
 
-/** Step 1 of a rebuild, before the first DELETE. Throws for a list that Allegro would refuse as too long. */
+/**
+ * Step 1 of a rebuild, before the first DELETE. `promotionIds` are the discounts the category has now: one recognised
+ * by an older intent would not fit the new one. Throws for a list that Allegro would refuse as too long.
+ */
 export async function saveIntent(
   categoryId: string,
+  promotionIds: string[],
   intent: Omit<z.input<typeof PendingSchema>, "at">,
 ): Promise<void> {
   await categoriesRef()
     .doc(categoryId)
     .set(
-      { pending: PendingSchema.parse({ ...intent, at: now() }) },
+      {
+        promotionIds,
+        pending: PendingSchema.parse({ ...intent, at: now() }),
+      },
       { merge: true },
     );
 }
@@ -94,7 +101,7 @@ export async function saveDiscounts(
   categoryId: string,
   discounts: Pick<
     QuantityDiscountCategory,
-    "promotionIds" | "acceptedOfferIds" | "skipped"
+    "promotionIds" | "takenOver" | "acceptedOfferIds" | "skipped"
   >,
 ): Promise<void> {
   const {

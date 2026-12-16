@@ -25,7 +25,6 @@ type Case = {
 
 const CREATED = "2026-12-10T02:00:00.000Z";
 const BEFORE = "2026-12-10T01:59:30.000Z";
-const LATER = "2026-12-10T02:02:00.000Z";
 
 const discount = (
   id: string,
@@ -200,10 +199,13 @@ const cases: Case[] = [
       discount("E", ["d1", "d2"]),
     ],
     documents: [
-      managed("1", ["A", "B"], { updatedAt: LATER }),
-      managed("2", ["C"]),
-      managed("3", ["D"], { skipped: [{ offerId: "c2", reason: "Strefa" }] }),
-      managed("4", ["E"], { updatedAt: LATER }),
+      managed("1", ["A", "B"], { takenOver: true }),
+      managed("2", ["C"], { takenOver: true }),
+      managed("3", ["D"], {
+        takenOver: true,
+        skipped: [{ offerId: "c2", reason: "Strefa" }],
+      }),
+      managed("4", ["E"], { takenOver: true }),
     ],
     expected: [
       "1 rebuild several",
@@ -227,6 +229,7 @@ const cases: Case[] = [
     discount("M", two, { percentage: 20 }),
     discount("M", [...two, "x"]),
     discount("M", two, { createdAt: "2026-12-10T01:58:29.000Z" }),
+    discount("M", two, { createdAt: "2026-12-10T02:09:31.000Z" }),
     discount("M", two, { createdAt: null }),
     discount("M", two, { forEachQuantity: 3 }),
     discount("M", ["a1"], { kind: "single" }),
@@ -275,11 +278,49 @@ const cases: Case[] = [
     expected: ["5 remove", "9 remove", "1 create"],
   },
   {
-    name: "a moved offer does not touch a category with a manual discount",
-    offers: { "1": ["y1", "a1"], "5": ["y2", "y3", "m1"] },
-    discounts: [discount("Y", ["y1", "y2", "y3"]), discount("M", ["m1"])],
-    documents: [managed("5", ["Y"])],
-    expected: ["1 create", "5 none manual"],
+    name: "a moved offer stays where it is when its old category has a manual discount or too many offers",
+    offers: {
+      "1": ["y1", "a1", "a2"],
+      "2": ["b1", "b2", "y2", "a3"],
+      "3": ["y3", "c1"],
+      "5": ["y4", "n1"],
+      "6": many(1001),
+    },
+    discounts: [
+      discount("Y", ["y1", "y3", "y4"]),
+      discount("N", ["n1"]),
+      discount("X", ["y2", "m1", "m2"]),
+      discount("B", ["b1", "b2"]),
+    ],
+    documents: [managed("2", ["B"]), managed("5", ["Y"]), managed("6", ["X"])],
+    expected: [
+      "1 create",
+      "2 rebuild new_offers",
+      "3 none too_few",
+      "5 none manual",
+      "6 error too_many_offers",
+    ],
+    details: (plans) =>
+      plans.map((p) => [
+        p.blocked.map((b) => `${b.offerId} in ${b.categoryId}`),
+        p.uncovered.length,
+      ]),
+    expectedDetails: [
+      [["y1 in 5"], 2],
+      [["y2 in 6"], 1],
+      [["y3 in 5"], 1],
+      [[], 0],
+      [[], 999],
+    ],
+  },
+  {
+    name: "fewer than two offers that Allegro accepts give no discount",
+    offers: { "1": two, "2": ["b1", "b2", "b3"] },
+    documents: [
+      managed("1", [], { skipped: [{ offerId: "a2", reason: "Strefa" }] }),
+      managed("2", [], { skipped: [{ offerId: "b2", reason: "Strefa" }] }),
+    ],
+    expected: ["1 none too_few_accepted", "2 create"],
   },
 ];
 

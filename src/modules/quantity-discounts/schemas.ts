@@ -25,6 +25,9 @@ export const LastRunSchema = z.object({
   rebuilt: CountSchema,
   removed: CountSchema,
   failed: CountSchema,
+  unchanged: CountSchema,
+  /** Why the run stopped before its end, in Polish. The counts are then those of the part that was done. */
+  error: z.string().nullable(),
 });
 export type LastRun = z.output<typeof LastRunSchema>;
 
@@ -64,6 +67,8 @@ export const QuantityDiscountCategorySchema = z.object({
   categoryId: z.string(),
   /** The managed discounts. One of them may no longer exist at Allegro. */
   promotionIds: z.array(z.string()).default([]),
+  /** `promotionIds` were created by a person and taken over, and no run has replaced them yet. */
+  takenOver: z.boolean().default(false),
   /** The last list Allegro accepted, in its order. After a take-over the offers of the discounts taken over. */
   acceptedOfferIds: OfferIdsSchema.default([]),
   skipped: z.array(SkippedOfferSchema).default([]),

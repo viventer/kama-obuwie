@@ -11,8 +11,8 @@ import {
 
 /** A discount may be created a little before its intent: the clocks of Allegro and ours differ. */
 const INTENT_MARGIN_MS = 60_000;
-/** We save the id of our own discount within seconds of its creation, a person takes one over later. */
-const TAKE_OVER_GAP_MS = 60_000;
+/** Our own POST follows the intent within a few minutes. A later discount was created by a person. */
+const INTENT_LIFE_MS = 10 * 60_000;
 /** The discount is always on the second item. */
 const FOR_EACH_QUANTITY = 2;
 
@@ -34,8 +34,17 @@ export type RebuildReason =
   | "new_offers";
 
 export type CategoryAction =
-  | { type: "none"; reason: "up_to_date" | "excluded" | "manual" | "too_few" }
-  /** `percentage` is the new one. The list is every active offer of the category. */
+  | {
+      type: "none";
+      reason:
+        | "up_to_date"
+        | "excluded"
+        | "manual"
+        | "too_few"
+        /** Without `skipped` fewer than two offers are left, so a discount cannot be created. */
+        | "too_few_accepted";
+    }
+  /** `percentage` is the new one. The list is every active offer of the category without `blocked`. */
   | { type: "create"; percentage: number }
   | { type: "rebuild"; percentage: number; reasons: RebuildReason[] }
   | { type: "remove" }
@@ -47,10 +56,7 @@ export type CategoryPlan = {
   activeOfferIds: string[];
   /** Managed discounts that exist at Allegro, also one recognised by the intent and not saved yet. */
   owned: (PlannedDiscount & {
-    /**
-     * Taken over from a person. Worked out from the dates, because the document does not store it, so use it only for
-     * the texts of the page.
-     */
+    /** Created by a person and not replaced by a run yet. */
     takenOver: boolean;
   })[];
   /** Discounts from outside the system with an active offer of this category. */
@@ -62,7 +68,12 @@ export type CategoryPlan = {
   canTakeOver: boolean;
   /** Active offers outside the discount that Allegro refused before. */
   skipped: { offerId: string; name: string; reason: string }[];
-  /** Active offers of the category in none of `owned` and `manual`, without `skipped`. */
+  /**
+   * Active offers that came from another category, which cannot give them back (it also has a manual discount, or too
+   * many offers). Allegro would refuse the whole list with one of them, so they are never sent.
+   */
+  blocked: { offerId: string; name: string; categoryId: string }[];
+  /** Active offers of the category in none of `owned` and `manual`, without `skipped` and `blocked`. */
   uncovered: string[];
   action: CategoryAction;
 };
@@ -106,18 +117,28 @@ export function planCategories({
   const categoryIds = [
     ...new Set([...offersBy.keys(), ...ownedBy.keys()]),
   ].sort();
-  const plans = categoryIds.map((categoryId) =>
-    planCategory({
-      categoryId,
-      document: documents.get(categoryId),
-      percentage: settings.percentage,
-      excluded: settings.excludedCategoryIds.includes(categoryId),
-      offers: offersBy.get(categoryId) ?? [],
-      owned: ownedBy.get(categoryId) ?? [],
-      manual: manualBy.get(categoryId) ?? [],
-      categoryOf,
-    }),
-  );
+  const planAll = (holders: ReadonlyMap<string, string>) =>
+    categoryIds.map((categoryId) =>
+      planCategory({
+        categoryId,
+        document: documents.get(categoryId),
+        percentage: settings.percentage,
+        excluded: settings.excludedCategoryIds.includes(categoryId),
+        offers: offersBy.get(categoryId) ?? [],
+        owned: ownedBy.get(categoryId) ?? [],
+        manual: manualBy.get(categoryId) ?? [],
+        categoryOf,
+        holders,
+      }),
+    );
+  // Whether a category gives its moved offers back does not depend on what is blocked, so the second pass is final.
+  const holders = new Map<string, string>();
+  for (const plan of planAll(holders)) {
+    if (releases(plan)) continue;
+    for (const { offerIds } of ownedBy.get(plan.categoryId) ?? [])
+      for (const id of offerIds) holders.set(id, plan.categoryId);
+  }
+  const plans = planAll(holders);
   return inOrderOfExecution(plans, ownedBy, categoryOf);
 }
 
@@ -128,13 +149,7 @@ function ownerOf(
 ): QuantityDiscountCategory | undefined {
   return (
     categories.find(({ promotionIds }) => promotionIds.includes(discount.id)) ??
-    categories
-      .filter(({ pending }) => matchesIntent(discount, pending))
-      // The latest intent, when an offer moved between two categories with an unfinished rebuild.
-      .sort(
-        (a, b) =>
-          Date.parse(b.pending?.at ?? "") - Date.parse(a.pending?.at ?? ""),
-      )[0]
+    categories.find(({ pending }) => matchesIntent(discount, pending))
   );
 }
 
@@ -142,14 +157,14 @@ function matchesIntent(
   discount: AllegroQuantityDiscount,
   pending: QuantityDiscountCategory["pending"],
 ): boolean {
+  if (pending === null || discount.createdAt === null) return false;
+  const sinceIntent = Date.parse(discount.createdAt) - Date.parse(pending.at);
   return (
-    pending !== null &&
     discount.kind === "cross" &&
     discount.forEachQuantity === FOR_EACH_QUANTITY &&
     discount.percentage === pending.percentage &&
-    discount.createdAt !== null &&
-    Date.parse(discount.createdAt) >=
-      Date.parse(pending.at) - INTENT_MARGIN_MS &&
+    sinceIntent >= -INTENT_MARGIN_MS &&
+    sinceIntent <= INTENT_LIFE_MS &&
     // An empty list (every offer has ended) would fit any intent, and the discount may be a manual one.
     discount.offerIds.length > 0 &&
     discount.offerIds.every((id) => pending.offerIds.includes(id))
@@ -165,6 +180,8 @@ function planCategory(input: {
   owned: AllegroQuantityDiscount[];
   manual: AllegroQuantityDiscount[];
   categoryOf: Map<string, string>;
+  /** Offer → the category that holds it in its discount and will not give it back in this run. */
+  holders: ReadonlyMap<string, string>;
 }): CategoryPlan {
   const { categoryId, document, excluded, offers, owned, manual, categoryOf } =
     input;
@@ -174,7 +191,16 @@ function planCategory(input: {
   const refusals = new Map(
     document?.skipped.map(({ offerId, reason }) => [offerId, reason]),
   );
-  const outside = offers.filter(({ id }) => !covered.has(id));
+  const blocked = offers.flatMap(({ id, name }) => {
+    const holder = input.holders.get(id);
+    return holder === undefined || holder === categoryId
+      ? []
+      : [{ offerId: id, name, categoryId: holder }];
+  });
+  const blockedIds = new Set(blocked.map(({ offerId }) => offerId));
+  const outside = offers.filter(
+    ({ id }) => !covered.has(id) && !blockedIds.has(id),
+  );
   const uncovered = outside
     .filter(({ id }) => !refusals.has(id))
     .map(({ id }) => id);
@@ -183,6 +209,8 @@ function planCategory(input: {
     percentage: input.percentage,
     excluded,
     active: offers.length,
+    available: offers.length - blocked.length,
+    refused: outside.length - uncovered.length,
     owned,
     hasManual: manual.length > 0,
     hasMoved: owned.some((discount) =>
@@ -202,17 +230,20 @@ function planCategory(input: {
     activeOfferIds: offers.map(({ id }) => id),
     owned: owned.map((discount) => ({
       ...describe(discount),
-      takenOver: wasTakenOver(discount, document),
+      takenOver:
+        !!document?.takenOver && document.promotionIds.includes(discount.id),
     })),
     manual: manualPlans,
     canTakeOver:
       action.type === "none" &&
       action.reason === "manual" &&
+      offers.length <= MAX_DISCOUNT_OFFERS &&
       manualPlans.every(({ otherCategoryIds }) => !otherCategoryIds.length),
     skipped: outside.flatMap(({ id, name }) => {
       const reason = refusals.get(id);
       return reason === undefined ? [] : [{ offerId: id, name, reason }];
     }),
+    blocked,
     uncovered,
     action,
   };
@@ -223,12 +254,17 @@ function chooseAction(input: {
   percentage: number;
   excluded: boolean;
   active: number;
+  /** Active offers without the blocked ones. */
+  available: number;
+  /** Offers of `available` that Allegro refused before. */
+  refused: number;
   owned: AllegroQuantityDiscount[];
   hasManual: boolean;
   hasMoved: boolean;
   hasUncovered: boolean;
 }): CategoryAction {
-  const { percentage, excluded, active, owned, hasManual } = input;
+  const { percentage, excluded, active, available, owned, hasManual } = input;
+  const tooMany: CategoryAction = { type: "error", reason: "too_many_offers" };
   const reasons: RebuildReason[] = [];
   if (input.hasMoved) reasons.push("moved_offer");
   if (owned.length > 1) reasons.push("several");
@@ -244,9 +280,9 @@ function chooseAction(input: {
   if (input.hasUncovered) reasons.push("new_offers");
 
   if (input.hasMoved && !hasManual) {
-    return active < 2 || excluded
-      ? { type: "remove" }
-      : { type: "rebuild", percentage, reasons };
+    if (available < 2 || excluded) return { type: "remove" };
+    if (active > MAX_DISCOUNT_OFFERS) return tooMany;
+    return { type: "rebuild", percentage, reasons };
   }
   if (excluded) {
     return owned.length > 0
@@ -254,10 +290,12 @@ function chooseAction(input: {
       : { type: "none", reason: "excluded" };
   }
   if (hasManual) return { type: "none", reason: "manual" };
-  if (active < 2) return { type: "none", reason: "too_few" };
-  if (active > MAX_DISCOUNT_OFFERS)
-    return { type: "error", reason: "too_many_offers" };
-  if (owned.length === 0) return { type: "create", percentage };
+  if (available < 2) return { type: "none", reason: "too_few" };
+  if (active > MAX_DISCOUNT_OFFERS) return tooMany;
+  if (owned.length === 0)
+    return available - input.refused < 2
+      ? { type: "none", reason: "too_few_accepted" }
+      : { type: "create", percentage };
   return reasons.length > 0
     ? { type: "rebuild", percentage, reasons }
     : { type: "none", reason: "up_to_date" };
@@ -300,20 +338,6 @@ function inOrderOfExecution(
 
 const releases = (plan: CategoryPlan | undefined): boolean =>
   plan?.action.type === "rebuild" || plan?.action.type === "remove";
-
-function wasTakenOver(
-  discount: AllegroQuantityDiscount,
-  document: QuantityDiscountCategory | undefined,
-): boolean {
-  if (!document?.promotionIds.includes(discount.id)) return false;
-  return (
-    discount.kind === "single" ||
-    discount.forEachQuantity !== FOR_EACH_QUANTITY ||
-    Date.parse(document.updatedAt ?? "") -
-      Date.parse(discount.createdAt ?? "") >
-      TAKE_OVER_GAP_MS
-  );
-}
 
 /** The categories of the active offers of a discount. Allegro may still list an offer that has just ended. */
 function activeCategories(

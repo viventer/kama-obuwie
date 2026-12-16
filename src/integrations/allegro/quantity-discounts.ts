@@ -47,7 +47,7 @@ const DiscountSchema = z.object({
     }),
   ]),
   offerCriteria: z.array(
-    z.object({ offers: z.array(z.object({ id: z.string() })).nullish() }),
+    z.object({ offers: z.array(z.object({ id: z.string() })) }),
   ),
 });
 
@@ -67,7 +67,7 @@ const toDiscount = (
     percentage: configuration.percentage,
     forEachQuantity: trigger.forEachQuantity,
     offerIds: discount.offerCriteria.flatMap(({ offers }) =>
-      (offers ?? []).map(({ id }) => id),
+      offers.map(({ id }) => id),
     ),
     createdAt: discount.createdAt ?? null,
     suspended: discount.status !== "ACTIVE",

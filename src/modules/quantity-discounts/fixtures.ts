@@ -31,7 +31,6 @@ type Row = {
 
 const ZONE = "Allegro: „Oferta bierze udział w Strefie Okazji”";
 const CREATED = "2026-12-01T02:00:00.000Z";
-const TAKEN_OVER = "2026-12-15T10:00:00.000Z";
 
 // biome-ignore format: one category in a line
 const usual: Row[] = [
@@ -128,13 +127,14 @@ function table(
     return {
       categoryId: row.id,
       promotionIds,
+      takenOver: !!row.takenOver,
       acceptedOfferIds: [],
       skipped: (row.skipped ?? []).map(({ id }) => ({
         offerId: id,
         reason: ZONE,
       })),
       pending: null,
-      updatedAt: row.takenOver ? TAKEN_OVER : CREATED,
+      updatedAt: CREATED,
     };
   });
   if (slippers) add("manual-slippers", SLIPPERS.flatMap(idsOf), 15);
@@ -161,6 +161,8 @@ const lastRun: LastRun = {
   rebuilt: 2,
   removed: 0,
   failed: 0,
+  unchanged: 11,
+  error: null,
 };
 const settings: QuantityDiscountsSettingsView = {
   enabled: true,
@@ -168,7 +170,7 @@ const settings: QuantityDiscountsSettingsView = {
   lastRun,
   running: false,
 };
-const nothingChanged = { ...lastRun, rebuilt: 0 };
+const nothingChanged = { ...lastRun, rebuilt: 0, unchanged: 13 };
 
 const firstRun: Row[] = usual.map((row) => ({
   id: row.id,
@@ -213,6 +215,8 @@ export const quantityDiscountViews = {
         rebuilt: 1,
         removed: 0,
         failed: 2,
+        unchanged: 9,
+        error: null,
       },
     },
     table: table(
@@ -221,6 +225,19 @@ export const quantityDiscountViews = {
         "110": { active: 127, covered: 121 },
       }),
     ),
+  },
+  /** Not in the mockup: Allegro did not answer at night, so the run stopped before any change. */
+  stoppedNight: {
+    settings: {
+      ...settings,
+      lastRun: {
+        ...lastRun,
+        rebuilt: 0,
+        unchanged: 0,
+        error: "Allegro nie odpowiedziało.",
+      },
+    },
+    table: table(usual),
   },
   nothingToChange: {
     settings: { ...settings, lastRun: nothingChanged },

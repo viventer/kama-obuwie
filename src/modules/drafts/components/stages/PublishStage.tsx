@@ -209,7 +209,7 @@ function Blockers({ draft, context, openStage }: StageProps<"publish">) {
       {draft.waitsForDraft && (
         <Alert className="flex-wrap">
           <Clock aria-hidden />
-          <span>
+          <span className="min-w-0 flex-1 basis-60">
             Ten kolor można wystawić dopiero po wystawieniu modelu{" "}
             {modelName(draft)}.
           </span>
@@ -371,7 +371,7 @@ function PlanNotes({
       {sizes.length > 0 && empty.length === draft.colors.length ? (
         <Alert variant="destructive" className="flex-wrap">
           <CircleAlert aria-hidden />
-          <span>
+          <span className="min-w-0 flex-1 basis-60">
             Wszystkie rozmiary mają stan 0. Żeby wystawić model, wpisz co
             najmniej jedną parę.
           </span>
@@ -403,7 +403,7 @@ function PlanNotes({
       {isProducerGone && (
         <Alert className="flex-wrap">
           <TriangleAlert aria-hidden />
-          <span>
+          <span className="min-w-0 flex-1 basis-60">
             Producenta „{responsibleProducer}” nie ma już na koncie Allegro.
             Oferty dostaną „{DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME}”.
           </span>

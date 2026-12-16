@@ -23,6 +23,7 @@ import {
 } from "./allegroCategories";
 import { getProductParameters } from "./allegroProducts";
 
+export { getAllegroCategoryPath } from "./allegroCategories";
 export { getProductParametersNames } from "./allegroProducts";
 
 export async function getProduct(

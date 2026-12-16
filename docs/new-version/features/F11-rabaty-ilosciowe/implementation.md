@@ -108,7 +108,12 @@ Koniec: `npm run check` przechodzi, R1 sprawdził typy i reguły wyboru akcji, s
 7. Zajęta blokada: odpowiedź 500 bez `reportTaskFailure`. Błąd przebiegu: `reportTaskFailure` i 500. Wzór: `src/app/api/jobs/promotions-refresh/route.ts`, ale tam zajęta blokada daje 200. **Tu nie może**, bo po padnięciu serwera nikt by nie dokończył kategorii bez rabatu.
 8. „Uruchom teraz”: wiadomość z `runId`, `retries: 3`, `timeout: "5m"`. Nie udało się wysłać: zwolnij blokadę i pokaż błąd.
 9. „Przejmij”: lista `categoryId` z przeglądarki, rabaty czytane na nowo z Allegro. Nic innego z przeglądarki nie jest zaufane.
-10. W logach liczby i numery kategorii, bez pełnych list ofert i bez obiektu błędu.
+10. Najpierw odczyt ofert, potem rabatów: wznowiona oferta jest na liście aktywnych do 4 s wcześniej niż w rabacie.
+11. Do Allegro idą aktywne oferty kategorii bez `blocked`. Listy z jedną ofertą nie wysyłaj nigdy (powstałby `MULTIPACK`): gdy po odmowach zostaje mniej niż 2, kategoria kończy bez rabatu i bez błędu, z zapisanymi `skipped`.
+12. Każdy `POST` poprzedza `saveIntent` z listą, która naprawdę idzie. Po jednoznacznej odmowie usuń zamiar (`saveDiscounts` z pustym `promotionIds` i starą `acceptedOfferIds`). Rabat rozpoznany po zamiarze zapisz także przy akcji `none`.
+13. Gdy kategoria, która miała oddać przeniesioną ofertę, nadal ma stary rabat (nieudany `DELETE` albo pominięta), nie ruszaj kategorii, która ją przejmuje: jest nieudana bez zmian na Allegro.
+14. Przywracana lista zawiera tylko oferty aktywne w tej kategorii. Zamiana ofert między dwiema kategoriami kończy się wtedy w drugim dostarczeniu, a nie w pierwszym.
+15. W logach liczby i numery kategorii, bez pełnych list ofert i bez obiektu błędu.
 
 **U1, zasady:**
 - Teksty, układ i stany z makiety A dosłownie, także nazwy dla czytnika ekranu i powrót fokusu po zamknięciu okna. Okna, tabela, przełącznik i pole z `src/components/ui`.

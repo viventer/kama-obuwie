@@ -131,5 +131,7 @@ it("a new sizing table Allegro refused, or whose answer got lost, exists once th
 
   fake.mode.allegroSizingTable = "ok";
   expect(await put()).toMatchObject({ ok: true, data: { warnings: [] } });
-  expect([...fake.sizingTables.keys()]).toEqual([(await stored())?.allegroId]);
+  const [allegroId, ...others] = fake.sizingTables.keys();
+  expect(others).toEqual([]);
+  expect(await stored()).toMatchObject({ allegroId });
 });

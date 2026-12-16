@@ -75,7 +75,11 @@ export default function PublicationResult({
     if (isOlder) router.refresh();
   }, [isOlder, live?.state, router]);
   useEffect(() => {
-    if (actionId) rememberAction(actionId);
+    if (!actionId) return;
+    // Next starts to follow `replaceState` in an effect that runs after this one, and forgets an earlier change of the
+    // address at the next refresh.
+    const timer = setTimeout(() => rememberAction(actionId));
+    return () => clearTimeout(timer);
   }, [actionId]);
 
   const isDone = action?.state === "succeeded";

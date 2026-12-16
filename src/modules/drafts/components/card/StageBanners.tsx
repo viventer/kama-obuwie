@@ -144,7 +144,7 @@ function FixBanner({
   return (
     <Banner icon={<Pencil aria-hidden />}>
       <span>
-        {reason && `${reason} `}
+        {reason && <span className="block">{reason}</span>}
         {isOpen
           ? "Nic jeszcze nie powstało, więc możesz zmienić wszystko."
           : `Popraw ${fixedThing(only, draft)}. ${only === "all" ? "Część ofert już działa, więc zmieniaj tylko to, co trzeba." : "Reszta jest zablokowana, bo część ofert już działa."}`}

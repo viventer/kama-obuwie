@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { ExternalLink, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,9 @@ import { disableRenewalAction } from "@/modules/promotions/actions";
 import type { RenewalWarning } from "@/modules/promotions/schemas";
 import { offerCount, pln, polishDate } from "./format";
 import { STATUS_ID } from "./highlight-actions";
+
+/** Where the seller switches a renewal off. The list of offers: the address of a single one is not documented. */
+const SALES_CENTER = "https://salescenter.allegro.com/my-assortment";
 
 /** What is wrong with one highlight, in plain words. */
 function describe({ renewsOn, costGrosze, source }: RenewalWarning): string {
@@ -74,7 +77,7 @@ export default function RenewalWarnings({
                 <br />
                 {describe(renewal)}
               </div>
-              {renewal.source === "panel" && (
+              {renewal.source === "panel" ? (
                 <Button
                   type="button"
                   size="sm"
@@ -90,6 +93,14 @@ export default function RenewalWarnings({
                     />
                   )}
                   Ponów wyłączenie odnowienia
+                </Button>
+              ) : (
+                <Button asChild size="sm" variant="outline">
+                  <a href={SALES_CENTER} target="_blank" rel="noreferrer">
+                    Otwórz Sales Center
+                    <span className="sr-only">: {renewal.name}</span>
+                    <ExternalLink aria-hidden />
+                  </a>
                 </Button>
               )}
             </li>

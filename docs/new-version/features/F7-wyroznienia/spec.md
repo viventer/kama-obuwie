@@ -102,7 +102,7 @@ Oferty → Wyróżnienia. Zasady przepływu i zakres makiet: [mockup-plan.md](mo
 | Trwające wyróżnienie | tak | `GET /sale/offers/promo-options`, do 5000 pozycji naraz |
 | Czy oferta była kiedykolwiek wyróżniona | tak | ten sam zasób zwraca też dawne, z pustym pakietem, bez dat |
 | Daty i koszty dawnych wyróżnień | prawdopodobnie | `GET /billing/billing-entries`, uprawnienie `allegro:api:billing:read` |
-| Konwersja | do policzenia | sprzedane sztuki / wizyty, dla koloru |
+| Konwersja | do policzenia | zamówienia / wizyty, dla koloru |
 | Oferty rekomendowane do wyróżnienia za 0 zł | **nie** | nie obsługujemy (§6) |
 | Dodania do koszyka, CTR | **nie** | pomijamy |
 
@@ -214,6 +214,9 @@ Brak otwartych pytań przed kodem. Decyzje techniczne do potwierdzenia przy star
 | 2026-12-11 | Kategorie spoza arkusza dostają sezon z podobnej kategorii |
 | 2026-12-11 | Różne rozmiary kolorów jednego modelu także między nowymi i sprawdzonymi, nawet gdy sprawdzony dostaje przez to słabszy rozmiar |
 | 2026-12-11 | Kolor bez sprzedaży w trakcie wyróżnienia wraca do propozycji po 7 dniach, ze sprzedażą od razu |
+| 2026-12-16 | Konwersja to zamówienia / wizyty, nie sztuki |
+| 2026-12-16 | Po przeładowaniu strony propozycje są znowu zaznaczone |
+| 2026-12-16 | Ostrzeżenie o odnowieniu włączonym poza panelem ma link do Sales Center |
 
 ## 12. Źródła
 

@@ -30,7 +30,7 @@ function log(severity: "INFO" | "ERROR", message: string, fields: object = {}) {
 const startedAt = Date.now();
 // A failure here ends the process, so Cloud Run keeps the previous revision.
 const session = await ort.InferenceSession.create(MODEL_FILE, {
-  intraOpNumThreads: 2, // the CPUs of the service, see cloudbuild.yaml
+  intraOpNumThreads: 4, // the CPUs of the service, see cloudbuild.yaml
   enableCpuMemArena: false,
   executionMode: "sequential",
 });

@@ -43,8 +43,8 @@ steps:
       - --image=${_IMAGE}:${BUILD_ID}
       - --service-account=cutout-run@${PROJECT_ID}.iam.gserviceaccount.com
       - --no-allow-unauthenticated
-      - --cpu=2 # server.ts gives the model this many threads
-      - --memory=6Gi
+      - --cpu=4 # server.ts gives the model this many threads
+      - --memory=8Gi
       - --cpu-boost
       - --concurrency=1
       - --min-instances=0

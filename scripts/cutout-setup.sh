@@ -31,7 +31,7 @@ service=cutout
 runtime_account=cutout-run@$project.iam.gserviceaccount.com
 build_account=cutout-build@$project.iam.gserviceaccount.com
 source_bucket=${project}_cloudbuild
-# Not the bucket of the app: its Storage rules may let anyone read every file.
+# Its own private bucket, apart from the files of the app.
 model_bucket=$project-cutout-model
 model_object=ben3-65375e59.onnx
 # The same as in services/cutout/Dockerfile.

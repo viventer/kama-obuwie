@@ -3,7 +3,7 @@
 Usuwa tło z jednego zdjęcia (spec F1b): `POST /cutout` z `{ source, target }`, czyli podpisanymi adresami Storage
 (odczyt surowego, zapis JPEG z nagłówkiem `Content-Type: image/jpeg`). Odpowiada `200 {status:"done"}` albo
 `422 {status:"rejected", reason}`; `400` to złe żądanie, `502` błąd Storage, `500` reszta. Nie zna bazy ani ofert.
-Cloud Run: 2 vCPU, 6 GiB, jedno zdjęcie naraz, 0–5 serwerów, limit 180 s. Wywołuje ją tylko konto aplikacji.
+Cloud Run: 4 vCPU, 8 GiB, jedno zdjęcie naraz, 0–5 serwerów, limit 180 s. Wywołuje ją tylko konto aplikacji.
 
 ## Konfiguracja i wdrożenie
 
@@ -28,7 +28,7 @@ następne wdrożenie go nie przejmie, dopóki nie wybierzesz „latest” (`gclo
 W `Dockerfile` zmień `MODEL_URL` (adres z przypiętą wersją) i `MODEL_SHA256`, a w skrypcie konfiguracji te same
 dwie wartości dla kopii zapasowej. Sprawdź wynik na zdjęciach wzorcowych: inny model to zwykle inne wejście i wyjście
 (`server.ts`, `segment`). Gdy autorzy usuną model, jako `MODEL_URL` podaj podpisany link do kopii w Storage:
-`gs://<projekt>-cutout-model/`. To osobny, prywatny zasobnik, bo reguły Storage aplikacji mogą dawać odczyt każdemu.
+`gs://<projekt>-cutout-model/`. To osobny, prywatny zasobnik.
 
 ## Licencje
 

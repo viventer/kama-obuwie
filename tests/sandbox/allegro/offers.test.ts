@@ -2,6 +2,7 @@ import { afterAll, expect, it, vi } from "vitest";
 import { allegroRequest } from "@/integrations/allegro/client";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
+import { adminDB } from "@/server/firebase";
 import {
   expectListed,
   readSandboxOffer,
@@ -14,9 +15,8 @@ import { useEmulatorState } from "../../drivers/integrations/emulator";
 import { sandboxDataPrefix } from "../../drivers/integrations/ids";
 import {
   changePricesAsAdmin,
-  createDraftAsAdmin,
   deleteStoredOffer,
-  postOfferAsAdmin,
+  publishModelAsAdmin,
   readStored,
   runPublication,
   setAvailabilityAsVerified,
@@ -85,14 +85,10 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
       ],
     }),
   );
-  const draft = await createDraftAsAdmin(productId);
-  if (!draft.ok) throw new Error(draft.error.message);
-  const { offerId } = draft.data;
-
   const actionId = crypto.randomUUID();
-  const posted = await postOfferAsAdmin({
+  const posted = await publishModelAsAdmin({
     actionId,
-    offerId,
+    productId,
     values: {
       ...terms,
       title: { [VARIANT]: "Test integracji, nie kupować" },
@@ -102,6 +98,12 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
     },
   });
   await runPublication(actionId);
+  const {
+    docs: [{ id: offerId }],
+  } = await adminDB
+    .collection("offers")
+    .where("productId", "==", productId)
+    .get();
   const offer = await readStored<OfferWithId>("offers", offerId);
   const ids = offer?.allegroOffersIds?.AL1 ?? {};
   published.push(...Object.values(ids));

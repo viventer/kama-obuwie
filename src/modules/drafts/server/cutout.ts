@@ -23,9 +23,9 @@ import type { CutoutPhoto } from "../action-schemas";
 import { CUTOUT_ACTION_TYPE, cutoutActionId } from "../cutoutState";
 import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView } from "../types";
+import { preparePhotoChange } from "./documents";
 import { requireLock } from "./lock";
 import { addPhotoVersion, isPhotoInUse } from "./photos";
-import { requireNotPublished } from "./publicationRefusal";
 import { fileExists, versionPathOf, withUrls } from "./storage";
 import {
   draftPhotos,
@@ -276,10 +276,7 @@ export async function requestCutout(
   }
 }
 
-/**
- * For the two buttons of the card: the photo, when this person holds the lock of where it is now and its model is not
- * being published.
- */
+/** For the two buttons of the card: the photo, when this person holds the lock of where it is now. */
 async function lockedPhoto(
   actor: Actor,
   photoId: string,
@@ -289,8 +286,6 @@ async function lockedPhoto(
   if (!photo || !owner)
     throw new AppError("NOT_FOUND", "Tego zdjęcia już nie ma.");
   await requireLock(actor, owner);
-  const draft = photo.draftId ? await readDraft(photo.draftId) : null;
-  if (draft) await requireNotPublished(draft);
   return photo;
 }
 
@@ -344,15 +339,17 @@ export async function restoreCutout(
   { photoId }: CutoutPhoto,
 ): Promise<DraftPhotoView> {
   authorize(actor, "panel.access");
-  await lockedPhoto(actor, photoId);
+  const photo = await lockedPhoto(actor, photoId);
+  if (!hasCutout(photo))
+    throw new AppError(
+      "INVALID",
+      "To zdjęcie nie ma automatycznego wycięcia do przywrócenia.",
+    );
+  await preparePhotoChange(actor, photo);
   const ref = draftPhotos().doc(photoId);
   await adminDB.runTransaction(async (transaction) => {
-    const doc = await transaction.get(ref);
-    if (!doc.exists || !hasCutout(photoOf(doc)))
-      throw new AppError(
-        "INVALID",
-        "To zdjęcie nie ma automatycznego wycięcia do przywrócenia.",
-      );
+    if (!(await transaction.get(ref)).exists)
+      throw new AppError("NOT_FOUND", "Tego zdjęcia już nie ma.");
     transaction.update(ref, change({ state: "ready", versionId: VERSION_ID }));
   });
   return viewOf(photoId);

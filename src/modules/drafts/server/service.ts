@@ -29,6 +29,7 @@ export {
 } from "./parametersAi";
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
+export { createRawPhotosArchive } from "./rawArchive";
 export {
   confirmReplacement,
   confirmUploads,

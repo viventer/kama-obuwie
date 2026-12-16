@@ -20,8 +20,6 @@ import {
   emptyReturnBuckets,
   ORDER_STATUS_WIDGETS,
   type OrderStatusCount,
-  PRODUCT_STAGE_WIDGETS,
-  type ProductStageCount,
   type ReturnBucketCount,
   type SalesChannelTotals,
   type SalesDailyPoint,
@@ -200,26 +198,11 @@ export async function getOrderStatusCounts(
   }
 }
 
-export async function getProductStageCounts(
-  actor: Actor,
-): Promise<ProductStageCount[]> {
+/** Drafts of models in the new listing process. Counts without reading the documents. */
+export async function getDraftCount(actor: Actor): Promise<number> {
   authorize(actor, "panel.access");
-
-  return Promise.all(
-    PRODUCT_STAGE_WIDGETS.map(async (widget) => {
-      const snapshot = await adminDB
-        .collection("products")
-        .where("creationStage", "==", widget.stage)
-        .count()
-        .get();
-
-      return {
-        stage: widget.stage,
-        label: widget.label,
-        count: snapshot.data().count,
-      };
-    }),
-  );
+  const snapshot = await adminDB.collection("productDrafts").count().get();
+  return snapshot.data().count;
 }
 
 export async function getReturnsStatusCounts(

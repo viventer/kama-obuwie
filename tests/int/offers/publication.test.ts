@@ -21,6 +21,7 @@ import {
   startModelPublication,
 } from "@/modules/offers/server/service";
 import type { Actor } from "@/server/auth/permissions";
+import type { DataError } from "@/server/background-actions/errors";
 import {
   claimItem,
   readItems,
@@ -30,8 +31,7 @@ import {
 import { adminDB } from "@/server/firebase";
 import { fake } from "../../drivers/fakeServices";
 import {
-  createDraftAsAdmin,
-  postOfferAsAdmin,
+  publishModelAsAdmin,
   readStored,
   runPublication,
   setAvailabilityAsVerified,
@@ -124,19 +124,16 @@ const formValues = (
   ...overrides,
 });
 
-/** Clicks "Wystaw" in a newly opened form. */
+/** Publishes the model with these values, as one "Wystaw" does. */
 async function post(
   productId: string,
   overrides: Partial<PostOfferFormValues> = {},
   actionId: string = randomUUID(),
 ) {
-  const draft = await createDraftAsAdmin(productId);
-  if (!draft.ok) throw new Error(draft.error.message);
-  const { offerId } = draft.data;
   const values = formValues(overrides);
   return {
     actionId,
-    result: await postOfferAsAdmin({ actionId, offerId, values }),
+    result: await publishModelAsAdmin({ actionId, productId, values }),
   };
 }
 
@@ -228,7 +225,7 @@ it("only sizes in stock get an offer, and after the first one the whole model is
 
 it("two clicks at once save one set of offers and start one action", async () => {
   const productId = await seedModel();
-  // No draft, or two of them: the first click of "Wystaw ofertę" is not atomic.
+  // Without saved offers, and with two empty ones left by the removed "Wystaw ofertę".
   const [a, b] = await Promise.all(
     [0, 1].map(() =>
       prepareModelOffers(anna, {
@@ -323,10 +320,7 @@ it("a second 'Wystaw' after a part of the offers creates only the missing ones a
     availability: stock("5", "5"),
   });
 
-  expect(again.result).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("czarny, biały")] },
-  });
+  expect(again.result).toMatchObject({ ok: true });
   expect(await states(again.actionId)).toEqual({
     "biały, rozmiar 38": "waiting",
   });
@@ -351,7 +345,7 @@ it("a second 'Wystaw' after a part of the offers creates only the missing ones a
   expect(await readSummary(last.actionId)).toBeNull();
 });
 
-it("before the model is in the shop the form replaces the saved offers, except a color that Allegro already has", async () => {
+it("before the model is in the shop a new publication replaces the saved offers, except a color that Allegro already has", async () => {
   const productId = await seedModel();
   for (const name of [BLACK, WHITE]) {
     for (const size of ["38", "39"]) {
@@ -389,10 +383,7 @@ it("before the model is in the shop the form replaces the saved offers, except a
     addToMerchantCenter: true,
     merchantCenterTitle: TITLES,
   });
-  expect(again.result).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("tytułu: biały.")] },
-  });
+  expect(again.result).toMatchObject({ ok: true });
   expect(Object.keys(await states(again.actionId))).toEqual([
     "czarny, rozmiar 38",
     "czarny, rozmiar 39",
@@ -447,7 +438,7 @@ it("the server refuses an incomplete model before it saves anything, and again a
       ok: false,
       error: { code: "INVALID", message: expect.stringContaining(message) },
     });
-    expect(Object.keys(await readOffers(productId))).toEqual(["draft"]);
+    expect(await readOffers(productId)).toEqual({});
     expect(await readSummary(actionId)).toBeNull();
   }
 
@@ -617,35 +608,26 @@ it("parameters saved from a form opened before the first offer leave the model i
   });
 });
 
-it("the same form sent again is refused before any write when its action failed, and passes when it runs or succeeded", async () => {
+it("the id of a publication that ended without everything does not start again, a running or a finished one passes", async () => {
   const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
-  const availability = stock("1", "0");
   fake.refusedOffers.add(`${TITLES[BLACK]} 38`);
-  const { actionId } = await post(productId, { availability });
-  const repeat = () =>
-    post(
-      productId,
-      { availability, title: { [BLACK]: "Inny tytuł tego modelu" } },
-      actionId,
-    );
-  const success = { ok: true, data: { warnings: [] } };
+  const { actionId } = await post(productId, {
+    availability: stock("1", "0"),
+  });
+  const restart = () =>
+    withRequest({}, () => startModelPublication(anna, { actionId, productId }));
 
-  expect((await repeat()).result).toEqual(success);
+  await expect(restart()).resolves.toBeDefined();
   await runPublication(actionId);
-  expect((await repeat()).result).toMatchObject({
-    ok: false,
-    error: {
-      code: "CONFLICT",
-      message: expect.stringContaining("„Akcje w tle”"),
-    },
+  await expect(restart()).rejects.toMatchObject({
+    code: "CONFLICT",
+    message: expect.stringContaining("„Akcje w tle”"),
   });
   fake.refusedOffers.clear();
   const [{ key }] = await readItems(actionId);
   await retryItems(anna, { actionId, keys: [key] });
   await runPublication(actionId);
-  expect((await repeat()).result).toEqual(success);
-
-  expect((await readOffers(productId))[BLACK].title).toBe(TITLES[BLACK]);
+  await expect(restart()).resolves.toEqual({ warnings: [] });
   expect(await readSummaries()).toHaveLength(1);
 });
 
@@ -785,6 +767,31 @@ it("a refusal leads to the screen with the wrong field, and no answer stays unkn
       fix: { href: `/admin-panel/${href}` },
     });
   }
+
+  // A draft of the new process: its card, with the only field to correct.
+  const inCard = async (path: string, colors?: string[]) => {
+    const error = new AllegroError("Odmowa", 422, [
+      { code: "X", message: "", userMessage: "Błąd", path },
+    ]);
+    const model = { offerId: "offer-1", productId, draftId: "draft-1", colors };
+    const mapped = (await toItemError(error, model)) as DataError;
+    return mapped.fix?.href;
+  };
+  const card = "/admin-panel/drafts/draft-1";
+  expect(await inCard(`${product}.name`)).toBe(
+    `${card}?stage=titles&fix=title%3Aoffer-1`,
+  );
+  expect(await inCard(`${product}.parameters`)).toBe(
+    `${card}?stage=parameters&fix=categoryId`,
+  );
+  expect(await inCard("sellingMode.price.amount")).toBe(
+    `${card}?stage=publish&fix=all`,
+  );
+  // A draft with new colors does not own the data of the model.
+  expect(await inCard(`${product}.parameters`, [BLACK])).toBe(
+    `/admin-panel/products/parameters/${productId}`,
+  );
+
   for (const status of [401, 429]) {
     expect(await map(new AllegroError("Odmowa", status))).toMatchObject({
       name: "RetryableError",
@@ -794,6 +801,52 @@ it("a refusal leads to the screen with the wrong field, and no answer stays unkn
     const error = new AllegroError("Brak odpowiedzi", status);
     expect(await map(error)).toBe(error);
   }
+});
+
+it("a new color of a model in the shop joins it with its first Allegro offer, also after an interruption", async () => {
+  const productId = await seedModel({
+    creationStage: "done",
+    offersIds: { [BLACK]: "black" },
+    SKU: { [BLACK]: "AAAA" },
+  });
+  const offer = (colorVariantName: string, SKU: string) =>
+    buildOffer({
+      productId,
+      colorVariantName,
+      SKU,
+      title: TITLES[colorVariantName],
+      availability: stock("0", "0"),
+      sellingPrices: { AL1: "199.00", DTC: "199.00" },
+      shippingRates: { AL1: { allegroId: "shipping-1" } },
+      returnPolicy: { AL1: "returns-1" },
+      impliedWarranty: { AL1: "implied-1" },
+    });
+  const save = (id: string, data: object) =>
+    adminDB.collection("offers").doc(id).set(data);
+  await save("black", offer(BLACK, "AAAA"));
+  await save("white", offer(WHITE, "BBBB"));
+  // A second document of a color that has an offer in the shop.
+  await save("stray", offer(BLACK, "CCCC"));
+
+  for (const offerId of ["white", "stray"]) {
+    const result = await setAvailabilityAsVerified({
+      offerId,
+      availability: stock("1", "0"),
+    });
+    expect(result).toEqual({ ok: true, data: { warnings: [] } });
+  }
+  const joined = { [BLACK]: "black", [WHITE]: "white" };
+  expect((await readProduct(productId))?.offersIds).toEqual(joined);
+  expect((await readProduct(productId))?.SKU?.[WHITE]).toBe("BBBB");
+
+  // The call ended after the offer and before the product.
+  const product = adminDB.collection("products").doc(productId);
+  await product.update({ offersIds: { [BLACK]: "black" } });
+  await setAvailabilityAsVerified({
+    offerId: "white",
+    availability: stock("2", "0"),
+  });
+  expect((await readProduct(productId))?.offersIds).toEqual(joined);
 });
 
 it("a responsible producer that is not on the Allegro account is a warning", async () => {

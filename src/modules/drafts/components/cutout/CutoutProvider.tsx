@@ -73,14 +73,11 @@ export default function CutoutProvider({
   draftId,
   photos,
   updatePhotos,
-  watches,
   children,
 }: {
   draftId: string;
   photos: DraftPhotoView[];
   updatePhotos(photos: DraftPhotoView[]): void;
-  /** False during a correction after a publication: reading the page again would take its unsaved changes away. */
-  watches: boolean;
   children: React.ReactNode;
 }) {
   const isDemo = useContext(CutoutDemoContext);
@@ -90,7 +87,7 @@ export default function CutoutProvider({
     cutoutActionId({ draftId }),
     ...photos.map(cutoutActionId),
   ]);
-  const activeItems = useActiveItems(photos, watches && !isDemo);
+  const activeItems = useActiveItems(photos, !isDemo);
 
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   // A double click comes before the state is drawn.

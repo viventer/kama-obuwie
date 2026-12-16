@@ -5,7 +5,7 @@ import {
   ProductPartialSchema,
   RawPhotoSchema,
 } from "@/modules/catalog/schemas";
-import { type Offer, OfferSchema, PostOfferFormSchema } from "./schemas";
+import { type Offer, OfferSchema } from "./schemas";
 
 // Inputs of the actions. `warnings` in a result are in Polish and name the size or offer that failed after our save.
 
@@ -74,6 +74,12 @@ export const SetAvailabilitySchema = OfferSchema.pick({
 }).extend({ offerId: id });
 export type SetAvailability = z.infer<typeof SetAvailabilitySchema>;
 
+export const RetrySizeOfferSchema = z.object({
+  offerId: id,
+  size: z.string().min(1),
+});
+export type RetrySizeOffer = z.infer<typeof RetrySizeOfferSchema>;
+
 export const ConnectOffersSchema = z.object({
   offerId: id,
   otherOfferId: id,
@@ -85,16 +91,6 @@ export const AddOfferToGmcSchema = z.object({
   title: OfferSchema.shape.merchantCenterData.unwrap().shape.title,
 });
 export type AddOfferToGmc = z.infer<typeof AddOfferToGmcSchema>;
-
-export const CreateOfferDraftSchema = z.object({ productId: id });
-
-export const PostOfferSchema = z.object({
-  /** Of the background action. Made by the browser once per opened form. */
-  actionId: z.uuid(),
-  offerId: id,
-  values: PostOfferFormSchema.superRefine(requireSaleTerms),
-});
-export type PostOffer = z.infer<typeof PostOfferSchema>;
 
 export const SaveProductPhotosSchema = z.discriminatedUnion("kind", [
   z.object({

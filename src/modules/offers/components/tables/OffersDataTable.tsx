@@ -15,6 +15,7 @@ import {
 import { OfferWithId } from "@/modules/offers/schemas";
 import ChangeAvailabilityDialogContent from "../ChangeAvailabilityDialogContent";
 import ChangePricesDialogContent from "../ChangePricesDialogContent";
+import MissingSizeOffers from "../MissingSizeOffers";
 
 const isPriceHistoryChannel = (
   channel: string,
@@ -24,8 +25,11 @@ const pricesEqual = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
 
 export default function OffersDataTable({
   data,
+  sizesInPublication,
 }: {
   data: OfferWithId[] | null;
+  /** Keys `{offerId}:{size}`. */
+  sizesInPublication: string[];
 }) {
   const router = useRouter();
   const { openDialog } = useDialogWindow();
@@ -209,6 +213,11 @@ export default function OffersDataTable({
                 </div>
               ))}
             </section>
+
+            <MissingSizeOffers
+              offer={row}
+              sizesInPublication={sizesInPublication}
+            />
           </>
         );
       }}

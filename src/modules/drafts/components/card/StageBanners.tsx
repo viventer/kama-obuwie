@@ -1,15 +1,19 @@
-import { CircleAlert, Lock, TriangleAlert } from "lucide-react";
+import { CircleAlert, Lock, Pencil, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { variantName } from "@/modules/drafts/colors";
 import type { ReadOnlyReason } from "@/modules/drafts/hooks/useDraftCard";
 import { changedParameters } from "@/modules/drafts/parameters";
-import { PUBLICATION_REFUSALS } from "@/modules/drafts/publicationState";
+import {
+  PUBLICATION_REFUSALS,
+  publicationState,
+} from "@/modules/drafts/publicationState";
 import type { SaveStatus } from "@/modules/drafts/saveQueue";
 import type { CardStage, ProductDraftWithId } from "@/modules/drafts/schemas";
-import { isInheritedStage } from "@/modules/drafts/stages";
+import { type FixScope, isInheritedStage } from "@/modules/drafts/stages";
 import type { DraftCardData } from "@/modules/drafts/types";
+import { fixedThing, isShared, refusalOf } from "../result/fixScope";
 
 /** What a person has to know before working on the stage. Texts as in the mockup. */
 export default function StageBanners({
@@ -19,7 +23,9 @@ export default function StageBanners({
   readOnly,
   lock,
   publication,
-  isFixing,
+  only,
+  isResult,
+  onShowResult,
 }: {
   draft: ProductDraftWithId;
   stage: CardStage;
@@ -27,7 +33,10 @@ export default function StageBanners({
   readOnly: ReadOnlyReason | null;
   lock: DraftCardData["lock"];
   publication: DraftCardData["publication"];
-  isFixing: boolean;
+  only: FixScope | null;
+  /** The result stands under the banners and says the same. */
+  isResult: boolean;
+  onShowResult: (() => void) | null;
 }) {
   const toCheck = (stage !== "publish" && draft.colorsToCheck[stage]) || [];
   const names = draft.colors
@@ -38,6 +47,12 @@ export default function StageBanners({
     stage === "description" && !isInheritedStage(draft, stage)
       ? changedParameters(draft.descriptionBasis, draft.parameters)
       : [];
+
+  const toResult = onShowResult && (
+    <Button size="sm" variant="outline" onClick={onShowResult}>
+      Zobacz wynik
+    </Button>
+  );
 
   return (
     <>
@@ -55,27 +70,36 @@ export default function StageBanners({
           zamknie kartę albo po 10 minutach bez zmian.
         </Banner>
       )}
-      {readOnly === "publishing" && (
+      {readOnly === "publishing" && !isResult && (
         <Banner icon={<Lock aria-hidden />}>
           {PUBLICATION_REFUSALS.publishing}
+          {toResult}
         </Banner>
       )}
-      {readOnly === "published" && !isFixing && (
+      {readOnly === "published" && !only && !isResult && (
         <Banner icon={<Lock aria-hidden />}>
-          {PUBLICATION_REFUSALS.published} Błędne pole otworzysz przyciskiem
-          „Popraw” w wyniku publikacji.
+          <span>
+            {PUBLICATION_REFUSALS.published} Błędne pole otworzysz przyciskiem
+            „Popraw” w wyniku publikacji.
+          </span>
+          {toResult}
         </Banner>
       )}
-      {readOnly === "uncertain" && !isFixing && (
+      {readOnly === "uncertain" && !only && !isResult && (
         <Banner icon={<Lock aria-hidden />}>
           {PUBLICATION_REFUSALS.uncertain}
+          {toResult}
         </Banner>
       )}
-      {!readOnly && publication && (
+      {!readOnly && publication && !only && !isResult && (
         <Banner icon={<CircleAlert aria-hidden />} variant="destructive">
           Ostatnia publikacja się nie udała i nic nie powstało. Możesz zmienić
           wszystko.
+          {toResult}
         </Banner>
+      )}
+      {only && publication && readOnly !== "locked" && (
+        <FixBanner draft={draft} publication={publication} only={only} />
       )}
       {isInheritedStage(draft, stage) && (
         <Banner icon={<Lock aria-hidden />}>
@@ -101,6 +125,34 @@ export default function StageBanners({
         </Banner>
       )}
     </>
+  );
+}
+
+function FixBanner({
+  draft,
+  publication,
+  only,
+}: {
+  draft: ProductDraftWithId;
+  publication: NonNullable<DraftCardData["publication"]>;
+  only: FixScope;
+}) {
+  const reason = refusalOf(only, { draft, publication });
+  const { publishedOffers } = publication;
+  // "all" of a refusal that names no field, and of a model without any offer.
+  const isOpen = publicationState(publication) === null;
+  return (
+    <Banner icon={<Pencil aria-hidden />}>
+      <span>
+        {reason && `${reason} `}
+        {isOpen
+          ? "Nic jeszcze nie powstało, więc możesz zmienić wszystko."
+          : `Popraw ${fixedThing(only, draft)}. ${only === "all" ? "Część ofert już działa, więc zmieniaj tylko to, co trzeba." : "Reszta jest zablokowana, bo część ofert już działa."}`}
+        {publishedOffers > 0 &&
+          isShared(only) &&
+          ` Zmiana trafi też do ofert, które już działają (${publishedOffers}).`}
+      </span>
+    </Banner>
   );
 }
 

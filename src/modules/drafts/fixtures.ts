@@ -443,7 +443,10 @@ function publication(
     counts,
     total: items.length,
     groups: COLORS.map((item) => item.color),
-    ...(state === "running" ? {} : { finishedAt: PUBLISHED_AT }),
+    // A success older than a minute, with the draft still there, is a failed closing.
+    ...(state === "running"
+      ? {}
+      : { finishedAt: state === "succeeded" ? Date.now() : PUBLISHED_AT }),
     ...(state === "stopped" ? { stopped: { by: ANNA, at: PUBLISHED_AT } } : {}),
   };
   const isOffer = ({ key }: ActionItem) => !key.endsWith(":gmc");

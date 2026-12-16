@@ -25,13 +25,11 @@ import type {
 } from "@/modules/catalog/schemas";
 import { saveProductParametersAction } from "@/modules/offers/actions";
 import type { OfferOption } from "@/modules/offers/schemas";
-import AddColorVariants from "../AddColorVariants";
 import CategorySelector from "../categories/CategorySelector";
 import MatchingCategoriesSelector from "../categories/MatchingCategoriesSelector";
 import RootCategorySelector from "../categories/RootCategorySelector";
 import TextEditor from "../description/TextEditor";
 import { useProductTypeContext } from "../ProductsTypeContext";
-import SizingTableSelector from "../sizing-tables/SizingTableSelector";
 import AllegroParametersSection from "./AllegroParametersSection";
 import RangeSizesFormItem, { RangeSizeString } from "./RangeSizesFormItem";
 import ResponsibleProducerSelector from "./ResponsibleProducerSelector";
@@ -53,7 +51,6 @@ export default function EditProductParametersForm({
   const { showToast } = useToast();
   const runAction = useSaveAction();
   const router = useRouter();
-  const isDone = oldData.creationStage === "done";
 
   useEffect(() => {
     setProductType(oldData.productType);
@@ -148,11 +145,7 @@ export default function EditProductParametersForm({
     if (!saved.hasWarnings) {
       showToast("Parametry zostały zaaktualizowane.", "success");
     }
-    router.push(
-      isDone
-        ? "/admin-panel/products"
-        : "/admin-panel/create-products/parameters",
-    );
+    router.push("/admin-panel/products");
   };
 
   const { showDialog } = useConfirmDialog();
@@ -175,7 +168,7 @@ export default function EditProductParametersForm({
         <FormField
           rules={{ required: "Zdjęcie poglądowe jest wymagane" }}
           control={form.control}
-          disabled={isDone}
+          disabled
           name="samplePhoto"
           render={({ field }) => (
             <FormItem>
@@ -185,7 +178,7 @@ export default function EditProductParametersForm({
                   filePath={field.value || ""}
                   setFilePath={field.onChange}
                   folderPath={`products/sample-photos/${productType}`}
-                  disabled={isDone}
+                  disabled
                 />
               </FormControl>
             </FormItem>
@@ -205,7 +198,7 @@ export default function EditProductParametersForm({
         />
         <ResponsibleProducerSelector
           producers={responsibleProducers}
-          disabled={isDone}
+          disabled
         />
         <FormField
           control={form.control}
@@ -256,37 +249,7 @@ export default function EditProductParametersForm({
             </FormItem>
           )}
         />
-        {productType === "obuwie" && !isDone ? (
-          <>
-            <FormField
-              control={form.control}
-              name="colorVariants"
-              rules={{
-                required:
-                  "Przynajmniej jeden wariant kolorystyczny jest wymagany.",
-              }}
-              render={({ field }) => (
-                <AddColorVariants
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="sizingTableId"
-              rules={{
-                required: "Tabela rozmiarów jest wymagana.",
-              }}
-              render={({ field }) => (
-                <SizingTableSelector
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-          </>
-        ) : productType === "akcesoria" ? (
+        {productType === "akcesoria" && (
           <FormField
             control={form.control}
             name="rangeSizes"
@@ -317,7 +280,7 @@ export default function EditProductParametersForm({
               />
             )}
           />
-        ) : null}
+        )}
         <FormField
           control={form.control}
           name="warrantyPeriod"
@@ -345,7 +308,7 @@ export default function EditProductParametersForm({
             <RootCategorySelector
               value={field.value}
               onChange={field.onChange}
-              disabled={isDone}
+              disabled
             />
           )}
         />
@@ -361,7 +324,7 @@ export default function EditProductParametersForm({
               onChange={field.onChange}
               rootCategory={rootCategory}
               setAllegroCategoryId={setAllegroCategoryId}
-              disabled={isDone}
+              disabled
             />
           )}
         />

@@ -13,7 +13,5 @@ export default async function Page({
   const actor = await requirePageUser();
   const { id } = await params;
 
-  return (
-    <ProductDescriptionPage actor={actor} id={id} heading={TITLE} isDone />
-  );
+  return <ProductDescriptionPage actor={actor} id={id} heading={TITLE} />;
 }

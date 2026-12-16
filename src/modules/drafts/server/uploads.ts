@@ -12,6 +12,7 @@ import type {
 import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView, PhotoUpload, UploadTarget } from "../types";
 import { requestCutout, settleCutout } from "./cutout";
+import { preparePhotoChange } from "./documents";
 import { requireLock } from "./lock";
 import { addPhotoVersion, createAiPhoto } from "./photos";
 import {
@@ -251,6 +252,7 @@ export async function confirmReplacement(
   const path = versionPathOf(photoId, versionId, contentType);
   if (!(await fileExists(path)))
     throw new AppError("INVALID", "Plik nie dotarł. Spróbuj ponownie.");
+  await preparePhotoChange(actor, photo);
   const added = await addPhotoVersion(photoId, {
     id: versionId,
     path,

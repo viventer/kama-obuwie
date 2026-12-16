@@ -1,13 +1,12 @@
 import "server-only";
 
 import { allegroRequest } from "@/integrations/allegro/client";
+import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 
 export type ResponsibleProducer = { id: string; name: string };
 
 const PATH = "/sale/responsible-producers";
 const ERROR_MESSAGE = "Błąd podczas pobierania producentów odpowiedzialnych";
-
-export const DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME = "Wolka24Hurt.eu";
 
 /** Throws when Allegro does not answer: an offer built without the list would silently get the default producer. */
 export async function getResponsibleProducers(

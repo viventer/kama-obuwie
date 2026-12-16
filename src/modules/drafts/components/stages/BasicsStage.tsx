@@ -293,6 +293,8 @@ export default function BasicsStage(props: StageProps<"basics">) {
           onSaved={(sizingTableId) => {
             if (sizingTableId !== basics.sizingTableId)
               setBasics({ sizingTableId });
+            // The correction is the table itself: the draft stays the same, but the offers have to get it.
+            else if (only) change((current) => current);
           }}
           onClose={() => setEditing(undefined)}
         />

@@ -31,6 +31,7 @@ import {
   confirmReplacement,
   confirmUploads,
   createImport,
+  createRawPhotosArchive,
   deleteDraft,
   deleteImport,
   findExistingModels,
@@ -140,6 +141,13 @@ export const restoreCutoutAction = createAction(
   "drafts.restoreCutout",
   CutoutPhotoSchema,
   restoreCutout,
+);
+
+/** Only reads the draft. The ZIP stays in a temporary folder for an hour. */
+export const createRawPhotosArchiveAction = createAction(
+  "drafts.rawPhotosArchive",
+  DraftRefSchema,
+  createRawPhotosArchive,
 );
 
 // ---------- Draft ----------

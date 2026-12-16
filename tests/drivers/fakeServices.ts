@@ -472,7 +472,7 @@ async function startFakeServices(): Promise<FakeServices> {
     };
     if (req.method === "PATCH" && url.startsWith("/sale/product-offers/")) {
       if (fake.mode.allegroPatch === "ignored") return;
-      const id = url.split("/")[3];
+      const id = decodeURIComponent(url.split("/")[3]);
       const offer = fake.allegroOffers.get(id);
       if (fake.refusedOffers.has(id)) return send(422, refused);
       if (!offer) return send(404, {});
@@ -516,7 +516,7 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
       return send(200, {
         images: ["https://example.invalid/allegro.jpg"],
-        ...fake.allegroOffers.get(url.split("/")[3]),
+        ...fake.allegroOffers.get(decodeURIComponent(url.split("/")[3])),
       });
     if (url === "/sale/size-tables-templates")
       return send(200, {

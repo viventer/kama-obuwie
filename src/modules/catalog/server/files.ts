@@ -94,12 +94,31 @@ export async function createPhotosArchive(
     ? downloadNameRaw
     : "images";
 
-  const bucket = adminStorage.bucket();
-  const [files] = await bucket.getFiles({ prefix: folderPath });
-  if (files.length === 0) {
+  const [files] = await adminStorage.bucket().getFiles({ prefix: folderPath });
+  return archiveFiles(
+    files
+      .map(({ name }) => ({
+        path: name,
+        name: name.replace(`${folderPath}/`, ""),
+      }))
+      .filter(({ name }) => name),
+    downloadName,
+  );
+}
+
+/**
+ * Packs files of the storage into a ZIP that stays for an hour and returns its signed link. `name` is the name in the
+ * archive. `downloadName` holds only letters, digits, "-" and "_". No access check: the calling service authorizes.
+ */
+export async function archiveFiles(
+  entries: Array<{ path: string; name: string }>,
+  downloadName: string,
+): Promise<{ downloadUrl: string; filename: string }> {
+  if (entries.length === 0) {
     throw new AppError("NOT_FOUND", "Brak plików.");
   }
 
+  const bucket = adminStorage.bucket();
   const tempFile = bucket.file(
     `temp-downloads/${downloadName}-${Date.now()}.zip`,
   );
@@ -111,11 +130,8 @@ export async function createPhotosArchive(
   });
   const archive = archiver("zip", { zlib: { level: 6 } });
   archive.pipe(writeStream);
-  for (const file of files) {
-    const relativeName = file.name.replace(`${folderPath}/`, "");
-    if (relativeName) {
-      archive.append(file.createReadStream(), { name: relativeName });
-    }
+  for (const { path, name } of entries) {
+    archive.append(bucket.file(path).createReadStream(), { name });
   }
   await archive.finalize();
   await new Promise((resolve, reject) => {

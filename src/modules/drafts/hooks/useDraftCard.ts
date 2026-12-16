@@ -134,10 +134,13 @@ export function useDraftCard(
   const takenDraft = useRef(data.draft);
   useEffect(() => {
     if (takenDraft.current === data.draft) return;
+    // A correction is only here until it is saved or discarded, and the page is also read for a finished photo.
+    if (fix && fixedStages.current.size > 0) return;
     if (!queue.reset(data.draft.revision)) return;
     takenDraft.current = data.draft;
+    fixedStages.current.clear();
     show(data.draft);
-  }, [data.draft, queue, show, status, runs]);
+  }, [data.draft, fix, queue, show, status, runs]);
 
   const { id } = data.draft;
   const isOpen = useRef(false);

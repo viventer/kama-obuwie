@@ -33,6 +33,7 @@ import type {
 } from "@/server/background-actions/types";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
+import { fake } from "../../drivers/fakeServices";
 import { signedQstashRequest } from "../../support/qstash";
 import { flushRedis } from "../../support/redis";
 import { callRouteWithRequest } from "../../support/route";
@@ -372,15 +373,22 @@ describe("background actions engine", () => {
         items: keys.map((key) => ({ key, name: `Element ${key}` })),
         settings: { label: actionId === id ? "Pierwsza" : "Inna", slowMs: 0 },
       });
+    fake.mode.qstash = "ok";
     await add(anna, id, "aborted-1");
+    const [first] = fake.qstashBatched;
     await run(id, "aborted-1", "aborted-1");
     expect((await readSummary(id))?.state).toBe("succeeded");
 
+    fake.qstashBatched.length = 0;
     expect(await add(kasia, id, "aborted-1", "ok-2")).toMatchObject({
       state: "running",
       author: { name: "Anna" },
       total: 2,
     });
+    // One message per started item, and QStash must not drop the second start of an item as a duplicate.
+    const sent = fake.qstashBatched.filter(({ body }) => body.kind === "item");
+    expect(sent.map(({ body }) => body.key)).toEqual(["aborted-1", "ok-2"]);
+    expect(sent[0]?.deduplicationId).not.toBe(first?.deduplicationId);
     expect(await refusal(add(kasia, randomUUID(), "ok-2"))).toBe("CONFLICT");
     await run(id, "aborted-1", "ok-2");
     // aborted-1 would fail again in `perform`: `verify` found it done.

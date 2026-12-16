@@ -1,6 +1,11 @@
 import "server-only";
 
-export { requestCutout } from "./cutout";
+export {
+  cutoutOperation,
+  requestCutout,
+  restoreCutout,
+  retryCutout,
+} from "./cutout";
 export {
   changeIdentity,
   deleteDraft,

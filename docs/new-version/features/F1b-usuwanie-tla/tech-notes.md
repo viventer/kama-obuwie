@@ -12,6 +12,7 @@ Usługa `cutout` w projekcie Google dev, region europe-west4, 2026-12-16.
 | Szczyt pamięci | 3,5 GB | 3,6 GB |
 
 - **30 zdjęć po 23 min bezczynności, po 5 naraz** (tyle wysyła F9): ostatnie po 3 min 13 s, zero odmów 429, zero błędów. Wywołane wprost na usłudze, bez aplikacji.
+- **30 zdjęć przez aplikację** (import, usługa bezczynna ok. 8 min): wgranie 15 s, pierwszy wynik po 21 s, ostatni po 2 min 38 s od startu akcji, zero powtórek. Średnio 22 s na zdjęcie, najdłużej 46 s.
 - **59,9 Mpx, trzy razy z rzędu:** 21–30 s, pamięć bez wzrostu. Maskę i tak liczymy na 1024 px, a dekodowanie trwa krótko.
 - Start serwera z wczytaniem modelu: 4–10 s. Pierwsza maska na nowym serwerze trwa ok. 35 s, następne ok. 20 s.
 - Budowanie i wdrożenie: 3 min, z pamięcią warstw 1,5 min.

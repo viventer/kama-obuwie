@@ -9,7 +9,7 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 | U1 | `feature/F1b-u1` | 1 | scalona 2026-12-16. Usługa działa w dev, po pomiarze 4 vCPU i 8 GiB (pierwsze zdjęcie 44 s, kolejne 26–36 s) |
 | P1 | `feature/F1b-p1` | 2 | fale 1 i 2 scalone. Pełne `check` zielone na `29c8bf94` (276 unit, 208 int, build) |
 | R1 całości | – | 0 | na `29c8bf94`, uwagi 1–4 poprawione. Fala 2 K2 scalona (`941cf404`), stare dokumenty po nieudanej publikacji sprząta `preparePhotoChange` |
-| V1 | `feature/F1b-v1` (tylko stack) | 1 | w toku. Po nim sprawdzić poprawki na nowym kodzie, zatrzymać stack i dać znać F6. Odbiór razem z całym wystawianiem, na stacku K2 |
+| V1 | `feature/F1b-v1` (tylko stack) | 1 | zrobione. Błędy ekranu poprawione i sprawdzone w przeglądarce na `729992d8`. Stack zatrzymany, baza `e2e-f1b-v1` została. Odbiór razem z całym wystawianiem, na stacku K2 |
 
 Wdrożone w projekcie dev: usługa `cutout` (europe-west4), konta `cutout-run` i `cutout-build`, repozytorium obrazów `cutout`, zasobniki `kama-obuwie-ap_cloudbuild` i `kama-obuwie-ap-cutout-model`. Adres usługi jest w `.env.dev` głównego checkoutu.
 
@@ -32,3 +32,6 @@ Brak.
 - Kopia modelu jest w osobnym prywatnym zasobniku, a nie w folderze zasobnika aplikacji.
 - Skrypt `cutout-setup.sh` bierze konto aplikacji jako drugi argument.
 - 4 vCPU i 8 GiB zamiast 2 i 6 (§7 „Gdy pomiar wyjdzie źle”).
+- „Ponów” zdjęcia pominiętego przez „Zatrzymaj” odsyła do „Akcji w tle”, a kafelek pisze „Brak odpowiedzi po 3 próbach.”, choć prób nie było. Stopka liczy takie zdjęcie jako „w obróbce”.
+- Zdjęcie usunięte w pierwszej minucie i zaraz potem odrzucone przez usługę zostawia błąd w „Akcjach w tle”.
+- Podmieniony plik ma zapis koloru 4:2:0 (ograniczenie przeglądarki), automat 4:4:4.

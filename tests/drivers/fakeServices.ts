@@ -154,6 +154,8 @@ function initialState() {
       ai: "ok",
       qstash: "down",
     } as Mode,
+    /** `parameters` of the answer to `/product-parameters` of every category. */
+    productParameters: [{ name: "Marka" }] as Record<string, unknown>[],
     /** Bodies of the single messages QStash accepted (`publishJSON`), in order. A repeated send is there once. */
     qstashMessages: [] as Record<string, unknown>[],
     qstashIds: new Set<string>(),
@@ -506,7 +508,7 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "POST" && url.startsWith("/auth/oauth/token"))
       return send(200, { access_token: "client-token", expires_in: 3600 });
     if (url.endsWith("/product-parameters"))
-      return send(200, { parameters: [{ name: "Marka" }] });
+      return send(200, { parameters: fake.productParameters });
     if (url === "/sale/responsible-producers")
       return send(200, {
         responsibleProducers: [{ id: "p-1", name: "Producent" }],

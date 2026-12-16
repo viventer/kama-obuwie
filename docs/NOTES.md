@@ -116,6 +116,8 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Formularze produktu** powtarzają pola (`ProductCreateForm`, `EditProductParametersForm`), a `rules` w pierwszym nigdy nie działają. Scalić przy najbliższej zmianie formularza.
 - **Edycja oferty na Allegro nie może wysyłać pola `promotion`** (2026-12-15, zgłoszenie allegro-api#4458): `emphasized: false` wyłącza opłacone wyróżnienie. `CHANGE` po `REMOVE_WITH_END_OF_CYCLE` przywraca płatne odnowienie (sprawdzone). Ważne dla F1, F6 i F11. Szczegóły: F7 `api-notes.md`.
 
+- **Allegro wymaga niektórych parametrów zależnie od marki** (2026-12-16, sandbox, F2): `requiredIf` ma „EAN (GTIN)” w 53 z 54 kategorii obuwia (347 marek) i „Model” w dwóch (i tak wymagany). Formularz parametrów zna tylko `required` i pomija EAN, a typ w `catalog/schemas.ts` mówi, że `requiredIf` to `null`. Brak wyjdzie dopiero przy publikacji. Decyzja właściciela otwarta. Szczegóły: F2 `tech-notes.md`.
+
 ## Środowisko i testy
 
 - **Allegro cytuje token w treści błędu OAuth** (2026-12-11, sprawdzone w sandboxie): odmowa odświeżenia ma `error_description: "Invalid refresh token: <token>"`. Nie loguj i nie pokazuj `error_description` z Allegro, wystarczy pole `error`.

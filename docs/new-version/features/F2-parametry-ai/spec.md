@@ -1,6 +1,6 @@
 # F2. Parametry z AI
 
-Status: **gotowa do implementacji (DoR)**. Zaakceptowana przez użytkownika 2026-12-15, otwartych pytań nie ma.
+Status: **wdrożona na gałęzi wystawiania** (2026-12-16), odbiór razem z F1. Zaakceptowana przez użytkownika 2026-12-15, otwartych pytań nie ma.
 Makieta: osobnej nie ma (decyzja użytkownika, §10). Wzór wyglądu: ekran „Parametry” w [makiecie D z F1](../F1-wystawianie/mockup/wystawianie-d.html#parametry). Różnice względem niej są w §4 i mają pierwszeństwo. Pasek AI: gotowy `AiProposalBar` z F0.
 Podział prac: [implementation.md](implementation.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3C).
 

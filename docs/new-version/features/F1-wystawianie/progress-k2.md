@@ -11,6 +11,8 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | scalona 2026-12-16, razem z `main` z F11 (`e67a5ca8`). Pełne `npm run check`: 265 unit, 189 int, build. W przeglądarce niesprawdzona |
 | Fala 2: W1, P1 | `feature/F1-wystawianie-{w1,p1}` | w toku. TEST_SLOT: W1 11, P1 12. Scalanie: W1, P1 |
 | F1b | własna, scala koordynator K2 | w toku. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`, wie o końcu fali 1 |
+| F2 | `feature/F2-parametry-ai` (`9166acdf`) | scalona 2026-12-16. Po W1 sprawdzić K18 z F2: po „Wystaw” nie ma paska AI, a `generateParameters` odmawia. Czeka na właściciela: pomiar trafności, „Rozmiar US”, „Rozmiar UK” i „Tęgość” bez AI, `requiredIf` dla EAN. Wątek `mcp:launch:a9452652ad97aaac575a11fb030a304bda8bcb6bb7abe32b42743017e59d5404` |
+| P1 | `feature/F1-wystawianie-p1` (`20b02dd8`) | przejrzana, czeka na scalenie po W1 |
 | F2, F3 | własne, scala koordynator K2 | mogą ruszyć od 2026-12-16. F4 i F5 po scaleniu F2 albo F3 |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.

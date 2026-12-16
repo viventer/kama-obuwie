@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { createAction } from "@/server/action";
+import { ProposalFixSchema } from "@/server/ai/schemas";
 import {
   ApproveImportSchema,
   ChangeIdentitySchema,
@@ -24,6 +25,7 @@ import {
 } from "./action-schemas";
 import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
+  acceptParametersProposal,
   approveImport,
   changeIdentity,
   confirmReplacement,
@@ -32,6 +34,7 @@ import {
   deleteDraft,
   deleteImport,
   findExistingModels,
+  generateParameters,
   lockDraft,
   postponeColor,
   publishDraft,
@@ -216,4 +219,25 @@ export const saveFixAction = createAction(
     refresh();
     return result;
   },
+);
+
+// ---------- AI: Parametry (F2) ----------
+
+export const generateParametersAction = createAction(
+  "drafts.generateParameters",
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    fix: ProposalFixSchema.optional(),
+  }),
+  generateParameters,
+);
+
+/** Changes only the mark of the proposal. The card reads it again with `refresh` of `useAiProposal`. */
+export const acceptParametersProposalAction = createAction(
+  "drafts.acceptParametersProposal",
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    n: z.number().int().positive(),
+  }),
+  acceptParametersProposal,
 );

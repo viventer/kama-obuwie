@@ -341,7 +341,7 @@ const FEATURES = [
   "wodoodporn",
   "nieprzemak",
   "ociepl",
-  "antypośl",
+  "anty-?pośl",
   "polsk",
   "zdrowotn",
   "ortoped",

@@ -10,7 +10,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
 | S1 | `feature/F1-wystawianie-s1` | scalona 2026-12-16 (`01b550fc`). Na gałęzi części: 251 unit, 174 int |
-| C2, I1 | `feature/F1-wystawianie-{c2,i1}` | scalone 2026-12-16, z poprawkami koordynatora w `stages`, `importRules` i stronie importu. Na gałęzi: 263 unit, 177 int. C2 dopisuje import opisu z innej wersji roboczej (jak w makiecie D) |
+| C2, I1 | `feature/F1-wystawianie-{c2,i1}` | scalone 2026-12-16, z poprawkami koordynatora w `stages`, `importRules` i stronie importu. Na gałęzi: 263 unit, 177 int. Import opisu obejmuje też inne wersje robocze (jak w makiecie D) |
 | F1b | własna, scala koordynator K2 | w toku od 2026-12-16. Testy całości czekają na S1, ekran na C1: dać znać po scaleniu fali 1 (wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`) |
 | F2–F5 | – | czekają: F2 i F3 na falę 1 |
 
@@ -64,6 +64,8 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - `isAiCoCreated`, kopie zdjęć i zablokowane nazwy kolorów: `implementation.md` §6 i ustalenia F5 wyżej.
 
 - Poprawka kategorii otwiera też parametry, a poprawka opisu wszystkie sekcje (`isFieldDisabled`). `saveFix` musi przyjąć je razem.
+- Wersja robocza z ofertą znika z listy źródeł importu opisu (`getDraftDescriptions`), więc jej produkt musi mieć wtedy etap `postOffer` albo `done`.
+- „Odłóż kolor” jest w etapie Wystawienie (makieta D). Gotowy przycisk: `stages/publish/PostponeColor.tsx` z C1.
 - Po `closeDraft` strona karty nie znajdzie wersji roboczej: przekierować albo pokazać wynik, nie 404. Strona importu już przekierowuje na listę.
 
 ## Do sprawdzenia w przeglądarce (V1)
@@ -72,7 +74,7 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
 - Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
 
-Odstępstwa od makiety: przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.
+Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego braku, a import nie liczy gotowych modeli (wymagałyby dodatkowych odczytów). przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.
 
 ## Pytania do właściciela, zebrane
 

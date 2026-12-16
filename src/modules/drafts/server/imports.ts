@@ -10,7 +10,7 @@ import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import type { ApproveImport, SaveImport } from "../action-schemas";
-import { initialDescription, sectionsOf } from "../description";
+import { initialDescription } from "../description";
 import { type ExistingModel, findImportProblems } from "../importRules";
 import { modelKey } from "../modelKey";
 import {
@@ -32,6 +32,7 @@ import {
   readLegacyModels,
   readOpenModels,
 } from "./existingModels";
+import { inheritedFrom } from "./inherited";
 import { requireLock, userIdOf } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
 import { deleteFilesOfPhotos, withUrls } from "./storage";
@@ -205,14 +206,7 @@ async function newColorsOf(
       stockPerColor: false,
       stock: {},
     },
-    categoryId: product.categoryId,
-    parameters: product.parameters ?? { required: {}, optional: {} },
-    responsibleProducer: product.responsibleProducer?.AL1,
-    features: product.features ?? [],
-    otherInfo: product.otherInfo,
-    description: sectionsOf(product.description ?? [], () =>
-      crypto.randomUUID(),
-    ),
+    ...inheritedFrom(product),
     offerSettings: await firstOfferSettings(actor, product),
     // Both are inherited, so nobody can click "Gotowe" there.
     doneStages: ["parameters", "description"],

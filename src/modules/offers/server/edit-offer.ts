@@ -159,7 +159,7 @@ async function publishAfterFirstOffer(before: OfferWithId): Promise<void> {
     productId,
   );
   if (product?.creationStage !== "postOffer") return;
-  await publishModel(productId, id);
+  await publishModel({ productId }, id);
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

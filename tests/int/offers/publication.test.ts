@@ -21,6 +21,7 @@ import {
   startModelPublication,
 } from "@/modules/offers/server/service";
 import type { Actor } from "@/server/auth/permissions";
+import type { DataError } from "@/server/background-actions/errors";
 import {
   claimItem,
   readItems,
@@ -785,6 +786,31 @@ it("a refusal leads to the screen with the wrong field, and no answer stays unkn
       fix: { href: `/admin-panel/${href}` },
     });
   }
+
+  // A draft of the new process: its card, with the only field to correct.
+  const inCard = async (path: string, colors?: string[]) => {
+    const error = new AllegroError("Odmowa", 422, [
+      { code: "X", message: "", userMessage: "Błąd", path },
+    ]);
+    const model = { offerId: "offer-1", productId, draftId: "draft-1", colors };
+    const mapped = (await toItemError(error, model)) as DataError;
+    return mapped.fix?.href;
+  };
+  const card = "/admin-panel/drafts/draft-1";
+  expect(await inCard(`${product}.name`)).toBe(
+    `${card}?stage=titles&fix=title%3Aoffer-1`,
+  );
+  expect(await inCard(`${product}.parameters`)).toBe(
+    `${card}?stage=parameters&fix=categoryId`,
+  );
+  expect(await inCard("sellingMode.price.amount")).toBe(
+    `${card}?stage=publish&fix=all`,
+  );
+  // A draft with new colors does not own the data of the model.
+  expect(await inCard(`${product}.parameters`, [BLACK])).toBe(
+    `/admin-panel/products/parameters/${productId}`,
+  );
+
   for (const status of [401, 429]) {
     expect(await map(new AllegroError("Odmowa", status))).toMatchObject({
       name: "RetryableError",

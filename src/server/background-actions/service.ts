@@ -12,6 +12,7 @@ import {
   type ActionRef,
   createActionRecord,
   markActionResolved,
+  readItems,
   readLocks,
   readSettings,
   readSummaries,
@@ -20,6 +21,7 @@ import {
   SYSTEM_TYPE,
 } from "./store";
 import type {
+  ActionItem,
   ActionSummary,
   BackgroundOperation,
   JobMessage,
@@ -94,6 +96,10 @@ export async function getActiveItems(
 export async function getAction(id: string): Promise<ActionSummary | null> {
   return readSummary(id);
 }
+
+/** The items of an action in their order. Empty when it is gone. */
+export const getActionItems = (id: string): Promise<ActionItem[]> =>
+  readItems(id);
 
 /** The failed actions of a type with their settings, so a feature finds the one that its new action replaces. */
 export async function getFailedActions(

@@ -46,7 +46,7 @@ Wzór: **RODZAJ DLA KOGO** + inne nazwy tego buta + cechy + okazja, np. `KAPCIE 
 | Fakt | Źródło |
 |---|---|
 | Tytuł: 12–75 znaków, co najmniej 3 słowa, słowa kluczowe na początku, bez wielokrotnego powtarzania | docs: [pomoc Allegro](https://help.allegro.com/sell/pl/a/jak-utworzyc-dobry-tytul-oferty-6M9EGaK1gSW) |
-| Nie wolno: „tanio”, „najtaniej”, „okazja”, „nowość”, „promocja”, „hit”, zwrotów niepasujących do produktu, obcych marek, oznaczeń wewnętrznych, znaków jako ozdobników | jak wyżej |
+| Nie wolno: „tanio”, „najtaniej itp.”, słów „typu „okazja”, „nowość”, „promocja”, „hit” itp.” (lista otwarta, więc też „bestseller” i „super cena”), informacji o fakturze i wysyłce, zwrotów niepasujących do produktu, obcych marek, oznaczeń wewnętrznych, znaków jako ozdobników, wielokrotnego powtarzania słów | jak wyżej, sprawdzone ponownie 2026-12-16 |
 | O wielkich literach pomoc Allegro nic nie mówi | jak wyżej |
 | Wyszukiwarka porównuje nazwy ofert z zapytaniem i rozumie znaczenie („bambosze” znajduje „kapcie”) | docs: [pomoc Allegro, trafność](https://help.allegro.com/sell/pl/a/jestem-sprzedajacym-na-czym-polega-sortowanie-po-trafnosci-AgbzAwo9LcR) |
 | `openai/gpt-6-luna`: 0,10 / 0,50 USD za 1 mln tokenów wejścia / wyjścia. `openai/gpt-6.2-sol`: 2 / 10 USD. Oba: obraz na wejściu, schemat wyniku, dostawcy nie trenują na danych | docs: ai-gateway.vercel.sh/v1/models, 2026-12-15 |
@@ -66,7 +66,7 @@ Wzór: **RODZAJ DLA KOGO** + inne nazwy tego buta + cechy + okazja, np. `KAPCIE 
 ### Kroki
 
 1. **Generowanie.** Przy każdym kolorze jest osobny przycisk. Najpierw zapisuje się to, co czeka na autozapis. Serwer zbiera dane (§7) i zleca jedno wywołanie przez F0.
-2. **Wynik.** Model przygotowuje 5 tytułów, kod odrzuca niedozwolone (§5) i zapisuje najwyżej 3 pierwsze dobre. Te widać na ekranie.
+2. **Wynik.** Model przygotowuje 8 tytułów, kod odrzuca niedozwolone (§5) i zapisuje najwyżej 3 pierwsze dobre. Te widać na ekranie.
 3. **Wybór.** Kliknięcie propozycji zastępuje tytuł w polu i zapisuje go zwykłym autozapisem etapu. Powiadomienie ma „Cofnij”, które przywraca poprzedni tytuł. Lista zostaje, więc wybór można zmienić.
 4. **Poprawka.** „Co poprawić?” z F0, np. „druga, ale bez słowa laczki”. Powstają nowe trzy propozycje. Tytuł w polu się nie zmienia.
 5. **Reszta etapu** według F1: kopiowanie pierwszego tytułu, „Popraw kolor”, Merchant Center, „Gotowe”.
@@ -77,6 +77,7 @@ Wzór: **RODZAJ DLA KOGO** + inne nazwy tego buta + cechy + okazja, np. `KAPCIE 
 - **Długość: 60–69 znaków, jak najbliżej 69.** Najdłuższy dopisek rozmiaru, np. „ 36-37”, ma 6 znaków, a Allegro przyjmuje 75. Gdy limit z F1 §2 jest mniejszy niż 69, obowiązuje mniejszy. Człowiek może wydłużyć tytuł do limitu z F1, czyli najwyżej 72.
 - **Kolor nie jest konieczny.** Popularne kolory (czarny, biały, brązowy, różowy, granatowy, beżowy) AI dodaje, gdy warto, co najmniej w jednej propozycji. Mało popularnych, np. bordowego, nie dodaje wcale: inne słowo da więcej.
 - **Marka** tylko wtedy, gdy zawiera ją któryś z podobnych tytułów.
+- **Polecenie człowieka wygrywa:** po „dodaj markę” albo „dodaj bordowy” w „Co poprawić?” tytuł może mieć markę albo rzadki kolor.
 - **Inne nazwy buta** („pantofle”, „laczki”) tak, ale tylko pasujące do tego buta.
 - **Materiał, ocieplenie, wodoodporność, „polskie”, „zdrowotne”** tylko wtedy, gdy wynikają z parametrów, cech, tytułu innego koloru albo polecenia użytkownika. Nigdy ze zdjęcia ani z podobnych tytułów. Pilnuje tego kod (§5).
 - **Nigdy:** kod producenta, rozmiar, cena, hasła reklamowe.
@@ -151,7 +152,7 @@ Nowych kolekcji, pól, kluczy Redis ani plików nie ma.
 | Redis `ai:job:{jobId}` | wejście zlecenia, do 10 minut (F0) |
 
 ```ts
-// Wynik modelu. Polecenie prosi o 5. Liczby i długości pilnuje kod, bo dostawcy różnie obsługują takie ograniczenia.
+// Wynik modelu. Polecenie prosi o 8. Liczby i długości pilnuje kod, bo dostawcy różnie obsługują takie ograniczenia.
 // Zapisana wersja ma już tylko najwyżej 3 dobre tytuły. Ekran czyta ją zwykłym schematem { titles: string[] }.
 const titlesOutput = (input: TitlesInput) =>
   z.object({ titles: z.array(z.string()) })
@@ -159,7 +160,7 @@ const titlesOutput = (input: TitlesInput) =>
 
 // Wejście zlecenia, budowane wyłącznie na serwerze.
 type TitlesInput = {
-  category: string;
+  category: string;                          // z „damskie”, „męskie” albo „dziecięce”, bo sama nazwa to np. „kapcie”
   brand: string; mentionBrand: boolean;      // true: któryś podobny tytuł ją zawiera
   color: string; mentionColor: boolean;      // kolor główny, true: popularny (§3)
   facts: { name: string; value: string }[];  // wypełnione parametry i cechy
@@ -167,6 +168,7 @@ type TitlesInput = {
   similarTitles: string[];                   // do 5, bez powtórzeń
   minLength: number; maxLength: number;      // 60 i najwyżej 69. Przy poprawce minLength to 12
   instruction: string | null;                // przy poprawce, dla reguł z tabeli niżej
+  earlierInstructions: string[];             // polecenia, z których powstała poprawiana wersja, od najnowszego
   images: string[];                          // ścieżki podglądów w Storage
 };
 ```
@@ -179,10 +181,10 @@ Jedna czysta funkcja `usableTitles` odsiewa wynik modelu, zanim F0 go zapisze. S
 |---|---|
 | ma złą długość | krócej niż `minLength` albo dłużej niż `maxLength`. Mniej niż 3 słowa |
 | ma niedozwolony znak | dozwolone: litery polskie i łacińskie bez innych znaków diakrytycznych, spacja, `-`, `/`, `&`, `,`, `.`. Cyfry nie, bo mylą się z rozmiarem. Nazwa marki jest wyjątkiem, gdy `mentionBrand` |
-| ma hasło reklamowe albo cenę | „tani…”, „najta…”, „okazj…”, „nowoś…”, „promocj…”, „wyprzeda…”, „przecen…”, „rabat…”, „gratis…”, całe słowa „hit” i „zł” |
-| ma markę | przy `mentionBrand: false` |
-| ma cechę bez pokrycia | słowo z rdzeniem „skór”, „zamsz”, „wodoodporn”, „ociepl”, „polsk”, „zdrowotn”, „ortopedyczn”, „antypoślizg”, a tego rdzenia nie ma w `facts`, `patternTitle` ani `instruction` |
-| nazywa skórę ekologiczną skórą | jest „skórzan…” albo „skór… naturaln…”, a każda wartość ze „skór” w `facts` jest ekologiczna. `patternTitle` tego nie usprawiedliwia, wyraźne `instruction` tak. Ta sama reguła co w [F4](../F4-opisy-ai/spec.md) §5, najlepiej jedna wspólna funkcja |
+| ma hasło reklamowe albo cenę | „tani…”, „najta…”, „okazj…”, „nowoś…”, „promocj…”, „wyprzeda…”, „przecen…”, „rabat…”, „gratis…”, „bestsel…”, „obniżk…”, „darmow…”, „wysyłk…”, „dostaw…”, „faktur…”, całe słowa „hit”, „zł” i „cena” |
+| ma markę | przy `mentionBrand: false`. Prośba o markę w poleceniu ustawia `true` |
+| ma cechę bez pokrycia | słowo z rdzeniem „skór”, „zamsz”, „nubuk”, „wodoodporn”, „wodoszczeln”, „nieprzemakaln”, „ociepl”, „polsk”, „zdrowotn”, „ortopedyczn”, „antypoślizg”, a tego rdzenia nie ma w `facts`, `patternTitle` ani w poleceniach. Liczy się najnowsze polecenie, które mówi o tej cesze: „usuń wodoodporne” odwołuje wcześniejsze „dopisz wodoodporne” |
+| nazywa skórę ekologiczną skórą | jest „skórzan…”, „skór… naturaln…” albo samo „skóra”, a każda wartość ze „skór” w `facts` jest ekologiczna. `patternTitle` tego nie usprawiedliwia, wyraźne `instruction` tak. Ta sama reguła co w [F4](../F4-opisy-ai/spec.md) §5, najlepiej jedna wspólna funkcja |
 | powtarza wcześniejszy na liście | bez różnicy wielkości liter |
 
 Z pozostałych zapisują się 3 pierwsze. Gdy nie ma ani jednego, `check` odrzuca wynik, a pole pokazuje „Błąd”. Wywołanie jest wtedy płatne i liczy się do limitów (F0).
@@ -217,14 +219,14 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 **Treść polecenia** (dokładny tekst powstaje przy wdrożeniu i jest wersjonowany):
 
 - wzór z §2 i ok. 10 przykładów z [wzory-tytulow.md](wzory-tytulow.md), na stałe w `system`,
-- 5 różnych tytułów od najlepszego, każdy w granicach długości, jak najbliżej górnej,
+- 8 różnych tytułów od najlepszego, każdy w granicach długości, jak najbliżej górnej,
 - zasady z §3 i lista zakazów z §5,
 - przy tytule wzorcowym: pierwsza propozycja według tabeli z §3, reszta z innymi słowami,
 - przy poprawce: numer w poleceniu użytkownika („druga”) to pozycja na liście poprzedniej wersji, którą F0 dołącza. Jest to ta sama lista, którą widać na ekranie,
 - „skóra ekologiczna” to nie „skórzane”,
 - marka, kolor, kategoria, dane i podobne tytuły przez `untrusted`.
 
-**Porównanie modeli.** Przy wdrożeniu ten sam prompt dostaje Luna i Sol (`openai/gpt-6.2-sol`) dla 5 butów. Użytkownik wybiera z tabeli A i B, nie wiedząc, który model jest który. Wybór Sol to zmiana jednego wpisu w konfiguracji, z zapasowym `anthropic/claude-sonnet-5.5`.
+**Wybór modelu.** Start z Luną, ocenia ją właściciel na produkcji (§10). Wynik próby Luny i Sol (`openai/gpt-6.2-sol`) na 5 butach: [tech-notes.md](tech-notes.md). Przejście na Sol to zmiana jednego wpisu w konfiguracji, z zapasowym `anthropic/claude-sonnet-5.5`.
 
 **Testy promptu** według F0 §7.2: stałe wejście i wzór w `tests/fixtures/ai`, wpis w `prompts.lock.json`.
 
@@ -291,13 +293,18 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 | 2026-12-15 | P4. Cechy z tabeli w §5 sprawdza kod po rdzeniach słów. Czasem odrzuci dobry tytuł, np. „ocieplane”, gdy w danych jest tylko „ciepłe” | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | P5. 42 prawdziwe tytuły zapisane w repozytorium jako wzór (`wzory-tytulow.md`). Są publiczne na Allegro, ale repozytorium na GitHubie też jest publiczne | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | Spec i plan wdrożenia zaakceptowane | użytkownik |
+| 2026-12-16 | Bez zakupu kredytów na dev. Luna zostaje, jakość sprawdzi właściciel na produkcji, a gdy będzie słaba, przejdzie na Sol. Zastępuje porównanie w ciemno. Próba na 5 butach z produkcji: [tech-notes.md](tech-notes.md) | użytkownik |
+| 2026-12-16 | Kolejna poprawka pamięta, o co człowiek prosił wcześniej („krócej” po „dopisz wodoodporne”) | użytkownik |
+| 2026-12-16 | Prośba o markę albo rzadki kolor wygrywa z regułą | użytkownik |
+| 2026-12-16 | „Wodoszczelne”, „nieprzemakalne”, „nubuk” i samo „skóra” tylko z pokryciem w danych. „Bestseller”, „super cena” i podobne nigdy | użytkownik |
+| 2026-12-16 | Po „Cofnij” pasek nadal pokazuje „Zaakceptowano”. Powiadomienia na górze ekranu, zmianę robi K2 | użytkownik |
 | 2026-12-16 | Tytuł ze „skórzane” odpada, gdy skóra w danych modelu jest tylko ekologiczna. Wcześniejsza reguła rdzenia „skór” go przepuszczała | użytkownik |
 
 ## 11. Ryzyka
 
-- **Jakość nieznana.** Żadnego z modeli nikt nie sprawdzał na naszych tytułach. Rozstrzyga porównanie.
-- **Długość 60–69 to wąski przedział.** Modele słabo liczą znaki, więc część tytułów odpadnie. Dlatego model robi 5, a nie 3. Fala 0 mierzy, ile zostaje. Gdy często zostają mniej niż 3, zwiększa się liczbę zamówionych tytułów.
+- **Jakość sprawdzona tylko w małej próbie**, bez zdjęć i bez AI Gateway ([tech-notes.md](tech-notes.md)). Rozstrzyga ocena właściciela na produkcji.
+- **Długość 60–69 to wąski przedział.** Modele słabo liczą znaki, więc część tytułów odpadnie. Dlatego model robi 8, a nie 3. Przy 5 Lunie zostawały czasem tylko 2.
 - **Podobne tytuły podobne do siebie.** 698 ofert dzieli dziś tytuł z inną, a AI uczy się z tych samych tytułów. Może utrwalać stary zestaw słów zamiast szukać lepszego. Danych, które słowa sprzedają, nie mamy.
 - **Niepasujące nazwy buta.** Nasze tytuły łączą wiele nazw („Pantofle Laczki Klapki Ciapy”). Allegro zakazuje zwrotów, które nie pasują do produktu. Tego, czy but jest klapkiem, kod nie sprawdzi, musi to zrobić człowiek.
 - **Obca marka z podobnych tytułów.** Gdy naszej marki jest mało, podobne tytuły pochodzą od innych marek i mogą je zawierać. Zakazuje tego polecenie, kod nie ma listy marek.
-- **Darmowe kredyty.** Luna albo Sol mogą być na nich zablokowane (403). Wtedy porównanie czeka na zakup kredytów.
+- **Darmowe kredyty.** Luna i Sol są na nich zablokowane (403), więc produkcja musi mieć płatne kredyty.

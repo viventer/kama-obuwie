@@ -30,7 +30,7 @@ Układasz tytuły ofert butów na Allegro dla polskiego sklepu. Piszesz wyłącz
 Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem zasady sklepu, na końcu wzory z podobnych ofert.
 
 Reguły stałe:
-- Podaj 5 różnych tytułów, od najlepszego.
+- Podaj 8 różnych tytułów, od najlepszego.
 - Długość liczysz w znakach razem ze spacjami. Granice są w danych. Policz znaki każdego tytułu, zanim go podasz: za krótki uzupełnij pasującym słowem, w za długim zamień albo usuń słowo. Tytuł poza granicami jest bezużyteczny.
 - Tylko litery polskiego alfabetu i spacje, w razie potrzeby łącznik. Bez cyfr, rozmiarów, cen, kodów, emotikonów i znaków ozdobnych.
 - Regulamin Allegro zakazuje w tytule haseł reklamowych i informacji o cenie: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit, bestseller, super cena i podobnych. Nie pisz też o wysyłce, dostawie ani fakturze.
@@ -85,7 +85,7 @@ export const titlesTask = defineAiTask({
               ? `Pierwszy tytuł to ten sam tytuł, zmieniony tylko tam, gdzie trzeba: ${
                   input.mentionColor
                     ? "jeśli jest w nim nazwa koloru, zamień ją na kolor tego buta, a jeśli jej nie ma, zostaw tytuł bez zmian."
-                    : "jeśli jest w nim nazwa koloru, wstaw w to miejsce inne pasujące słowo, a jeśli jej nie ma, zostaw tytuł bez zmian."
+                    : "jeśli jest w nim nazwa koloru, wstaw w to miejsce słowo, które nie jest kolorem, a jeśli jej nie ma, zostaw tytuł bez zmian."
                 } Jeśli nie mieści się w granicach długości albo łamie regułę stałą, popraw tylko tyle, ile trzeba. Pozostałe tytuły używają innych słów niż on.`
               : "Ten tytuł jest tylko punktem odniesienia. Teraz ważniejsze jest polecenie poprawki.",
           ]),

@@ -15,3 +15,22 @@
 - cechy z wartością „nie” albo „brak” nie dają pokrycia: „Ocieplenie: brak” nie pozwala napisać „ocieplane”,
 - każda wartość parametru wielokrotnego wyboru jest osobnym wpisem w `facts`, bo inaczej „skóra naturalna, skóra ekologiczna” uchodziłaby w całości za ekologiczną,
 - tytuł wzorcowy nowego koloru wystawionego modelu: oferta pierwszego koloru. Odłożonego: wersja robocza modelu. Pozostałe: pierwszy inny kolor tej wersji roboczej z tytułem. Gdy źródła modelu nie ma, też ten ostatni.
+
+## Próba Luny i Sol (2026-12-16)
+
+Jedyna próba na właściwych modelach. 5 wystawionych butów z produkcji (kapcie, botki, trekkingowe, półbuty, drugi kolor czółenek), jednorazowy odczyt za zgodą właściciela. Modele uruchomił T3 jako subagentów, z tym samym poleceniem i danymi co w aplikacji, średnim rozumowaniem, jednym wywołaniem na wszystkie buty i bez zdjęć. Wynik ocenił `usableTitles`.
+
+| Polecenie | Model | Dobre tytuły | Najmniej na but |
+|---|---|---|---|
+| 5 tytułów, „60–69, najlepiej 67–69” | Luna | 18 z 25 | 2 |
+| to samo | Sol | 25 z 25 | 5 |
+| 5 tytułów, „64–69, za krótki uzupełnij” | Luna | 8 z 25 | 0 |
+| **8 tytułów, „60–69, najlepiej 67–69”** (wdrożone) | Luna | 37 z 40 | 7 |
+
+- Wszystkie odrzucone tytuły odpadły przez długość. Luna nie liczy znaków: wyższe minimum przesuwa całość ponad 69. Nie podnosić go w poleceniu.
+- Sol częściej używa materiału z danych („Filcowe”, „Skórzana Wkładka”) i rzadziej powtarza te same przymiotniki. Przejście: wpis `titles` w `src/server/ai/models.ts` na `openai/gpt-6.2-sol`, zapasowy `anthropic/claude-sonnet-5.5`, ceny 2 i 10 USD.
+- Nasze tytuły mają często 70–72 znaki, więc pierwsza propozycja następnego koloru nie zawsze może powtórzyć wzór: AI ma limit 69.
+- Po próbie do polecenia doszło „słowo, które nie jest kolorem”, bo Luna wstawiła rzadki kolor wbrew regule. Kod tego nie sprawdza.
+- Kategorie mają nazwy bez „damskie”/„męskie” („kapcie”), więc do modelu idzie `getCategoryDisplayName`.
+
+**Niesprawdzone:** Luna i Sol przez AI Gateway, ze zdjęciami, prawdziwy czas i koszt, czy 4000 tokenów wystarcza na 8 tytułów.

@@ -1,4 +1,5 @@
 import { afterAll, expect, it, vi } from "vitest";
+import { allegroRequest } from "@/integrations/allegro/client";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import {
@@ -17,6 +18,7 @@ import {
   deleteStoredOffer,
   postOfferAsAdmin,
   readStored,
+  runPublication,
   setAvailabilityAsVerified,
   syncAllOffersAsAdmin,
 } from "../../drivers/offers";
@@ -34,6 +36,16 @@ const picture = vi.hoisted(() => ({ url: "" }));
 vi.mock("@/lib/image-url", () => ({ getImageUrl: () => picture.url }));
 
 useEmulatorState({ allegroLease: true });
+
+/** Any table of the test account: a model without one is refused. */
+async function firstSizingTable(): Promise<string> {
+  const { tables } = await allegroRequest<{ tables: { id: string }[] }>({
+    path: "/sale/size-tables",
+    errorMessage: "Sandbox sizing tables",
+  });
+  if (!tables[0]) throw new Error("The sandbox account has no sizing table");
+  return tables[0].id;
+}
 
 const published: string[] = [];
 afterAll(() => removeSandboxOffers(published));
@@ -54,6 +66,7 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
       categoryId: await seedCategory(buildCategory({ allegroCategoryId })),
       sizingTableId: await seedSizingTable(
         buildSizingTable({
+          allegroId: await firstSizingTable(),
           insoleLengths: [
             { size: "41", insoleLength: 26.5 },
             { size: "42", insoleLength: 27 },
@@ -76,7 +89,9 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
   if (!draft.ok) throw new Error(draft.error.message);
   const { offerId } = draft.data;
 
+  const actionId = crypto.randomUUID();
   const posted = await postOfferAsAdmin({
+    actionId,
     offerId,
     values: {
       ...terms,
@@ -86,6 +101,7 @@ it("publishes a product, changes its stock and price on Allegro, and the sync re
       addToMerchantCenter: false,
     },
   });
+  await runPublication(actionId);
   const offer = await readStored<OfferWithId>("offers", offerId);
   const ids = offer?.allegroOffersIds?.AL1 ?? {};
   published.push(...Object.values(ids));

@@ -1,8 +1,9 @@
 import "server-only";
 
+import { AllegroError } from "@/integrations/allegro/client";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { AppError } from "@/server/errors";
+import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
   getDocumentFromAdminDB,
@@ -81,8 +82,14 @@ export async function getAllegroResponsibleProducers(
   actor: Actor,
 ): Promise<OfferOption[]> {
   authorize(actor, "panel.access");
-  const producers = await getResponsibleProducers();
-  return producers.map(({ id, name }) => ({ id, name }));
+  try {
+    const producers = await getResponsibleProducers();
+    return producers.map(({ id, name }) => ({ id, name }));
+  } catch (error) {
+    if (!(error instanceof AllegroError)) throw error;
+    logError("offers.responsibleProducers", error);
+    return [];
+  }
 }
 
 export async function getAllegroSyncStatus(actor: Actor) {

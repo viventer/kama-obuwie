@@ -61,7 +61,8 @@ export function revalidateProductPage(
   revalidatePage(productId?.trim() ? productId : offerId);
 }
 
-function checkOffer(offer: Partial<Offer>): Partial<Offer> {
+/** The given fields as Firestore takes them. Refuses those that do not fit the schema. */
+export function checkOffer(offer: Partial<Offer>): Partial<Offer> {
   const parsed = OfferSchema.partial().safeParse(offer);
   if (!parsed.success) {
     const fields = parsed.error.issues.map((issue) => issue.path.join("."));

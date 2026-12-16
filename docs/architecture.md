@@ -63,6 +63,13 @@ Dwa miejsca, bo zależności idą w jedną stronę:
 
 Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
+**Publikacja modelu (`offers.publish`, F1)** jest w `src/modules/offers/server/publication`. Zleca ją `startModelPublication` (`start.ts`), po przygotowaniu wszystkich kolorów w jednej transakcji (`prepare.ts`).
+
+- Element to oferta Allegro jednego rozmiaru (`{offerId}:{rozmiar}`, tylko stan większy niż 0) albo wpis koloru w Merchant Center (`{offerId}:gmc`, czeka, aż model będzie w sklepie). Po pierwszej udanej ofercie model dostaje `done`.
+- **Ofertę rozmiaru tworzy tylko `createMissingSizeOffer`** (`server/allegro/sizeOffers.ts`), także przy zmianie stanu z 0. Blokada w Redis i szukanie po `external.id` przed utworzeniem chronią przed duplikatem, gdy próbę przerwano po wysłaniu. Nie twórz ofert inną drogą.
+- `external.id` powstaje z **zapisanej** sygnatury i SKU oferty. Raz zapisane nie zmieniają się, także po poprawce kodu producenta, inaczej ponowienie nie znalazłoby istniejącej oferty.
+- Po nagłym zatrzymaniu serwera przerwane elementy wznawia dopiero pilnowanie, zwykle po kilkunastu minutach.
+
 ### AI (F0)
 
 **Model woła tylko silnik F0.** Pakiet `ai` i `@ai-sdk/*` wolno importować tylko w `src/integrations/ai` i `src/server/ai`, pilnuje tego Biome. Wywołanie z innego miejsca omijałoby budżet i dziennik. Układ jak w akcjach w tle:

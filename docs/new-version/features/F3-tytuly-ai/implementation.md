@@ -80,7 +80,7 @@ Wyjątków dla Opusa nie ma: błąd w F3 nie powoduje podwójnej opłaty ani utr
 
 Wynik trafia do `tech-notes.md` w tym katalogu.
 
-1. **Próba polecenia.** Szkic promptu, dane 3 wymyślonych butów, podobne tytuły z `wzory-tytulow.md`, bez zdjęć butów. Po 3 wywołania na Lunie i na Sol. Zapisz: ile z 5 tytułów mieści się w 60–69 znakach i przechodzi reguły ze spec §5, obce znaki, czas, koszt, czy 4000 tokenów wystarcza razem z rozumowaniem.
+1. **Próba polecenia.** Koordynator buduje najpierw `scripts/ai-try.ts` i wpis `ai-try` w `package.json` ([F12](../F12-instrukcje-ai/spec.md) §5) i robi próbę nim. Trzy wymyślone buty zapisuje w `tests/fixtures/ai/examples/F3.titles.json`. Szkic promptu, dane 3 wymyślonych butów, podobne tytuły z `wzory-tytulow.md`, bez zdjęć butów. Po 3 wywołania na Lunie i na Sol. Zapisz: ile z 5 tytułów mieści się w 60–69 znakach i przechodzi reguły ze spec §5, obce znaki, czas, koszt, czy 4000 tokenów wystarcza razem z rozumowaniem.
 2. Gdy na Lunie zostają zwykle mniej niż 3 dobre tytuły, popraw polecenie, a potem zwiększ liczbę zamawianych tytułów (najwyżej do 8). Przedziału 60–69 nie zmieniaj sam, to decyzja użytkownika.
 3. **Zapis etapu z K2.** Sprawdź, czy da się poczekać na zakończenie `save` i skąd etap bierze stan propozycji. Brak zgłoś koordynatorowi K2 razem z koordynatorem F2, jeśli działa. Sam tych plików nie zmieniasz.
 4. Kontrakty z §6 jako otypowane, puste funkcje.
@@ -94,6 +94,7 @@ Wynik trafia do `tech-notes.md` w tym katalogu.
 | 3. Ekran | `src/modules/drafts/components/stages/TitlesStage.tsx`, `stages/titles/*` | K9, K11, K12, K15, K17 |
 
 **Zasady dla P1:**
+- Prompt ma `TITLES_RULES` i `TITLES_FIXED` według F12 §3. W `_RULES` wzór tytułu, inne nazwy buta i 10 przykładów. W `_FIXED` długość, zakazy ze spec §5, cechy tylko z danych, marka, kolor i reguły tytułu wzorcowego.
 
 - Wejście dla modelu buduje serwer ze świeżo odczytanej wersji roboczej. Z przeglądarki przychodzą tylko `draftId`, `colorId`, `fix` i numer wersji.
 - Przeglądarka przed generowaniem i przed akceptacją czeka na zakończenie autozapisu. Gdy zapis się nie uda, nie woła akceptacji.
@@ -121,6 +122,7 @@ Wynik trafia do `tech-notes.md` w tym katalogu.
 | `src/modules/drafts/server/service.ts` | eksport z `titlesAi.ts` |
 | `src/modules/drafts/actions.ts` | dwie akcje |
 | `tests/fixtures/ai/prompts.lock.json` | wpis `F3.titles`, tylko przez `UPDATE_PROMPTS=1` |
+| `scripts/ai-try.ts`, wpis `ai-try` w `package.json`, `tests/fixtures/ai/examples/F3.*` | F3, nowe (F12 §5). Razem z nimi `docs/architecture.md` („Jak funkcja podłącza swoje pole”, krok 2: `_RULES`, `_FIXED`, `ai-try`) i jedno zdanie w `docs/testing.md`: `ai-try` nie jest testem i nie należy do `npm run check` |
 
 Konflikt rozwiązuje gałąź scalana jako druga: zostają wpisy obu funkcji. Konfliktu w `prompts.lock.json` nie łącz ręcznie: weź wersję z gałęzi bazowej i uruchom swój test promptu z `UPDATE_PROMPTS=1`.
 
@@ -156,7 +158,7 @@ Bez testów komponentów.
 
 ## 7. Scalenie, review, odbiór
 
-**R1 sprawdza:** czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, tytuł z cechą bez pokrycia, hasłem reklamowym, obcym znakiem albo ponad 69 znaków, propozycję wstawioną do innego koloru, dwa kolory generowane naraz, kopiowanie pierwszego tytułu w trakcie generowania, „Cofnij” po kolejnym wyborze i po ręcznym tytule Merchant Center, nieudany zapis przed akceptacją, dwie osoby i dwa okna, żądanie wprost na serwer, dane bez `untrusted`, kod producenta w wejściu, treść promptu w logach, pliki spoza tabeli własności z §5, zgodność ze spec §4, klawiaturę.
+**R1 sprawdza:** podział promptu na `_RULES` i `_FIXED` (F12 §3), `ai-try` działające tylko na kluczu dev, czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, tytuł z cechą bez pokrycia, hasłem reklamowym, obcym znakiem albo ponad 69 znaków, propozycję wstawioną do innego koloru, dwa kolory generowane naraz, kopiowanie pierwszego tytułu w trakcie generowania, „Cofnij” po kolejnym wyborze i po ręcznym tytule Merchant Center, nieudany zapis przed akceptacją, dwie osoby i dwa okna, żądanie wprost na serwer, dane bez `untrusted`, kod producenta w wejściu, treść promptu w logach, pliki spoza tabeli własności z §5, zgodność ze spec §4, klawiaturę.
 
 **V1 w aplikacji**, 1280 i 1440 px, oba motywy:
 - każdy stan ze spec §4. Limity przez wpisane liczniki w Redis stacka, błąd przez zły `AI_GATEWAY_BASE_URL`,
@@ -165,7 +167,7 @@ Bez testów komponentów.
 - odświeżenie w trakcie generowania, druga osoba na tym samym modelu,
 - wykonanie etapu bez AI.
 
-**Porównanie modeli** (po odpowiedzi na Q1). Ten sam prompt i dane, 5 butów, każdy raz na Lunie i raz na Sol. Baza dev nie ma naszych tytułów, więc jako podobne tytuły idzie 5 pasujących z `wzory-tytulow.md`, te same dla obu modeli. Wynik w jednej tabeli: but, propozycje A, propozycje B, bez nazw modeli. Przypisanie A i B jest losowe dla każdego buta i zapisane w `tech-notes.md`. Użytkownik wybiera przy każdym bucie A, B albo „bez różnicy”. Dopiero potem koordynator podaje: który model wygrał ile razy, ile z 5 tytułów przeszło reguły, czas i koszt z dziennika. Rekomendacja: Sol tylko przy wyraźnej przewadze (co najmniej 4 z 5), bo jest ok. 20 razy droższy. Decyduje użytkownik. Zmiana modelu to wpis `titles` w `models.ts`.
+**Porównanie modeli** (po odpowiedzi na Q1). Przez `ai-try` z `--model` i `--photos`. Ten sam prompt i dane, 5 butów, każdy raz na Lunie i raz na Sol. Baza dev nie ma naszych tytułów, więc jako podobne tytuły idzie 5 pasujących z `wzory-tytulow.md`, te same dla obu modeli. Wynik w jednej tabeli: but, propozycje A, propozycje B, bez nazw modeli. Przypisanie A i B jest losowe dla każdego buta i zapisane w `tech-notes.md`. Użytkownik wybiera przy każdym bucie A, B albo „bez różnicy”. Dopiero potem koordynator podaje: który model wygrał ile razy, ile z 5 tytułów przeszło reguły, czas i koszt z dziennika. Rekomendacja: Sol tylko przy wyraźnej przewadze (co najmniej 4 z 5), bo jest ok. 20 razy droższy. Decyduje użytkownik. Zmiana modelu to wpis `titles` w `models.ts`.
 
 **Scalenie** do `feature/F1-wystawianie` robi koordynator K2, po zielonym `npm run check` i zamkniętym review. Kolejność F2 i F3 jest dowolna. Druga gałąź najpierw scala bazową do siebie i rozwiązuje konflikty w miejscach rejestracji (§5). Do `main` trafia całe wystawianie razem, po jednym odbiorze użytkownika.
 

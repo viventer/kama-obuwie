@@ -117,7 +117,7 @@ Tylko obuwie. Akcesoria poza tą wersją.
 ### F5. Zdjęcia z AI
 
 - **Story:** dla wariantu generuję zdjęcie w użyciu i opcjonalnie miniaturę. Domyślnie 0–2 zdjęcia AI na wariant, można wygenerować więcej. Porównuję wynik z oryginałem, poprawiam promptem i akceptuję.
-- **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu.
+- **Implementacja:** generowanie na podstawie wyciętych zdjęć wariantu, koszt widoczny przy akcji, zaakceptowane zdjęcie dołącza do zdjęć wariantu. Szczegóły: [F5](features/F5-zdjecia-ai/spec.md).
 
 ### F9. Akcje w tle
 
@@ -148,6 +148,11 @@ Tylko obuwie. Akcesoria poza tą wersją.
 
 - **Story:** co noc każda kategoria Allegro ma rabat „−15% na 2. przedmiot” na wszystkie aktywne oferty, bez ręcznego przebudowywania.
 - **Implementacja:** zadanie automatyczne F9, bez AI. Szczegóły: [F11](features/F11-rabaty-ilosciowe/spec.md).
+
+### F12. Zmiana zasad dla AI
+
+- **Story:** zlecam agentowi zmianę stylu tytułów, opisów albo innych tekstów AI, oglądam wyniki przed i po na 3 butach i decyduję o wdrożeniu.
+- **Implementacja:** zasady zostają w kodzie, bez ekranu w panelu. Osobny blok zasad w promptach F2–F5 i F10, jeden skrypt próby budowany w F3. Szczegóły: [F12](features/F12-instrukcje-ai/spec.md).
 
 ## 6. Kolejność i szacunki
 
@@ -185,8 +190,10 @@ Zestawy wielowariantowe i pozostała automatyzacja Allegro. Do tej wersji weszł
 
 - Publikacja z tworzeniem produktu w katalogu Allegro to najmniej przewidywalna część (walidacja Allegro, parametry produktu i oferty).
 - Usuwanie tła: białe buty i zbliżenia (wkładka, metka, pudełko) niesprawdzone, pierwszy taki import trzeba obejrzeć zdjęcie po zdjęciu. Czas i pamięć na Cloud Run to szacunki, zmierzy je wdrożenie na dev.
-- **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Nie wiadomo, który dokładnie model działa w ChatGPT, więc wynik może się różnić. Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji. Spec F5 sprawdza koszt: najwyżej ok. 0,10 USD za obraz (2 zdjęcia AI na kolor, spec F0 §2).
-- Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją.
+- **Model do zdjęć AI:** na start model obrazów OpenAI z AI Gateway, bo dzisiejsze zdjęcia z ChatGPT też są od OpenAI. Wybrany `openai/gpt-image-2.6-sunburst`, zdjęcie kosztuje ok. 0,11 USD. Zdjęcia stają przy 35 z 50 USD miesięcznie, czyli po ok. 47–60 kolorach (szacunek). Jakość ocenia użytkownik na produkcji, model zmienia się w konfiguracji.
+- **Miniatura AI na Allegro:** nie wiadomo, jak znak „AI” ma się do zakazu znaków wodnych. Ryzyko przyjęte przez użytkownika.
+- **Obuwie dziecięce:** OpenAI może odmawiać zdjęć z dziećmi, wyjdzie to dopiero przy użyciu.
+- Zgodność zdjęć AI z produktem: obowiązkowe porównanie z oryginałem przed akceptacją. Wierność buta sprawdza tylko człowiek, a różnica to zwroty „niezgodne z opisem”.
 
 ## 9. Zmiany planu
 
@@ -215,8 +222,12 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-15 | F3: spec gotowa do implementacji, bez osobnej makiety. Bez listy słów kluczowych, styl z naszych dotychczasowych tytułów, kolor nieobowiązkowy. Start z `openai/gpt-6-luna` i porównanie z `openai/gpt-6.2-sol` przy wdrożeniu | projekt F3 | użytkownik |
 | 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F7 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-16 | F1 K1 (publikacja) wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F4: spec gotowa do implementacji, bez osobnej makiety. Teksty Sol (`openai/gpt-6.2-sol`), specyfikacja Luna. Cecha bez pokrycia w danych daje uwagę, a nie blokadę | projekt F4 | użytkownik |
 | 2026-12-16 | F1b: spec i plan zaakceptowane. Usługa dev w projekcie Google dev, JPEG 95, podmiana z kadrem i kolorami, „Przywróć” zamiast „Wytnij ponownie”, lekkie wygładzenie krawędzi, automatyczne wdrażanie po pushu | projekt F1b | użytkownik |
+| 2026-12-16 | F5: spec i plan gotowe do implementacji, bez osobnej makiety. Model `openai/gpt-image-2.6-sunburst`, zdjęcia stają przy 35 z 50 USD, zgoda na wysyłanie zdjęć butów do OpenAI | projekt F5 | użytkownik |
+| 2026-12-16 | F12: zasady dla AI zmienia agent w kodzie na zlecenie użytkownika, bez ekranu w panelu. Zasady i reguły stałe w osobnych blokach promptu | zmienia je tylko użytkownik | użytkownik |
+| 2026-12-16 | F0 D8 zmienione: skrypt próby na prawdziwym modelu, kluczem dev. Testy w `npm run check` nadal darmowe | porównanie przed i po przy zmianie zasad | użytkownik |
 | 2026-12-16 | F3: tytuł ze „skórzane” odpada, gdy skóra w danych jest tylko ekologiczna | luka znaleziona przy F4 | użytkownik |
 | 2026-12-16 | F11 wdrażane wcześniej, w etapie 2 | warunki spełnione, F6 czeka na K1 | użytkownik |
 | 2026-12-16 | F1b: model BEN3 (licencja MIT i DINOv3 zaakceptowana) na osobnej usłudze Cloud Run. Tylko białe tło, bez wersji przezroczystej, bez reguły na podstawkę, obecna korekta kolorów zostaje. Białe buty oceniane na produkcji | próba F1b | użytkownik |

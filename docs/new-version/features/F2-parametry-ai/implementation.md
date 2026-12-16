@@ -95,6 +95,7 @@ Gdy schemat okaże się dla modelu za duży, zmniejsz sumę wartości w jednym m
 | 3. Ekran | `src/modules/drafts/components/stages/ParametersStage.tsx`, `stages/parameters/*` | K1, K10, K12, K13, K17, K18 |
 
 **Zasady dla P1:**
+- Prompt ma `PARAMETERS_RULES` i `PARAMETERS_FIXED` według [F12](../F12-instrukcje-ai/spec.md) §3. Materiały jako pytanie, wartości z list i `VALUE` tylko dla cech widocznych są w `_FIXED`. Przykłady w `tests/fixtures/ai/examples/F2.parameters.json` dopiero, gdy `ai-try` jest na gałęzi bazowej. F2 na skrypt nie czeka.
 
 - Wejście dla modelu buduje serwer ze świeżo odczytanej wersji roboczej. Z przeglądarki przychodzą tylko `draftId`, `fix` i numer wersji.
 - Przeglądarka przed generowaniem i przed akceptacją czeka na zakończenie autozapisu. Inaczej serwer zobaczy stary stan.
@@ -137,7 +138,7 @@ Bez testów komponentów.
 
 ## 7. Scalenie, review, odbiór
 
-**R1 sprawdza:** czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, materiał jako propozycję, wartość spoza listy, pole wymagane, które zniknęło z ekranu, wypełnienie pola w trakcie generowania, zmianę kategorii w trakcie generowania, dwie osoby i dwa okna, żądanie wprost na serwer, schemat z polem opcjonalnym albo `null`, dane bez `untrusted`, treść promptu w logach, zgodność z makietą D i spec §4, klawiaturę.
+**R1 sprawdza:** podział promptu na `_RULES` i `_FIXED` (F12 §3), czy jakakolwiek ścieżka zapisuje wynik AI bez kliknięcia, materiał jako propozycję, wartość spoza listy, pole wymagane, które zniknęło z ekranu, wypełnienie pola w trakcie generowania, zmianę kategorii w trakcie generowania, dwie osoby i dwa okna, żądanie wprost na serwer, schemat z polem opcjonalnym albo `null`, dane bez `untrusted`, treść promptu w logach, zgodność z makietą D i spec §4, klawiaturę.
 
 **V1 w aplikacji**, 1280 i 1440 px, oba motywy:
 - każdy stan ze spec §4. Limity przez wpisane liczniki w Redis stacka, błąd przez zły `AI_GATEWAY_BASE_URL`,

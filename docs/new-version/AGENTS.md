@@ -20,9 +20,9 @@ Plany mogą się mocno zmieniać, zwłaszcza w trakcie projektowania UX. Agent p
 
 - Każdy wynik AI to propozycja. Zapis i publikacja wyłącznie po akceptacji człowieka. Żadna ścieżka w kodzie nie zapisuje ani nie publikuje wyniku AI bez tej akceptacji.
 - Tylko akcje przy polach: generuj, popraw promptem, generuj ponownie, akceptuj. Bez czatu.
-- Każde wywołanie przechodzi przez wspólny serwis AI z F0: limity per użytkownik, globalny budżet, dziennik użycia. Bezpośrednie wywołania modelu poza tym serwisem są zabronione.
+- Każde wywołanie przechodzi przez wspólny serwis AI z F0: limity per użytkownik, globalny budżet, dziennik użycia. Bezpośrednie wywołania modelu poza tym serwisem są zabronione. Jedyny wyjątek to skrypt próby `scripts/ai-try.ts`: lokalnie, tylko na kluczu dev (F12 §5).
 - Parametry Allegro: AI wybiera tylko z list Allegro. Wymusza to schemat Zod zbudowany z enumów, a nie prompt.
-- Prompty są w kodzie, wersjonowane, z testami na stałych danych wejściowych.
+- Prompty są w kodzie, wersjonowane, z testami na stałych danych wejściowych. Zasady stylu (`…_RULES`) są oddzielone od reguł stałych (`…_FIXED`). Zmiana zasad na zlecenie użytkownika: [F12](features/F12-instrukcje-ai/spec.md) §4.
 
 ## 3. Faza projektu (makiety i spec)
 

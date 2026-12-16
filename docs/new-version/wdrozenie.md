@@ -49,7 +49,7 @@ Wyjątek, który zostaje z zaakceptowanych `implementation.md`: kod, w którym b
 
 **Reguły właściciela** (wpisywane do każdego briefu): mało testów i jak najmniej atrap; kod, komentarze i tytuły testów po angielsku, dokumenty i odpowiedzi po polsku; bez GitHub Actions; Node 22; istotne decyzje należą do użytkownika ([AGENTS.md](AGENTS.md) §1).
 
-**Produkcja.** Wdrożenie na produkcję nie należy do żadnego wątku. Orkiestrator na polecenie „Produkcja” przygotowuje listę: co weszło do `main` od ostatniego wdrożenia, nowe klucze i zmienne, uprawnienia Allegro, skrypty danych, harmonogramy QStash. Fast-forward gałęzi `production` robi dopiero po wyraźnym „tak”.
+**Produkcja.** Wdrożenie na produkcję nie należy do żadnego wątku. Wyjątek: zmiana samych zasad AI działającej już funkcji według F12 §4, po „wdróż” użytkownika w tym wątku. Orkiestrator scala potem taką gałąź do `main`. Orkiestrator na polecenie „Produkcja” przygotowuje listę: co weszło do `main` od ostatniego wdrożenia, nowe klucze i zmienne, uprawnienia Allegro, skrypty danych, harmonogramy QStash. Fast-forward gałęzi `production` robi dopiero po wyraźnym „tak”.
 
 ## 4. Krótkie polecenia do orkiestratora
 
@@ -123,14 +123,15 @@ Etapy nie są sztywną granicą: pozycja startuje, gdy spełni swój warunek z �
 | 3B | F1b · wdrożenie | koordynator | po fali 0 w 3A i potwierdzeniu ustaleń z F1b `implementation.md` §6 przez koordynatora 3A; ekran po fali 1. Trzy `TEST_SLOT` | usuwanie tła w tle, wersje zdjęcia, podmiana |
 | 3C | F2 · wdrożenie | koordynator | po fali z kartą modelu w 3A, F0 w `main` | parametry z AI |
 | 3D | F3 · wdrożenie | koordynator | jak 3C | tytuły z AI |
-| 3E | F4 · wdrożenie | koordynator | po scaleniu 3C albo 3D | opisy z AI |
-| 3F | F5 · wdrożenie | koordynator | po scaleniu 3C albo 3D | zdjęcia z AI |
+| 3E | F4 · wdrożenie | koordynator | po scaleniu 3D (skrypt `ai-try`) | opisy z AI |
+| 3F | F5 · wdrożenie | koordynator | po scaleniu 3B oraz 3C albo 3D, płatne kredyty AI Gateway (kupuje użytkownik, ok. 10 USD). Dwa `TEST_SLOT`, inne niż 3E. Tylko F5 zmienia silnik F0 | zdjęcia z AI |
 | 3G | F6 · wdrożenie | koordynator | spec F6 gotowa, F7 w `main` | zestawy obuwia, publikacja przez F9 |
 
 **Jak to złożyć.**
 - 3B–3F wychodzą z gałęzi `feature/F1-wystawianie`, nie z `main`, i do niej są scalane przez koordynatora 3A. 3A jest jedynym właścicielem karty modelu. F2–F5 są właścicielami tylko swoich etapów karty (komponent etapu, akcje AI, prompty) i miejsca na AI, które daje K2.
 - Do `main` trafia całe wystawianie naraz, po jednym odbiorze przez użytkownika (zrezygnowano z osobnego testu F1 bez AI, plan.md §9).
 - F2 i F3 mają wspólnych pięć plików, w których każda tylko dopisuje swoje linie: `src/server/ai/models.ts`, `src/modules/ai/server/tasks.ts`, `src/modules/drafts/server/service.ts`, `src/modules/drafts/actions.ts`, `tests/fixtures/ai/prompts.lock.json`. Konflikt rozwiązuje gałąź scalana jako druga, `TEST_SLOT` osobne.
+- Prompty F2–F5 mają układ z F12 §3. Skrypt `scripts/ai-try.ts` buduje 3D (F3) w fali 0, a 3E (F4) go używa, więc 3E czeka na 3D.
 - **Najwyżej dwie funkcje AI naraz** (3C i 3D, potem 3E i 3F). Więcej obciąża odbiór i dev-stack bez zysku na czasie.
 - 3G (F6) idzie obok, we własnym module, z `main`. Dev-stack: jeden dla wystawiania, drugi dla F6.
 
@@ -217,17 +218,19 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | 1H | F2 · projekt | zrobione, w `main` 2026-12-15 (`e4682260`). Wdrożenie po fali 1 z K2 i z F0 w `main` | [F2 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:14358e562b621101bae6ba6f130cbdb926b6639c5f8e2c56ab84293ed6d94291) | scalone | – |
 | 1I | F3 · projekt | zrobione, w `main` 2026-12-16 (`a4f17f99`) | [F3 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:a21f2c5d4ba0c14f75bee4ac401bd02b011108c05726adbbaac4712075397d01) | scalone | – |
 | 1J | F4 · projekt | zrobione, w `main` 2026-12-16 (`1127c732`). Przy 3E dwa `TEST_SLOT`, inne niż F5 | [F4 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:35081cacfb9e129844db82bba6a80039d070ad50b674932129a84916d1a4bc83) | scalone | – |
-| 1K | F5 · projekt | trwa (od 2026-12-16), bez dev-stacku i TEST_SLOT. Budżet: wszystkie funkcje AI razem 45–50 USD z limitu 50 USD | [F5 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:647a7f696f0a1d2593fe9a03c6896806ca39307695f7b44d883e7e7e3579af80) | `docs/F5-projekt` | agent, potem użytkownik (formularze) |
+| 1K | F5 · projekt | zrobione, w `main` 2026-12-16 (`34a7b710`). Przed produkcją: prywatność plików `ai-proposals/` i `drafts/` w Storage (F5 `implementation.md` §8) | [F5 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:647a7f696f0a1d2593fe9a03c6896806ca39307695f7b44d883e7e7e3579af80) | scalone | – |
 | 1L | F10 · makieta | zrobione, w `main` 2026-12-15 razem z dostosowaniem do F0. Przy starcie 4B: cztery `TEST_SLOT` i płatne kredyty AI (ZDR na darmowych raczej niedostępne, F0 D15) | [Automatyzacja odpowiedzi Allegro](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/d1c56dde-4515-4b95-8bd0-5e5e9b26e513) | scalone | – |
 | 2A | F0 · wdrożenie | zrobione, odebrane i w `main` 2026-12-16 (`e1032a2d`, `npm run check` zielone). TEST_SLOT 4–5 wolne. Stack zatrzymany, baza `e2e-f0-fundament-ai` została. Przed produkcją: klucz AI Gateway i reszta z `implementation.md` §8. Przed F5: sprawdzić obrazy na prawdziwym modelu | [F0 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:d6afcdadb25e8ce4d85ba1a477c56b8eeb22e9fb05709dd33cf9630d86e699bb) | scalone | – |
 | 2B | F7 · wdrożenie | zrobione, odebrane i w `main` 2026-12-16 (`8746ef64`, `npm run check` zielone). Stack zatrzymany, TEST_SLOT 6–9 zwolnione. Przed produkcją: kroki w `docs/NOTES.md`, w tym cena wyróżnienia (panel 5,90 zł, sandbox 19,00 zł) | [F7 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:59e05043d97cbd799f85961a1b7305ff7ad178de209b8f89b3b45e05ff568d5f) | scalone | – |
-| 2C | F1 · K1 publikacja | `npm run check` i E2E zielone, trwa V1 na sandboxie, potem dołączenie `main` z F7 (konflikt w `operations.ts`) i odbiór. TEST_SLOT 10–12 | [F1 · K1 publikacja](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:c53248af15cf4883682bb767ad80ab2d80e0906a1899bb958b0b9ff660c03247) | `feature/F1-publikacja` | agent |
+| 2C | F1 · K1 publikacja | zrobione, odebrane i w `main` 2026-12-16 (`bcbf2b2e`, kod identyczny ze sprawdzonym `66d9781e`, `npm run check` zielone). Stack zatrzymany, baza `e2e-f1-publikacja` została. Wdrażać, gdy nikt nie wystawia | [F1 · K1 publikacja](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:c53248af15cf4883682bb767ad80ab2d80e0906a1899bb958b0b9ff660c03247) | scalone | – |
 | 2D | F6 · domknięcie projektu | zrobione, w `main` 2026-12-15 (`59f226ec`), slot 14 wolny. Wdrożenie (3G) po F7 | [F6 · domknięcie projektu](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:7d20988b056b3c13d368deeb0e135cc6b06f461e8d1ab02ffc7e9cdc41590c15) | scalone | – |
 | 2E | F11 · projekt | zrobione, w `main` 2026-12-15 (`c9512127`), slot 13 wolny. Wdrożenie (4C) po F7 | [F11 · projekt](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:31b2b07d4a5e5aa0142a7f30e7c4bdb1ac74bfe4c98a80d805ecdceadd18fcfa) | scalone | – |
-| 2F | F12 · projekt: instrukcje AI | trwa (od 2026-12-16), bez dev-stacku i TEST_SLOT. Przed startem 3C–3F musi być ustalony kontrakt z F0 | [F12 · projekt: instrukcje AI](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:b803a6b3ca763977b893480c195b76787737c845130f0b5e01d7afa4b91588af) | `docs/F12-instrukcje-ai` | agent, potem użytkownik (formularze) |
-| 3A–3G | etap 3 | nie zaczęte. 3A po K1. 3G (F6) też po K1, bo fala 0 F6 zmienia `src/modules/offers`. Do 3A: pytanie do użytkownika o import „bez specyfikacji” (K19), bo w 292 z 481 opisów specyfikacja jest w jednym polu z innym tekstem; sprawdzić stały identyfikator sekcji opisu (`A-Za-z0-9_-`) i moment zapisu `descriptionBasis` (z projektu F4) | – | – | 2C |
+| 2F | F12 · projekt: instrukcje AI | zrobione, w `main` 2026-12-16 (`ec04a8de`). Zasady zostają w kodzie, wdrożenia osobnego nie ma | [F12 · projekt: instrukcje AI](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:b803a6b3ca763977b893480c195b76787737c845130f0b5e01d7afa4b91588af) | scalone | – |
+| 3A | F1 · K2 wystawianie | trwa (od 2026-12-16), TEST_SLOT 10–13. Wymagania F1b, F4 i F5 oraz pytanie o import „bez specyfikacji” (K19) są w prompcie. Po fali 0 da znać, że może ruszyć 3B, po fali 1, że 3C i 3D | [F1 · K2 wystawianie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:5b50a728ed68e2a5979ba9e10ef0b0bcae92b5d07dcb32a5b5fa11e6711632c1) | `feature/F1-wystawianie` | agent, potem użytkownik (formularz) |
+| 3B–3F | F1b, F2–F5 · wdrożenie | nie zaczęte. Przy publikacji zdjęć AI obowiązkowo `isAiCoCreated: true` (F5 `spec.md` §9) | – | – | 3A |
+| 3G | F6 · wdrożenie | nie zaczęte. Rusza po scaleniu 4C: wspólne pliki Allegro i limit dwóch dev-stacków | – | – | 4C |
 | 4A, 4B | F8, F10 · wdrożenie | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
-| 4C | F11 · wdrożenie | trwa (od 2026-12-16, wcześniej niż w planie, za zgodą użytkownika), TEST_SLOT 6–7. Drugi dev-stack od fali 2 | [F11 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:168438d968506fd182ff4077dbb352880f277545c04f34d277eaec37381a4fd0) | `feature/F11-rabaty-ilosciowe` | agent |
+| 4C | F11 · wdrożenie | fala 1 scalona na gałęzi, `npm run check` zielone, trwają poprawki po review. Potem V1 na dev-stacku. TEST_SLOT 6–7 | [F11 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:168438d968506fd182ff4077dbb352880f277545c04f34d277eaec37381a4fd0) | `feature/F11-rabaty-ilosciowe` | agent |
 
 **`npm run check` na `main`** orkiestrator uruchamia w osobnym worktree `~/.t3/worktrees/kama-obuwie/orchestrator-main-check` (`git checkout --detach main`, `TEST_SLOT=15`). W głównym checkoucie lint pada, bo w `.claude/worktrees/` leży obcy worktree z własnym `biome.json` (`chore/prod-data-check`). Worktree usunęło sprzątanie 2026-12-15, trzeba go odtworzyć przed następnym użyciem (`scripts/dev-stack.sh setup`, `npm ci`).
 

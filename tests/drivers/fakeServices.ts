@@ -14,6 +14,12 @@ interface Mode {
   lookup: "ok" | "down";
   emails: "ok" | "down";
   allegro: "ok" | "down";
+  /** ok creates an offer; stalled creates it too, but its answer breaks off in the middle and never ends. */
+  allegroCreate: "ok" | "stalled";
+  /** ignored never answers a PATCH of an offer and changes nothing. */
+  allegroPatch: "ok" | "ignored";
+  /** The offer list, searched by `external.id`. */
+  allegroSearch: "ok" | "down";
   /** The order events read by the orders import. */
   allegroEvents: "ok" | "down";
   /** ok refunds; lost refunds and drops the response; reject refuses. */
@@ -93,6 +99,8 @@ function initialState() {
     allegroOffers: new Map<string, Record<string, unknown>>(),
     /** Ids (PATCH) and product names (POST) that Allegro refuses with 422. */
     refusedOffers: new Set<string>(),
+    /** Runs when a request for a new offer arrives, before the offer exists. */
+    beforeAllegroCreate: null as (() => Promise<void>) | null,
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
     /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
@@ -126,6 +134,9 @@ function initialState() {
       lookup: "ok",
       emails: "ok",
       allegro: "ok",
+      allegroCreate: "ok",
+      allegroPatch: "ok",
+      allegroSearch: "ok",
       allegroEvents: "ok",
       allegroRefund: "ok",
       inpostLabel: "ok",
@@ -400,6 +411,7 @@ async function startFakeServices(): Promise<FakeServices> {
       errors: [{ code: "REFUSED", message: "refused", userMessage: "Odmowa" }],
     };
     if (req.method === "PATCH" && url.startsWith("/sale/product-offers/")) {
+      if (fake.mode.allegroPatch === "ignored") return;
       const id = url.split("/")[3];
       const offer = fake.allegroOffers.get(id);
       if (fake.refusedOffers.has(id)) return send(422, refused);
@@ -410,9 +422,28 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "POST" && url === "/sale/product-offers") {
       const [{ product }] = body.productSet as { product: { name: string } }[];
       if (fake.refusedOffers.has(product.name)) return send(422, refused);
+      await fake.beforeAllegroCreate?.();
       const id = `new ${product.name}`.replaceAll(" ", "-");
       fake.allegroOffers.set(id, body);
+      if (fake.mode.allegroCreate === "stalled") {
+        res.writeHead(201, { "content-type": "application/json" });
+        return void res.write('{"id":');
+      }
       return send(201, { id });
+    }
+    if (url.startsWith("/sale/offers?external.id=")) {
+      if (fake.mode.allegroSearch === "down")
+        return send(503, { errors: [{ message: "Service unavailable" }] });
+      const externalId = new URL(url, fake.url).searchParams.get("external.id");
+      const offers = [...fake.allegroOffers].map(([id, offer]) => ({
+        id,
+        external: null,
+        publication: { status: "ACTIVE" },
+        ...offer,
+      })) as { external: { id: string } | null }[];
+      return send(200, {
+        offers: offers.filter(({ external }) => external?.id === externalId),
+      });
     }
     if (req.method === "POST" && url.startsWith("/auth/oauth/token"))
       return send(200, { access_token: "client-token", expires_in: 3600 });
@@ -423,7 +454,10 @@ async function startFakeServices(): Promise<FakeServices> {
         responsibleProducers: [{ id: "p-1", name: "Producent" }],
       });
     if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
-      return send(200, { images: ["https://example.invalid/allegro.jpg"] });
+      return send(200, {
+        images: ["https://example.invalid/allegro.jpg"],
+        ...fake.allegroOffers.get(url.split("/")[3]),
+      });
     if (req.method === "POST" && url === "/payments/refunds") {
       if (fake.mode.allegroRefund === "reject")
         return send(422, { errors: [{ code: "ERROR", message: "refused" }] });

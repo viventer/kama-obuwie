@@ -4,10 +4,13 @@ import type { ActionResult } from "@/server/action";
 
 const WARNINGS_DURATION_MS = 20_000;
 
-/** `useRunAction` behind the page loader. It also shows the warnings of what failed after the save. */
-export function useSaveAction() {
+/**
+ * `useRunAction` behind the page loader. It also shows the warnings of what failed after the save. The page loader
+ * remounts the page, so a form that keeps its values after a refusal turns it off and shows its own.
+ */
+export function useSaveAction({ loading = true }: { loading?: boolean } = {}) {
   const { showToast } = useToast();
-  const run = useRunAction({ loading: true });
+  const run = useRunAction({ loading });
 
   return async <T extends { warnings: string[] }>(
     action: Promise<ActionResult<T>>,

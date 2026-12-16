@@ -28,8 +28,11 @@ export function getGmcProductInputName(offerId: string): string {
   return `accounts/${getGmcEnv().GOOGLE_MERCHANT_ID}/productInputs/${encodedId}`;
 }
 
-/** Creates the product or replaces the one with the same `offerId`. */
-export async function insertGmcProduct(product: MerchantCenterFootwearProduct) {
+/** Creates the product or replaces the one with the same `offerId`. An aborted `signal` sends nothing more. */
+export async function insertGmcProduct(
+  product: MerchantCenterFootwearProduct,
+  signal?: AbortSignal,
+) {
   return send(() =>
     google.merchantapi("products_v1").accounts.productInputs.insert(
       {
@@ -38,15 +41,16 @@ export async function insertGmcProduct(product: MerchantCenterFootwearProduct) {
         dataSource: getGmcDataSourceName(),
         requestBody: product,
       },
-      REQUEST_OPTIONS,
+      signal ? withSignal(signal) : REQUEST_OPTIONS,
     ),
   );
 }
 
-/** `offerId` is the Merchant Center one: `{SKU}r{size}`. */
+/** `offerId` is the Merchant Center one: `{SKU}r{size}`. An aborted `signal` sends nothing more. */
 export async function patchGmcAvailability(
   offerId: string,
   availability: MerchantCenterAvailability,
+  signal?: AbortSignal,
 ) {
   return send(() => {
     const name = getGmcProductInputName(offerId);
@@ -64,10 +68,23 @@ export async function patchGmcAvailability(
           productAttributes: { availability },
         },
       },
-      REQUEST_OPTIONS,
+      signal ? withSignal(signal) : REQUEST_OPTIONS,
     );
   });
 }
+
+/**
+ * The google client cannot be given a signal directly, when it aborts while the token is fetched:
+ * - with `timeout` beside it, gaxios drops the aborted signal and sends the request, so both are one signal here,
+ * - its default node-fetch then throws an error that nobody can catch and the server stops; the built-in fetch does not.
+ */
+const withSignal = (signal: AbortSignal) => ({
+  signal: AbortSignal.any([
+    signal,
+    AbortSignal.timeout(REQUEST_OPTIONS.timeout),
+  ]),
+  fetchImplementation: fetch,
+});
 
 async function send<T>(request: () => Promise<T>): Promise<T> {
   try {

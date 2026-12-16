@@ -6,7 +6,7 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 
 | Część | Gałąź | Stan |
 |---|---|---|
-| A1 podstawy | `feature/F6-A1` | w toku |
+| A1 podstawy | `feature/F6-A1` | scalone, review kontraktu R1 w toku |
 | S1 sprawdzanie i reguły | `feature/F6-S1` | po A1 |
 | S2 publikacja | `feature/F6-S2` | po A1 |
 | U1 ekrany | `feature/F6-U1` | po A1 |
@@ -14,6 +14,16 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 Do sprzątnięcia na sandboxie: nic.
 
 Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro” (orkiestrator poda, nie wstrzymuje pracy; do tego czasu przycisk otwiera stronę oferty).
+
+## Doprecyzowania koordynatora (drobne, do wymienienia w odbiorze)
+
+1. **Oferty po wielu `offer.id`** (stan, status, kategoria) i produkt z katalogu: nowy plik `src/integrations/allegro/bundle-offers.ts`, właściciel S2.
+2. **Sezon według daty (Warszawa):** III–V wiosna, VI–VIII lato, IX–XI jesień, XII–II zima.
+3. **„Wyświetl we wszystkich”**, gdy propozycji już nie ma w Redis (24 h albo nowe sprawdzenie): odmowa z polskim zdaniem, żeby przygotować propozycje. Rozmiary, w których zestaw się nie wyświetla, dostaną wtedy własną propozycję (spec §3.1), więc nic nie ginie.
+4. **Data wystawienia modelu** to data jego pierwszego koloru.
+5. **`bundles:proposals`** ma dwa rodzaje pól: `<klucz modelu>` (treść) i `<klucz modelu>-<nr>` (wysłane oferty i czy opublikowana). Poprawka i publikacja nie mogą się nadpisać. Opublikowana propozycja zostaje w Redis do końca TTL i znika tylko z widoku, bo `verify` po awarii workera potrzebuje wysłanych ofert.
+6. **Publikacja odmawia startu, gdy trwa sprawdzanie** (i odwrotnie, spec §10 pkt 9).
+7. **Druga aktywna oferta tego samego rozmiaru** (`duplicates`): gdy wyświetla się w niej nasz zestaw, rozmiar liczy się jako pokryty; do slotu nigdy nie trafia. Gdy wyświetla się w niej tylko automatyczny, nie jest on do usunięcia.
 
 ## Zasady dla każdego agenta F6
 

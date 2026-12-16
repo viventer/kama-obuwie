@@ -125,11 +125,10 @@ export async function fetchBundles(
       if (bundles.has(bundle.id)) throw incompleteList();
       bundles.set(bundle.id, bundle);
     }
-    pageId = page.nextPage?.id;
+    // Allegro gives no total: the list ends with a page without the next one, or with an empty page.
+    pageId = page.bundles.length ? page.nextPage?.id : undefined;
     if (pageId) {
-      // Allegro gives no total: the only sign of the end is a page without the next one.
-      if (page.bundles.length < PAGE_LIMIT || pages.has(pageId))
-        throw incompleteList();
+      if (pages.has(pageId)) throw incompleteList();
       pages.add(pageId);
     }
   } while (pageId);

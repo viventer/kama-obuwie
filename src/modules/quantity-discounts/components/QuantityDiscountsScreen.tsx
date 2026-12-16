@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useOptimistic,
   useState,
   useTransition,
@@ -43,6 +44,9 @@ import { useTable } from "./useTable";
 
 /** While a run works the page reads itself again this often. */
 const REREAD_MS = 5000;
+/** The browser may show a page from its memory after "Wstecz", or a tab left open since yesterday. */
+const OLD_ON_MOUNT_MS = 10_000;
+const OLD_ON_RETURN_MS = 60_000;
 
 /** The focus goes here when the button that had it is gone. */
 const CONTENT_ID = "quantity-discounts-content";
@@ -120,7 +124,7 @@ export default function QuantityDiscountsScreen({
   now: string;
 }) {
   const router = useRouter();
-  const run = useRunAction();
+  const runAction = useRunAction();
   const { showToast } = useToast();
   const dialog = usePageDialog();
   /** For screen readers. Emptied before every action, so the same text is read again. */
@@ -130,6 +134,8 @@ export default function QuantityDiscountsScreen({
   const [savingAutomation, startSavingAutomation] = useTransition();
   const [savingPercentage, startSavingPercentage] = useTransition();
   const [starting, startStarting] = useTransition();
+  const [savingRows, startSavingRows] = useTransition();
+  const [rereading, startRereading] = useTransition();
   const [toggled, setToggled] = useState<
     ReadonlyMap<string, Click & { excluded: boolean }>
   >(new Map());
@@ -144,9 +150,12 @@ export default function QuantityDiscountsScreen({
   const running = settings.running || starting;
   const view = running ? null : (loaded?.view ?? null);
   const data = view && !("error" in view) ? view : null;
+  // A transition lasts until the new `table` is here, so there is no moment with old counts and an active button.
   const saving =
     savingAutomation ||
     savingPercentage ||
+    savingRows ||
+    rereading ||
     [...toggled.values(), ...taken.values()].some((click) => !click.saved);
   // The counts on the screen are older than a click or than the last read of the server.
   const recalculating = !!data && (saving || loaded?.read !== table);
@@ -160,15 +169,15 @@ export default function QuantityDiscountsScreen({
   const lastRunAt = lastRun?.at ?? null;
   const [wasRunning, setWasRunning] = useState(serverRunning);
   /** The last run before the one that works now. */
-  const [previousAt, setPreviousAt] = useState(
-    serverRunning ? null : lastRunAt,
-  );
+  const [previousAt, setPreviousAt] = useState(lastRunAt);
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
   if (serverRunning !== wasRunning) {
     setWasRunning(serverRunning);
     if (!serverRunning && lastRunAt !== previousAt) {
       setFinishedAt(lastRunAt);
       setSaid(`Zakończono. ${lastRunText(lastRun, now, true)}`);
+    } else if (!serverRunning) {
+      setSaid("Uruchomienie skończyło się bez nowego wyniku.");
     }
   }
   if (!serverRunning && previousAt !== lastRunAt) setPreviousAt(lastRunAt);
@@ -179,7 +188,28 @@ export default function QuantityDiscountsScreen({
     return () => clearInterval(timer);
   }, [serverRunning, router]);
 
+  const reread = useEffectEvent((olderThanMs: number) => {
+    if (Date.now() - Date.parse(now) > olderThanMs) {
+      startRereading(() => router.refresh());
+    }
+  });
+  useEffect(() => {
+    reread(OLD_ON_MOUNT_MS);
+    const onReturn = () => {
+      if (document.visibilityState === "visible") reread(OLD_ON_RETURN_MS);
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, []);
+
   // ---------- Actions ----------
+
+  /** A refusal can mean that a run started outside this page, so the page reads itself again. */
+  const run: typeof runAction = async (action) => {
+    const result = await runAction(action);
+    if (!result) startRereading(() => router.refresh());
+    return result;
+  };
 
   const toggleAutomation = (next: boolean) => {
     setSaid("");
@@ -198,21 +228,32 @@ export default function QuantityDiscountsScreen({
     });
   };
 
-  const toggleCategory = async (categoryId: string, excluded: boolean) => {
+  const toggleCategory = (categoryId: string, excluded: boolean) => {
     setSaid("");
     const sent = new Map([[categoryId, { excluded, saved: false }]]);
     setToggled((clicks) => new Map([...clicks, ...sent]));
-    const done = await run(setCategoryExcludedAction({ categoryId, excluded }));
-    setToggled((clicks) => settle(clicks, sent, !!done));
-    if (done) setSaid("Zapisano.");
+    startSavingRows(async () => {
+      const done = await run(
+        setCategoryExcludedAction({ categoryId, excluded }),
+      );
+      setToggled((clicks) => settle(clicks, sent, !!done));
+      if (done) setSaid("Zapisano.");
+    });
   };
 
-  const take = async (rows: CategoryRow[]) => {
+  const take = (rows: CategoryRow[]) => {
     setSaid("");
     const sent = new Map(
       rows.map(({ plan }) => [plan.categoryId, { saved: false }]),
     );
     setTaken((clicks) => new Map([...clicks, ...sent]));
+    startSavingRows(() => sendTake(rows, sent));
+  };
+
+  const sendTake = async (
+    rows: CategoryRow[],
+    sent: ReadonlyMap<string, Click>,
+  ) => {
     const result = await run(takeOverAction({ categoryIds: [...sent.keys()] }));
     setTaken((clicks) => settle(clicks, sent, !!result));
     if (!result) return;

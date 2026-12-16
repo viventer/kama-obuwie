@@ -28,6 +28,9 @@ const UNKNOWN_OUTCOME_WAIT_MS = 5_000;
 /** How many times the active offers are read again after Allegro refused an offer that has ended. */
 const MAX_REFETCHES = 2;
 
+/** Nobody knows whether the discount still exists: no answer to DELETE, and then none to the question about it. */
+export class UnknownDeleteError extends AllegroError {}
+
 type Input = {
   plan: CategoryPlan;
   /** Every active offer, also of other categories. */
@@ -105,7 +108,9 @@ async function deleteDiscounts({ held, keepLock }: Input): Promise<void> {
       await deleteQuantityDiscount(id);
     } catch (error) {
       if (!isUnknownOutcome(error)) throw error;
-      const discounts = await fetchQuantityDiscounts();
+      const discounts = await fetchQuantityDiscounts().catch(() => {
+        throw new UnknownDeleteError("Allegro nie odpowiedziało", 0);
+      });
       if (discounts.some((discount) => discount.id === id)) throw error;
     }
     held.delete(id);
@@ -177,9 +182,18 @@ async function createAccepted(
         throw error;
       logFailure("create", error, categoryId);
       const ended = isRefusal(error, "inactiveOffer");
+      const taken = isRefusal(error, "offerTaken");
+      if (taken) {
+        // A POST of the previous delivery that got no answer may have been carried out only now.
+        const own = await findByIntent(input, percentage);
+        if (own) {
+          await saveCreated(input, own, skippedOf(refused));
+          return true;
+        }
+      }
       // An offer in another discount is not at fault: somebody has just created that discount.
       const named =
-        ended || isRefusal(error, "offerTaken") || refused.size > 0
+        ended || taken || refused.size > 0
           ? new Map<string, string | null>()
           : refusedOffers(error, offerIds);
       for (const [id, text] of named)
@@ -213,23 +227,32 @@ async function create(
   percentage: number,
   skipped: QuantityDiscountCategory["skipped"],
 ): Promise<void> {
-  const { held, keepLock } = input;
-  const { categoryId } = input.plan;
-  await keepLock();
+  await input.keepLock();
   let discount: AllegroQuantityDiscount;
   try {
     discount = await createQuantityDiscount({ offerIds, percentage });
   } catch (error) {
     if (!isUnknownOutcome(error)) throw error;
-    logFailure("createWithoutAnswer", error, categoryId);
-    const found = await findCreated(input, percentage);
+    logFailure("createWithoutAnswer", error, input.plan.categoryId);
+    await new Promise((resolve) =>
+      setTimeout(resolve, UNKNOWN_OUTCOME_WAIT_MS),
+    );
+    const found = await findByIntent(input, percentage);
     // The intent stays: the discount may still appear, and the next run will know it.
     if (!found) throw error;
     discount = found;
   }
+  await saveCreated(input, discount, skipped);
+}
+
+async function saveCreated(
+  { plan, held, keepLock }: Input,
+  discount: AllegroQuantityDiscount,
+  skipped: QuantityDiscountCategory["skipped"],
+): Promise<void> {
   held.add(discount.id);
   await keepLock();
-  await saveDiscounts(categoryId, {
+  await saveDiscounts(plan.categoryId, {
     promotionIds: [discount.id],
     takenOver: false,
     acceptedOfferIds: discount.offerIds,
@@ -238,11 +261,10 @@ async function create(
 }
 
 /** Looks for the discount of a POST without an answer, by the same rule as the next run would. */
-async function findCreated(
+async function findByIntent(
   { plan, offers }: Input,
   percentage: number,
 ): Promise<AllegroQuantityDiscount | undefined> {
-  await new Promise((resolve) => setTimeout(resolve, UNKNOWN_OUTCOME_WAIT_MS));
   try {
     const discounts = await fetchQuantityDiscounts();
     const plans = planCategories({
@@ -257,7 +279,7 @@ async function findCreated(
       ?.owned.find(({ id }) => !deleted.has(id));
     return discounts.find(({ id }) => id === found?.id);
   } catch (error) {
-    logFailure("findCreated", error, plan.categoryId);
+    logFailure("findByIntent", error, plan.categoryId);
     return undefined;
   }
 }

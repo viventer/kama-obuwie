@@ -19,11 +19,25 @@ export class LockLostError extends Error {
   }
 }
 
+/** A run that failed as a whole or in a category, with the ready reason. */
+export class RunFailedError extends AppError {
+  constructor(
+    reason: string,
+    /** False: the same run would end the same, and each try takes the good discounts away for a moment. */
+    readonly retry: boolean,
+  ) {
+    super("EXTERNAL", reason);
+    this.name = "RunFailedError";
+  }
+}
+
 export type CategoryFailure = {
   categoryId: string;
   reason: string;
   /** The category should have a discount and has none now. */
   withoutDiscount: boolean;
+  /** Allegro refused the new list for good and the old one is back: trying again tonight gives the same. */
+  settled?: boolean;
 };
 
 const cut = (text: string, length: number): string =>

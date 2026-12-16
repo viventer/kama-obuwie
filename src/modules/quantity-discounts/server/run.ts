@@ -1,6 +1,11 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { AllegroError } from "@/integrations/allegro/client";
+import {
+  isRefusal,
+  isServiceFailure,
+} from "@/integrations/allegro/quantity-discounts";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import type { CategoryPlan } from "../plan";
@@ -10,14 +15,16 @@ import {
   describeFailures,
   LockLostError,
   logFailure,
+  RunFailedError,
   reasonOf,
 } from "./failures";
-import { applyPlan } from "./rebuild";
+import { applyPlan, UnknownDeleteError } from "./rebuild";
 import { readState } from "./state";
 import {
   claimLock,
   extendLock,
   isRunning,
+  readCategories,
   readSettings,
   releaseLock,
   saveDiscounts,
@@ -40,11 +47,16 @@ export type RunResult =
   | { skipped: true }
   | { skipped: false; lastRun: LastRun };
 
-type Outcome = { lastRun: LastRun; failures: CategoryFailure[] };
+type Outcome = {
+  lastRun: LastRun;
+  failures: CategoryFailure[];
+  /** Categories the run did not get to, known to have no discount. They are reported, but not counted as failed. */
+  waiting: CategoryFailure[];
+};
 
 /**
  * Brings the discounts at Allegro to the planned state (spec §4). Throws `RunBusyError`, or after `lastRun` is saved an
- * `AppError` with the ready reason when a category failed.
+ * `RunFailedError` when a category failed.
  */
 export async function runQuantityDiscounts(
   actor: Actor,
@@ -63,11 +75,11 @@ export async function runQuantityDiscounts(
     // Only now may the page read the result: `lastRun` is saved. A lock that stays expires in 2 minutes.
     await releaseLock(owner).catch((error) => logFailure("release", error));
   }
-  const { failures, lastRun } = outcome;
+  const { failures, waiting, lastRun } = outcome;
   if (failures.length > 0 || lastRun.error)
-    throw new AppError(
-      "EXTERNAL",
-      await describeFailures(failures, lastRun.error),
+    throw new RunFailedError(
+      await describeFailures([...failures, ...waiting], lastRun.error),
+      lastRun.error !== null || failures.some(({ settled }) => !settled),
     );
   return { skipped: false, lastRun };
 }
@@ -76,6 +88,7 @@ async function carryOut(owner: string): Promise<Outcome> {
   const startedAt = Date.now();
   const counts = { created: 0, rebuilt: 0, removed: 0, unchanged: 0 };
   const failures: CategoryFailure[] = [];
+  let waiting: CategoryFailure[] = [];
   let stopped: string | null = null;
   let lost = false;
   const keepLock = async () => {
@@ -88,42 +101,64 @@ async function carryOut(owner: string): Promise<Outcome> {
   });
   /** Offer → the category of this run that was to give it back, but still has it in its discount. */
   const kept = new Map<string, string>();
-  for (const plan of state?.plans ?? []) {
+  /** Allegro takes no new discounts now: another rebuild would only lose a good one. */
+  let noRebuilds = false;
+  const plans = state?.plans ?? [];
+  if (!state) waiting = await knownWithoutDiscount();
+  for (const [index, plan] of plans.entries()) {
     const { categoryId, action } = plan;
     const changes = action.type !== "none" && action.type !== "error";
     if (changes && Date.now() - startedAt >= MAX_RUN_MS) {
       stopped =
         "Przebieg trwał ponad 4 minuty, a pozostałe kategorie czekają na następny.";
+      waiting = plans
+        .slice(index)
+        .filter((rest) => rest.action.type === "create")
+        .map((rest) => withoutDiscount(rest.categoryId, "czeka na przebieg"));
       break;
     }
-    const held = new Set(plan.owned.map(({ id }) => id));
+    const before = plan.owned.map(({ id }) => id);
+    const held = new Set(before);
     try {
-      const document = await saveRecognised({
-        plan,
-        discounts: state?.discounts ?? [],
-        document: state?.categories.find(
-          (category) => category.categoryId === categoryId,
-        ),
-        keepLock,
-      });
-      if (action.type === "error")
-        throw new AppError("INVALID", "ponad 1000 aktywnych ofert");
-      if (action.type !== "remove" && changes) refuseKeptOffers(plan, kept);
-      const done = await applyPlan({
-        plan,
-        offers: state?.offers ?? [],
-        document,
-        held,
-        keepLock,
-      });
-      counts[done] += 1;
+      if (action.type === "rebuild" && noRebuilds) {
+        stopped =
+          "Allegro nie przyjmuje nowych rabatów, więc pozostałe przebudowy czekają na następny przebieg.";
+      } else {
+        const document = await saveRecognised({
+          plan,
+          discounts: state?.discounts ?? [],
+          document: state?.categories.find(
+            (category) => category.categoryId === categoryId,
+          ),
+          keepLock,
+        });
+        if (action.type === "error")
+          throw new AppError("INVALID", "ponad 1000 aktywnych ofert");
+        if (action.type !== "remove" && changes) refuseKeptOffers(plan, kept);
+        const done = await applyPlan({
+          plan,
+          offers: state?.offers ?? [],
+          document,
+          held,
+          keepLock,
+        });
+        counts[done] += 1;
+      }
     } catch (error) {
       logFailure("category", error, categoryId);
+      const lostDiscount =
+        action.type !== "remove" &&
+        (held.size === 0 || error instanceof UnknownDeleteError);
       failures.push({
         categoryId,
         reason: reasonOf(error, "nieoczekiwany błąd"),
-        withoutDiscount: action.type !== "remove" && held.size === 0,
+        withoutDiscount: lostDiscount,
+        settled:
+          !lostDiscount &&
+          !before.some((id) => held.has(id)) &&
+          isFinalRefusal(error),
       });
+      if (lostDiscount && isServiceFailure(error)) noRebuilds = true;
       if (error instanceof LockLostError) {
         lost = true;
         break;
@@ -159,7 +194,35 @@ async function carryOut(owner: string): Promise<Outcome> {
     if (failures.length === 0) throw error;
     logFailure("saveLastRun", error);
   }
-  return { lastRun, failures };
+  return { lastRun, failures, waiting };
+}
+
+const withoutDiscount = (
+  categoryId: string,
+  reason: string,
+): CategoryFailure => ({ categoryId, reason, withoutDiscount: true });
+
+/** Allegro does not want this list. An offer that has just ended or was taken is different at the next delivery. */
+const isFinalRefusal = (error: unknown): boolean =>
+  error instanceof AllegroError &&
+  !isServiceFailure(error) &&
+  !isRefusal(error, "inactiveOffer") &&
+  !isRefusal(error, "offerTaken");
+
+/**
+ * Without the lists of Allegro: the categories that a previous delivery left in the middle of a change. The entry in
+ * the background actions has one reason, and a later failure must not hide them.
+ */
+async function knownWithoutDiscount(): Promise<CategoryFailure[]> {
+  const categories = await readCategories().catch(() => []);
+  return categories
+    .filter(
+      ({ pending, promotionIds }) =>
+        pending !== null || promotionIds.length === 0,
+    )
+    .map(({ categoryId }) =>
+      withoutDiscount(categoryId, "nieudany poprzedni przebieg"),
+    );
 }
 
 /**

@@ -217,9 +217,14 @@ export function isRefusal(
 export const isUnknownOutcome = (error: unknown): boolean =>
   error instanceof AllegroError && (error.status === 0 || error.status >= 500);
 
+/** The account cannot work now, whatever the list: no answer, too many requests or a refused token. */
+export const isServiceFailure = (error: unknown): boolean =>
+  isUnknownOutcome(error) ||
+  (error instanceof AllegroError && [401, 403, 429].includes(error.status));
+
 /**
  * The offers of the sent list that a refusal names, with the words of Allegro for a person (null: it gave none). Other
- * numbers in the text are not ours to judge.
+ * numbers in the text are not ours to judge. A refusal that only repeats the whole list names none.
  */
 export function refusedOffers(
   error: AllegroError,
@@ -232,6 +237,7 @@ export function refusedOffers(
     for (const id of sent)
       if (named.has(id)) refused.set(id, item.userMessage || null);
   }
+  if (refused.size === sent.length) refused.clear();
   return refused;
 }
 

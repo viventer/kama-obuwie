@@ -13,7 +13,13 @@ import { buttonVariants } from "@/components/ui/button";
 import type { CategoryPlan } from "@/modules/quantity-discounts/plan";
 import type { QuantityDiscountsTable } from "@/modules/quantity-discounts/schemas";
 import type { CategoryRow } from "./CategoryTable";
-import { discountOnOffers, discounts, offers, sentOffers } from "./texts";
+import {
+  alreadyFits,
+  discountOnOffers,
+  discounts,
+  offers,
+  sentOffers,
+} from "./texts";
 
 /** What a window shows, fixed at the moment of opening: the table may change while it is open. */
 export type DialogContent =
@@ -93,11 +99,18 @@ function describe(
               <b className="font-medium text-foreground">{name}</b>, teraz{" "}
               {plan.manual.map(discountOnOffers).join(" oraz ")}.
             </p>
-            <p>
-              Następny przebieg usunie {many ? "te rabaty" : "ten rabat"} i
-              założy −{percentage}% na {offers(sentOffers(plan))}, czyli
-              wszystkie aktywne w kategorii. Do tego czasu nic się nie zmieni.
-            </p>
+            {alreadyFits(plan, percentage) ? (
+              <p>
+                Ten rabat już się zgadza, więc zostanie bez zmian. Od teraz
+                będzie nim zarządzał automat.
+              </p>
+            ) : (
+              <p>
+                Następny przebieg usunie {many ? "te rabaty" : "ten rabat"} i
+                założy −{percentage}% na {offers(sentOffers(plan))}, czyli
+                wszystkie aktywne w kategorii. Do tego czasu nic się nie zmieni.
+              </p>
+            )}
           </>
         ),
       };
@@ -111,6 +124,8 @@ function describe(
             <p>
               Następny przebieg zastąpi je rabatem −{percentage}% na wszystkie
               aktywne oferty kategorii. Do tego czasu nic się nie zmieni.
+              {content.rows.some(({ plan }) => alreadyFits(plan, percentage)) &&
+                " Rabaty, które już się zgadzają, zostaną bez zmian."}
             </p>
             <ul className="max-h-64 list-disc overflow-y-auto pl-5">
               {content.rows.map(({ name, plan }) => (

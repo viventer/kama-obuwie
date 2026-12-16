@@ -24,6 +24,7 @@ import {
   saveSettings,
 } from "./store";
 
+export { RunFailedError } from "./failures";
 export { RunBusyError, runQuantityDiscounts } from "./run";
 
 const runInProgress = () =>

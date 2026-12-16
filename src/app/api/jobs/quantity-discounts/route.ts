@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   RunBusyError,
+  RunFailedError,
   runQuantityDiscounts,
 } from "@/modules/quantity-discounts/server/service";
 import { requireUser } from "@/server/auth/guards";
@@ -17,7 +18,10 @@ import { qstashDelivery, qstashPostHandler } from "@/server/jobs/qstashRoute";
 /** `runId`: the run that "Uruchom teraz" started. The nightly schedule sends no body. */
 const BodySchema = z.object({ runId: z.uuid().optional() });
 
-/** Every failure answers 500, so QStash delivers again and the next delivery finishes what is left. */
+/**
+ * A failure answers 500, so QStash delivers again and the next delivery finishes what is left. The exception is a list
+ * that Allegro refused for good while the old discount is back: it waits for the next night.
+ */
 async function handler(req: NextRequest) {
   // One QStash message is one run: its retries keep the message id, so the repeat counter grows once per message.
   const delivery = qstashDelivery(req);
@@ -46,7 +50,8 @@ async function handler(req: NextRequest) {
         attempts: delivery.attempt,
       });
     }
-    return NextResponse.json({ ok: false }, { status: 500 });
+    const retry = !(error instanceof RunFailedError) || error.retry;
+    return NextResponse.json({ ok: false }, { status: retry ? 500 : 200 });
   }
 }
 

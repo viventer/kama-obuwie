@@ -98,6 +98,15 @@ export const blockedTexts = (
     return `${countLabel(count, ["zajęta", "zajęte", "zajętych"])} przez rabat kategorii ${nameOf(holder)}`;
   });
 
+/** The only manual discount is already what a run would create, so after a take-over it stays. */
+export const alreadyFits = (plan: CategoryPlan, percentage: number): boolean =>
+  plan.manual.length === 1 &&
+  plan.owned.length === 0 &&
+  plan.uncovered.length === 0 &&
+  plan.manual[0].kind === "cross" &&
+  plan.manual[0].forEachQuantity === 2 &&
+  plan.manual[0].percentage === percentage;
+
 function rebuildText(
   plan: CategoryPlan,
   { percentage, reasons }: { percentage: number; reasons: string[] },
@@ -124,7 +133,7 @@ function rebuildText(
   if (reasons.includes("moved_offer")) {
     parts.push("odda oferty przeniesione do innej kategorii");
   }
-  const text = parts.join(" i ");
+  const text = listed(parts);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -205,13 +214,15 @@ export function lastRunText(
 ): string {
   if (!lastRun) return "Jeszcze nie uruchomiono.";
   const when = justNow ? "Przed chwilą" : moment(lastRun.at, now);
-  if (lastRun.error !== null) return `${when}: przerwany.`;
   const changes = [
     lastRun.created && `utworzone ${lastRun.created}`,
     lastRun.rebuilt && `przebudowane ${lastRun.rebuilt}`,
     lastRun.removed && `usunięte ${lastRun.removed}`,
     lastRun.failed && `nieudane ${lastRun.failed}`,
   ].filter(Boolean);
+  if (lastRun.error !== null) {
+    return `${when}: ${["przerwany", ...changes].join(", ")}.`;
+  }
   if (changes.length === 0) return `${when}: bez zmian.`;
   if (lastRun.unchanged) changes.push(`bez zmian ${lastRun.unchanged}`);
   return `${when}: ${changes.join(", ")}.`;
@@ -221,7 +232,9 @@ export function lastRunText(
 export function failureText(lastRun: LastRun | null): string | null {
   if (!lastRun) return null;
   if (lastRun.error !== null) {
-    return `Ostatni przebieg nie udał się: ${lastRun.error}`;
+    const failed =
+      lastRun.failed > 0 ? ` Nieudane kategorie: ${lastRun.failed}.` : "";
+    return `Ostatni przebieg nie udał się: ${lastRun.error}${failed}`;
   }
   if (lastRun.failed === 0) return null;
   const categories = pluralForm(lastRun.failed, [

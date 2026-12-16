@@ -150,6 +150,12 @@ describe("a run of quantity discounts", () => {
         },
       ],
       [
+        "the category of an offer",
+        () => {
+          fake.promotions.offers.push({ id: "99", name: "Oferta 99" });
+        },
+      ],
+      [
         "one type of discounts",
         () => failOnce(({ method }) => method === "GET", down),
       ],
@@ -162,6 +168,7 @@ describe("a run of quantity discounts", () => {
       expect((await report())?.reason, name).toBe((await lastRun())?.error);
       fake.promotions.failPaths.clear();
       fake.promotions.offersTotalExtra = 0;
+      setOffers({ "1": ["11", "12", "13"], "2": ["21", "22", "23"] });
       works();
     }
 
@@ -249,6 +256,7 @@ describe("a run of quantity discounts", () => {
         expect(await report(), name).toBeUndefined();
         // It belongs to the run that has the lock.
         expect(await lastRun(), name).toEqual(before);
+        expect(await managed("1"), name).toHaveProperty("pending");
       }
 
       works();
@@ -282,7 +290,8 @@ describe("a run of quantity discounts", () => {
       method === "POST" && offerIds.includes("13")
         ? { carriedOut: false, reply: REFUSED }
         : undefined;
-    expect(await deliver("msg", 0)).toBe(500);
+    // The answer is for good, so QStash does not try again tonight.
+    expect(await deliver("msg", 0)).toBe(200);
     expect(lists()).toEqual(["11 12", "21 22 23"]);
     expect(await lastRun()).toMatchObject({ rebuilt: 1, failed: 1 });
     expect((await report())?.reason).toBe("Nieudane: 1 (Allegro: „Odmowa”)");
@@ -290,19 +299,69 @@ describe("a run of quantity discounts", () => {
     // Only 11 is left of the accepted list, and one offer makes no discount.
     setOffers({ "1": ["11", "13", "15"], "2": ["21", "22", "23"] });
     fake.quantityDiscounts.fault = ({ method, offerIds }) =>
-      method === "POST" && offerIds.includes("11")
-        ? { carriedOut: false, reply: REFUSED }
+      method === "POST" && offerIds.includes("13")
+        ? {
+            carriedOut: false,
+            // Names the whole list, so it says nothing about a single offer.
+            reply: { ...REFUSED, userMessage: "Zła lista 11, 13, 15" },
+          }
         : undefined;
     expect(await deliver("msg", 1)).toBe(500);
     expect(lists()).toEqual(["21 22 23"]);
-    expect((await report())?.reason).toBe("BEZ RABATU: 1 (Allegro: „Odmowa”)");
+    expect((await report())?.reason).toBe(
+      "BEZ RABATU: 1 (Allegro: „Zła lista 11, 13, 15”)",
+    );
     // A discount that a person creates now is not ours.
     expect(await managed("1")).not.toHaveProperty("pending");
 
+    // A failure of the next delivery does not hide it.
     works();
-    expect(await deliver("msg", 2)).toBe(200);
+    fake.promotions.failPaths.add("/sale/offers");
+    expect(await deliver("msg", 2)).toBe(500);
+    expect((await report())?.reason).toMatch(/^BEZ RABATU: 1 \(/);
+    fake.promotions.failPaths.clear();
+
+    expect(await deliver("msg", 3)).toBe(200);
     expect(lists()).toEqual(["11 13 15", "21 22 23"]);
     expect(await report()).toBeUndefined();
+  });
+
+  it("starts no more rebuilds once a category lost its discount because Allegro takes no new ones", async () => {
+    setOffers({ "1": ["11", "12"], "2": ["21", "22"], "3": ["31", "32"] });
+    expect(await deliver()).toBe(200);
+    await settings({ enabled: true, percentage: 20 });
+    fake.quantityDiscounts.fault = (request) =>
+      isPost(request)
+        ? { carriedOut: false, reply: { status: 429, code: "TooMany" } }
+        : undefined;
+    expect(await deliver("msg", 0)).toBe(500);
+    expect(lists()).toEqual(["21 22", "31 32"]);
+    expect((await report())?.reason).toMatch(
+      /^BEZ RABATU: 1 \(.*Allegro nie przyjmuje nowych rabatów/,
+    );
+    works();
+    expect(await deliver("msg", 1)).toBe(200);
+    expect(lists()).toEqual(["11 12", "21 22", "31 32"]);
+  });
+
+  it("recognises its own discount that Allegro created only after the next delivery had read the list", async () => {
+    await withNewOffer();
+    fake.quantityDiscounts.fault = (request) =>
+      isPost(request) ? { carriedOut: false, reply: "lost" } : undefined;
+    expect(await deliver("msg", 0)).toBe(500);
+    fake.quantityDiscounts.fault = (request) => {
+      if (isPost(request) && fake.quantityDiscounts.all.size === 0)
+        fake.quantityDiscounts.all.set("late", {
+          id: "late",
+          percentage: 15,
+          offerIds: request.offerIds,
+          createdAt: new Date().toISOString(),
+        });
+      return undefined;
+    };
+    expect(await deliver("msg", 1)).toBe(200);
+    expect(lists()).toEqual(["11 12 13"]);
+    expect(await managed("1")).toMatchObject({ promotionIds: ["late"] });
   });
 
   it("starts no category after 4 minutes, and names the categories without a discount first in a reason of 300 characters", async () => {
@@ -317,7 +376,9 @@ describe("a run of quantity discounts", () => {
     clock.mockRestore();
     expect(status).toBe(500);
     expect(lists()).toEqual(["11 12"]);
-    expect((await report())?.reason).toContain("ponad 4 minuty");
+    expect((await report())?.reason).toMatch(
+      /^BEZ RABATU: 2 \(czeka na przebieg\)\. .*ponad 4 minuty/,
+    );
     works();
     expect(await deliver("msg", 1)).toBe(200);
     expect(lists()).toEqual(["11 12", "21 22"]);

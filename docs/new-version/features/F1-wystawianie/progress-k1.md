@@ -31,7 +31,7 @@ Przed danymi: E2E (czyści bazę i Redis stacka). Potem `allegro-token`, użytko
 1. Sprzedaż przed zapisaniem numeru oferty: bardzo mało prawdopodobna, bez zadania.
 2. Nazwa oferty wzięta z produktu w katalogu: poza F1, trzeba by potem edytować ofertę. Osobna funkcja.
 3. „Bez marki”: produkcja sprawdzona odczytem Firestore. Zamiana „inna” na „bez marki” zostaje, bo część wystawionych produktów nadal ma starą wartość. Czy produkcyjne oferty różnych modeli dzielą produkt na Allegro, nie wiadomo, bo baza tego nie zapisuje.
-4. Sygnatura po poprawce kodu producenta: czeka na odpowiedź.
+4. Sygnatura po poprawce kodu producenta: zostaje stara, bez dalszych prac. Właściciel uważa ten przypadek za nierealny.
 
 ## Do podsumowania
 

@@ -61,7 +61,20 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - Zmiana karty po „Wystaw”, które nic nie utworzyło, usuwa produkt i oferty (`forgetFailedPublication`), żeby „Ponów” w Akcjach w tle nie wystawiło starych danych.
 - Do zrobienia w F1b: „Podmień plikiem” (`uploads.ts`) tego nie robi, bo nie zmienia dokumentu wersji roboczej. Po takiej podmianie „Ponów” wystawi stare zdjęcie.
 
+## Wczesne przejście ręcznej ścieżki, bez AI (2026-12-16, `8ec19b49` + `47426581`)
+
+Dev-stack z własną bazą, sandbox Allegro, Chromium 1440 px, jasny motyw. E2E: 7 z 7 (na `8ec19b49`).
+
+**Działa:** wgranie 8 zdjęć prosto do Storage i podział po czasie; łączenie kolorów; zatwierdzenie części importu; wszystkie etapy karty; nowa tabela rozmiarów z karty, także po odmowie Allegro (`ServiceTimeoutException`) i ponowieniu; podgląd oferty; „Wystaw” 2 kolorów ze stanem 0 w jednym rozmiarze (4 oferty, poprawne SKU, stan, opis, zdjęcia, VAT, tabela rozmiarów); publikacja bez ofert, a po niej zmiana opisu usuwa produkt i oferty, numery zostają; odrzucony tytuł jednego koloru: „Popraw”, „Odrzuć zmianę”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; import rozpoznaje model mimo innego zapisu kodu i blokuje zajęty kolor; nowy kolor wystawionego modelu (2 oferty, stare bez zmian, dane przejęte); lista ofert, strona w sklepie, ZIP surowych zdjęć.
+
+**Poprawione (`47426581`):** po „Ponów” w karcie otwartej z listy było „Nie ma tej wersji roboczej” zamiast „Model wystawiony”; cena „199,9” zamiast „199,90”; import podawał nazwę modelu z karty, a nie prawdziwą; zlepione zdania w banerze poprawki.
+
+**Uwaga do danych testowych:** w kategorii 5542 sandbox nie zna koloru dodatkowego „brak”, więc w imporcie trzeba wybrać kolor dodatkowy. „Dodaj do Merchant Center” jest domyślnie włączone, także dla nowego koloru, i wysyła wpisy na konto testowe Google: wyłącz je albo usuń wpisy po teście.
+
 ## Do sprawdzenia w przeglądarce (V1)
+
+Zostaje wszystko poniżej poza punktami z przejścia wyżej.
+
 
 - Import: ok. 200 zdjęć (płynność, pamięć, postęp, ostrzeżenie przy zamykaniu), przeciąganie w Chrome i Firefoxie, shift-klik, podgląd z klawiatury, zerwana sieć i „Ponów”, odświeżenie w trakcie, druga osoba przy blokadzie, zatwierdzenie części i całości.
 - Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
@@ -76,6 +89,7 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 ## Pytania do właściciela, zebrane
 
 1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie.
+2. Allegro może odrzucić sam kolor (w słowniku kategorii nie ma wybranej wartości). „Popraw” prowadzi wtedy do Parametrów, gdzie koloru nie ma, a „Zmień” jest zablokowane od pierwszego „Wystaw”, także gdy nic nie powstało. Zostaje zmiana kategorii albo usunięcie wersji i praca od nowa. Rekomendacja: odblokować „Zmień”, dopóki nie powstała żadna oferta, i tam kierować „Popraw”.
 
 ## Do potwierdzenia przez właściciela
 

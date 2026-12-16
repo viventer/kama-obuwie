@@ -89,6 +89,8 @@ const OffersPageSchema = z.object({
       id: z.string(),
       name: z.string(),
       external: z.object({ id: z.string() }).nullish(),
+      // One offer without it must not fail the list of the highlights page, which does not use it.
+      category: z.object({ id: z.string() }).nullish().catch(null),
       stock: z.object({ available: Count }).nullish(),
       stats: z.object({ visitsCount: Count, watchersCount: Count }).nullish(),
     }),
@@ -100,6 +102,8 @@ export type AllegroActiveOffer = {
   id: string;
   name: string;
   externalId: string | null;
+  /** The Allegro category. Null when Allegro gave none: a caller that needs it has to refuse such a list. */
+  categoryId: string | null;
   pairs: number;
   /** Unique visitors of the last 30 days. */
   visits: number;
@@ -142,6 +146,7 @@ export async function fetchActiveOffers(
       id: offer.id,
       name: offer.name,
       externalId: offer.external?.id ?? null,
+      categoryId: offer.category?.id ?? null,
       pairs: offer.stock?.available ?? 0,
       visits: offer.stats?.visitsCount ?? 0,
       watchers: offer.stats?.watchersCount ?? 0,

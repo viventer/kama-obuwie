@@ -25,6 +25,10 @@ export const AUTOMATIC_TASKS = {
     key: "promotions-refresh",
     title: "Dane do wyróżnień",
   },
+  quantityDiscounts: {
+    key: "quantity-discounts",
+    title: "Rabaty ilościowe na Allegro",
+  },
 } as const;
 
 /**

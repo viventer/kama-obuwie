@@ -26,13 +26,12 @@ Przed danymi: E2E (czyści bazę i Redis stacka). Potem `allegro-token`, użytko
 8. Merchant Center, jeśli klucze dev na to pozwalają: wpis czeka na sklep, błąd nie cofa ofert (K25). Inaczej „niesprawdzone”.
 9. Wygląd: toast po „Wystaw” z przyciskiem „Akcje w tle”, oba motywy, 1280 i 1440 px.
 
-## Pytania do użytkownika przy odbiorze
+## Decyzje użytkownika przy odbiorze (2026-12-16)
 
-1. Oferta bez zapisanego numeru sprzedaje ostatnią parę, a zamówienie nie dotarło jeszcze do panelu: ponowienie może wysłać stary stan. Propozycja: notatka w `docs/NOTES.md` i osobne zadanie.
-2. Sygnatura zostaje po poprawce kodu producenta (lista ofert, zamówienia, e-maile do klientów). Po pomyłkowym kodzie innego modelu synchronizacja może pomylić ich rozmiary (notatka w `docs/NOTES.md`). Propozycja: zostawić, bo chroni przed drugą ofertą.
-
-3. Nazwa oferty na Allegro może pochodzić z produktu w katalogu, bo aplikacja wysyła tylko nazwę produktu. Tak samo jest na `main`. Propozycja: wysyłać też własną nazwę oferty.
-4. Buty „bez marki”: Allegro może połączyć różne modele w jeden produkt i odmówić kolejnej oferty (`tech-notes.md`). Propozycja: sprawdzić istniejące oferty produkcyjne, tylko odczyt i za zgodą.
+1. Sprzedaż przed zapisaniem numeru oferty: bardzo mało prawdopodobna, bez zadania.
+2. Nazwa oferty wzięta z produktu w katalogu: poza F1, trzeba by potem edytować ofertę. Osobna funkcja.
+3. „Bez marki”: produkcja sprawdzona odczytem Firestore. Zamiana „inna” na „bez marki” zostaje, bo część wystawionych produktów nadal ma starą wartość. Czy produkcyjne oferty różnych modeli dzielą produkt na Allegro, nie wiadomo, bo baza tego nie zapisuje.
+4. Sygnatura po poprawce kodu producenta: czeka na odpowiedź.
 
 ## Do podsumowania
 

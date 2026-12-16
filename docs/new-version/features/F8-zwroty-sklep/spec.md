@@ -202,9 +202,21 @@ Dochodzą do tego maile: jednorazowy link, nowy kod, zwrot wstrzymany, zwrot odr
 
 **Koszty:** zwrot opłaca sklep, jak dziś. [InPost podaje](https://szybkiezwroty.pl), że płaci się tylko za paczki nadane, a samo wygenerowanie kodu nic nie kosztuje. Cena przy API do potwierdzenia z opiekunem.
 
-**Klucze InPost:** [dokumentacja](https://developers.inpost-group.com/authentication) każe prosić o nie zespół integracji. Samodzielne generowanie na `merchant.inpost-group.com` InPost dopiero wdraża. Obecny token ShipX to osobne dane dostępowe. Potrzebne są `client_id` i `client_secret` z zakresami `api:returns:read`, `api:returns:write` i `api:tracking:read`, dla środowiska testowego i produkcyjnego, oraz `organizationId`. Najpierw sprawdzić, czy konto ma już dostęp do `merchant.inpost-group.com`.
+**Klucze InPost** (sprawdzone 2026-12-16). Potrzebne są `client_id` i `client_secret` z zakresami `api:returns:read`, `api:returns:write` i `api:tracking:read` oraz `organizationId`. Klucze są osobne dla środowiska testowego (`stage-api.inpost-group.com`) i produkcyjnego (`api.inpost-group.com`). Token ShipX ich nie zastępuje.
 
-Starsze REST API wymaga takich samych kluczy od InPost. Najstarsze [API XML](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/98795521) działa na login i hasło Managera Paczek, ale InPost oznaczył je jako wycofywane, więc go nie używamy.
+- **Droga:** napisać na integracja@inpost.pl z listą zakresów. InPost przysyła zaproszenie do `merchant.inpost-group.com` i tam generuje się klucze ([instrukcja wtyczki WooCommerce](https://developers.inpost-group.com/plugins/woocommerce), [uwierzytelnianie](https://developers.inpost-group.com/authentication)). Droga zapasowa to [formularz wsparcia](https://inpost.pl/formularz-wsparcie), powód „Udzielenie dostępu do API”.
+- **„Tworzenie organizacji tymczasowo wyłączone”:** InPost nigdzie nie opisuje tego komunikatu, jego przyczyny ani terminu. [Status usług](https://developers.inpost-group.com/status) nie pokazuje awarii, ale portalu nie obejmuje. Najpewniej chodzi o stopniowe udostępnianie: samodzielna obsługa jest „w trakcie wdrażania” co najmniej od [stycznia 2026](https://web.archive.org/web/20260116100655/https://developers.inpost-group.com/authentication), a polscy klienci są w fazie [„Friends and Family”](https://developers.inpost-group.com/migration-guide). To wniosek, nie informacja od InPost.
+- **`organizationId`:** w Polsce wtyczki wymagają „brand ID”, a nie zwykłego ID organizacji. Ze złym ID połączenie i odczyt działają, a tworzenie przesyłek jest odrzucane. Specyfikacja Returns API tego nie wyjaśnia, więc trzeba spytać InPost.
+- **Umowa:** [Returns API](https://developers.inpost-group.com/returns) jest dla firm z aktywną umową logistyczną. Samo konto w Managerze Paczek może nie wystarczyć.
+- **Niepotwierdzone, pytania do InPost:** czy nasza firma ma już organizację, czy środowisko testowe można dostać bez produkcyjnej, jaki jest termin i cena zwrotu przez API.
+- **Proponowane zmienne:** `INPOST_GLOBAL_BASE_URL`, `INPOST_GLOBAL_CLIENT_ID`, `INPOST_GLOBAL_CLIENT_SECRET`, `INPOST_GLOBAL_ORGANIZATION_ID`. Testowe w `.env.dev`, produkcyjne tylko w Secret Managerze.
+
+**Starsze API zwrotów** nadal nie są wybrane. InPost 2026-08-05 oznaczył oba jako stare i [zachęca do przejścia](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/2020704257) na nowe. Daty wyłączenia nie podał.
+
+- [REST „Legacy”](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/1043791894): osobne klucze, testowe z integracja@inpost.pl, produkcyjne od opiekuna. Nie wymaga Merchant Portal. Zwraca kod i numer śledzenia. To pierwsza droga zapasowa, jeśli InPost jeszcze wydaje do niego dostęp.
+- [XML](https://dokumentacja-inpost.atlassian.net/wiki/spaces/PL/pages/98795521) (po angielsku „Deprecated”): wysyła login i hasło Managera Paczek w każdym żądaniu, a numer śledzenia podaje dopiero raport po nadaniu. Wymaga włączonej usługi szybkich zwrotów. Ostateczność.
+
+Zmiana API to decyzja użytkownika.
 
 ## 8. Bezpieczeństwo
 
@@ -288,7 +300,7 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 
 ## 11. Ryzyka
 
-- **Czas oczekiwania na klucze InPost.** Blokuje etapy 4 i 5, więc prośbę warto wysłać teraz.
+- **Czas oczekiwania na klucze InPost.** Prośba wysłana 2026-12-16. Do odpowiedzi InPost całe wdrożenie czeka (§12).
 - **Klienci nadal trafią do formularza InPost**, dopóki sklep jest widoczny na szybkiezwroty.pl i w aplikacji. W kodzie panelu InPost jest ustawienie „Pokaż na stronie głównej”. Nie sprawdzono, czy ukrywa też bezpośredni link i aplikację.
 - **Śledzenie zwrotów przez Tracking API** trzeba sprawdzić na środowisku testowym.
 - **Zwroty ręczne w panelu P24.** System ich nie widzi, więc może podpowiedzieć wpłatę, którą już oddano. Do sprawdzenia w piaskownicy, czy P24 odrzuca zwrot ponad wpłatę i czy API pokazuje wcześniejsze zwroty.
@@ -332,5 +344,6 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 | 2026-12-11 | Strona klienta: wariant D złożony z A, B i C, zaakceptowany | użytkownik |
 | 2026-12-11 | Panel pracownika: wariant A | użytkownik |
 | 2026-12-11 | Bez zwrotu wpłaty z zamówienia i przy jego odrzucaniu. Zastępuje wcześniejsze ustalenie | użytkownik |
+| 2026-12-16 | Wdrożenie F8 nie rusza przed odpowiedzią InPost w sprawie dostępu do Returns API. Zastępuje start bez kluczy | użytkownik |
 
 **Otwarte:** ostateczna treść maili (§7), wybierana przy wdrażaniu.

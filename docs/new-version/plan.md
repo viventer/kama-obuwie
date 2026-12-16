@@ -223,6 +223,7 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F7 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F1 K1 (publikacja) wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-16 | F8: wdrożenie rusza dopiero po odpowiedzi InPost w sprawie Returns API | nie znamy ceny ani warunków, a bez kodów formularz i tak byłby wyłączony | użytkownik |
 | 2026-12-16 | F1 K2: import opisu z wymieszaną specyfikacją przenosi całe pole z ostrzeżeniem, bez automatycznego wycinania. Ostrzeżenie nie blokuje „Gotowe” | propozycja wycinania odrzucona | użytkownik |
 | 2026-12-16 | F1 K2: „Wgraj gotowe” dla zdjęć AI zrobionych poza panelem, z oznaczeniem AI i bez usuwania tła | bez tego trafiałyby na Allegro bez wymaganego oznaczenia | użytkownik |
 | 2026-12-16 | F4: spec gotowa do implementacji, bez osobnej makiety. Teksty Sol (`openai/gpt-6.2-sol`), specyfikacja Luna. Cecha bez pokrycia w danych daje uwagę, a nie blokadę | projekt F4 | użytkownik |

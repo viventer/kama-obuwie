@@ -8,13 +8,12 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 |---|---|---|
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
-| Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
-| S1 | `feature/F1-wystawianie-s1` | scalona 2026-12-16 (`01b550fc`). Na gałęzi części: 251 unit, 174 int |
-| C2, I1 | `feature/F1-wystawianie-{c2,i1}` | scalone 2026-12-16, z poprawkami koordynatora w `stages`, `importRules` i stronie importu. Na gałęzi: 263 unit, 177 int. Import opisu obejmuje też inne wersje robocze (jak w makiecie D) |
-| F1b | własna, scala koordynator K2 | w toku od 2026-12-16. Testy całości czekają na S1, ekran na C1: dać znać po scaleniu fali 1 (wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`) |
-| F2–F5 | – | czekają: F2 i F3 na falę 1 |
+| Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | scalona 2026-12-16, razem z `main` z F11 (`e67a5ca8`). Pełne `npm run check`: 265 unit, 189 int, build. W przeglądarce niesprawdzona |
+| Fala 2: W1, P1 | `feature/F1-wystawianie-{w1,p1}` | w toku. TEST_SLOT: W1 11, P1 12. Scalanie: W1, P1 |
+| F1b | własna, scala koordynator K2 | w toku. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`, wie o końcu fali 1 |
+| F2, F3 | własne, scala koordynator K2 | mogą ruszyć od 2026-12-16. F4 i F5 po scaleniu F2 albo F3 |
 
-Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Otwartych pytań do użytkownika nie ma.
+Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
 ## Potwierdzenie ustaleń
 
@@ -90,7 +89,7 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 - Słowo „krem” w tekście daje uwagę o kolorze „kremowy”.
 - Próg 3 minut w grupowaniu zdjęć do dostrojenia przy odbiorze.
 
-## Wspólny brief fali 1
+## Wspólny brief agentów
 
 **Lektura przed kodem:** główny `AGENTS.md`, `docs/new-version/AGENTS.md`, `docs/architecture.md`, `docs/testing.md`, sekcje `docs/NOTES.md` o zadaniu, a w tym katalogu `spec.md`, `implementation.md` (§4–§7, §9, części K2), `tech-notes.md` i ten plik. Interfejs: także makieta D (`mockup/wystawianie-d.*`, `mockup/f1.*`) i `plan-d.md`. Potem komentarze kontraktu w `src/modules/drafts`, są wiążące.
 
@@ -102,12 +101,12 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 
 | Agent | Pliki |
 |---|---|
-| S1 | `drafts/server/{drafts,imports,photos,store,queries,lock,storage,service}.ts`, `tests/int/drafts/*` (bez plików wysyłki) |
-| I1 | `drafts/components/import/*`, `drafts/client/*`, `drafts/server/uploads.ts`, `drafts/importRules.ts`, `drafts/photoGroups.ts` i ich testy, `tests/int/drafts/uploads.test.ts` |
-| C1 | `drafts/components/{list,card}/*`, `drafts/components/stages/{Photos,Basics}Stage.tsx`, `stages/photos/*` bez `PhotoProcessing.tsx`, `stages/basics/*`, w `catalog` zdjęcia (`PhotosReorder`, `uploaders/*`) i tabele rozmiarów |
-| C2 | `drafts/components/stages/{Parameters,Titles,Description}Stage.tsx`, `stages/{parameters,titles,description}/*` bez plików `*Ai.tsx`, w `catalog/components` katalogi `parameters`, `description`, `form`, w `offers` tylko wydzielenie wspólnej części z `TitlesField` i `MerchantCenterField` |
+| W1 | `drafts/server/{publish,fix}.ts`, `deleteDraft` w `drafts/server/drafts.ts` i `publicationRefusal.ts` (sprzątanie), `stages/PublishStage.tsx`, `stages/publish/*`, `drafts/components/result/*`, wpięcie wyniku i poprawki w `drafts/components/card/*`, `hooks/useDraftCard.ts` i `src/app/admin-panel/drafts/[id]`, rejestr `background-actions/server/operations.ts` (tylko `onFinished`), w `offers` adres „Popraw” i najmniejsze potrzebne dopiski w usługach, testy int |
+| P1 | `OffersDataTable` i odczyt listy ofert, strona produktu w sklepie (kolor domyślny), `products/images/[id]`, `PhotosDownloadButton`, archiwum surowych zdjęć (`catalog`, nowy plik w `drafts/server` i przycisk w etapie Zdjęcia), `src/modules/stats`, `src/app/admin-panel/page.tsx`, menu, stare ekrany do usunięcia |
 
-Pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `actions`, `stages`, `transitions`, `description`, `colors`, `parameters`, `modelKey`, `saveQueue`, `revision`, `publicationState`, `fixtures`, `hooks/useDraftCard`, `stages/types`) zmienia koordynator. Gdy kontrakt ma lukę: rób resztę, a lukę i proponowaną zmianę opisz w odpowiedzi. Błąd, bez którego nie da się iść dalej, popraw najmniejszą zmianą w osobnym commicie i wymień go w odpowiedzi.
+Równolegle F1b zmienia `drafts/server/{cutout,uploads}.ts`, `stages/photos/PhotoProcessing.tsx` i dopisuje po jednej linii w `drafts.ts` i `imports.ts`, a F2 i F3 są właścicielami `ParametersStage`, `TitlesStage` i ich katalogów. W `actions.ts` i `service.ts` każdy tylko dopisuje swoje linie.
+
+Pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `actions`, `stages`, `transitions`, `description`, `colors`, `parameters`, `modelKey`, `saveQueue`, `revision`, `publicationState`, `fixtures`, `hooks/useDraftCard`, `stages/types`) zmienia koordynator, oprócz plików z tabeli. Gdy kontrakt ma lukę: rób resztę, a lukę i proponowaną zmianę opisz w odpowiedzi. Błąd, bez którego nie da się iść dalej, popraw najmniejszą zmianą w osobnym commicie i wymień go w odpowiedzi.
 
 **Zasady.** Istniejących części używaj albo wydziel z nich wspólną część, nie kopiuj. Wydzielenie nie zmienia zachowania starych ekranów. Kod, komentarze i testy po angielsku, teksty dla użytkownika po polsku ze spec i makiety. Komponenty shadcn, dostępność z klawiatury, bez `any`, bez nowych zależności, bez warstw i opcji na zapas. Mało testów, tylko z `docs/testing.md`, bez testów komponentów.
 

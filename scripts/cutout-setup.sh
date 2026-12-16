@@ -69,7 +69,8 @@ Changes:
   - enable APIs: Cloud Run, Cloud Build, Artifact Registry, IAM, Logging, Storage, Secret Manager
   - image repository "$repository" (keeps the 3 newest versions)
   - service accounts cutout-run (no roles) and cutout-build (builds and deploys only this service)
-  - build and deploy the service "$service" from THIS checkout (not from the branch production)
+  - build and deploy the service "$service" from THIS checkout (not from the branch production); for the first
+    deployment cutout-build gets roles/run.developer on the whole project, then only on this service
   - $app_account may call the service
   - private bucket $model_bucket with a backup copy of the model, bucket $source_bucket for build sources
   - Cloud Build trigger "cutout" on ^production$

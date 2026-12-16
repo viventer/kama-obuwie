@@ -7,7 +7,11 @@ import {
   restoreCutout,
   retryCutout,
 } from "@/modules/drafts/server/cutout";
-import { saveDraftStage } from "@/modules/drafts/server/drafts";
+import {
+  deleteDraft,
+  postponeColor,
+  saveDraftStage,
+} from "@/modules/drafts/server/drafts";
 import { deleteImport, saveImport } from "@/modules/drafts/server/imports";
 import { lockDraft } from "@/modules/drafts/server/lock";
 import { addPhotoVersion } from "@/modules/drafts/server/photos";
@@ -279,6 +283,53 @@ describe("the cutout of uploaded photos", () => {
     await run(deleted);
     expect((await getAction(actionId))?.state).toBe("succeeded");
     expect(serviceCalls()).toHaveLength(2);
+  });
+
+  it("closes the error of a photo replaced during the last attempt (K14)", async () => {
+    const [id] = await importWith("late");
+    fake.mode.cutout = "busy";
+    await requestCutout(anna, [id]);
+    await run(id, id);
+    fake.beforeCutout = async () => {
+      await replace(id);
+    };
+    await run(id);
+
+    expect(await item(id)).toMatchObject({
+      state: "succeeded",
+      result: { text: "Podmienione ręcznie" },
+    });
+  });
+
+  it("closes the error of a photo whose color was put aside or whose model was deleted (K14)", async () => {
+    const draftId = randomUUID();
+    const draft = await savedDraft(draftId);
+    const [color, other] = draft.colors;
+    const [moved] = color.photoIds;
+    const [deleted] = other.photoIds;
+    for (const id of [moved, deleted])
+      await savedPhoto(id, { draftId, state: "processing" });
+    fake.mode.cutout = "no_subject";
+    await requestCutout(anna, [moved, deleted]);
+    actionId = `cutout-${draftId}`;
+    await run(moved, deleted);
+
+    const { newDraftId } = await postponeColor(anna, {
+      draftId,
+      colorId: color.id,
+      ...basisOf(),
+    });
+    fake.mode.cutout = "ok";
+    await retryCutout(anna, { photoId: moved });
+    await run(moved);
+    expect((await photo(moved)).state).toBe("ready");
+    expect((await item(moved)).state).toBe("succeeded");
+
+    await deleteDraft(anna, { draftId: newDraftId });
+    await deleteDraft(anna, { draftId });
+    await run(deleted);
+    expect((await getAction(actionId))?.state).toBe("succeeded");
+    expect(serviceCalls()).toHaveLength(3);
   });
 
   it("tries a busy service again after 1 and 5 minutes (K11)", async () => {

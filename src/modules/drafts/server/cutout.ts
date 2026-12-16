@@ -8,7 +8,9 @@ import { DataError } from "@/server/background-actions/errors";
 import {
   addActionItems,
   getAction,
+  getActionItems,
   getActiveItems,
+  getFailedActions,
 } from "@/server/background-actions/service";
 import type {
   ActionSummary,
@@ -131,8 +133,29 @@ async function reject(photoId: string, reason: string): Promise<PerformResult> {
   });
   if (!photo) return REMOVED;
   if (photo.state === "ready") return REPLACED;
-  if (!(await isPhotoInUse(photo))) return REMOVED;
+  if (await isRemoved(photo)) return REMOVED;
   throw new DataError(reason, fixOf(photo));
+}
+
+/**
+ * Taken out of the model or the import. Not in a model that was published: there a photo added in "Popraw" is in no
+ * color until the correction is saved.
+ */
+async function isRemoved(photo: DraftPhotoWithId): Promise<boolean> {
+  if (await isPhotoInUse(photo)) return false;
+  const draft = photo.draftId ? await readDraft(photo.draftId) : null;
+  return !draft?.publication;
+}
+
+/** The result of a photo that does not need the service, or null. */
+async function resultWithoutService(
+  photo: DraftPhotoWithId | undefined,
+  isFirstRun: boolean,
+): Promise<PerformResult | null> {
+  if (!photo) return REMOVED;
+  if (isReplaced(photo)) return REPLACED;
+  // Right after the upload a photo is in no color and no group yet, and it has to be done all the same.
+  return !isFirstRun && (await isRemoved(photo)) ? REMOVED : null;
 }
 
 export const cutoutOperation: BackgroundOperation = {
@@ -144,12 +167,10 @@ export const cutoutOperation: BackgroundOperation = {
 
   async perform(item, context) {
     const photo = await readPhoto(item.key);
-    if (!photo) return REMOVED;
-    if (isReplaced(photo)) return REPLACED;
+    const isFirstRun = context.attempt === 1 && !item.retriedBy;
+    const early = await resultWithoutService(photo, isFirstRun);
+    if (!photo || early) return early ?? REMOVED;
     if (photo.ai || !photo.rawPath) return {};
-    // Right after the upload a photo is in no color and no group yet, and it has to be done all the same.
-    const firstRun = context.attempt === 1 && !item.retriedBy;
-    if (!firstRun && !(await isPhotoInUse(photo))) return REMOVED;
 
     const [source, target] = await Promise.all([
       signedUrl(photo.rawPath, "read"),
@@ -159,7 +180,16 @@ export const cutoutOperation: BackgroundOperation = {
       source,
       target,
       signal: context.signal,
+    }).catch(async (error: unknown) => {
+      // `settleCutout` leaves a running item alone, so a photo replaced or removed meanwhile is nobody's error here.
+      const late = await resultWithoutService(
+        await readPhoto(item.key),
+        isFirstRun,
+      );
+      if (!late) throw error;
+      return { status: "not_needed" as const, late };
     });
+    if (result.status === "not_needed") return result.late;
     if (result.status === "rejected")
       return reject(photo.id, REJECTIONS[result.reason]);
     return saveResult(photo.id);
@@ -198,10 +228,35 @@ async function startPhotos(
   });
 }
 
-function byAction(photos: DraftPhotoWithId[]): Map<string, DraftPhotoWithId[]> {
+/**
+ * Photo id → failed action, for photos added in a card. Their action is named after the model, and "Odłóż kolor" takes
+ * them to another one, so the error would stay in the old action. The action of an import stays the same.
+ */
+async function findErrors(
+  photos: DraftPhotoWithId[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  const ids = new Set(
+    photos.filter(({ importId }) => !importId).map(({ id }) => id),
+  );
+  if (ids.size === 0) return found;
+  for (const { id } of await getFailedActions(cutoutOperation.type))
+    for (const { key, state } of await getActionItems(id))
+      if (
+        ids.has(key) &&
+        (state === "data_error" || state === "transient_error")
+      )
+        found.set(key, id);
+  return found;
+}
+
+function byAction(
+  photos: DraftPhotoWithId[],
+  errors: ReadonlyMap<string, string> = new Map(),
+): Map<string, DraftPhotoWithId[]> {
   const groups = new Map<string, DraftPhotoWithId[]>();
   for (const photo of photos) {
-    const id = cutoutActionId(photo);
+    const id = errors.get(photo.id) ?? cutoutActionId(photo);
     groups.set(id, [...(groups.get(id) ?? []), photo]);
   }
   return groups;
@@ -313,7 +368,9 @@ export async function retryCutout(
 
   let action: ActionSummary | null;
   try {
-    action = await addToAction(actor, cutoutActionId(photo), [photo]);
+    const errors = await findErrors([photo]);
+    const actionId = errors.get(photoId) ?? cutoutActionId(photo);
+    action = await addToAction(actor, actionId, [photo]);
   } catch (error) {
     if (error instanceof AppError) throw error;
     logError("drafts.retryCutout", error, photoId);
@@ -381,7 +438,10 @@ export async function settleCutout(
         photo.state !== "uploading" &&
         (photo.state !== "ready" || isReplaced(photo)),
     );
-    for (const [actionId, group] of byAction(unsettled)) {
+    for (const [actionId, group] of byAction(
+      unsettled,
+      await findErrors(unsettled),
+    )) {
       const action = await getAction(actionId);
       if (
         !action ||

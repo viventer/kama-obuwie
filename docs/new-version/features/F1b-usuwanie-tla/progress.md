@@ -8,8 +8,8 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 | A1 | `feature/F1b-a1` | 0 | scalona 2026-12-16 (`37eaf50f`), review R1 bez uwag blokujących |
 | U1 | `feature/F1b-u1` | 1 | scalona 2026-12-16. Usługa działa w dev, po pomiarze 4 vCPU i 8 GiB (pierwsze zdjęcie 44 s, kolejne 26–36 s) |
 | P1 | `feature/F1b-p1` | 2 | fale 1 i 2 scalone. Pełne `check` zielone na `29c8bf94` (276 unit, 208 int, build) |
-| R1 całości | – | 0 | w toku |
-| V1 | `feature/F1b-v1` (tylko stack) | 1 | w toku, stack zostaje do odbioru |
+| R1 całości | – | 0 | na `29c8bf94`, uwagi 1–4 poprawione. Fala 2 K2 scalona (`941cf404`), stare dokumenty po nieudanej publikacji sprząta `preparePhotoChange` |
+| V1 | `feature/F1b-v1` (tylko stack) | 1 | w toku. Po nim sprawdzić poprawki na nowym kodzie, zatrzymać stack i dać znać F6. Odbiór razem z całym wystawianiem, na stacku K2 |
 
 Wdrożone w projekcie dev: usługa `cutout` (europe-west4), konta `cutout-run` i `cutout-build`, repozytorium obrazów `cutout`, zasobniki `kama-obuwie-ap_cloudbuild` i `kama-obuwie-ap-cutout-model`. Adres usługi jest w `.env.dev` głównego checkoutu.
 

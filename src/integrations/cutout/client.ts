@@ -12,28 +12,12 @@ import { logError } from "@/server/errors";
  * work with the old and the new other side.
  */
 
-/**
- * Signed addresses of our Storage. int tests sign against the Storage emulator, which answers on its own address over
- * http; the server refuses to start with an emulator outside a demo project (`assertEmulatorsOnlyWithDemoProject`).
- */
-function isStorageUrl(url: string): boolean {
-  const emulator = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
-  return (
-    url.startsWith("https://storage.googleapis.com/") ||
-    (Boolean(emulator) && url.startsWith(`http://${emulator}/`))
-  );
-}
-
-const storageUrl = z
-  .url()
-  .refine(isStorageUrl, "The address must point to Storage");
-
 /** `POST {CUTOUT_SERVICE_URL}/cutout`: read the raw photo from `source`, PUT the result to `target`. */
-export const CutoutRequestSchema = z.object({
-  source: storageUrl,
-  target: storageUrl,
-});
-export type CutoutRequest = z.infer<typeof CutoutRequestSchema>;
+export type CutoutRequest = {
+  /** Signed addresses of our Storage. The service refuses others. */
+  source: string;
+  target: string;
+};
 
 export const CutoutResultSchema = z.discriminatedUnion("status", [
   /** 200: the file is saved under `target`. */

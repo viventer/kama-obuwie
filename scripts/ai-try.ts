@@ -8,9 +8,10 @@
  * inny plik, np. z danymi, które nie mogą trafić do publicznego repozytorium. `--photos`: folder, w którym leżą pliki
  * o ścieżkach z wejścia. Bez niego próba idzie bez zdjęć. `--model` wyłącza modele zapasowe.
  */
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { parseArgs, parseEnv } from "node:util";
 import { z } from "zod";
 // biome-ignore lint/style/noRestrictedImports: the only caller outside the engine (F12 §5), local and with the dev key.
 import { GatewayCallError, generateObject } from "@/integrations/ai/client";
@@ -26,6 +27,10 @@ const ExamplesSchema = z
 function refuseProduction(): void {
   if (publicEnv.nodeEnv === "production" || process.env.K_SERVICE)
     throw new Error("Refusing: ai-try works only locally, with the dev key.");
+  // A key of the shell wins over the file.
+  const { AI_GATEWAY_API_KEY } = parseEnv(readFileSync(".env.local", "utf8"));
+  if (process.env.AI_GATEWAY_API_KEY !== AI_GATEWAY_API_KEY)
+    throw new Error("Refusing: the key is not the one of .env.local.");
 }
 
 async function main() {

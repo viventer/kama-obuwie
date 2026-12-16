@@ -14,6 +14,8 @@ import {
 } from "../../drivers/ai";
 import { savedDraft } from "../../drivers/drafts";
 import { fake } from "../../drivers/fakeServices";
+import { buildOffer } from "../../fixtures/offer";
+import { buildProduct } from "../../fixtures/product";
 import { isolateTests } from "../../support/intTests";
 
 const CODE = "TR-9014";
@@ -91,6 +93,28 @@ describe("AI titles", () => {
     expect(sent).toContain(white.title);
     expect(sent).toContain("Materiał zewnętrzny: filc");
     expect(sent).not.toContain(CODE);
+  });
+
+  it("follows the title of the offer when the color joins a published model (K5)", async () => {
+    await draftWithColors({ addsColorTo: "product-1" });
+    const title = "BOTKI DAMSKIE Z Oferty Na Obcasie Klocku Eleganckie Wygodne";
+    await adminDB
+      .collection("products")
+      .doc("product-1")
+      .set(
+        buildProduct({
+          colorVariants: [{ color: "biały" }, { color: "szary" }],
+          // The offer of the first color is gone.
+          offersIds: { biały: "offer-gone", szary: "offer-1" },
+        }),
+      );
+    await adminDB
+      .collection("offers")
+      .doc("offer-1")
+      .set(buildOffer({ title }));
+
+    await generate(GOOD);
+    expect(JSON.stringify(fake.aiRequests[0].body)).toContain(title);
   });
 
   it("refuses without the lock and without a category, before anything is asked (K13, K14)", async () => {

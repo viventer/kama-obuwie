@@ -1,7 +1,9 @@
 /** A value of a parameter that names leather, and one that says it is not real. */
 const LEATHER = /skór/i;
-const NOT_REAL = /\beko|ekologiczn|syntetyczn|sztuczn/i;
-const CALLED_REAL = /skórzan|skór\p{L}*\s+naturaln/iu;
+const NOT_REAL =
+  /\beko|ekologiczn|syntetyczn|sztuczn|skóropodobn|imitacj|wegańsk|\bPU\b/i;
+const CALLED_REAL =
+  /sk[óo]rzan|sk[óo]r\p{L}*\s+(?:naturaln|prawdziw)|(?:naturaln|prawdziw)\p{L}*\s+sk[óo]r/iu;
 
 export const saysRealLeather = (text: string): boolean =>
   CALLED_REAL.test(text);

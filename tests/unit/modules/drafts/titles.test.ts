@@ -114,10 +114,20 @@ const RULES: {
     },
     out: [],
   },
+  {
+    in: ["Botki damskie ocieplane czarne"],
+    with: {
+      facts: [fact("Cechy", "nieocieplane")],
+      similarTitles: ["Botki damskie ocieplane białe"],
+      instruction: "Druga, ale bez słowa ocieplane.",
+    },
+    out: [],
+  },
+  { in: ["Botki damskie anty-poslizgowe czarne"], out: [] },
   // Ecological leather is not leather.
   { in: [LEATHER], with: { facts: [ECO] }, out: [] },
   {
-    in: ["Botki damskie ze skóry naturalnej"],
+    in: ["Botki damskie ze skóry naturalnej", "Botki z naturalnej skóry"],
     with: { facts: [ECO] },
     out: [],
   },
@@ -134,6 +144,11 @@ const RULES: {
   {
     in: [LEATHER],
     with: { facts: [ECO], instruction: "Napisz, że są skórzane." },
+  },
+  {
+    in: [LEATHER],
+    with: { facts: [ECO], instruction: "Usuń słowo skórzane, dodaj zimowe." },
+    out: [],
   },
   // Repeated, also with other letters; the spaces go first.
   {

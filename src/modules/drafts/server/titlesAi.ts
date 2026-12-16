@@ -68,7 +68,7 @@ function factsOf({ parameters, features }: ProductDraft): TitlesInput["facts"] {
 const firstTitle = (colors: DraftColor[]): string | null =>
   colors.map(({ title }) => title.trim()).find(Boolean) ?? null;
 
-/** The title of the offer of the first color of a published model. */
+/** The title of the offer of the first color of a published model, or of the next one when that offer is gone. */
 async function offerTitle(
   actor: Actor,
   productId: string,
@@ -77,14 +77,18 @@ async function offerTitle(
   if (!product) return null;
   const offersIds = product.offersIds ?? {};
   // The map has no order of its own, the colors of the product have. An old product has a list instead of a map.
-  const [offerId] = [
+  const ids = [
     ...(product.colorVariants ?? []).flatMap(
       (variant) => offersIds[getColorVariantName(variant)] ?? [],
     ),
     ...Object.values(offersIds),
   ];
-  if (typeof offerId !== "string") return null;
-  return (await getOffer(actor, offerId))?.title?.trim() || null;
+  for (const id of ids) {
+    const title =
+      typeof id === "string" && (await getOffer(actor, id))?.title?.trim();
+    if (title) return title;
+  }
+  return null;
 }
 
 /** The title the new one follows: of the model the color joins or waits for, else of another color of this draft. */

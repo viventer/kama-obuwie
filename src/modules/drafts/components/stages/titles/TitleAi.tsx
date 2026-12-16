@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
@@ -83,11 +83,18 @@ function TitleProposals({
       });
     },
   });
+  const isShown = useRef(true);
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
   const limit = titleLimit(sizesOf(context.sizingTable));
 
   /** Sets the title of this color, with `only` when the field still holds that one. */
   const setTitle = (title: string, only?: string) =>
-    void save((current) => ({
+    save((current) => ({
       ...current,
       colors: current.colors.map((other) =>
         other.id === color.id && (only === undefined || other.title === only)
@@ -102,10 +109,14 @@ function TitleProposals({
     setIsChoosing(true);
     const previous = color.title;
     if (title !== previous) {
-      setTitle(title);
+      void setTitle(title);
       showToast("Tytuł zmieniony.", "default", undefined, {
         label: "Cofnij",
-        onClick: () => setTitle(previous, title),
+        onClick: async () => {
+          // The toast outlives the card, but the card is what saves.
+          if (!(await setTitle(previous, title)) && !isShown.current)
+            showToast("Otwórz model, żeby cofnąć zmianę tytułu.", "error");
+        },
       });
     }
     // Accepted only once saved, because the server compares the saved title with the version.

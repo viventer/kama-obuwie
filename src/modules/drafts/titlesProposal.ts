@@ -105,19 +105,37 @@ const NOT_ALLOWED = /[^a-ząćęłńóśźż \-/&,.]/i;
 const ADVERTISING =
   /(?<!\p{L})(?:tani|najta|okazj|nowoś|promocj|wyprzeda|przecen|rabat|gratis|(?:hit|zł)(?!\p{L}))/iu;
 
-/** Stems of features that have to come from the data of the model. */
+/** Stems of features that have to come from the data of the model, written as `plain` does. */
 const FEATURES = [
-  "skór",
+  "skor",
   "zamsz",
   "wodoodporn",
   "ociepl",
   "polsk",
   "zdrowotn",
   "ortopedyczn",
-  "antypoślizg",
-];
+  "antyposlizg",
+].map((stem) => ({ stem, said: new RegExp(`(?<!nie\\s?)${stem}`) }));
+
+/** Without Polish letters and hyphens, so "anty-poślizgowe" and "antyposlizgowe" are the same word. */
+const plain = (text: string): string =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}|-/gu, "")
+    .replaceAll("ł", "l");
 
 const NEGATIVE = /^(?:nie|brak|bez)(?!\p{L})/iu;
+
+/** The parts of an instruction that ask for something: "usuń słowo skórzane" does not say that the shoe is leather. */
+const wishesOf = (instruction: string | null): string =>
+  (instruction ?? "")
+    .split(/[,.;!?\n]|(?<!\p{L})(?:ale|tylko|lecz)(?!\p{L})/iu)
+    .filter(
+      (part) =>
+        !/(?<!\p{L})(?:nie|bez|usuń|usun|wyrzuć|skreśl)(?!\p{L})/iu.test(part),
+    )
+    .join("\n");
 
 const brandPattern = (brand: string, flags = "iu") =>
   new RegExp(
@@ -128,26 +146,28 @@ const brandPattern = (brand: string, flags = "iu") =>
 export const hasBrand = (title: string, brand: string): boolean =>
   brand.trim() !== "" && brandPattern(brand).test(title);
 
-const tidy = (title: string): string => title.trim().replace(/\s+/g, " ");
+const tidy = (title: string): string =>
+  title.normalize("NFC").trim().replace(/\s+/g, " ");
 
 /** The titles that keep every rule of spec §5, in the order of the model. */
 export function usableTitles(titles: string[], input: TitlesInput): string[] {
   const { brand, mentionBrand, facts, patternTitle, instruction } = input;
   // "Wodoodporne: nie" is not a waterproof shoe.
-  const covered = [
-    ...facts
-      .filter(({ value }) => !NEGATIVE.test(value.trim()))
-      .flatMap(({ name, value }) => [name, value]),
-    patternTitle ?? "",
-    instruction ?? "",
-  ]
-    .join("\n")
-    .toLowerCase();
+  const wishes = wishesOf(instruction);
+  const covered = plain(
+    [
+      ...facts
+        .filter(({ value }) => !NEGATIVE.test(value.trim()))
+        .flatMap(({ name, value }) => [name, value]),
+      patternTitle ?? "",
+      wishes,
+    ].join("\n"),
+  );
   const values = facts.map(({ value }) => value);
-  const asksForLeather = saysRealLeather(instruction ?? "");
+  const asksForLeather = saysRealLeather(wishes);
 
   const isUsable = (title: string): boolean => {
-    const text = title.toLowerCase();
+    const text = plain(title);
     const withoutBrand =
       mentionBrand && brand.trim()
         ? title.replace(brandPattern(brand, "giu"), "")
@@ -160,7 +180,7 @@ export function usableTitles(titles: string[], input: TitlesInput): string[] {
       !ADVERTISING.test(title) &&
       (mentionBrand || !hasBrand(title, brand)) &&
       FEATURES.every(
-        (stem) => !text.includes(stem) || covered.includes(stem),
+        ({ stem, said }) => !text.includes(stem) || said.test(covered),
       ) &&
       (asksForLeather || !callsFakeLeatherReal(title, values))
     );

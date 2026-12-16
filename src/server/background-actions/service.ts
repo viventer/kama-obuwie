@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Client } from "@upstash/qstash";
 import type { z } from "zod";
 import { type Actor, authorize } from "@/server/auth/permissions";
@@ -10,6 +10,7 @@ import { adminDB } from "@/server/firebase";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import {
   type ActionRef,
+  addItemsToAction,
   createActionRecord,
   markActionResolved,
   readLocks,
@@ -81,6 +82,48 @@ export async function startBackgroundAction<S extends z.ZodType>(
     { swallow: true },
   );
   return created.summary;
+}
+
+/**
+ * For an action that grows, e.g. with every uploaded photo: creates the action with this id, or adds to it. New items
+ * go to its end, finished ones run again and start with `verify`, active ones stay. Items that wait for a check, that a
+ * person settles right now or that were skipped by "Zatrzymaj" are not started. The author, the title and the settings
+ * stay those of the first call. An item of another action: AppError CONFLICT with its name, and nothing changes.
+ */
+export async function addActionItems<S extends z.ZodType>(
+  actor: Actor,
+  operation: BackgroundOperation<S>,
+  input: Pick<
+    StartActionInput<z.input<S>>,
+    "id" | "title" | "items" | "settings"
+  >,
+): Promise<ActionSummary> {
+  authorize(actor, "panel.access");
+  const settings = operation.settings.parse(input.settings);
+  const by = await personOf(actor);
+  const now = Date.now();
+  const ref = { id: input.id, type: operation.type };
+  const added = await addItemsToAction({
+    action: { ...ref, title: input.title, author: by },
+    items: input.items,
+    settings,
+    by,
+    now,
+  });
+  if (added.status === "conflict") throw lockConflict(added.name);
+  if (added.started.length === 0) return added.summary;
+
+  // Not the time, as in a manual retry: one item can finish and start again by two calls within a millisecond, and
+  // QStash would drop the second message as a duplicate.
+  const tag = `add:${randomUUID()}`;
+  await publish(
+    [
+      ...added.started.map((key) => itemMessage(ref, operation, key, tag)),
+      watchdogMessage(ref, now),
+    ],
+    { swallow: true },
+  );
+  return added.summary;
 }
 
 /** item key → action id, for the items of a type that wait, run, retry or wait for a check. For feature pages. */

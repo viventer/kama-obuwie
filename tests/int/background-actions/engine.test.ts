@@ -16,7 +16,10 @@ import {
   testOperation,
 } from "@/modules/background-actions/server/test-operation";
 import type { Actor } from "@/server/auth/permissions";
-import { startBackgroundAction } from "@/server/background-actions/service";
+import {
+  addActionItems,
+  startBackgroundAction,
+} from "@/server/background-actions/service";
 import {
   claimItem,
   readItems,
@@ -358,6 +361,34 @@ describe("background actions engine", () => {
     const summary = await readSummary(id);
     expect(summary).toMatchObject({ total: 4, counts: { succeeded: 2 } });
     expect(summary?.resolved).toBeUndefined();
+  });
+
+  it("runs items added to an action and verifies a finished one before it runs again", async () => {
+    const id = randomUUID();
+    const add = (actor: Actor, actionId: string, ...keys: string[]) =>
+      addActionItems(actor, testOperation, {
+        id: actionId,
+        title: "Akcja testowa",
+        items: keys.map((key) => ({ key, name: `Element ${key}` })),
+        settings: { label: actionId === id ? "Pierwsza" : "Inna", slowMs: 0 },
+      });
+    await add(anna, id, "aborted-1");
+    await run(id, "aborted-1", "aborted-1");
+    expect((await readSummary(id))?.state).toBe("succeeded");
+
+    expect(await add(kasia, id, "aborted-1", "ok-2")).toMatchObject({
+      state: "running",
+      author: { name: "Anna" },
+      total: 2,
+    });
+    expect(await refusal(add(kasia, randomUUID(), "ok-2"))).toBe("CONFLICT");
+    await run(id, "aborted-1", "ok-2");
+    // aborted-1 would fail again in `perform`: `verify` found it done.
+    expect(await item(id, "aborted-1")).toMatchObject({
+      state: "succeeded",
+      attempts: 1,
+    });
+    expect((await readSummary(id))?.state).toBe("succeeded");
   });
 
   it("stops only items that never started and runs the skipped ones later (K9)", async () => {

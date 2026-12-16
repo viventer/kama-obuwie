@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   ACTIONS_KEY,
   type ActionRef,
+  addItemsToAction,
   claimDecision,
   claimItem,
   clearTask,
@@ -15,6 +16,7 @@ import {
   RETENTION_MS,
   readItems,
   readLocks,
+  readSettings,
   readSummaries,
   readSummary,
   recordTaskFailure,
@@ -458,6 +460,149 @@ describe("background action store", () => {
       state: "running",
       stopped: { by: KASIA },
     });
+  });
+
+  it("adds items to a new, running and finished action without touching what a person or a worker holds", async () => {
+    const { ref, record } = newAction(["ok", "bad", "active"]);
+    const add = (keys: string[], now = T0) =>
+      addItemsToAction({
+        ...record,
+        action: { ...record.action, title: "Later title", author: KASIA },
+        items: keys.map((key) => ({ key, name: `Zdjęcie ${key}` })),
+        settings: { tags: ["later"] },
+        by: KASIA,
+        now,
+      });
+
+    // No action yet: created as by `createActionRecord`.
+    expect(await addItemsToAction({ ...record, by: ANNA })).toMatchObject({
+      status: "ok",
+      started: ["ok", "bad", "active"],
+      summary: { state: "running", total: 3, startedAt: T0 },
+    });
+    await finish(ref, "ok", outcome("succeeded"));
+    await finish(ref, "bad", outcome("data_error"));
+    const claim = { now: T0, deadline: T0 + 300_000, claimId: "worker" };
+    await claimItem(ref, "active", claim);
+
+    // Running: a new item goes to the end, finished ones start again, the one of a worker stays with it.
+    expect(await add(["new", "active", "bad", "ok"], T0 + 1)).toMatchObject({
+      status: "ok",
+      started: ["new", "bad", "ok"],
+      summary: { title: "Test", author: ANNA, total: 4 },
+    });
+    const items = await readItems(ref.id);
+    expect(items.map(({ key, index }) => [key, index])).toEqual([
+      ["ok", 0],
+      ["bad", 1],
+      ["active", 2],
+      ["new", 3],
+    ]);
+    expect(items[1]).toMatchObject({
+      state: "waiting",
+      attempts: 0,
+      verifyFirst: true,
+      retriedBy: KASIA,
+    });
+    expect(items[1]?.reason).toBeUndefined();
+    expect(items[2]).toMatchObject({ state: "running", claimId: "worker" });
+    expect(items[3]?.verifyFirst).toBeUndefined();
+    expect(await readSettings(ref.id)).toEqual({ tags: [] });
+    await expectConsistent(ref);
+
+    // Finished and resolved, with an item to check, one that Anna settles right now and a skipped one.
+    await saveItemResult(ref, "active", outcome("needs_check"), claim, T0);
+    await finish(ref, "ok", outcome("warning"));
+    await finish(ref, "bad", outcome("data_error"));
+    await stopActionItems(ref, ANNA, T0); // skips "new"
+    await claimDecision(ref, "ok", "warning", {
+      now: T0,
+      deadline: T0 + 300_000,
+      claimId: "anna",
+      by: ANNA,
+    });
+    await markActionResolved(ref.id, ANNA, T0);
+    const before = [await readSummary(ref.id), await readItems(ref.id)];
+    expect(await add(["active", "ok", "new"])).toMatchObject({
+      status: "ok",
+      started: [],
+    });
+    expect([await readSummary(ref.id), await readItems(ref.id)]).toEqual(
+      before,
+    );
+
+    const reopened = await add(["active", "ok", "new", "bad", "last"]);
+    expect(reopened).toMatchObject({ status: "ok", started: ["bad", "last"] });
+    const summary = await expectConsistent(ref);
+    expect(summary.state).toBe("running");
+    for (const mark of ["resolved", "stopped", "finishedAt"])
+      expect(summary).not.toHaveProperty(mark);
+  });
+
+  it("starts each item once when two calls add partly the same items, also as the last item ends", async () => {
+    // Each round is one race; either order of the calls must end in the same state.
+    for (let round = 0; round < 15; round++) {
+      const { ref, record } = newAction(["a", "b", "c"]);
+      const add = (keys: string[]) =>
+        addItemsToAction({
+          ...record,
+          items: keys.map((key) => ({ key, name: key })),
+          by: ANNA,
+        });
+      const startedBy = async (...calls: ReturnType<typeof add>[]) =>
+        (await Promise.all(calls)).flatMap((result) =>
+          result.status === "ok" ? result.started : [result.status],
+        );
+
+      // Both calls find no action: one creates it, the other one adds to it.
+      const created = await startedBy(add(["a", "b"]), add(["b", "c"]));
+      expect(created.sort()).toEqual(["a", "b", "c"]);
+      expect((await expectConsistent(ref)).total).toBe(3);
+
+      // The last item ends while its action gets a new item and two calls restart a finished one.
+      await finish(ref, "a", outcome("data_error"));
+      await finish(ref, "b", outcome("succeeded"));
+      const claim = { now: T0, deadline: T0 + 300_000, claimId: "last" };
+      await claimItem(ref, "c", claim);
+      const [started, saved] = await Promise.all([
+        startedBy(add(["a", "d"]), add(["a", "e"])),
+        saveItemResult(ref, "c", outcome("succeeded"), claim, T0),
+      ]);
+      expect(started.sort()).toEqual(["a", "d", "e"]);
+      expect(saved.status).toBe("saved");
+      const summary = await expectConsistent(ref);
+      expect(summary).toMatchObject({
+        state: "running",
+        total: 5,
+        counts: { waiting: 3, succeeded: 2 },
+      });
+      expect((await readItems(ref.id)).map((item) => item.index)).toEqual([
+        0, 1, 2, 3, 4,
+      ]);
+    }
+  });
+
+  it("refuses to add an item of another action and then changes nothing", async () => {
+    const holder = await startAction(["taken"]);
+    const { ref, record } = newAction(["free", "taken"], { type: holder.type });
+    const conflict = {
+      status: "conflict",
+      key: "taken",
+      name: "Zamówienie taken",
+      actionId: holder.id,
+    };
+    expect(await addItemsToAction({ ...record, by: ANNA })).toEqual(conflict);
+    expect(await readSummary(ref.id)).toBeNull();
+
+    const own = { ...record, items: record.items.slice(0, 1) };
+    await addItemsToAction({ ...own, by: ANNA });
+    await finish(ref, "free", outcome("data_error"));
+    const before = [await readSummary(ref.id), await readItems(ref.id)];
+    expect(await addItemsToAction({ ...record, by: ANNA })).toEqual(conflict);
+    expect([await readSummary(ref.id), await readItems(ref.id)]).toEqual(
+      before,
+    );
+    expect(await readLocks(ref.type)).toEqual({ taken: holder.id });
   });
 
   it("treats a lock of an action that no longer exists as free", async () => {

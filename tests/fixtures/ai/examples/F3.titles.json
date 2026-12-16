@@ -50,7 +50,8 @@
       "minLength": 60,
       "maxLength": 69,
       "instruction": null,
-      "images": []
+      "images": [],
+      "earlierInstructions": []
     }
   },
   {
@@ -108,7 +109,8 @@
       "minLength": 60,
       "maxLength": 69,
       "instruction": null,
-      "images": []
+      "images": [],
+      "earlierInstructions": []
     }
   },
   {
@@ -158,7 +160,8 @@
       "minLength": 60,
       "maxLength": 69,
       "instruction": null,
-      "images": []
+      "images": [],
+      "earlierInstructions": []
     }
   }
 ]

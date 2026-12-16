@@ -16,7 +16,8 @@ import {
   photoImports,
   toDocument,
 } from "@/modules/drafts/server/store";
-import { adminStorage } from "@/server/firebase";
+import { adminDB, adminStorage } from "@/server/firebase";
+import { buildCategory, buildSizingTable } from "../fixtures/category";
 
 const AT = "2026-12-16T10:00:00.000Z";
 
@@ -74,6 +75,38 @@ export async function savedPhoto(
       ),
     adminStorage.bucket().file(rawPath).save("jpg"),
   ]);
+}
+
+/**
+ * A draft that can be published: `colors.length` offers, because size 38 has 2 pairs and 39 none. Needs
+ * `connectFakeAllegro`.
+ */
+export async function completeDraft(
+  id: string,
+  change: Partial<ProductDraft> = {},
+): Promise<ProductDraft> {
+  await seedLists();
+  const { basics, offerSettings } = await savedDraft(id);
+  return savedDraft(id, {
+    categoryId: "category",
+    responsibleProducer: "Producent",
+    basics: {
+      ...basics,
+      sizingTableId: "sizing",
+      stockPerColor: false,
+      stock: { "38": 2, "39": 0 },
+    },
+    offerSettings: { ...offerSettings, addToMerchantCenter: false },
+    ...change,
+  });
+}
+
+async function seedLists(): Promise<void> {
+  await adminDB.collection("categories").doc("category").set(buildCategory());
+  await adminDB
+    .collection("sizingTables")
+    .doc("sizing")
+    .set(buildSizingTable({ allegroId: "size-table-1" }));
 }
 
 export const hasFile = async (photoId: string): Promise<boolean> =>

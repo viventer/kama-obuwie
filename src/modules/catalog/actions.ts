@@ -8,8 +8,6 @@ import { LegacyProductSchema } from "./legacy-schemas";
 import {
   CategorySchema,
   CategoryUpdateDataSchema,
-  ProductCreationStageSchema,
-  ProductPartialSchema,
   RootCategoryValues,
   SizingTableSchema,
 } from "./schemas";
@@ -24,56 +22,22 @@ import {
 import { listProducts } from "./server/queries";
 import {
   createCategory,
-  createProduct,
   createSizingTable,
   deleteCategory,
-  deleteProduct,
   deleteSizingTable,
   putSizingTable,
   saveSizingTable,
   updateCategory,
   updateLegacyProduct,
-  updateProduct,
 } from "./server/service";
 
 const IdSchema = z.object({ id: z.string().min(1) });
-
-export const createProductAction = createAction(
-  "catalog.createProduct",
-  ProductPartialSchema,
-  async (actor, product) => ({ id: await createProduct(actor, product) }),
-);
-
-export const updateProductAction = createAction(
-  "catalog.updateProduct",
-  IdSchema.extend({ data: ProductPartialSchema }),
-  async (actor, { id, data }) => updateProduct(actor, id, data),
-);
-
-/** Moves a product to another step of the creation flow, from the lists of that flow. */
-export const moveProductStageAction = createAction(
-  "catalog.moveProductStage",
-  IdSchema.extend({ stage: ProductCreationStageSchema }),
-  async (actor, { id, stage }) => {
-    await updateProduct(actor, id, { creationStage: stage });
-    refresh();
-  },
-);
 
 export const updateLegacyProductAction = createAction(
   "catalog.updateLegacyProduct",
   IdSchema.extend({ data: LegacyProductSchema }),
   async (actor, { id, data }) => {
     await updateLegacyProduct(actor, id, data);
-    refresh();
-  },
-);
-
-export const deleteProductAction = createAction(
-  "catalog.deleteProduct",
-  IdSchema,
-  async (actor, { id }) => {
-    await deleteProduct(actor, id);
     refresh();
   },
 );

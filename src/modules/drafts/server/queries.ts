@@ -33,7 +33,7 @@ import type {
   ImportData,
 } from "../types";
 import { readLocks } from "./lock";
-import { readPublication } from "./publish";
+import { readPublication } from "./publicationView";
 import { withUrls } from "./storage";
 import {
   draftOf,

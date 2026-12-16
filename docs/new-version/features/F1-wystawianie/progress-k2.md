@@ -9,9 +9,10 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | scalona 2026-12-16, razem z `main` z F11 (`e67a5ca8`). Pełne `npm run check`: 265 unit, 189 int, build. W przeglądarce niesprawdzona |
-| Fala 2: W1, P1 | `feature/F1-wystawianie-{w1,p1}` | w toku. TEST_SLOT: W1 11, P1 12. Scalanie: W1, P1 |
-| F1b | własna, scala koordynator K2 | w toku. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`, wie o końcu fali 1 |
-| F2, F3 | własne, scala koordynator K2 | mogą ruszyć od 2026-12-16. F4 i F5 po scaleniu F2 albo F3 |
+| Fala 2: W1, P1 | `feature/F1-wystawianie-{w1,p1}` (`34b19425`, `20b02dd8`) | przejrzane i scalone 2026-12-16. Pełne `npm run check` na `8ec19b49`: 272 unit, 213 int, build. W przeglądarce niesprawdzone, oprócz części ekranów W1 na stałych danych |
+| F1b | `feature/F1b-usuwanie-tla` (`ea152a1c`) | scalona 2026-12-16 (`30f211d4`). Pełne `npm run check` na `f87d5f57`: 277 unit, 231 int, build. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`. Usługa działa w projekcie dev, baza `e2e-f1b-v1` została |
+| F2 | `feature/F2-parametry-ai` (`1a269dc7`) | scalona 2026-12-16 (`6ae472e3`). Pełne `npm run check` na `6ae472e3`: 277 unit, 231 int, build. Decyzje właściciela zapadły (F2 `spec.md` §10), nic na niego nie czeka. K18 z F2 po W1 sprawdzone w kodzie (pasek ukryty, `generateParameters` odmawia), na ekranie sprawdzi V1. Wątek `mcp:launch:a9452652ad97aaac575a11fb030a304bda8bcb6bb7abe32b42743017e59d5404` |
+| F3, F4, F5 | własne, scala koordynator K2 | F3 w toku. F4 czeka na `scripts/ai-try.ts` z F3, F5 może ruszyć, F1b jest scalone |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -54,23 +55,33 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - `hooks/useDraftCard.ts` i pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `stages`, `transitions`, `saveQueue`, `revision`) w fali 1 zmienia tylko koordynator.
 - `drafts/server` zwraca produkt i wszystkie wersje robocze istniejącego modelu (`ExistingModel`).
 
-## Dla W1, z review S1
+## Publikacja po W1: co warto wiedzieć
 
-- `server/writes.ts`: `isRepeated`, `written`, `setDraft`, `savedOf`. `written` wymaga użytkownika, a `closeDraft` nie ma `actor`. `publicationRefusal.ts` importuje `publish.ts`, odwrotny import dałby cykl.
-- Produkt dostaje `offersIds` i `done`, zanim zniknie wersja robocza: na tym stoi wykrywanie duplikatów (K6).
-- `deleteDraft` po nieudanym „Wystaw” bez ofert musi posprzątać `products` i `offers` albo kolor dopisany do `colorVariants`.
-- Testy odmów dla każdego `publicationState` i po pierwszym „Wystaw”: S1 nie mógł ich napisać, bo `readPublication` nie ma treści.
-- `isAiCoCreated`, kopie zdjęć i zablokowane nazwy kolorów: `implementation.md` §6 i ustalenia F5 wyżej.
+- Wersja robocza po pierwszej ofercie zmienia się tylko przez `saveFix`, który idzie usługami edycji wystawionego modelu. Przed pierwszą ofertą produkt i oferty powstają od nowa z karty.
+- Zmiana karty po „Wystaw”, które nic nie utworzyło, usuwa produkt i oferty (`forgetFailedPublication`), żeby „Ponów” w Akcjach w tle nie wystawiło starych danych.
 
-- Poprawka kategorii otwiera też parametry, a poprawka opisu wszystkie sekcje (`isFieldDisabled`). `saveFix` musi przyjąć je razem.
-- Wersja robocza z ofertą znika z listy źródeł importu opisu (`getDraftDescriptions`), więc jej produkt musi mieć wtedy etap `postOffer` albo `done`.
-- „Odłóż kolor” jest w etapie Wystawienie (makieta D). Gotowy przycisk: `stages/publish/PostponeColor.tsx` z C1.
-- Po `closeDraft` strona karty nie znajdzie wersji roboczej: przekierować albo pokazać wynik, nie 404. Strona importu już przekierowuje na listę.
+## Wczesne przejście ręcznej ścieżki, bez AI (2026-12-16, `8ec19b49` + `47426581`)
+
+Dev-stack z własną bazą, sandbox Allegro, Chromium 1440 px, jasny motyw. E2E: 7 z 7 (na `8ec19b49`).
+
+**Działa:** wgranie 8 zdjęć prosto do Storage i podział po czasie; łączenie kolorów; zatwierdzenie części importu; wszystkie etapy karty; nowa tabela rozmiarów z karty, także po odmowie Allegro (`ServiceTimeoutException`) i ponowieniu; podgląd oferty; „Wystaw” 2 kolorów ze stanem 0 w jednym rozmiarze (4 oferty, poprawne SKU, stan, opis, zdjęcia, VAT, tabela rozmiarów); publikacja bez ofert, a po niej zmiana opisu usuwa produkt i oferty, numery zostają; odrzucony tytuł jednego koloru: „Popraw”, „Odrzuć zmianę”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; import rozpoznaje model mimo innego zapisu kodu i blokuje zajęty kolor; nowy kolor wystawionego modelu (2 oferty, stare bez zmian, dane przejęte); lista ofert, strona w sklepie, ZIP surowych zdjęć.
+
+**Poprawione (`47426581`):** po „Ponów” w karcie otwartej z listy było „Nie ma tej wersji roboczej” zamiast „Model wystawiony”; cena „199,9” zamiast „199,90”; import podawał nazwę modelu z karty, a nie prawdziwą; zlepione zdania w banerze poprawki.
+
+**Uwaga do danych testowych:** w kategorii 5542 sandbox nie zna koloru dodatkowego „brak”, więc w imporcie trzeba wybrać kolor dodatkowy. „Dodaj do Merchant Center” jest domyślnie włączone, także dla nowego koloru, i wysyła wpisy na konto testowe Google: wyłącz je albo usuń wpisy po teście.
 
 ## Do sprawdzenia w przeglądarce (V1)
 
+Zostaje wszystko poniżej poza punktami z przejścia wyżej.
+
+
 - Import: ok. 200 zdjęć (płynność, pamięć, postęp, ostrzeżenie przy zamykaniu), przeciąganie w Chrome i Firefoxie, shift-klik, podgląd z klawiatury, zerwana sieć i „Ponów”, odświeżenie w trakcie, druga osoba przy blokadzie, zatwierdzenie części i całości.
 - Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
+- F1b na sandboxie: publikacja ze zdjęciem wyciętym, podmienionym i przywróconym, razem z „Zapisz poprawkę” i „Ponów”; zdjęcie dodane w poprawce, gdy usługa jest zajęta (429).
+- Sandbox, publikacja: nowy model w 2 kolorach z jednym rozmiarem 0 (liczba ofert, zdjęcia, opis, `isAiCoCreated`, surowe pliki); nowy kolor wystawionego modelu, stare oferty bez zmian; odłożony kolor dostaje tabelę, parametry i opis modelu; odrzucony tytuł: „Popraw”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; poprawka opisu, parametrów, tabeli i zdjęcia, gdy część ofert działa; „Oznacz jako załatwione”, potem „Wznów publikację” tworzy tylko brakujące; usunięcie wersji po nieudanym „Wystaw”.
+- Wynik publikacji: „Wystaw” → postęp → „Model wystawiony” bez 404, także po odświeżeniu; zerwana sieć i ponowny klik; dwa okna i dwie osoby; „Popraw” → „Odrzuć zmianę”; zwykła zmiana po publikacji bez ofert; brak paska AI w Parametrach po „Wystaw” (K18 z F2).
+- P1: „Ponów” na liście ofert, domyślny kolor w sklepie, oba archiwa ZIP, licznik, menu, edycja produktów i akcesoriów.
+- Karta: tabela rozmiarów na sandboxie, szyna etapów przy węższym oknie, przeciąganie zdjęć, okno „Zmień”.
 - Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
 
 Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego braku, a import nie liczy gotowych modeli (wymagałyby dodatkowych odczytów). przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.
@@ -78,12 +89,23 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 ## Pytania do właściciela, zebrane
 
 1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie.
+2. Allegro może odrzucić sam kolor (w słowniku kategorii nie ma wybranej wartości). „Popraw” prowadzi wtedy do Parametrów, gdzie koloru nie ma, a „Zmień” jest zablokowane od pierwszego „Wystaw”, także gdy nic nie powstało. Zostaje zmiana kategorii albo usunięcie wersji i praca od nowa. Rekomendacja: odblokować „Zmień”, dopóki nie powstała żadna oferta, i tam kierować „Popraw”.
 
 ## Do potwierdzenia przez właściciela
 
 - Po pierwszym „Wystaw” nie da się też odłożyć koloru ani dołączyć koloru do tej wersji roboczej.
 - Nowy kolor wystawionego modelu przejmuje z jego pierwszej oferty ceny oraz warunki dostawy, zwrotów, reklamacji i gwarancji.
 
+- Po pierwszej ofercie nie można w karcie wybrać innej tabeli rozmiarów ani wyłączyć Merchant Center.
+- Błąd parametru otwiera do poprawy kategorię i wszystkie parametry, nie jedno pole.
+- Gdy oferta ma stan „Wymaga sprawdzenia”, nie można zmienić tytułu, ceny, warunków ani stanu tego koloru.
+- Poprawka tytułu, ceny, warunków albo stanu od razu tworzy brakujące oferty koloru, a „Ponów” tylko je podłącza.
+- W Akcjach w tle nie ma napisu „Poprawione, kliknij „Ponów””. Po zapisie poprawki karta mówi: „Teraz dokończ wystawianie”.
+- „Model wystawiony” po odświeżeniu widać przez 7 dni, tak długo Akcje w tle trzymają akcję.
+- F1b: gdy QStash nie przyjmie zlecenia, zdjęcie ma „Usuwam tło”, a nie od razu „Ponów” (inaczej niż spec §7), wiadomość dosyła silnik.
+- F1b: zdjęcie pominięte przez „Zatrzymaj” kafelek opisuje „Brak odpowiedzi po 3 próbach”, choć prób nie było, a „Ponów” odsyła do Akcji w tle.
+- F1b: zdjęcie usunięte w pierwszej minucie i zaraz potem odrzucone zostawia błąd w Akcjach w tle.
+- F1b: usługa ma 4 vCPU i 8 GiB zamiast 2 i 6. Pierwsze zdjęcie 44 s, kolejne 26–36 s.
 - „Zmień” pozwala tylko na osobny model, dołączenie do istniejącego idzie przez import.
 - Zmiana marki, kodu albo koloru cofa „Gotowe” w Tytule.
 - Słowo „krem” w tekście daje uwagę o kolorze „kremowy”.
@@ -102,7 +124,6 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 | Agent | Pliki |
 |---|---|
 | W1 | `drafts/server/{publish,fix}.ts`, `deleteDraft` w `drafts/server/drafts.ts` i `publicationRefusal.ts` (sprzątanie), `stages/PublishStage.tsx`, `stages/publish/*`, `drafts/components/result/*`, wpięcie wyniku i poprawki w `drafts/components/card/*`, `hooks/useDraftCard.ts` i `src/app/admin-panel/drafts/[id]`, rejestr `background-actions/server/operations.ts` (tylko `onFinished`), w `offers` adres „Popraw” i najmniejsze potrzebne dopiski w usługach, testy int |
-| P1 | `OffersDataTable` i odczyt listy ofert, strona produktu w sklepie (kolor domyślny), `products/images/[id]`, `PhotosDownloadButton`, archiwum surowych zdjęć (`catalog`, nowy plik w `drafts/server` i przycisk w etapie Zdjęcia), `src/modules/stats`, `src/app/admin-panel/page.tsx`, menu, stare ekrany do usunięcia |
 
 Równolegle F1b zmienia `drafts/server/{cutout,uploads}.ts`, `stages/photos/PhotoProcessing.tsx` i dopisuje po jednej linii w `drafts.ts` i `imports.ts`, a F2 i F3 są właścicielami `ParametersStage`, `TitlesStage` i ich katalogów. W `actions.ts` i `service.ts` każdy tylko dopisuje swoje linie.
 

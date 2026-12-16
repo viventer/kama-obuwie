@@ -3,12 +3,17 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { StageField } from "@/modules/drafts/stages";
 
 /** Up to 5 digits of złoty and 2 of grosze, with a comma. */
 const PRICE = /^\d{0,5}(,\d{0,2})?$/;
 
 const format = (value: number | null) =>
-  value === null ? "" : String(value).replace(".", ",");
+  value === null
+    ? ""
+    : Number.isInteger(value)
+      ? String(value)
+      : value.toFixed(2).replace(".", ",");
 const parse = (text: string) =>
   text === "" || text === "," ? null : Number(text.replace(",", "."));
 
@@ -21,7 +26,7 @@ export default function PriceField({
   error,
   onChange,
 }: {
-  field: "purchasePrice" | "suggestedPrice";
+  field: StageField;
   label: string;
   value: number | null;
   disabled: boolean;

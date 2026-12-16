@@ -35,8 +35,8 @@ beforeEach(async () => {
   anna = await panelUser("Anna");
   kasia = await panelUser("Kasia");
   await adminDB.collection("categories").doc("category-boots").set({
-    name: "Botki damskie",
-    rootCategory: "damskie",
+    name: "botki",
+    rootCategory: "obuwie damskie",
     allegroCategoryId: "1",
   });
 });
@@ -73,9 +73,13 @@ const refusalOf = (call: Promise<unknown>) =>
       error instanceof AppError ? [error.code, error.message] : error,
   );
 
-async function generate(titles: string[]): Promise<void> {
+async function generate(
+  titles: string[],
+  fix?: { instruction: string; basedOn: number },
+): Promise<void> {
   fake.aiOutput = { titles };
-  expect(await deliver(jobOf(await generateTitles(anna, TARGET)))).toBe(200);
+  const result = await generateTitles(anna, { ...TARGET, fix });
+  expect(await deliver(jobOf(result))).toBe(200);
 }
 
 describe("AI titles", () => {
@@ -91,6 +95,7 @@ describe("AI titles", () => {
     expect(await storedDraft()).toEqual(before);
     const sent = JSON.stringify(fake.aiRequests[0].body);
     expect(sent).toContain(white.title);
+    expect(sent).toContain("Kategoria: botki damskie");
     expect(sent).toContain("Materiał zewnętrzny: filc");
     expect(sent).not.toContain(CODE);
   });
@@ -154,6 +159,21 @@ describe("AI titles", () => {
 
     expect(await editedAfter(GOOD[1])).toBe(false);
     expect(await editedAfter(`${GOOD[1]} Czarne`)).toBe(true);
+  });
+
+  it("keeps what a person asked for in the next correction", async () => {
+    await draftWithColors();
+    const asked = "BOTKI DAMSKIE Torven Wodoodporne Na Obcasie";
+    await generate(GOOD);
+    await generate([asked], {
+      instruction: "Dodaj markę i słowo wodoodporne",
+      basedOn: 1,
+    });
+    await generate([asked], { instruction: "Krócej", basedOn: 2 });
+    expect((await viewOf(anna, KEY)).versions.at(-1)).toMatchObject({
+      n: 3,
+      output: { titles: [asked] },
+    });
   });
 
   it("shows an error when no title of the answer is good (K6)", async () => {

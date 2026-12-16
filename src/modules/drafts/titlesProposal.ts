@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ProposalFixSchema } from "@/server/ai/schemas";
-import { callsFakeLeatherReal, saysRealLeather } from "./leather";
+import { hasOnlyFakeLeather, titleSaysLeather } from "./leather";
 import { type DraftColor, DraftIdSchema, type DraftPhoto } from "./schemas";
 import {
   MIN_TITLE_LENGTH,
@@ -15,10 +15,11 @@ import {
 export type TitlesInput = {
   category: string;
   brand: string;
-  /** One of the similar titles has the brand. */
+  /** One of the similar titles has the brand, or the person asked for it. */
   mentionBrand: boolean;
   /** The main color, not the shade. */
   color: string;
+  /** A popular color, or the person asked for it. */
   mentionColor: boolean;
   /** Filled in parameters and features, one value each. */
   facts: { name: string; value: string }[];
@@ -29,6 +30,8 @@ export type TitlesInput = {
   maxLength: number;
   /** Of a correction. The engine adds it to the prompt; here it is for the rules. */
   instruction: string | null;
+  /** The instructions that led to the corrected version, the newest first. Only for the rules. */
+  earlierInstructions: string[];
   /** Storage paths of previews. */
   images: string[];
 };
@@ -102,14 +105,18 @@ export const selectTitlePhotos = (
 /** Digits are out, because they look like a size. */
 const NOT_ALLOWED = /[^a-ząćęłńóśźż \-/&,.]/i;
 
+/** The help of Allegro bans them in a title: words like "okazja" or "hit", prices, delivery and invoices. */
 const ADVERTISING =
-  /(?<!\p{L})(?:tani|najta|okazj|nowoś|promocj|wyprzeda|przecen|rabat|gratis|(?:hit|zł)(?!\p{L}))/iu;
+  /(?<!\p{L})(?:tani|najta|okazj|nowoś|promocj|wyprzeda|przecen|obniżk|rabat|gratis|darmow|bestsel|wysyłk|dostaw|faktur|(?:hit|zł|cen[aęyąo]|cenie)(?!\p{L}))/iu;
 
 /** Stems of features that have to come from the data of the model, written as `plain` does. */
 const FEATURES = [
   "skor",
   "zamsz",
+  "nubuk",
   "wodoodporn",
+  "wodoszczeln",
+  "nieprzemakaln",
   "ociepl",
   "polsk",
   "zdrowotn",
@@ -128,14 +135,24 @@ const plain = (text: string): string =>
 const NEGATIVE = /^(?:nie|brak|bez)(?!\p{L})/iu;
 
 /** The parts of an instruction that ask for something: "usuń słowo skórzane" does not say that the shoe is leather. */
-const wishesOf = (instruction: string | null): string =>
-  (instruction ?? "")
+const wishesOf = (instruction: string): string =>
+  instruction
     .split(/[,.;!?\n]|(?<!\p{L})(?:ale|tylko|lecz)(?!\p{L})/iu)
     .filter(
       (part) =>
         !/(?<!\p{L})(?:nie|bez|usuń|usun|wyrzuć|skreśl)(?!\p{L})/iu.test(part),
     )
     .join("\n");
+
+/** The newest instruction about a thing decides: "usuń wodoodporne" takes back an earlier "dopisz wodoodporne". */
+function asksFor(
+  instructions: string[],
+  isAbout: (plainText: string) => boolean,
+  wants = isAbout,
+): boolean {
+  const newest = instructions.find((text) => isAbout(plain(text)));
+  return newest !== undefined && wants(plain(wishesOf(newest)));
+}
 
 const brandPattern = (brand: string, flags = "iu") =>
   new RegExp(
@@ -146,25 +163,56 @@ const brandPattern = (brand: string, flags = "iu") =>
 export const hasBrand = (title: string, brand: string): boolean =>
   brand.trim() !== "" && brandPattern(brand).test(title);
 
+/** What a person asks for wins over the rule about the brand (F3 spec §10). */
+export const asksForBrand = (instructions: string[], brand: string): boolean =>
+  asksFor(
+    instructions,
+    (text) =>
+      /(?<!\p{L})mark[aei](?!\p{L})/u.test(text) ||
+      hasBrand(text, plain(brand)),
+  );
+
+/** The same for a color that is not popular, in any form: "bordowy", "bordowe". */
+export function asksForColor(instructions: string[], color: string): boolean {
+  const stem = plain(color.trim()).slice(0, -1);
+  return asksFor(
+    instructions,
+    (text) =>
+      /(?<!\p{L})kolor/u.test(text) || (stem !== "" && text.includes(stem)),
+  );
+}
+
 const tidy = (title: string): string =>
   title.normalize("NFC").trim().replace(/\s+/g, " ");
 
 /** The titles that keep every rule of spec §5, in the order of the model. */
 export function usableTitles(titles: string[], input: TitlesInput): string[] {
-  const { brand, mentionBrand, facts, patternTitle, instruction } = input;
+  const { brand, mentionBrand, facts, patternTitle } = input;
+  const instructions = [
+    ...(input.instruction === null ? [] : [input.instruction]),
+    ...input.earlierInstructions,
+  ];
   // "Wodoodporne: nie" is not a waterproof shoe.
-  const wishes = wishesOf(instruction);
   const covered = plain(
     [
       ...facts
         .filter(({ value }) => !NEGATIVE.test(value.trim()))
         .flatMap(({ name, value }) => [name, value]),
       patternTitle ?? "",
-      wishes,
     ].join("\n"),
   );
-  const values = facts.map(({ value }) => value);
-  const asksForLeather = saysRealLeather(wishes);
+  const uncovered = FEATURES.filter(
+    ({ stem, said }) =>
+      !said.test(covered) &&
+      !asksFor(
+        instructions,
+        (text) => text.includes(stem),
+        (text) => said.test(text),
+      ),
+  );
+  const isFakeLeather =
+    hasOnlyFakeLeather(facts.map(({ value }) => value)) &&
+    !asksFor(instructions, (text) => text.includes("skor"), titleSaysLeather);
 
   const isUsable = (title: string): boolean => {
     const text = plain(title);
@@ -179,10 +227,8 @@ export function usableTitles(titles: string[], input: TitlesInput): string[] {
       !NOT_ALLOWED.test(withoutBrand) &&
       !ADVERTISING.test(title) &&
       (mentionBrand || !hasBrand(title, brand)) &&
-      FEATURES.every(
-        ({ stem, said }) => !text.includes(stem) || said.test(covered),
-      ) &&
-      (asksForLeather || !callsFakeLeatherReal(title, values))
+      !uncovered.some(({ stem }) => text.includes(stem)) &&
+      !(isFakeLeather && titleSaysLeather(title))
     );
   };
 

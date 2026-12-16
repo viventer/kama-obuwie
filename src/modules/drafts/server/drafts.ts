@@ -30,12 +30,21 @@ import {
 } from "../stages";
 import { changeStage, hasSameColors, markStage } from "../transitions";
 import type { SavedDraft } from "../types";
+import { settleCutout } from "./cutout";
+import { discardDocuments, forgetFailedPublication } from "./documents";
 import { readOpenModels } from "./existingModels";
 import { readLocks, requireLock } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
 import { getCategoryParameters } from "./queries";
 import { deleteFilesOfPhotos } from "./storage";
-import { draftOf, draftPhotos, drafts, readDraft, readPhotos } from "./store";
+import {
+  draftOf,
+  draftPhotos,
+  drafts,
+  photoOf,
+  readDraft,
+  readPhotos,
+} from "./store";
 import { isRepeated, savedOf, setDraft, written } from "./writes";
 
 /*
@@ -49,7 +58,7 @@ import { isRepeated, savedOf, setDraft, written } from "./writes";
  * have INVALID or NOT_FOUND, because after CONFLICT the card stops saving.
  */
 
-const draftIsGone = () =>
+export const draftIsGone = () =>
   new AppError("NOT_FOUND", "Tej wersji roboczej już nie ma.");
 
 /**
@@ -84,7 +93,7 @@ async function changeDraft(
  * What the rules of the stages need. Allegro is asked for the parameters only when they can change the answer, because
  * autosave runs all the time. Without them an earlier "Gotowe" in Parametry stays.
  */
-async function readContext(
+export async function readContext(
   actor: Actor,
   draft: ProductDraftWithId,
   { withParameters }: { withParameters: boolean },
@@ -125,14 +134,14 @@ async function prepareContext(
     current.revision === draft.revision ? context : read(current);
 }
 
-const NO_CONTEXT: StageContext = {
+export const NO_CONTEXT: StageContext = {
   photos: {},
   sizingTable: null,
   requiredParameters: null,
 };
 
 /** A draft with a new color of a model takes these from the model (K27). */
-function requireOwnData(draft: ProductDraft, change: StageChange): void {
+export function requireOwnData(draft: ProductDraft, change: StageChange): void {
   if (
     isInheritedStage(draft, change.stage) ||
     (inheritsModel(draft) &&
@@ -146,7 +155,7 @@ function requireOwnData(draft: ProductDraft, change: StageChange): void {
 }
 
 /** Photos that were not in the draft have to belong to it, and each one is in one place. */
-async function requireOwnPhotos(
+export async function requireOwnPhotos(
   draft: ProductDraftWithId,
   change: StageChange,
 ): Promise<void> {
@@ -176,13 +185,16 @@ export async function saveDraftStage(
   authorize(actor, "panel.access");
   const { draftId, change } = input;
   await requireLock(actor, draftId, input.windowId);
+  await prepareSave(actor, input);
   const contextOf = await prepareContext(
     actor,
     draftId,
     change.stage,
     (draft) => changeStage(draft, change, () => NO_CONTEXT),
   );
-  return changeDraft(actor, input, async (draft) => {
+  /** Photos that this save takes out of the draft. */
+  let removed: string[] = [];
+  const saved = await changeDraft(actor, input, async (draft) => {
     requireOwnData(draft, change);
     if (!hasSameColors(draft, change))
       throw new AppError(
@@ -191,8 +203,26 @@ export async function saveDraftStage(
       );
     await requireOwnPhotos(draft, change);
     const context = await contextOf(draft);
-    return changeStage(draft, change, () => context);
+    const next = changeStage(draft, change, () => context);
+    const kept = new Set(next.colors.flatMap(({ photoIds }) => photoIds));
+    removed = draft.colors
+      .flatMap(({ photoIds }) => photoIds)
+      .filter((id) => !kept.has(id));
+    return next;
   });
+  await settleCutout(actor, removed);
+  return saved;
+}
+
+async function prepareSave(
+  actor: Actor,
+  input: SaveBasis & { draftId: string },
+): Promise<void> {
+  const draft = await readDraft(input.draftId);
+  if (!draft?.publication || isRepeated(draft, input, "model")) return;
+  const { publication } = draft;
+  await requireNotPublished(draft);
+  await forgetFailedPublication(actor, { ...draft, publication });
 }
 
 /** "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything. */
@@ -412,9 +442,23 @@ export async function changeIdentity(
   });
 }
 
+const requireNobodyWaits = ({
+  docs,
+}: FirebaseFirestore.QuerySnapshot): void => {
+  if (docs.length === 0) return;
+  throw new AppError(
+    "INVALID",
+    `Na ten model czeka odłożony kolor: ${docs
+      .flatMap((other) => draftOf(other).colors.map(variantName))
+      .join(", ")}. Najpierw go usuń.`,
+  );
+};
+
 /**
  * Deletes the draft, its photos and their files. Refuses when a color put aside waits for it and with any
- * `publicationState`. Files go after the documents, so an interrupted call leaves only files.
+ * `publicationState`. After a "Wystaw" that made no offer its product and offers go first (`discardDocuments`): while
+ * the draft is there, an interrupted call can be repeated. Files go after the documents, so an interrupted call leaves
+ * only files.
  */
 export async function deleteDraft(
   actor: Actor,
@@ -422,25 +466,27 @@ export async function deleteDraft(
 ): Promise<void> {
   authorize(actor, "panel.access");
   await requireLock(actor, draftId);
-  const photoIds = await adminDB.runTransaction(async (transaction) => {
+  const waitingFor = drafts().where("waitsForDraft", "==", draftId);
+  const draft = await readDraft(draftId);
+  if (draft?.publication) {
+    await requireNotPublished(draft);
+    requireNobodyWaits(await waitingFor.get());
+    await discardDocuments(actor, draft);
+  }
+  const deleted = await adminDB.runTransaction(async (transaction) => {
     const ref = drafts().doc(draftId);
     const [doc, waiting, photos] = await Promise.all([
       transaction.get(ref),
-      transaction.get(drafts().where("waitsForDraft", "==", draftId)),
+      transaction.get(waitingFor),
       transaction.get(draftPhotos().where("draftId", "==", draftId)),
     ]);
     if (!doc.exists) return [];
     await requireNotPublished(draftOf(doc));
-    if (!waiting.empty)
-      throw new AppError(
-        "INVALID",
-        `Na ten model czeka odłożony kolor: ${waiting.docs
-          .flatMap((other) => draftOf(other).colors.map(variantName))
-          .join(", ")}. Najpierw go usuń.`,
-      );
+    requireNobodyWaits(waiting);
     for (const photo of photos.docs) transaction.delete(photo.ref);
     transaction.delete(ref);
-    return photos.docs.map(({ id }) => id);
+    return photos.docs.map(photoOf);
   });
-  await deleteFilesOfPhotos(photoIds);
+  await settleCutout(actor, deleted);
+  await deleteFilesOfPhotos(deleted.map(({ id }) => id));
 }

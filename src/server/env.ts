@@ -97,6 +97,10 @@ const aiSchema = z.object({
   AI_GATEWAY_BASE_URL: text.optional(),
 });
 
+const cutoutSchema = z.object({
+  CUTOUT_SERVICE_URL: text,
+});
+
 // B22: the service account email used to live in NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL.
 // The old name is read as a fallback for one deployment, then this map goes away.
 const FALLBACK_NAMES: Record<string, string> = {
@@ -174,6 +178,7 @@ const resend = createGroup("resend", resendSchema);
 const inpost = createGroup("inpost", inpostSchema);
 const gmc = createGroup("gmc", gmcSchema);
 const ai = createGroup("ai", aiSchema);
+const cutout = createGroup("cutout", cutoutSchema);
 
 // Firebase Admin and Redis are separate accessors: the build needs Firebase but not Redis.
 export const getFirebaseEnv = firebase.get;
@@ -189,7 +194,17 @@ export const getAiEnv = ai.get;
 /** Problems of every group, one line per group. Empty when all variables are set. */
 export function validateAllEnv(): string[] {
   const problems: string[] = [];
-  for (const group of [core, p24, allegro, qstash, resend, inpost, gmc, ai]) {
+  for (const group of [
+    core,
+    p24,
+    allegro,
+    qstash,
+    resend,
+    inpost,
+    gmc,
+    ai,
+    cutout,
+  ]) {
     const result = group.check();
     if (!result.ok) {
       problems.push(`${group.name}: ${result.variables.join(", ")}`);
@@ -198,7 +213,7 @@ export function validateAllEnv(): string[] {
   return problems;
 }
 
-// A dev stack without every sandbox key keeps working, so these three read their
+// A dev stack without every sandbox key keeps working, so these four read their
 // variables without requiring the rest of the group.
 export function getAl1Credentials(): {
   clientId: string;
@@ -225,6 +240,11 @@ export function hasQstashSigningKeys(): boolean {
 
 export function getInpostGeowidgetToken(): string | undefined {
   return readEnv(["INPOST_GEOWIDGET"]).INPOST_GEOWIDGET;
+}
+
+/** Undefined only outside production: photos then stay raw and the cutout service is not called. */
+export function getCutoutServiceUrl(): string | undefined {
+  return readEnv(["CUTOUT_SERVICE_URL"]).CUTOUT_SERVICE_URL;
 }
 
 // B26: with an emulator host set, the Admin SDK talks to the emulator and accepts

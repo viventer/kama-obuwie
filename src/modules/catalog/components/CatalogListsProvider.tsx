@@ -1,17 +1,11 @@
 "use client";
 
 import { createContext, type ReactNode, useContext } from "react";
-import type {
-  AllegroShoeColors,
-  CategoryWithId,
-  SizingTableWithId,
-} from "../schemas";
+import type { CategoryWithId, SizingTableWithId } from "../schemas";
 
 type CatalogLists = {
   categories?: CategoryWithId[];
   sizingTables?: SizingTableWithId[];
-  /** `null` when Allegro did not answer. */
-  shoeColors?: AllegroShoeColors | null;
 };
 
 const CatalogListsContext = createContext<CatalogLists>({});

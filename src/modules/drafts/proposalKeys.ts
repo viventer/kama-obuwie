@@ -1,4 +1,6 @@
+import { parametersSubjectKey } from "./parametersProposal";
 import type { ProductDraftWithId } from "./schemas";
+import { inheritsModel } from "./stages";
 import { titleSubjectKey } from "./titlesProposal";
 
 /**
@@ -6,6 +8,11 @@ import { titleSubjectKey } from "./titlesProposal";
  * page of the card reads the state of every key once. A section added later is not in that read: its state is "Brak".
  */
 const SOURCES: Array<(draft: ProductDraftWithId) => string[]> = [
+  // F2. A category chosen later is read by the stage.
+  (draft) =>
+    draft.categoryId && !inheritsModel(draft)
+      ? [parametersSubjectKey(draft.id, draft.categoryId)]
+      : [],
   ({ id, colors }) => colors.map((color) => titleSubjectKey(id, color.id)),
 ];
 

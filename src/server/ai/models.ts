@@ -28,6 +28,14 @@ export const AI_MODELS = {
     inputPerMTok: 0.029,
     outputPerMTok: 0.03,
   },
+  // F2, accepted by the owner on 2026-12-15.
+  parameters: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
   // F3. Both models cost the same (prices of 2026-12-15).
   titles: {
     kind: "text",

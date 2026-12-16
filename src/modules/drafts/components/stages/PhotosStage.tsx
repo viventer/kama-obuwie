@@ -29,6 +29,7 @@ import {
 } from "./photos/order";
 import PhotoDialog from "./photos/PhotoDialog";
 import PhotoTile, { TILE, UploadOverlay } from "./photos/PhotoTile";
+import RawPhotosButton from "./photos/RawPhotosButton";
 import {
   dropUpload,
   send,
@@ -287,6 +288,12 @@ export default function PhotosStage(props: StageProps<"photos">) {
         upload.state.kind !== "done",
     );
 
+  /** A new file of the photo is on its way. */
+  const isArriving = (photoId: string) => {
+    const kind = replacing(photoId)?.state.kind;
+    return kind !== undefined && kind !== "failed";
+  };
+
   const withAiThumb = draft.colors.filter((color) =>
     color.photoIds.some((id) => photos[id]?.ai?.kind === "thumb"),
   );
@@ -298,6 +305,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
         Przeciągnij, żeby zmienić kolejność
         {draft.colors.length > 1 ? " albo kolor" : ""}.
       </p>
+      <RawPhotosButton draftId={draft.id} />
       {withAiThumb.length > 0 && withAiThumb.length < draft.colors.length && (
         <Alert>
           <TriangleAlert aria-hidden />
@@ -366,6 +374,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
           targets={draft.colors
             .filter(({ id }) => id !== shown.colorId && !isLocked(id))
             .map(({ id }) => ({ id, name: nameOf(id) }))}
+          disabled={isLocked(shown.colorId) || isArriving(shown.photoId)}
           onClose={() => setOpenId(undefined)}
           onStep={(by) =>
             setOpenId(flat[(at + by + flat.length) % flat.length].photoId)

@@ -52,7 +52,12 @@ export default function LiveDraftCard(props: {
 }) {
   return (
     <CardServicesContext value={SERVICES}>
-      <DraftCard key={props.data.draft.id} {...props} actions={ACTIONS} />
+      {/* "Popraw" and the way back start from the saved draft. */}
+      <DraftCard
+        key={`${props.data.draft.id} ${props.only ?? ""}`}
+        {...props}
+        actions={ACTIONS}
+      />
     </CardServicesContext>
   );
 }

@@ -33,9 +33,9 @@ Reguły stałe:
 - Podaj 5 różnych tytułów, od najlepszego.
 - Długość liczysz w znakach razem ze spacjami. Granice są w danych. Policz znaki każdego tytułu, zanim go podasz: za krótki uzupełnij pasującym słowem, w za długim zamień albo usuń słowo. Tytuł poza granicami jest bezużyteczny.
 - Tylko litery polskiego alfabetu i spacje, w razie potrzeby łącznik. Bez cyfr, rozmiarów, cen, kodów, emotikonów i znaków ozdobnych.
-- Bez haseł reklamowych: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit i podobnych.
-- Materiał, ocieplenie, wodoodporność, właściwości zdrowotne, ortopedyczne i antypoślizgowe oraz polskie pochodzenie podajesz tylko wtedy, gdy są w danych buta, w tytule innego koloru tego modelu albo w poleceniu użytkownika. Nigdy na podstawie zdjęcia ani podobnych tytułów. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
-- „Skóra ekologiczna” to nie skóra: nie pisz wtedy „skórzane” ani „skóra naturalna”.
+- Regulamin Allegro zakazuje w tytule haseł reklamowych i informacji o cenie: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit, bestseller, super cena i podobnych. Nie pisz też o wysyłce, dostawie ani fakturze.
+- Materiał (także zamsz i nubuk), ocieplenie, wodoodporność i nieprzemakalność, właściwości zdrowotne, ortopedyczne i antypoślizgowe oraz polskie pochodzenie podajesz tylko wtedy, gdy są w danych buta, w tytule innego koloru tego modelu albo w poleceniu użytkownika. Nigdy na podstawie zdjęcia ani podobnych tytułów. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
+- „Skóra ekologiczna” to nie skóra: nie pisz wtedy „skórzane”, „skóra naturalna” ani samego „skóra”.
 - Zdjęcie służy tylko do rozpoznania fasonu.
 - Podobne tytuły są wzorem stylu i słów. Opisują inne buty, więc nie przenoś z nich cech, marek ani kolorów.
 - Marki i koloru używasz tak, jak mówią dane. Innych marek nie podajesz nigdy.`.trim();
@@ -70,10 +70,12 @@ export const titlesTask = defineAiTask({
         ].join("\n"),
       ),
       input.mentionBrand
-        ? "Marka: możesz ją podać, bo mają ją podobne tytuły."
+        ? "Marka: możesz ją podać."
         : "Marka: nie podawaj jej w żadnym tytule.",
       input.mentionColor
-        ? "Kolor: kupujący często go szukają, więc podaj go co najmniej w jednym tytule, w formie pasującej do nazwy buta."
+        ? input.instruction === null
+          ? "Kolor: kupujący często go szukają, więc podaj go co najmniej w jednym tytule, w formie pasującej do nazwy buta."
+          : "Kolor: możesz go podać, w formie pasującej do nazwy buta."
         : "Kolor: nie podawaj go w żadnym tytule, inne słowo da więcej.",
       ...(input.patternTitle === null
         ? []

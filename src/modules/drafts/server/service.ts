@@ -1,6 +1,11 @@
 import "server-only";
 
-export { requestCutout } from "./cutout";
+export {
+  cutoutOperation,
+  requestCutout,
+  restoreCutout,
+  retryCutout,
+} from "./cutout";
 export {
   changeIdentity,
   deleteDraft,
@@ -17,8 +22,14 @@ export {
   saveImport,
 } from "./imports";
 export { lockDraft, unlockDraft } from "./lock";
+export {
+  acceptParametersProposal,
+  generateParameters,
+  parametersTask,
+} from "./parametersAi";
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
+export { createRawPhotosArchive } from "./rawArchive";
 export { acceptTitle, generateTitles } from "./titlesAi";
 export { titlesTask } from "./titlesTask";
 export {

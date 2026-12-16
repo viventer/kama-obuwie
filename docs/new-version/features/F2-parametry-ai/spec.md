@@ -1,6 +1,6 @@
 # F2. Parametry z AI
 
-Status: **gotowa do implementacji (DoR)**. Zaakceptowana przez użytkownika 2026-12-15, otwartych pytań nie ma.
+Status: **wdrożona na gałęzi wystawiania** (2026-12-16), odbiór razem z F1. Zaakceptowana przez użytkownika 2026-12-15, otwartych pytań nie ma.
 Makieta: osobnej nie ma (decyzja użytkownika, §10). Wzór wyglądu: ekran „Parametry” w [makiecie D z F1](../F1-wystawianie/mockup/wystawianie-d.html#parametry). Różnice względem niej są w §4 i mają pierwszeństwo. Pasek AI: gotowy `AiProposalBar` z F0.
 Podział prac: [implementation.md](implementation.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3C).
 
@@ -180,7 +180,7 @@ Zadanie `F2.parameters`, wersja 1, klucz modelu `parameters`, `zeroDataRetention
 
 **Które pola dostaje AI:**
 
-1. tylko puste i tylko z listą wartości, bez pól z `allegroParametersToSkip` i bez „Marki”,
+1. tylko puste i tylko z listą wartości, bez pól z `allegroParametersToSkip` i bez „Marki”, „Rozmiaru US”, „Rozmiaru UK” i „Tęgości”,
 2. bez list dłuższych niż 100 wartości,
 3. najpierw wymagane, potem opcjonalne, w kolejności Allegro, dopóki suma wartości nie przekroczy 900. Pole, które się nie mieści, jest pomijane.
 
@@ -257,10 +257,13 @@ Wymagane pole, którego AI nie dostała, trafia do pytań z pełną listą. Dzi�
 | 2026-12-15 | P3. AI proponuje tylko 5 z 18 cech produktu | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | P4. Wyczyszczone pole pokazuje propozycję ponownie, bez osobnego zapisu odrzuceń | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | Spec i plan wdrożenia zaakceptowane | użytkownik |
+| 2026-12-16 | „Rozmiar US”, „Rozmiar UK” i „Tęgość” nie idą do AI. Zostają w formularzu jako zwykłe pola | użytkownik |
+| 2026-12-16 | Bez pomiaru trafności przed wdrożeniem i bez kupowania na niego kredytów. Jakość i koszt sprawdza użytkownik po wdrożeniu | użytkownik |
+| 2026-12-16 | `requiredIf` dla „EAN (GTIN)” bez obsługi | użytkownik |
 
 ## 11. Ryzyka
 
-- **Jakość nieznana.** Taniego modelu nikt nie sprawdzał na naszych butach. Fala 2 mierzy trafność na prawdziwych modelach. Zmiana modelu to jeden wpis w konfiguracji.
+- **Jakość nieznana.** Taniego modelu nikt nie sprawdzał na naszych butach. Użytkownik sprawdza trafność po wdrożeniu (§10). Zmiana modelu to jeden wpis w konfiguracji.
 - **Odruchowe „Zaakceptuj wszystkie”.** Materiały są poza tą listą, ale zły fason albo zapięcie nadal może przejść. Zdjęcia są obok propozycji.
-- **`requiredIf`.** Formularz go ignoruje, dziś i w F1. Jeśli nasze kategorie go mają, brak pola wyjdzie dopiero przy publikacji jako błąd Allegro z „Popraw”. Fala 0 sprawdza, czy występuje.
-- **Darmowe kredyty.** Luna może być na nich zablokowana (403). Wtedy wywołań na prawdziwym modelu nie da się sprawdzić przed zakupem kredytów.
+- **`requiredIf`.** Formularz go ignoruje, dziś i w F1. Jeśli nasze kategorie go mają, brak pola wyjdzie dopiero przy publikacji jako błąd Allegro z „Popraw”. Występuje przy EAN i 347 markach ([tech-notes.md](tech-notes.md)), zostaje bez obsługi (§10).
+- **Darmowe kredyty.** Luna i model zapasowy są na nich zablokowane (403, sprawdzone kluczem dev 2026-12-16). Bez płatnych kredytów na koncie klucza produkcyjnego funkcja pokaże po wdrożeniu tylko błąd.

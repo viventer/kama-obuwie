@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import {
   isShoeRootCategory,
@@ -12,11 +13,10 @@ import {
 import { isFieldDisabled } from "@/modules/drafts/stages";
 import type { StageProps } from "../types";
 import { valuesOf } from "./categoryValues";
-import ParameterList, { leftovers, listValues } from "./ParameterList";
-import PropertyRow from "./PropertyRow";
+import { leftovers, listValues } from "./leftovers";
 import { useCategoryChange } from "./useCategoryChange";
 
-/** The category and its Allegro parameters. */
+/** The category, chosen by the person, and what a change of it did to the parameters. */
 export default function CategoryCard(props: StageProps<"parameters">) {
   const { draft, lists, parameters, save, disabled, only } = props;
   const id = useId();
@@ -44,22 +44,28 @@ export default function CategoryCard(props: StageProps<"parameters">) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Parametry</h2>
+          <h2>Kategoria</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="lg:w-[calc(50%-1rem)]">
-          <PropertyRow id={id} name="Kategoria" field="categoryId">
-            <SingleSearchBox
-              id={id}
-              value={draft.categoryId ?? ""}
-              options={options}
-              onChange={(value) => change.choose(value || undefined)}
-              disabled={isFieldDisabled({ disabled, only }, "categoryId")}
-              clearTitle="Wyczyść kategorię"
-            />
-          </PropertyRow>
+        <div data-field="categoryId" className="lg:w-[calc(50%-1rem)]">
+          <Label htmlFor={id} className="sr-only">
+            Kategoria
+          </Label>
+          <SingleSearchBox
+            id={id}
+            value={draft.categoryId ?? ""}
+            options={options}
+            onChange={(value) => change.choose(value || undefined)}
+            disabled={isFieldDisabled({ disabled, only }, "categoryId")}
+            clearTitle="Wyczyść kategorię"
+          />
         </div>
+        {!draft.categoryId && (
+          <p className="text-sm text-muted-foreground">
+            Wybierz kategorię, żeby zobaczyć parametry.
+          </p>
+        )}
 
         {isLoaded && Object.keys(change.removed).length > 0 && (
           <Alert role="status" className="flex-wrap">
@@ -104,8 +110,6 @@ export default function CategoryCard(props: StageProps<"parameters">) {
             </Button>
           </Alert>
         )}
-
-        <ParameterList {...props} />
       </CardContent>
     </Card>
   );

@@ -3,7 +3,7 @@ import "server-only";
 import { AppError } from "@/server/errors";
 import { PUBLICATION_REFUSALS, publicationState } from "../publicationState";
 import type { ProductDraftWithId } from "../schemas";
-import { readPublication } from "./publish";
+import { readPublication } from "./publicationView";
 
 /**
  * Refuses when the draft is being published, has an offer or may have one. CONFLICT is for the window of this draft,

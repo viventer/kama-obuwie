@@ -16,6 +16,7 @@ import type { AiPhoto } from "../schemas";
 import type { DraftPhotoView, UploadTarget } from "../types";
 import { takenAtOf } from "./exif";
 import { createLimit } from "./limit";
+import { prepareReplacement } from "./prepareReplacement";
 import { thumbnailOf } from "./thumbnail";
 
 /**
@@ -187,27 +188,25 @@ export function replacePhoto({
       onChange(result);
       return result;
     };
-    const contentType = typeOf(file);
+    // Also refuses a broken file, which would become the photo of the offer. "Spróbuj ponownie" prepares the same file
+    // again and sends it again, so a confirmation never meets an older one.
+    const prepared = await prepareReplacement(file);
+    if (prepared.kind === "refused") return finish(failed(prepared.message));
+    const contentType = typeOf(prepared.file);
     if (typeof contentType !== "string") return finish(contentType);
-    try {
-      // A broken file would become the photo of the offer.
-      await thumbnailOf(file);
-    } catch {
-      return finish(failed(UNREADABLE));
-    }
     onChange({ kind: "waiting" });
     const input = { photoId, versionId, contentType };
 
     const result = await sending(async (): Promise<UploadResult> => {
       for (let attempt = 1; ; attempt++) {
         const start = await ask(
-          startReplacementAction({ ...input, size: file.size }),
+          startReplacementAction({ ...input, size: prepared.file.size }),
         );
         if (!start.ok) return failed(start.error.message);
         // The photo has this version already.
         if (!start.data) break;
         try {
-          await put(photoId, start.data, file, (progress) =>
+          await put(photoId, start.data, prepared.file, (progress) =>
             onChange({ kind: "sending", progress }),
           );
           break;

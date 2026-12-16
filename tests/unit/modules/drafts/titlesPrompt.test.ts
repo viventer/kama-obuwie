@@ -19,6 +19,7 @@ describe("AI titles", () => {
       minLength: 60,
       maxLength: 69,
       instruction: null,
+      earlierInstructions: [],
       images: ["drafts/photo-1/thumb.jpg"],
     });
   });

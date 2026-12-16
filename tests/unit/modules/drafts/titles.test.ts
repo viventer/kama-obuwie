@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  asksForBrand,
+  asksForColor,
   selectTitlePhotos,
   type TitlesInput,
   titleLengths,
@@ -20,6 +22,7 @@ const INPUT: TitlesInput = {
   minLength: 12,
   maxLength: 69,
   instruction: null,
+  earlierInstructions: [],
   images: [],
 };
 
@@ -71,6 +74,9 @@ const RULES: {
       "Botki damskie gratis",
       "Botki damskie HIT lata",
       "Botki damskie sto zł",
+      "Bestseller botki damskie",
+      "Botki damskie super cena",
+      "Botki damskie darmowa dostawa",
     ],
     out: [],
   },
@@ -86,7 +92,10 @@ const RULES: {
     in: [
       LEATHER,
       "Botki damskie zamszowe czarne",
+      "Botki damskie nubuk czarne",
       "Botki damskie wodoodporne czarne",
+      "Botki damskie wodoszczelne czarne",
+      "Botki damskie nieprzemakalne czarne",
       "Botki damskie ocieplane czarne",
       "Botki damskie polskie czarne",
       "Botki damskie zdrowotne czarne",
@@ -124,6 +133,26 @@ const RULES: {
     out: [],
   },
   { in: ["Botki damskie anty-poslizgowe czarne"], out: [] },
+  {
+    in: ["Botki damskie nubuk czarne"],
+    with: { facts: [fact("Materiał zewnętrzny", "nubuk")] },
+  },
+  // A correction of a correction remembers the first one, until the person takes it back.
+  {
+    in: ["Botki damskie wodoodporne czarne"],
+    with: {
+      instruction: "Krócej.",
+      earlierInstructions: ["Dopisz, że są wodoodporne."],
+    },
+  },
+  {
+    in: ["Botki damskie wodoodporne czarne"],
+    with: {
+      instruction: "Usuń słowo wodoodporne.",
+      earlierInstructions: ["Dopisz, że są wodoodporne."],
+    },
+    out: [],
+  },
   // Ecological leather is not leather.
   { in: [LEATHER], with: { facts: [ECO] }, out: [] },
   {
@@ -132,6 +161,7 @@ const RULES: {
     out: [],
   },
   { in: ["Botki damskie ze skóry ekologicznej"], with: { facts: [ECO] } },
+  { in: ["Botki damskie skóra czarne"], with: { facts: [ECO] }, out: [] },
   {
     in: [LEATHER],
     with: { facts: [ECO, fact("Materiał wkładki", "skóra naturalna")] },
@@ -167,6 +197,28 @@ describe("AI titles", () => {
     expect(
       RULES.map((row) => usableTitles(row.in, { ...INPUT, ...row.with })),
     ).toEqual(RULES.map((row) => row.out ?? row.in));
+  });
+
+  it("lets a person ask for the brand or a rare color", () => {
+    const asked = [
+      "Dodaj markę.",
+      "dopisz Torven",
+      "dodaj bordowe",
+      "Bez marki i koloru.",
+      "Krócej.",
+    ];
+    expect(
+      asked.map((text) => [
+        asksForBrand([text], "Torven"),
+        asksForColor([text], "bordowy"),
+      ]),
+    ).toEqual([
+      [true, false],
+      [true, false],
+      [false, true],
+      [false, false],
+      [false, false],
+    ]);
   });
 
   it("saves the first three good titles (K1)", () => {

@@ -8,7 +8,7 @@ import { getCategory, getProduct } from "@/modules/catalog/server/queries";
 import { getAllegroResponsibleProducers } from "@/modules/offers/server/queries";
 import type { Actor } from "@/server/auth/permissions";
 
-/** The body of the two pages that edit the parameters: while the product is created, and after it is on sale. */
+/** The body of the page that edits the parameters of a product in the shop. */
 export default async function ProductParametersPage({
   actor,
   id,
@@ -33,10 +33,7 @@ export default async function ProductParametersPage({
   return (
     <FormWrapper headingText={heading}>
       <Suspense fallback={<MiniLoader />}>
-        <CatalogLists
-          actor={actor}
-          need={["categories", "sizingTables", "shoeColors"]}
-        >
+        <CatalogLists actor={actor}>
           <EditProductParametersForm
             oldData={data}
             initialAllegroCategoryId={category?.allegroCategoryId}

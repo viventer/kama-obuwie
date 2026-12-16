@@ -235,6 +235,26 @@ export async function getProposalVersion(
   return { output: version.output, imagePath: version.imagePath };
 }
 
+/** The instructions that led to version `n`, the newest first. Empty when it is no correction or is gone. */
+export async function getProposalInstructions(
+  actor: Actor,
+  subjectKey: string,
+  n: number,
+): Promise<string[]> {
+  authorize(actor, "panel.access");
+  const [proposal] = await readProposals([subjectKey]);
+  const versionOf = (wanted: number | null) =>
+    proposal?.versions.find((version) => version.n === wanted);
+  const instructions: string[] = [];
+  for (
+    let version = versionOf(n);
+    version;
+    version = versionOf(version.basedOn)
+  )
+    if (version.instruction) instructions.push(version.instruction);
+  return instructions;
+}
+
 /**
  * Called by the accept action of a feature after it saved the result in its own data. `edited`: the person changed the
  * text first. AppError NOT_FOUND when the version is gone.

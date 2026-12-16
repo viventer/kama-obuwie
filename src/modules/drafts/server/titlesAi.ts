@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getCategoryDisplayName } from "@/modules/catalog/categories";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { allegroParametersToSkip } from "@/modules/catalog/constants";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/modules/catalog/server/queries";
 import { findSimilarProducts, getOffer } from "@/modules/offers/server/queries";
 import {
+  getProposalInstructions,
   getProposalVersion,
   markProposalAccepted,
   requestProposal,
@@ -20,6 +22,8 @@ import { hasValue } from "../parameters";
 import type { DraftColor, ProductDraft } from "../schemas";
 import {
   type AcceptTitleInput,
+  asksForBrand,
+  asksForColor,
   type GenerateTitlesInput,
   hasBrand,
   isPopularColor,
@@ -126,37 +130,40 @@ export async function generateTitles(
     );
 
   const { sizingTableId } = draft.basics;
-  const [similar, patternTitle, sizingTable, photos] = await Promise.all([
-    findSimilarProducts(actor, {
-      categoryId: draft.categoryId,
-      brand: draft.brand,
-    }),
-    patternTitleOf(actor, draft, color.id),
-    sizingTableId ? getSizingTable(actor, sizingTableId) : null,
-    readPhotos(color.photoIds),
-  ]);
+  const subjectKey = titleSubjectKey(draft.id, color.id);
+  const [similar, patternTitle, sizingTable, photos, earlierInstructions] =
+    await Promise.all([
+      findSimilarProducts(actor, {
+        categoryId: draft.categoryId,
+        brand: draft.brand,
+      }),
+      patternTitleOf(actor, draft, color.id),
+      sizingTableId ? getSizingTable(actor, sizingTableId) : null,
+      readPhotos(color.photoIds),
+      fix ? getProposalInstructions(actor, subjectKey, fix.basedOn) : [],
+    ]);
   const similarTitles = [...new Set(similar.map(({ title }) => title))];
+  const instructions = fix ? [fix.instruction, ...earlierInstructions] : [];
 
   const input: TitlesInput = {
-    category: category.name,
+    // "kapcie damskie": the name alone does not say for whom, and the parameters may still be empty.
+    category: getCategoryDisplayName(category),
     brand: draft.brand,
-    mentionBrand: similarTitles.some((title) => hasBrand(title, draft.brand)),
+    mentionBrand:
+      similarTitles.some((title) => hasBrand(title, draft.brand)) ||
+      asksForBrand(instructions, draft.brand),
     color: color.color,
-    mentionColor: isPopularColor(color.color),
+    mentionColor:
+      isPopularColor(color.color) || asksForColor(instructions, color.color),
     facts: factsOf(draft),
     patternTitle,
     similarTitles,
     ...titleLengths(sizingTable, { isFix: Boolean(fix) }),
     instruction: fix?.instruction ?? null,
+    earlierInstructions,
     images: selectTitlePhotos(color, photos),
   };
-  return requestProposal(
-    actor,
-    titlesTask,
-    titleSubjectKey(draft.id, color.id),
-    input,
-    fix,
-  );
+  return requestProposal(actor, titlesTask, subjectKey, input, fix);
 }
 
 /**

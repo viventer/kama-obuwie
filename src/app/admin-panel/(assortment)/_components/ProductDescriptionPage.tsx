@@ -7,17 +7,15 @@ import { EditProductDescriptionForm } from "@/modules/catalog/components/descrip
 import { getProduct } from "@/modules/catalog/server/queries";
 import type { Actor } from "@/server/auth/permissions";
 
-/** The body of the two pages that edit the description: while the product is created, and after it is on sale. */
+/** The body of the page that edits the description of a product in the shop. */
 export default async function ProductDescriptionPage({
   actor,
   id,
   heading,
-  isDone = false,
 }: {
   actor: Actor;
   id: string;
   heading: string;
-  isDone?: boolean;
 }) {
   const data = await getProduct(actor, id);
   if (!data?.editedPhotos) notFound();
@@ -35,7 +33,6 @@ export default async function ProductDescriptionPage({
           ...photo,
           url: getImageUrl(photo.filePath),
         }))}
-        isDone={isDone}
       />
     </FormWrapper>
   );

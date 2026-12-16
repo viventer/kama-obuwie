@@ -3,11 +3,13 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { createAction } from "@/server/action";
+import { ProposalFixSchema } from "@/server/ai/schemas";
 import {
   ApproveImportSchema,
   ChangeIdentitySchema,
   ConfirmReplacementSchema,
   ConfirmUploadsSchema,
+  CutoutPhotoSchema,
   DraftRefSchema,
   FindExistingModelsSchema,
   ImportRefSchema,
@@ -23,19 +25,24 @@ import {
 } from "./action-schemas";
 import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
+  acceptParametersProposal,
   acceptTitle,
   approveImport,
   changeIdentity,
   confirmReplacement,
   confirmUploads,
   createImport,
+  createRawPhotosArchive,
   deleteDraft,
   deleteImport,
   findExistingModels,
+  generateParameters,
   generateTitles,
   lockDraft,
   postponeColor,
   publishDraft,
+  restoreCutout,
+  retryCutout,
   saveDraftStage,
   saveFix,
   saveImport,
@@ -125,6 +132,25 @@ export const confirmReplacementAction = createAction(
   "drafts.confirmReplacement",
   ConfirmReplacementSchema,
   confirmReplacement,
+);
+
+export const retryCutoutAction = createAction(
+  "drafts.retryCutout",
+  CutoutPhotoSchema,
+  retryCutout,
+);
+
+export const restoreCutoutAction = createAction(
+  "drafts.restoreCutout",
+  CutoutPhotoSchema,
+  restoreCutout,
+);
+
+/** Only reads the draft. The ZIP stays in a temporary folder for an hour. */
+export const createRawPhotosArchiveAction = createAction(
+  "drafts.rawPhotosArchive",
+  DraftRefSchema,
+  createRawPhotosArchive,
 );
 
 // ---------- Draft ----------
@@ -218,4 +244,25 @@ export const saveFixAction = createAction(
     refresh();
     return result;
   },
+);
+
+// ---------- AI: Parametry (F2) ----------
+
+export const generateParametersAction = createAction(
+  "drafts.generateParameters",
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    fix: ProposalFixSchema.optional(),
+  }),
+  generateParameters,
+);
+
+/** Changes only the mark of the proposal. The card reads it again with `refresh` of `useAiProposal`. */
+export const acceptParametersProposalAction = createAction(
+  "drafts.acceptParametersProposal",
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    n: z.number().int().positive(),
+  }),
+  acceptParametersProposal,
 );

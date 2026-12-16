@@ -64,8 +64,23 @@ export function pickColorOffers(
   return picked;
 }
 
+/** The product as a publication of only some of its colors sees it. */
+export const onlyColors = (
+  product: ProductWithId,
+  names: string[] | undefined,
+): ProductWithId =>
+  names
+    ? {
+        ...product,
+        colorVariants: product.colorVariants?.filter((color) =>
+          names.includes(getColorVariantName(color)),
+        ),
+      }
+    : product;
+
 /**
- * Puts the model in the shop with all its prepared colors. Called after every created or found Allegro offer, because
+ * Puts the model in the shop with all its prepared colors, or only with `colors`: another new color of a model in the
+ * shop can wait for its own publication. Called after every created or found Allegro offer, because
  * an attempt may have ended between the saved id and this write. Only the first call changes the product. No access
  * check: it runs in a background action, and the calling service authorizes.
  *
@@ -74,14 +89,15 @@ export function pickColorOffers(
  * `external.id`.
  */
 export async function publishModel(
-  productId: string,
+  { productId, colors }: { productId: string; colors?: string[] },
   offerId?: string,
 ): Promise<void> {
-  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+  const { data } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
     productId,
   );
-  if (!product) return;
+  if (!data) return;
+  const product = onlyColors(data, colors);
 
   const offersIds = { ...product.offersIds };
   const SKU = { ...product.SKU };

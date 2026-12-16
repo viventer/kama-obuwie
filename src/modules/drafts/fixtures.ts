@@ -443,7 +443,10 @@ function publication(
     counts,
     total: items.length,
     groups: COLORS.map((item) => item.color),
-    ...(state === "running" ? {} : { finishedAt: PUBLISHED_AT }),
+    // A success older than a minute, with the draft still there, is a failed closing.
+    ...(state === "running"
+      ? {}
+      : { finishedAt: state === "succeeded" ? Date.now() : PUBLISHED_AT }),
     ...(state === "stopped" ? { stopped: { by: ANNA, at: PUBLISHED_AT } } : {}),
   };
   const isOffer = ({ key }: ActionItem) => !key.endsWith(":gmc");
@@ -538,6 +541,20 @@ export const cardFixtures: CardFixture[] = [
             "c-black-5": {
               state: "failed",
               failure: "Nie udało się znaleźć buta na zdjęciu.",
+            },
+          }),
+        }),
+      ],
+      [
+        "Podmienione",
+        card(reached("photos"), {
+          photos: statePhotos({
+            "c-black-2": {
+              versions: [
+                { id: "cutout", path: "cutout.jpg", kind: "cutout" },
+                { id: "by-hand", path: "by-hand.jpg", kind: "replaced" },
+              ],
+              versionId: "by-hand",
             },
           }),
         }),

@@ -18,7 +18,7 @@ import {
  */
 export const DESCRIPTION_RULES = `
 - Pisz prosto i konkretnie, do kupującego, w formie „Ty” albo bezosobowo. Krótkie zdania, bez nadęcia.
-- Mów, co z cechy wynika dla noszącego: dłuższy spacer, szybkie zakładanie, suche stopy w drodze do pracy. Nie powtarzaj tej samej korzyści innymi słowami.
+- Mów, co z cechy wynika dla noszącego: dłuższy spacer, szybkie zakładanie, wygoda w drodze do pracy. Nie powtarzaj tej samej korzyści innymi słowami.
 - Unikaj pustych zwrotów, których dane nie potwierdzają: „świetna jakość wykonania”, „wysokiej jakości materiały”, „trwałe i odporne na uszkodzenia”, „solidne wykonanie”, „idealny wybór”, „ponadczasowy design”.
 - Nie zaczynaj każdego zdania tak samo i nie nadużywaj słów „zapewnia” i „gwarantuje”.
 - Emoji najwyżej jedno i tylko w zdaniu z zachętą.
@@ -173,10 +173,10 @@ const textTask = (command: TextCommand, version: number) =>
     check: refuseText,
   });
 
-export const salesTask = textTask("sales", 1);
-export const advantagesTask = textTask("advantages", 1);
-export const ownTask = textTask("own", 1);
-export const rewriteTask = textTask("rewrite", 1);
+export const salesTask = textTask("sales", 2);
+export const advantagesTask = textTask("advantages", 2);
+export const ownTask = textTask("own", 2);
+export const rewriteTask = textTask("rewrite", 2);
 
 /** Rules the owner changes (F12). */
 export const SPECIFICATION_RULES = `

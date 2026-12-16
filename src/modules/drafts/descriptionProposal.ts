@@ -346,13 +346,18 @@ const FEATURES = [
   "zdrowotn",
   "ortoped",
   "certyfik",
-].map((stem) => ({
-  covers: new RegExp(stem, "i"),
-  word: new RegExp(`\\p{L}*(?:${stem})\\p{L}*`, "iu"),
-}));
+].map((stem) => {
+  // "niewodoodporne" neither says that the shoe is waterproof nor covers a text that does.
+  const said = `(?<!nie\\s?)(?:${stem})`;
+  return {
+    covers: new RegExp(said, "i"),
+    word: new RegExp(`\\p{L}*${said}\\p{L}*`, "iu"),
+  };
+});
 
+/** Only finds the word to show. Whether the text is wrong is said by `callsFakeLeatherReal`. */
 const REAL_LEATHER =
-  /\p{L}*skórzan\p{L}*|skór\p{L}*\s+(?:naturaln|prawdziw)\p{L}*|(?:naturaln|prawdziw)\p{L}*\s+skór\p{L}*/iu;
+  /\p{L}*sk[óo]rzan\p{L}*|sk[óo]r\p{L}*\s+(?:naturaln|prawdziw)\p{L}*|(?:naturaln|prawdziw)\p{L}*\s+sk[óo]r\p{L}*/iu;
 
 const NO_SOURCE = "Nie ma tego w parametrach ani cechach.";
 

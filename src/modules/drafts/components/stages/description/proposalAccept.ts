@@ -33,7 +33,7 @@ export type SectionReport = {
   canGenerate: boolean;
   /** Set when "Zaakceptuj wszystkie teksty" may take it. */
   pick: { n: number; html: string } | null;
-  handle: SectionHandle;
+  handle: { readonly current: SectionHandle };
 };
 
 export type SectionHandle = {
@@ -68,10 +68,10 @@ export function withText(
   return foreignSpecificationOf ? { ...next, foreignSpecificationOf } : next;
 }
 
-/** A text written into a section. "Cofnij" puts `previous` back while the section still holds `expected`. */
+/** A text written into a section. "Cofnij" puts `previous` back while the section still holds `expected()`. */
 export type TextChange = {
   sectionId: string;
-  expected: string;
+  expected(): string;
   previous: TextState;
 };
 
@@ -102,7 +102,7 @@ export function offerTextUndo({
           const change = changes.find(
             ({ sectionId }) => sectionId === section.id,
           );
-          if (!change || textContentOf(section) !== change.expected)
+          if (!change || textContentOf(section) !== change.expected())
             return section;
           restored.push(section.id);
           return withText(section, change.previous);
@@ -128,52 +128,54 @@ export async function acceptProposedTexts({
   run,
   showToast,
   isShown,
-  onRestored,
 }: {
   picks: { sectionId: string; n: number; html: string }[];
   stage: StageProps<"description">;
   run: ReturnType<typeof useRunAction>;
   showToast: Toast;
   isShown: { readonly current: boolean };
-  onRestored?(sectionIds: string[]): void;
 }): Promise<string[]> {
   const { draft, save, flush } = stage;
+  const written: string[] = [];
   const changes: TextChange[] = [];
-  void save((current) => ({
+  const saving = save((current) => ({
     description: current.description.map((section) => {
       const pick = picks.find(({ sectionId }) => sectionId === section.id);
       const shown = draft.description.find(({ id }) => id === section.id);
       // Never over a text that somebody changed since the click was drawn.
       if (!pick || !shown || textContentOf(section) !== textContentOf(shown))
         return section;
+      written.push(section.id);
+      // Here already after an acceptance that failed. The "Cofnij" of that one has the text from before.
+      if (textContentOf(section) === pick.html) return section;
       changes.push({
         sectionId: section.id,
-        expected: pick.html,
+        expected: () => pick.html,
         previous: textStateOf(section),
       });
       return withText(section, { content: pick.html });
     }),
   }));
-  if (changes.length === 0) return [];
+  if (written.length === 0) return [];
 
   const undone = new Set<string>();
-  offerTextUndo({
-    changes,
-    save,
-    showToast,
-    isShown,
-    onRestored: (sectionIds) => {
-      for (const id of sectionIds) undone.add(id);
-      onRestored?.(sectionIds);
-    },
-  });
+  if (changes.length > 0)
+    offerTextUndo({
+      changes,
+      save,
+      showToast,
+      isShown,
+      onRestored: (sectionIds) => {
+        for (const id of sectionIds) undone.add(id);
+      },
+    });
 
-  // Accepted only once saved, because the server compares the saved text with the version.
-  if (!(await flush())) return [];
+  // Accepted only once saved, because the server compares the saved text with the version. Another stage may be refused
+  // in the same flush, so the answer is the one of this save.
+  void flush();
+  if (!(await saving)) return [];
   const sections = picks.filter(
-    ({ sectionId }) =>
-      !undone.has(sectionId) &&
-      changes.some((change) => change.sectionId === sectionId),
+    ({ sectionId }) => !undone.has(sectionId) && written.includes(sectionId),
   );
   if (sections.length === 0) return [];
   const accepted = await run(

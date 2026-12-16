@@ -22,7 +22,6 @@ import {
   descriptionWarnings,
   needsRequest,
   plainTextOf,
-  sameText,
   sectionHtml,
   textContentOf,
 } from "@/modules/drafts/descriptionProposal";
@@ -103,6 +102,8 @@ export function useSectionProposal(
 
   // ---------- The proposal ----------
 
+  /** The last call was a correction, which "Spróbuj ponownie" repeats as it was. */
+  const askedToFix = useRef(false);
   const proposal = useAiProposal({
     subjectKey,
     initial: {
@@ -112,6 +113,7 @@ export function useSectionProposal(
     // The server builds the input from the saved draft.
     async generate(fix) {
       changedHere.add(subjectKey);
+      askedToFix.current = fix !== undefined;
       if (!(await flush()))
         return { ok: false, error: { code: "INVALID", message: NOT_SAVED } };
       return generateDescriptionAction({
@@ -147,7 +149,7 @@ export function useSectionProposal(
           : ""));
   const isBlocked = needsRequest(command) && !request.trim();
 
-  /** Changed by hand without changing what it says, e.g. a bold word. Nothing is saved for it. */
+  /** Changed by hand and not taken: emptied, or its save failed. */
   const [mine, setMine] = useState<{ n: number; html: string }>();
   const [accepting, setAccepting] = useState<{
     n: number;
@@ -157,8 +159,13 @@ export function useSectionProposal(
   /** Accepted here: the next read of the field says the same. */
   const [takenN, setTakenN] = useState<number>();
   /** The proposal below was changed by hand: its editor stays until the focus leaves it. */
-  const [editingN, setEditingN] = useState<number>();
-  const isEditing = editingN !== undefined && editingN === n;
+  const [editing, setEditing] = useState<{ n: number; before: string }>();
+  const isEditing = editing !== undefined && editing.n === n;
+  /**
+   * A proposal once shown below stays there. Somebody who empties the text to write a new one would get the proposal
+   * under the cursor, and the next letter would accept it.
+   */
+  const [belowN, setBelowN] = useState<number>();
 
   const isTaken =
     n !== undefined && (n === takenN || n === proposal.accepted?.n);
@@ -176,10 +183,12 @@ export function useSectionProposal(
       ? "below"
       : accepting?.n === n
         ? accepting.place
-        : state === "empty" ||
-            (state === "start" && version.command === "specification")
+        : belowN !== n &&
+            (state === "empty" ||
+              (state === "start" && version.command === "specification"))
           ? "field"
           : "below";
+    if (place === "below" && belowN !== n) setBelowN(n);
     const requests = proposal.versions.flatMap(({ output, instruction }) => {
       const saved = DescriptionVersionSchema.safeParse(output);
       return [
@@ -196,7 +205,12 @@ export function useSectionProposal(
       warnings: descriptionWarnings(html, {
         draft,
         requests,
-        currentText: version.command === "rewrite" ? content : null,
+        currentText:
+          version.command === "rewrite"
+            ? isEditing
+              ? editing.before
+              : content
+            : null,
       }),
     };
   }
@@ -245,9 +259,10 @@ export function useSectionProposal(
       showToast,
       isShown,
     });
-    // Before the button goes, so the focus never falls on the page.
+    // Before the button goes, so the focus never falls on the page. Without a save it goes too, when the text is in the
+    // section already and the proposal moves below it.
     if (
-      accepted.length > 0 &&
+      (accepted.length > 0 || place === "field") &&
       document.activeElement?.getAttribute("data-accept") === sectionId
     )
       focusBar();
@@ -269,19 +284,21 @@ export function useSectionProposal(
   ) {
     const previous = textStateOf(section);
     setTakenN(version);
-    if (place === "below") setEditingN(version);
+    if (place === "below") setEditing({ n: version, before: content ?? "" });
     newestContent.current = html;
     const isSaved = await write(html);
+    // After the first pause in typing. It takes back everything typed until the click. Also when the save failed, because
+    // the text from before is gone from the section.
+    offerTextUndo({
+      changes: [
+        { sectionId, expected: () => newestContent.current ?? "", previous },
+      ],
+      save,
+      showToast,
+      isShown,
+      onRestored: () => setEditing(undefined),
+    });
     if (isSaved) {
-      offerTextUndo({
-        changes: [
-          { sectionId, expected: newestContent.current ?? "", previous },
-        ],
-        save,
-        showToast,
-        isShown,
-        onRestored: () => setEditingN(undefined),
-      });
       const accepted = await run(
         acceptDescriptionsAction({
           draftId: draft.id,
@@ -309,14 +326,13 @@ export function useSectionProposal(
     if (!shown) return;
     // Typed while "Zastąp tekst" is saving: it is taken already, so this only changes the text.
     if (isAccepting.current) {
-      setEditingN(shown.n);
+      setEditing({ n: shown.n, before: content ?? "" });
       newestContent.current = html;
       void write(html);
       return;
     }
     // An emptied editor is on the way to another text: nothing of the section is destroyed for it.
-    if (!plainTextOf(html) || sameText(html, versionHtml))
-      setMine({ n: shown.n, html });
+    if (!plainTextOf(html)) setMine({ n: shown.n, html });
     else void acceptTyped(shown.n, html, shown.place);
   }
 
@@ -325,8 +341,7 @@ export function useSectionProposal(
   const isBusy = isGenerating(proposal.state);
   const isLimited = activeLimit(proposal.limits) !== null;
 
-  const latest = useRef<SectionHandle>(null);
-  latest.current = {
+  const newestHandle: SectionHandle = {
     generate: () => {
       if (!isBlocked) proposal.generate();
     },
@@ -334,13 +349,8 @@ export function useSectionProposal(
     settle,
     focus: focusBar,
   };
-  const [handle] = useState<SectionHandle>(() => ({
-    generate: () => latest.current?.generate(),
-    hold: (version) => latest.current?.hold(version),
-    settle: (version, isAccepted) =>
-      latest.current?.settle(version, isAccepted),
-    focus: () => latest.current?.focus(),
-  }));
+  const handle = useRef(newestHandle);
+  handle.current = newestHandle;
 
   const pick =
     shown?.place === "field" &&
@@ -383,7 +393,6 @@ export function useSectionProposal(
     canGenerate,
     pickN,
     pickHtml,
-    handle,
     sectionId,
     report,
   ]);
@@ -395,7 +404,7 @@ export function useSectionProposal(
   const requestField = useRef<HTMLInputElement>(null);
   const controls: AiProposalControls = isReading
     ? { ...proposal, pending: true }
-    : !isBlocked
+    : !isBlocked || (proposal.state === "ERROR" && askedToFix.current)
       ? proposal
       : proposal.state === "PROPOSAL"
         ? { ...proposal, regenerate: () => requestField.current?.focus() }
@@ -438,7 +447,7 @@ export function useSectionProposal(
     canAccept:
       accepting === undefined && shown !== null && !!plainTextOf(shown.html),
     isEditing,
-    endEditing: () => setEditingN(undefined),
+    endEditing: () => setEditing(undefined),
     accept,
     edit,
     root,

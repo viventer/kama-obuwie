@@ -89,6 +89,13 @@ const WARNINGS: {
     draft: draftOf(ECO),
     words: ["skóry naturalnej"],
   },
+  { text: "Skorzane botki.", draft: draftOf(ECO), words: ["Skorzane"] },
+  {
+    text: "Wodoodporne botki.",
+    draft: draftOf({}, { features: ["niewodoodporne"] }),
+    words: ["Wodoodporne"],
+  },
+  { text: "Botki niewodoodporne.", words: [] },
   {
     text: "Skóra ekologiczna chroni skórę stóp.",
     draft: draftOf(ECO),

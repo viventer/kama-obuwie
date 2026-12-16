@@ -63,16 +63,16 @@ export default function DescriptionAi({
   /** Each section on its own, so a failure or a limit of one does not stop the others (K1). */
   const generateAll = () => {
     // The button goes, so the focus moves to the first section that generates.
-    sections.find(({ canGenerate }) => canGenerate)?.handle.focus();
+    sections.find(({ canGenerate }) => canGenerate)?.handle.current.focus();
     for (const { canGenerate, handle } of sections)
-      if (canGenerate) handle.generate();
+      if (canGenerate) handle.current.generate();
   };
 
   async function acceptAll() {
     if (accepting !== null) return;
     const asked = picks;
     setAccepting(asked.length);
-    for (const { handle, n } of asked) handle.hold(n);
+    for (const { handle, n } of asked) handle.current.hold(n);
     const accepted = await acceptProposedTexts({
       picks: asked,
       stage,
@@ -80,13 +80,15 @@ export default function DescriptionAi({
       showToast,
       isShown,
     });
-    // Before the button goes, so the focus never falls on the page.
-    if (document.activeElement?.getAttribute("data-accept") === "all")
-      asked
-        .find(({ sectionId }) => accepted.includes(sectionId))
-        ?.handle.focus();
+    // Before the button goes, so the focus never falls on the page. It goes also when nothing was accepted, because the
+    // texts are in the sections already.
+    if (document.activeElement?.getAttribute("data-accept") === "all") {
+      const first =
+        asked.find(({ sectionId }) => accepted.includes(sectionId)) ?? asked[0];
+      first?.handle.current.focus();
+    }
     for (const { handle, sectionId, n } of asked)
-      handle.settle(n, accepted.includes(sectionId));
+      handle.current.settle(n, accepted.includes(sectionId));
     setAccepting(null);
   }
 

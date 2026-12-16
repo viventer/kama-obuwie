@@ -1,11 +1,12 @@
 import "server-only";
 
 import { publicEnv } from "@/lib/public-env";
+import { parametersTask } from "@/modules/drafts/server/service";
 import type { AiTask } from "@/server/ai/types";
 import { testTask } from "../tasks/test-task";
 
 /** Features export their tasks from their `server/service.ts`; they are listed here. */
-const tasks: AiTask[] = [];
+const tasks: AiTask[] = [parametersTask];
 
 /** The registry: the worker finds the task of a job here. The test task exists only outside production. */
 export function findTask(taskId: string): AiTask | undefined {

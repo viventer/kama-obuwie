@@ -66,7 +66,9 @@ export default async function DraftFixturesPage({
           </div>
         ))}
       </nav>
-      {screen === "Wystawianie" && list && <DraftList data={list.data} />}
+      {screen === "Wystawianie" && list && (
+        <DraftList data={list.data} isDemo />
+      )}
       {screen === "Import" && photoImport && (
         <ImportScreen data={photoImport.data} />
       )}
@@ -83,6 +85,8 @@ export default async function DraftFixturesPage({
             ai={null}
             initialStage={card.stage}
             only={card.only}
+            models={listFixtures[0].data.drafts}
+            colors={importFixtures[0].data.colors}
           />
         </>
       )}

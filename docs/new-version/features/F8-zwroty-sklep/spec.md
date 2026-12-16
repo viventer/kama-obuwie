@@ -300,7 +300,7 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 
 ## 11. Ryzyka
 
-- **Czas oczekiwania na klucze InPost.** Blokuje etapy 4 i 5, więc prośbę warto wysłać teraz.
+- **Czas oczekiwania na klucze InPost.** Prośba wysłana 2026-12-16. Do odpowiedzi InPost całe wdrożenie czeka (§12).
 - **Klienci nadal trafią do formularza InPost**, dopóki sklep jest widoczny na szybkiezwroty.pl i w aplikacji. W kodzie panelu InPost jest ustawienie „Pokaż na stronie głównej”. Nie sprawdzono, czy ukrywa też bezpośredni link i aplikację.
 - **Śledzenie zwrotów przez Tracking API** trzeba sprawdzić na środowisku testowym.
 - **Zwroty ręczne w panelu P24.** System ich nie widzi, więc może podpowiedzieć wpłatę, którą już oddano. Do sprawdzenia w piaskownicy, czy P24 odrzuca zwrot ponad wpłatę i czy API pokazuje wcześniejsze zwroty.
@@ -344,5 +344,6 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 | 2026-12-11 | Strona klienta: wariant D złożony z A, B i C, zaakceptowany | użytkownik |
 | 2026-12-11 | Panel pracownika: wariant A | użytkownik |
 | 2026-12-11 | Bez zwrotu wpłaty z zamówienia i przy jego odrzucaniu. Zastępuje wcześniejsze ustalenie | użytkownik |
+| 2026-12-16 | Wdrożenie F8 nie rusza przed odpowiedzią InPost w sprawie dostępu do Returns API. Zastępuje start bez kluczy | użytkownik |
 
 **Otwarte:** ostateczna treść maili (§7), wybierana przy wdrażaniu.

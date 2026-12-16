@@ -77,8 +77,8 @@ Zadanie porównuje stan docelowy z faktycznym i poprawia różnice. Nie śledzi 
 | Aktywna oferta jest w rabacie spoza systemu | Nic, powód w tabeli |
 | Mniej niż 2 aktywne oferty | Nic. Rabat zarządzany zostaje, Allegro samo go wstrzymuje |
 | Ponad 1000 aktywnych ofert | Błąd kategorii |
+| Brak rabatu zarządzanego, a bez ofert pominiętych (§4.2) zostają mniej niż 2 | Nic, powód w tabeli. |
 | Brak rabatu zarządzanego | Utwórz |
-| Brak rabatu zarządzanego, a bez ofert pominiętych (§4.2) zostają mniej niż 2 | Nic, powód w tabeli. Ten wiersz ma pierwszeństwo przed „Utwórz” |
 | Więcej niż jeden rabat zarządzany | Przebuduj |
 | Procent inny niż w ustawieniach albo próg inny niż 2. przedmiot (po przejęciu) | Przebuduj |
 | Aktywna oferta poza rabatem i nie na liście pominiętych (§4.2) | Przebuduj |

@@ -7,6 +7,7 @@
  * Allegro does not know the offers, so publishing is refused before anything there changes.
  */
 import { randomUUID } from "node:crypto";
+import { getPolandDateString } from "@/lib/datetime";
 import { assertDevStackIsIsolated } from "@/lib/devStackGuard";
 import type { BundleCategory, Candidate } from "@/modules/bundles/schemas";
 import { readBundles, replaceBundles } from "@/modules/bundles/server/store";
@@ -72,7 +73,9 @@ async function main(): Promise<void> {
   const second = model(4, BUNDLE_MODELS.otherSneakers, sneakers);
   const offerIds = (item: Candidate) =>
     item.colours.flatMap((colour) => colour.offers.map((o) => o.offerId));
-  const { bundleCount: _, ...proposalModel } = newModel;
+  const { bundleCount: _, ...rest } = newModel;
+  // Listed today: a saved correction sorts the proposal into its tab again, by this date.
+  const proposalModel = { ...rest, listedOn: getPolandDateString() };
 
   const before = await readBundles();
   const replaced = await replaceBundles({

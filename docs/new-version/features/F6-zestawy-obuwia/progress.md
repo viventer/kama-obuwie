@@ -54,3 +54,8 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 - Kategoria 5542 (półbuty damskie) odrzuca kolor dodatkowy „brak”: wybierz wartość ze słownika, np. „szary”.
 - Tworzenie tabeli rozmiarów potrafi raz zwrócić `ServiceTimeoutException`; ponowienie działa.
 - Miejsce na dev-stack zwolnił K2; stack F6 uruchomiony z własną bazą `e2e-f6-zestawy-obuwia`.
+
+## Po poprawkach z recenzji (2026-12-16)
+
+- Scalone S1, S2, U1 i `main` (`4d361005`). Pełne `npm run check`: 117 unit, 184 int, build. E2E: 8 z 8, po poprawce danych testowych (model w „Nowe” nie miał daty wystawienia).
+- V1 w toku. Utworzone i wznowione oferty oraz zestawy na sandboxie: lista w `v1.md` obok tego pliku, do posprzątania po testach.

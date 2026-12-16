@@ -21,6 +21,7 @@ import { draftPrices } from "@/modules/drafts/stages";
 import type { OptionList } from "@/modules/drafts/types";
 import { convertToAllegroDescription } from "@/modules/offers/allegroOffers";
 import { getFormattedSizingTable } from "@/modules/offers/sizingTableHtml";
+import { pictureOf } from "../photos/PhotoTile";
 import type { StageProps } from "../types";
 import { colorName } from "./offerPlan";
 import TermSelect from "./TermSelect";
@@ -46,10 +47,12 @@ export default function OfferPreview({
   const length = lengths.find((item) => item.size === size)?.insoleLength;
   const title = color?.title.trim() ?? "";
 
+  const pictureUrl = (id: string) => photos[id] && pictureOf(photos[id]);
+
   const [sections, setSections] = useState<Sections>([]);
   useEffect(() => {
     let isShown = true;
-    const urls = (color?.photoIds ?? []).map((id) => photos[id]?.url ?? "");
+    const urls = (color?.photoIds ?? []).map((id) => pictureUrl(id) ?? "");
     convertToAllegroDescription(
       draft.description.map(({ row }) => row),
       [...urls, getImageUrl(choosingSizeImageFilePath)],
@@ -117,7 +120,7 @@ export default function OfferPreview({
         </div>
         <div className="flex flex-wrap items-start gap-4">
           <Picture
-            url={photos[color?.photoIds[0] ?? ""]?.url ?? undefined}
+            url={pictureUrl(color?.photoIds[0] ?? "") ?? undefined}
             className="w-48"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">

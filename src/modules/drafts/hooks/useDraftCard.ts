@@ -159,6 +159,15 @@ export function useDraftCard(
         // Opened again meanwhile, e.g. by the strict mode of React.
         if (isOpen.current) return;
         queue.close();
+        // Left with "Wstecz": the other ways out ask first.
+        if (fixedStages.current.size > 0) {
+          await actions.discardFix({ id, windowId }).catch(() => {});
+          const { brand, manufacturerCode } = newestDraft.current;
+          newestToast.current(
+            `Nie zapisano poprawki w modelu ${brand} ${manufacturerCode}.`,
+            "error",
+          );
+        }
         // The lock stays after a failure: the person comes back to the model, or it ends by itself.
         if (isSaved) await actions.unlock({ id, windowId }).catch(() => {});
         else if (newestStatus.current === "failed") {
@@ -176,7 +185,10 @@ export function useDraftCard(
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
-      if (queue.hasUnsaved() && status.kind !== "conflict")
+      if (
+        status.kind !== "conflict" &&
+        (queue.hasUnsaved() || fixedStages.current.size > 0)
+      )
         event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
@@ -244,7 +256,21 @@ export function useDraftCard(
     },
     /** "Zapisz poprawkę": every stage changed in this window. The caller shows `warnings` too. */
     async saveFix(): Promise<FixAnswer> {
-      const changes = [...fixedStages.current].map(
+      const { colors } = newestDraft.current;
+      const used = newestSources.current.photos.filter(({ id: photoId }) =>
+        colors.some(({ photoIds }) => photoIds.includes(photoId)),
+      );
+      const stages = new Set(fixedStages.current);
+      // A replaced photo is saved at once, so after a refresh only the photo itself still tells about it.
+      const hasReplaced = used.some(({ versions, versionId }) =>
+        versions.some(
+          ({ id: version, kind }) =>
+            version === versionId && kind === "replaced",
+        ),
+      );
+      if (fix?.startsWith("photos:") || (fix === "all" && hasReplaced))
+        stages.add("photos");
+      const changes = [...stages].map(
         (stage) =>
           ({
             stage,
@@ -258,12 +284,28 @@ export function useDraftCard(
           message: "Nic się nie zmieniło.",
         };
       const answer = await run(
-        `fix:${fix}:${JSON.stringify(changes)}`,
+        // The photos keep their ids when their files change.
+        `fix:${fix}:${JSON.stringify([changes, used.map(({ versionId }) => versionId)])}`,
         (basis) =>
           actions.saveFix({ ...basis, draftId: id, field: fix, changes }),
       );
       if (answer?.ok) fixedStages.current.clear();
       return answer;
+    },
+    /** Something of the correction is only in this window. */
+    hasUnsavedFix: () => fixedStages.current.size > 0,
+    /** "Odrzuć zmianę". Without an answer it can be tried again; after a refusal there is nothing more to do here. */
+    async discardFix(): Promise<{ isAnswered: boolean; refusal?: string }> {
+      const result = await actions
+        .discardFix({ id, windowId })
+        .catch(() => null);
+      if (!result)
+        return { isAnswered: false, refusal: "Brak połączenia z serwerem." };
+      fixedStages.current.clear();
+      return {
+        isAnswered: true,
+        refusal: result.ok ? undefined : result.error.message,
+      };
     },
     /** Photos uploaded, replaced or restored in this window, as the action gave them back. */
     updatePhotos(views: DraftPhotoView[]) {

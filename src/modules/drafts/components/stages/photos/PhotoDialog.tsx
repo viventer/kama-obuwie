@@ -70,11 +70,13 @@ export default function PhotoDialog({
         className="max-h-[90svh]! overflow-y-auto md:max-w-3xl"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          document
-            .querySelector<HTMLElement>(
+          // A removed photo has no tile any more.
+          (
+            document.querySelector<HTMLElement>(
               `[data-photo="${photo.id}"] [data-stays]`,
-            )
-            ?.focus();
+            ) ??
+            document.querySelector<HTMLElement>("[data-photo] [data-stays]")
+          )?.focus();
         }}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") onStep(-1);

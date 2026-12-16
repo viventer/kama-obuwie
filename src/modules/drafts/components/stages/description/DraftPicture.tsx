@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { DraftPhotoView } from "@/modules/drafts/types";
+import { pictureOf } from "../photos/PhotoTile";
 
 /** A photo of a draft in a box of the size the parent gives. A grey box while there is none to show. */
 export default function DraftPicture({
@@ -12,6 +13,7 @@ export default function DraftPicture({
   alt: string;
   className?: string;
 }) {
+  const url = photo && pictureOf(photo);
   return (
     <span
       className={cn(
@@ -19,10 +21,10 @@ export default function DraftPicture({
         className,
       )}
     >
-      {photo?.url && (
+      {url && (
         // Signed addresses of Storage change and are not worth optimizing.
         <Image
-          src={photo.url}
+          src={url}
           alt={alt}
           fill
           unoptimized

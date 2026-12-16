@@ -11,16 +11,16 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { variantName } from "@/modules/drafts/colors";
 import { missingPhotoNumbers } from "@/modules/drafts/description";
-import type { AiPhoto, StageData } from "@/modules/drafts/schemas";
+import type { AiPhoto } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
+import { keepFocus } from "../card/focusField";
 import ColorCard from "./photos/ColorCard";
 import {
-  addInBatchOrder,
   colorOf,
   type PhotoColors,
   placePhoto,
@@ -29,18 +29,17 @@ import {
 } from "./photos/order";
 import PhotoDialog from "./photos/PhotoDialog";
 import PhotoTile, { TILE, UploadOverlay } from "./photos/PhotoTile";
-import RawPhotosButton from "./photos/RawPhotosButton";
 import {
   dropUpload,
+  isOnItsWay,
   send,
-  setPlacer,
   type Upload,
   useUploads,
 } from "./photos/uploadStore";
+import { usePhotoChanges } from "./photos/usePhotoChanges";
+import { UNDO_MS } from "./photos/usePlaceUploads";
 import PhotoAi from "./photos-ai/PhotoAi";
 import type { StageProps } from "./types";
-
-const UNDO_MS = 6000;
 
 /** A photo under the pointer wins over its color, so it can be dropped between two photos. */
 const collision: CollisionDetection = (args) => {
@@ -51,12 +50,11 @@ const collision: CollisionDetection = (args) => {
 };
 
 export default function PhotosStage(props: StageProps<"photos">) {
-  const { draft, photos, only, save, updatePhotos, setHint } = props;
+  const { draft, photos, save, setHint } = props;
   const { showToast } = useToast();
   const uploads = useUploads(draft.id);
   const [openId, setOpenId] = useState<string>();
-  /** Uploads that are being put into the draft right now. */
-  const placing = useRef(new Set<string>());
+  const { change, undo } = usePhotoChanges(save);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
@@ -67,82 +65,6 @@ export default function PhotosStage(props: StageProps<"photos">) {
     const color = draft.colors.find(({ id }) => id === colorId);
     return (color && variantName(color)) || "kolor bez nazwy";
   };
-  const change = (next: (colors: PhotoColors) => PhotoColors) =>
-    save((current: StageData<"photos">) => ({ colors: next(current.colors) }));
-  /** An undo can come after the card was closed, so say when nothing was saved. */
-  const undo = (next: (colors: PhotoColors) => PhotoColors) => ({
-    label: "Cofnij",
-    onClick: () =>
-      void change(next).then((isSaved) => {
-        if (!isSaved)
-          showToast(
-            "Nie zapisano cofnięcia. Otwórz model i sprawdź zdjęcia.",
-            "error",
-          );
-      }),
-  });
-
-  // An arrived file joins the draft. The card saves also while another stage is shown.
-  const place = async (upload: Upload) => {
-    const { id, photoId, colorId, batch, ai, replaces, state } = upload;
-    if (state.kind !== "done" || placing.current.has(id)) return;
-    placing.current.add(id);
-    updatePhotos([state.photo]);
-    let replaced: Array<{ photoId: string; index: number }> = [];
-    let isSaved = true;
-    if (replaces) {
-      // A correction after a publication sends the stages that changed.
-      if (only) isSaved = await save((current) => current);
-    } else {
-      isSaved = await change((colors) => {
-        if (colorOf(colors, photoId)) return colors;
-        if (!ai) return addInBatchOrder(colors, photoId, colorId, batch);
-        // A ready AI photo takes the place of the earlier one of its kind.
-        const before =
-          colors.find((color) => color.id === colorId)?.photoIds ?? [];
-        replaced = before.flatMap((other, index) =>
-          photos[other]?.ai?.kind === ai.kind
-            ? [{ photoId: other, index }]
-            : [],
-        );
-        const without = replaced.reduce(
-          (next, other) => removePhoto(next, other.photoId),
-          colors,
-        );
-        return placePhoto(
-          without,
-          photoId,
-          colorId,
-          ai.kind === "thumb" ? 0 : before.length,
-        );
-      });
-    }
-    placing.current.delete(id);
-    if (isSaved) dropUpload(draft.id, id);
-    if (replaced.length > 0)
-      showToast(
-        "Zastąpiono poprzednie zdjęcie AI.",
-        "default",
-        UNDO_MS,
-        undo((colors) =>
-          replaced.reduce(
-            (next, other) =>
-              placePhoto(next, other.photoId, colorId, other.index),
-            removePhoto(colors, photoId),
-          ),
-        ),
-      );
-  };
-
-  const newest = useRef({ place, uploads });
-  newest.current = { place, uploads };
-  useEffect(() => {
-    const placer = (upload: Upload) => void newest.current.place(upload);
-    setPlacer(draft.id, placer);
-    // Those that arrived when nothing could place them.
-    for (const upload of newest.current.uploads) placer(upload);
-  }, [draft.id]);
-
   // A file dropped beside a color must not open in place of the panel.
   useEffect(() => {
     const keep = (event: DragEvent) => {
@@ -156,9 +78,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
     };
   }, []);
 
-  const sending = uploads.filter(
-    ({ state }) => state.kind !== "done" && state.kind !== "failed",
-  ).length;
+  const sending = uploads.filter(isOnItsWay).length;
   useEffect(() => {
     setHint(sending ? `Wgrywam zdjęcia: ${sending}.` : null);
   }, [sending, setHint]);
@@ -220,6 +140,8 @@ export default function PhotosStage(props: StageProps<"photos">) {
     for (const upload of uploads.filter((other) => other.photoId === photoId))
       dropUpload(draft.id, upload.id);
     void change(move);
+    const neighbour = color.photoIds[index + 1] ?? color.photoIds[index - 1];
+    keepFocus(`[data-photo="${neighbour}"] [data-stays]`);
     showToast(
       (to
         ? `Przeniesiono zdjęcie do koloru ${nameOf(to)}.`
@@ -232,6 +154,8 @@ export default function PhotosStage(props: StageProps<"photos">) {
 
   const reorder = (colorId: string, photoId: string, index: number) => {
     void change((colors) => placePhoto(colors, photoId, colorId, index));
+    // At the end of the row the button that was clicked goes away.
+    keepFocus(`[data-photo="${photoId}"] [data-stays]`);
     const color = draft.colors.find(({ id }) => id === colorId);
     const first = Math.min(color?.photoIds.indexOf(photoId) ?? 0, index);
     if (usesNumbersAfter(draft, first))
@@ -305,7 +229,6 @@ export default function PhotosStage(props: StageProps<"photos">) {
         Przeciągnij, żeby zmienić kolejność
         {draft.colors.length > 1 ? " albo kolor" : ""}.
       </p>
-      <RawPhotosButton draftId={draft.id} />
       {withAiThumb.length > 0 && withAiThumb.length < draft.colors.length && (
         <Alert>
           <TriangleAlert aria-hidden />

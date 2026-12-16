@@ -12,7 +12,6 @@ import { useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
 import { sectionName, sectionText } from "@/modules/drafts/description";
 import type { DraftSection } from "@/modules/drafts/schemas";
@@ -33,6 +32,9 @@ import {
 import TextBlock from "./TextBlock";
 import { useSectionProposal } from "./useSectionProposal";
 
+/** A toast with "Cofnij". `undo` tells whether its change was saved. */
+export type OfferUndo = (message: string, undo: () => Promise<boolean>) => void;
+
 export default function SectionCard({
   section,
   index,
@@ -41,6 +43,7 @@ export default function SectionCard({
   onRemove,
   onPickImage,
   onReport,
+  offerUndo,
   ...props
 }: StageProps<"description"> & {
   section: DraftSection;
@@ -50,9 +53,9 @@ export default function SectionCard({
   onRemove(): void;
   onPickImage(element: number): void;
   onReport: ReportSection;
+  offerUndo: OfferUndo;
 }) {
   const { draft, photos, context, save } = props;
-  const { showToast } = useToast();
   const name = sectionName(section, draft.description);
   // "description" opens every section, a problem of one section only that one.
   const isListClosed = isFieldDisabled(props, "description");
@@ -64,27 +67,23 @@ export default function SectionCard({
   const proposed = ai.shown?.place === "field" ? ai.shown : null;
 
   const update = (change: (section: DraftSection) => DraftSection) =>
-    void save((current) => ({
+    save((current) => ({
       description: updateSection(current.description, section.id, change),
     }));
 
   const setLayout = (next: SectionLayout) => {
-    const before = { section, spare: spare.current };
-    const changed = changeLayout(section.row, next, spare.current);
-    spare.current = changed.spare;
-    update((current) => ({ ...current, row: changed.row }));
-    if (changed.spare.some(({ type }) => type === "text"))
-      showToast(
-        "Ten układ nie ma miejsca na cały tekst.",
-        "default",
-        undefined,
-        {
-          label: "Cofnij",
-          onClick: () => {
-            spare.current = before.spare;
-            update(() => before.section);
-          },
-        },
+    const put = (row: DraftSection["row"], to: SectionLayout) => {
+      const changed = changeLayout(row, to, spare.current);
+      spare.current = changed.spare;
+      return changed.row;
+    };
+    const before = layout as SectionLayout;
+    const row = put(section.row, next);
+    void update((current) => ({ ...current, row }));
+    if (spare.current.some(({ type }) => type === "text"))
+      // Only the layout: the text may have been changed since.
+      offerUndo("Ten układ nie ma miejsca na cały tekst.", () =>
+        update((current) => ({ ...current, row: put(current.row, before) })),
       );
   };
 
@@ -148,6 +147,7 @@ export default function SectionCard({
               title={`Przesuń wyżej: ${name}`}
               disabled={isListClosed || index === 0}
               onClick={() => onMove(-1)}
+              data-move
             >
               <ChevronUp />
             </Button>
@@ -159,6 +159,7 @@ export default function SectionCard({
               title={`Przesuń niżej: ${name}`}
               disabled={isListClosed || index === draft.description.length - 1}
               onClick={() => onMove(1)}
+              data-move
             >
               <ChevronDown />
             </Button>
@@ -249,13 +250,13 @@ export default function SectionCard({
                       parameterNames={parameterNames}
                       onChange={(content) =>
                         ai.fieldHtml === null
-                          ? update((current) =>
+                          ? void update((current) =>
                               setElement(current, at, { content }),
                             )
                           : ai.edit(content)
                       }
                       onChecked={() =>
-                        update(
+                        void update(
                           ({ foreignSpecificationOf: _, ...current }) =>
                             current,
                         )

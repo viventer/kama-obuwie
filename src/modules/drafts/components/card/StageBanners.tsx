@@ -68,6 +68,13 @@ export default function StageBanners({
         <Banner icon={<Lock aria-hidden />}>
           {lock.person.name} edytuje ten model. Będzie można go zmieniać, gdy
           zamknie kartę albo po 10 minutach bez zmian.
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => window.location.reload()}
+          >
+            Odśwież
+          </Button>
         </Banner>
       )}
       {readOnly === "publishing" && !isResult && (

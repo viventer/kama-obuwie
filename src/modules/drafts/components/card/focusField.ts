@@ -15,3 +15,12 @@ export function focusField(field: StageField): void {
     : place.querySelector<HTMLElement>(FOCUSABLE);
   target?.focus({ preventScroll: true });
 }
+
+/** After a change that took the clicked button away or disabled it: the focus goes to the element that stands for it. */
+export function keepFocus(selector: string): void {
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body || active.matches(":disabled"))
+      document.querySelector<HTMLElement>(selector)?.focus();
+  });
+}

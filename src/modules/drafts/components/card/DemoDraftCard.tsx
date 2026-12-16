@@ -73,6 +73,7 @@ function demoActions(data: DraftCardData): DraftCardActions {
           current,
         ),
       ),
+    discardFix: async () => ({ ok: true, data: undefined }),
     // These change more than the card holds, e.g. they make another draft.
     postponeColor: NOT_HERE,
     changeIdentity: NOT_HERE,

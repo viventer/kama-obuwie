@@ -1,7 +1,12 @@
 import "server-only";
 
+import { FieldValue } from "firebase-admin/firestore";
 import type { ProductWithId } from "@/modules/catalog/schemas";
-import { getCategory, requireProduct } from "@/modules/catalog/server/queries";
+import {
+  getCategory,
+  getProduct,
+  requireProduct,
+} from "@/modules/catalog/server/queries";
 import { updateProduct } from "@/modules/catalog/server/service";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { getOffer } from "@/modules/offers/server/queries";
@@ -16,7 +21,7 @@ import {
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
-import type { SaveFix } from "../action-schemas";
+import type { Lock, SaveFix } from "../action-schemas";
 import { variantName } from "../colors";
 import { PUBLICATION_REFUSALS, publicationState } from "../publicationState";
 import type {
@@ -38,7 +43,13 @@ import {
 } from "../stages";
 import { changeStage, hasSameColors } from "../transitions";
 import type { SavedDraft } from "../types";
-import { copiesOf, copyFiles, pricesOf, writeDocuments } from "./documents";
+import {
+  copiesOf,
+  copyFiles,
+  editedPathOf,
+  pricesOf,
+  writeDocuments,
+} from "./documents";
 import {
   draftIsGone,
   NO_CONTEXT,
@@ -48,7 +59,14 @@ import {
 } from "./drafts";
 import { requireLock } from "./lock";
 import { readPublication } from "./publicationView";
-import { draftOf, drafts, readDraft, readPhotos } from "./store";
+import {
+  draftOf,
+  draftPhotos,
+  drafts,
+  photoOf,
+  readDraft,
+  readPhotos,
+} from "./store";
 import { isRepeated, savedOf, setDraft, written } from "./writes";
 
 type PublishedDraft = ProductDraftWithId & { publication: DraftPublication };
@@ -113,6 +131,62 @@ export async function saveFix(
     const result = { ...next, ...written(actor, before, input.saveId) };
     setDraft(transaction, result);
     return { ...savedOf(result), warnings };
+  });
+}
+
+/**
+ * "Odrzuć zmianę". A file chosen in the correction is saved in the photo at once, so each photo goes back to the version
+ * that the offers have. A photo without one stays as it is, e.g. when nothing was made yet.
+ */
+export async function discardFix(
+  actor: Actor,
+  { id: draftId, windowId }: Lock,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await requireLock(actor, draftId, windowId);
+  const draft = await readDraft(draftId);
+  if (!draft?.publication) return;
+  const { productId } = draft.publication;
+  if (publicationState(await readPublication(draft)) === "publishing")
+    throw new AppError("CONFLICT", PUBLICATION_REFUSALS.publishing);
+  const product = await getProduct(actor, productId);
+  const published = new Set(
+    product?.editedPhotos?.map(({ filePath }) => filePath),
+  );
+  const colorOf = new Map(
+    draft.colors.flatMap((color) =>
+      color.photoIds.map((id) => [id, variantName(color)] as const),
+    ),
+  );
+  if (published.size === 0 || colorOf.size === 0) return;
+
+  await adminDB.runTransaction(async (transaction) => {
+    const docs = await transaction.getAll(
+      ...[...colorOf.keys()].map((id) => draftPhotos().doc(id)),
+    );
+    for (const doc of docs.filter(({ exists }) => exists)) {
+      const { id, versions, versionId, rawPath } = photoOf(doc);
+      const files: Array<{ versionId?: string; path: string }> = versions.map(
+        (version) => ({ versionId: version.id, path: version.path }),
+      );
+      if (rawPath) files.push({ path: rawPath });
+      const inOffers = files.filter((file) =>
+        published.has(
+          editedPathOf(productId, colorOf.get(id) ?? "", { id, ...file }),
+        ),
+      );
+      if (
+        inOffers.length === 0 ||
+        inOffers.some((file) => file.versionId === versionId)
+      )
+        continue;
+      transaction.update(doc.ref, {
+        versionId: inOffers[0].versionId ?? FieldValue.delete(),
+        state: "ready",
+        failure: FieldValue.delete(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
   });
 }
 

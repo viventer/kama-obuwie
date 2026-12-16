@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
@@ -32,6 +33,9 @@ import DescriptionStage from "../stages/DescriptionStage";
 import ParametersStage from "../stages/ParametersStage";
 import PhotosStage from "../stages/PhotosStage";
 import PublishStage from "../stages/PublishStage";
+import { pictureOf } from "../stages/photos/PhotoTile";
+import RawPhotosButton from "../stages/photos/RawPhotosButton";
+import { usePlaceUploads } from "../stages/photos/usePlaceUploads";
 import TitlesStage from "../stages/TitlesStage";
 import type { StageProps } from "../stages/types";
 import { focusField } from "./focusField";
@@ -41,6 +45,7 @@ import SaveState from "./SaveState";
 import StageBanners from "./StageBanners";
 import StageFooter from "./StageFooter";
 import { modelName } from "./summaries";
+import { useLeaveGuard } from "./useLeaveGuard";
 
 /** A second click on "Gotowe" must not confirm the next stage, whose button appears in the same place. */
 const DOUBLE_CLICK_MS = 500;
@@ -83,6 +88,7 @@ export default function DraftCard({
   const card = useDraftCard(data, actions, only);
   const [stage, setStage] = useState(initialStage);
   const { showToast } = useToast();
+  const { showDialog } = useConfirmDialog();
   const { draft } = card;
   const problems = card.problemsOf(stage);
   const isConflict = card.status.kind === "conflict";
@@ -98,10 +104,16 @@ export default function DraftCard({
     (publicationState(publication) !== null ||
       (publication.action !== null && draft.revision === data.draft.revision));
   const isResult = stage === "publish" && hasResult && !only;
-  const isReadOnly =
-    isConflict ||
-    isInheritedStage(draft, stage) ||
-    (card.readOnly !== null && !isOpenToFix);
+  const isClosed = isConflict || (card.readOnly !== null && !isOpenToFix);
+  const isReadOnly = isClosed || isInheritedStage(draft, stage);
+  const uploading = usePlaceUploads({
+    draftId: draft.id,
+    photos: card.photos,
+    isClosed,
+    isFix: only !== null,
+    save: (update) => card.save("photos", update),
+    updatePhotos: card.updatePhotos,
+  });
 
   // Remembered with its stage, so the hint of the previous one never shows.
   const [hint, setHint] = useState<{ stage: CardStage; text: string | null }>();
@@ -170,6 +182,26 @@ export default function DraftCard({
     router.push(`${url.pathname}${url.search}`);
     router.refresh();
   };
+  /** Before every way out of a correction that does not save it. False: stay, it can be tried again. */
+  const discardFix = async () => {
+    if (isReadOnly) return true;
+    const { isAnswered, refusal } = await card.discardFix();
+    if (refusal) showToast(refusal, "error");
+    return isAnswered;
+  };
+  useLeaveGuard(
+    () => only !== null && (card.hasUnsavedFix() || uploading > 0),
+    (leave) =>
+      showDialog({
+        message: "Odrzucić poprawkę?",
+        description: "Zmiany w tej poprawce nie są jeszcze zapisane.",
+        confirmText: "Odrzuć i wyjdź",
+        cancelText: "Zostań",
+        variant: "error",
+        onConfirm: () =>
+          void discardFix().then((isDiscarded) => isDiscarded && leave()),
+      }),
+  );
   const saveFix = async () => {
     const answer = await card.saveFix();
     if (!answer) return;
@@ -222,9 +254,7 @@ export default function DraftCard({
         current={{
           draft,
           publication: data.publication,
-          thumbUrl:
-            (thumb?.versionId ? thumb.url : (thumb?.thumbUrl ?? thumb?.url)) ??
-            null,
+          thumbUrl: thumb ? pictureOf(thumb) : null,
         }}
         stage={stage}
         problemsOf={card.problemsOf}
@@ -253,6 +283,8 @@ export default function DraftCard({
                 </Button>
               )}
           </div>
+          {/* Outside of the fieldset: it only reads, so it works in a read-only card too. */}
+          {stage === "photos" && <RawPhotosButton draftId={draft.id} />}
           {!only && (
             <SaveState
               status={card.status}
@@ -306,7 +338,10 @@ export default function DraftCard({
             isReadOnly={isReadOnly}
             problems={problems}
             onSave={saveFix}
-            onDiscard={leaveFix}
+            uploading={uploading}
+            onDiscard={async () => {
+              if (await discardFix()) leaveFix();
+            }}
           />
         )}
         {stage !== "publish" && !only && (

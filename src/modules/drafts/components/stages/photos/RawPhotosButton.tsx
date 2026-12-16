@@ -25,7 +25,6 @@ export default function RawPhotosButton({ draftId }: { draftId: string }) {
     <Button
       size="sm"
       variant="outline"
-      className="self-start"
       onClick={download}
       aria-disabled={isPending}
     >

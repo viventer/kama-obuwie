@@ -57,9 +57,19 @@ const folderOf = (
 const extensionOf = (path: string) => path.slice(path.lastIndexOf(".") + 1);
 
 /**
- * Where the photos of the draft go, in the layout of every product. The name has the version in it, so a repeated copy
- * has the same address and a replaced photo a new one. The raw file goes along for "Pobierz surowe zdjęcia" (K36); an
- * AI photo has none.
+ * The copy that the offers get of one version of a photo, or of the raw file. The name has the version in it, so a
+ * repeated copy has the same address and a replaced photo a new one.
+ */
+export const editedPathOf = (
+  productId: string,
+  colorVariantName: string,
+  { id, versionId, path }: { id: string; versionId?: string; path: string },
+) =>
+  `${folderOf("edited-photos", productId, colorVariantName)}/${versionId ? `${id}-${versionId}` : id}.${extensionOf(path)}`;
+
+/**
+ * Where the photos of the draft go, in the layout of every product. The raw file goes along for "Pobierz surowe
+ * zdjęcia" (K36); an AI photo has none.
  */
 export function copiesOf(
   productId: string,
@@ -74,7 +84,11 @@ export function copiesOf(
       if (!used) throw new AppError("INVALID", "Zdjęcie modelu nie ma pliku.");
       const colorVariantName = variantName(color);
       const { rawPath, versionId, ai } = photo;
-      const edited = `${folderOf("edited-photos", productId, colorVariantName)}/${versionId ? `${id}-${versionId}` : id}.${extensionOf(used)}`;
+      const edited = editedPathOf(productId, colorVariantName, {
+        id,
+        versionId,
+        path: used,
+      });
       copies.files.push({ from: used, to: edited, isPublic: true });
       copies.editedPhotos.push({
         colorVariantName,

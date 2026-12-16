@@ -21,7 +21,7 @@ export {
   saveDraftStage,
   setStageDone,
 } from "./drafts";
-export { saveFix } from "./fix";
+export { discardFix, saveFix } from "./fix";
 export {
   approveImport,
   createImport,

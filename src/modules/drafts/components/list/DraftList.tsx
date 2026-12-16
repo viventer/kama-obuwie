@@ -43,7 +43,10 @@ import {
 } from "../card/summaries";
 import { dropSession, sessionPhotos } from "../import/uploadSession";
 import { useStartImport } from "../import/useStartImport";
-import { cancelDraftUploads } from "../stages/photos/uploadStore";
+import {
+  cancelDraftUploads,
+  forgetUploads,
+} from "../stages/photos/uploadStore";
 import { deleteRefusal, nextStep } from "./listRules";
 
 const BASE = "/admin-panel/drafts";
@@ -157,8 +160,10 @@ export default function DraftList({
       `Zniknie wersja robocza i ${photosText(count)}, także surowe pliki.`,
       async () => {
         cancelDraftUploads(draft.id);
-        if (await runAction(deleteDraftAction({ draftId: draft.id })))
-          closeModels(draft.id);
+        if (!(await runAction(deleteDraftAction({ draftId: draft.id }))))
+          return;
+        forgetUploads(draft.id);
+        closeModels(draft.id);
       },
     );
   };

@@ -334,12 +334,15 @@ export default function ImportScreen({ data }: { data: ImportData }) {
         </Alert>
       )}
       {state.lock?.kind === "other" && (
-        <Alert>
+        <Alert className="flex-wrap">
           <Lock aria-hidden />
-          <span>
+          <span className="flex-1">
             {state.lock.person.name} edytuje ten import. Będzie można go
             zmieniać, gdy z niego wyjdzie albo po 10 minutach bez zmian.
           </span>
+          <Button size="sm" onClick={() => window.location.reload()}>
+            Odśwież
+          </Button>
         </Alert>
       )}
       {state.approvedCount > 0 && (

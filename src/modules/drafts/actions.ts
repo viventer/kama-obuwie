@@ -40,6 +40,7 @@ import {
   createRawPhotosArchive,
   deleteDraft,
   deleteImport,
+  discardFix,
   findExistingModels,
   generateDescription,
   generateParameters,
@@ -240,6 +241,12 @@ export const publishDraftAction = createAction(
     refresh();
     return result;
   },
+);
+
+export const discardFixAction = createAction(
+  "drafts.discardFix",
+  LockSchema,
+  discardFix,
 );
 
 export const saveFixAction = createAction(

@@ -1,6 +1,6 @@
 /**
- * Files on their way to Storage, by draft. They live outside of the stage, so a switch to another stage loses none, and
- * a file that arrived while nobody could place it waits for the next visit.
+ * Files on their way to Storage, by draft. They live outside of the card, so a file that arrived while the card was
+ * closed waits until it is open again. Then `usePlaceUploads` puts it into the draft.
  */
 import { useSyncExternalStore } from "react";
 import {
@@ -26,8 +26,6 @@ export type Upload = {
 
 const NONE: Upload[] = [];
 const uploads = new Map<string, Upload[]>();
-/** Puts an arrived file into its draft. Given by the stage, see `PhotosStage`. */
-const placers = new Map<string, (upload: Upload) => void>();
 const listeners = new Set<() => void>();
 
 function set(draftId: string, change: (list: Upload[]) => Upload[]) {
@@ -47,8 +45,21 @@ export const useUploads = (draftId: string): Upload[] =>
     () => NONE,
   );
 
-export const setPlacer = (draftId: string, place: (upload: Upload) => void) =>
-  placers.set(draftId, place);
+export const isOnItsWay = ({ state }: Upload) =>
+  state.kind !== "done" && state.kind !== "failed";
+
+const isUnplaced = ({ replaces, state }: Upload) =>
+  !replaces && state.kind !== "failed";
+
+/** New photos that are in no color yet. They are lost with the window. */
+export const countUnplaced = (draftId: string): number =>
+  (uploads.get(draftId) ?? NONE).filter(isUnplaced).length;
+
+if (typeof window !== "undefined")
+  window.addEventListener("beforeunload", (event) => {
+    if ([...uploads.values()].some((list) => list.some(isUnplaced)))
+      event.preventDefault();
+  });
 
 /** Before the draft is deleted: no new file of it may be on its way. */
 export function cancelDraftUploads(draftId: string): void {
@@ -60,6 +71,9 @@ export function cancelDraftUploads(draftId: string): void {
   set(draftId, (list) => list.filter((upload) => !dropped.includes(upload)));
 }
 
+/** After the draft was deleted or its correction discarded: nothing waits for a place any more. */
+export const forgetUploads = (draftId: string) => set(draftId, () => NONE);
+
 export const dropUpload = (draftId: string, id: string) =>
   set(draftId, (list) => list.filter((upload) => upload.id !== id));
 
@@ -67,8 +81,6 @@ function receive(draftId: string, id: string, state: UploadState) {
   set(draftId, (list) =>
     list.map((upload) => (upload.id === id ? { ...upload, state } : upload)),
   );
-  const upload = uploads.get(draftId)?.find((other) => other.id === id);
-  if (upload && state.kind === "done") placers.get(draftId)?.(upload);
 }
 
 /** Also "Ponów": with the same ids, so nothing is sent twice. */

@@ -13,6 +13,7 @@ import {
 } from "@/modules/drafts/description";
 import type { DraftSection } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
+import { keepFocus } from "../card/focusField";
 import DescriptionAi from "./description/DescriptionAi";
 import ImportDialog, { type ImportSource } from "./description/ImportDialog";
 import { importDescription } from "./description/importDescription";
@@ -21,7 +22,7 @@ import type {
   ReportSection,
   SectionReport,
 } from "./description/proposalAccept";
-import SectionCard from "./description/SectionCard";
+import SectionCard, { type OfferUndo } from "./description/SectionCard";
 import {
   moveSection,
   newSection,
@@ -65,12 +66,20 @@ export default function DescriptionStage(props: StageProps<"description">) {
     .filter((name) => !allegroParametersToSkip.includes(name));
 
   const change = (update: (current: DraftSection[]) => DraftSection[]) =>
-    void save((current) => ({ description: update(current.description) }));
+    save((current) => ({ description: update(current.description) }));
 
-  const offerUndo = (message: string, undo: () => void) =>
+  /** An undo can come after the card was closed, so say when nothing was saved. */
+  const offerUndo: OfferUndo = (message, undo) =>
     showToast(message, "default", undefined, {
       label: "Cofnij",
-      onClick: undo,
+      onClick: () =>
+        void undo().then((isSaved) => {
+          if (!isSaved)
+            showToast(
+              "Nie zapisano cofnięcia. Otwórz model i sprawdź opis.",
+              "error",
+            );
+        }),
     });
 
   const insert = (at: number, section: DraftSection) =>
@@ -81,14 +90,17 @@ export default function DescriptionStage(props: StageProps<"description">) {
     ]);
 
   const move = (id: string, by: -1 | 1) => {
-    change((current) => moveSection(current, id, by));
+    void change((current) => moveSection(current, id, by));
+    keepFocus(`[data-section="${id}"] [data-move]:enabled`);
     offerUndo("Przesunięto sekcję.", () =>
       change((current) => moveSection(current, id, by === 1 ? -1 : 1)),
     );
   };
 
   const remove = (section: DraftSection, at: number) => {
-    change((current) => current.filter(({ id }) => id !== section.id));
+    void change((current) => current.filter(({ id }) => id !== section.id));
+    const neighbour = sections[at + 1] ?? sections[at - 1];
+    keepFocus(`[data-section="${neighbour?.id}"] [data-move]:enabled`);
     offerUndo("Usunięto sekcję.", () => insert(at, section));
   };
 
@@ -102,12 +114,12 @@ export default function DescriptionStage(props: StageProps<"description">) {
     });
     setImported({ from: name, before: sections });
     setImporting(false);
-    change(() => next);
+    void change(() => next);
   };
 
   const restore = () => {
     if (!imported) return;
-    change(() => imported.before);
+    void change(() => imported.before);
     setImported(undefined);
   };
 
@@ -152,7 +164,11 @@ export default function DescriptionStage(props: StageProps<"description">) {
 
       <div data-field="description" className="flex flex-col gap-1">
         {sections.map((section, index) => (
-          <div key={section.id} className="flex flex-col gap-1">
+          <div
+            key={section.id}
+            data-section={section.id}
+            className="flex flex-col gap-1"
+          >
             <div className="flex justify-center">
               <Button
                 type="button"
@@ -164,7 +180,9 @@ export default function DescriptionStage(props: StageProps<"description">) {
                     : `Wstaw sekcję pod: ${sectionName(sections[index - 1], sections)}`
                 }
                 disabled={isClosed}
-                onClick={() => insert(index, newSection(crypto.randomUUID()))}
+                onClick={() =>
+                  void insert(index, newSection(crypto.randomUUID()))
+                }
               >
                 <Plus aria-hidden />
                 Wstaw sekcję
@@ -179,6 +197,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
               onRemove={() => remove(section, index)}
               onPickImage={(element) => setPicking({ id: section.id, element })}
               onReport={report}
+              offerUndo={offerUndo}
             />
           </div>
         ))}
@@ -190,7 +209,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
           variant="outline"
           disabled={isClosed}
           onClick={() =>
-            insert(sections.length, newSection(crypto.randomUUID()))
+            void insert(sections.length, newSection(crypto.randomUUID()))
           }
         >
           <Plus aria-hidden />
@@ -201,7 +220,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
             type="button"
             variant="outline"
             disabled={isClosed}
-            onClick={() => insert(0, titleSection(crypto.randomUUID()))}
+            onClick={() => void insert(0, titleSection(crypto.randomUUID()))}
           >
             <Plus aria-hidden />
             Przywróć tytuł oferty
@@ -217,7 +236,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
           sections={sections}
           onClose={() => setPicking(undefined)}
           onChoose={(image) => {
-            change((current) =>
+            void change((current) =>
               updateSection(current, picking.id, (section) =>
                 setElement(section, picking.element, { image }),
               ),

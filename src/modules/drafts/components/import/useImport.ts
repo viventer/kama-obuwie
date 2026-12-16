@@ -337,13 +337,21 @@ export function useImport(data: ImportData) {
 
   const remove = (photoIds: string[]) => {
     change((current) => removePhotos(current, photoIds));
+    const step = history.current;
     showToast(
       `Usunięto ${photosText(photoIds.length)}.`,
       "default",
       undefined,
       {
         label: "Cofnij",
-        onClick: undo,
+        // The toast outlives the step: later it would take back something else.
+        onClick: () =>
+          isOpen.current && history.current === step
+            ? undo()
+            : showToast(
+                "Nie cofnięto usunięcia, bo import zmienił się później albo został zamknięty.",
+                "error",
+              ),
       },
     );
   };

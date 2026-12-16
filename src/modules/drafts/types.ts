@@ -147,6 +147,8 @@ export type DraftCardActions = {
   saveFix(
     input: SaveFix,
   ): Promise<ActionResult<SavedDraft & SavedWithWarnings>>;
+  /** "Odrzuć zmianę": photos replaced in the correction go back. The rest was never sent. */
+  discardFix(input: Lock): Promise<ActionResult<void>>;
   postponeColor(
     input: PostponeColor,
   ): Promise<ActionResult<SavedDraft & { newDraftId: string }>>;

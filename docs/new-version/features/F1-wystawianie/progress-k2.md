@@ -16,7 +16,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | F4 | `feature/F4-opisy-ai` (`99aeae06`) | scalona 2026-12-16 (`a0dbd5a1`). Pełne `npm run check` na tym scaleniu: 290 unit, 242 int, build. Wątek `mcp:launch:dd3fa27e5dcba8352200f219ac3315503907f39f94271cdc34126141605db94d`. Poprawka Ctrl+Z w `QuillField.tsx` czeka na odpowiedź użytkownika w wątku F4 (opis: F4 `tech-notes.md`, „Otwarte”): nie robić jej wcześniej. Gdy się zgodzi, wchodzi przed V1 |
 | F5 | własna, scala koordynator K2 | nie wystartowało: czeka na zgodę użytkownika i kredyty (orkiestrator, 2026-12-16) |
 | R1 (serwer) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 1 drobne, bez blokujących. S1–S4 poprawione, z testami: stan tylko zmienionych rozmiarów, stare formularze nie gubią nowego koloru, dwa nowe kolory naraz, „Ponów” w trakcie zapisu poprawki. S5 zostaje (niżej) |
-| R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | w toku. Po F5: osobne review jego zmian i miejsc styku |
+| R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 5 drobnych, bez blokujących. U1–U9 poprawione, pełne `npm run check`: 290 unit, 247 int, build. W przeglądarce niesprawdzone (lista V1 niżej). Dwa ograniczenia zostają (niżej). Po F5: osobne review jego zmian i miejsc styku |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -68,6 +68,8 @@ Znane, zostawione (R1, S5): dwa okna tej samej osoby klikające „Wystaw” w o
 
 Powtórzenie poprawki stanu przerwanej w połowie ustawia zmieniony rozmiar drugi raz, więc cofa jego sprzedaż z tej przerwy (R1, tylko ślad w kodzie).
 
+Znane, zostawione (R2): „Podgląd oferty” nie otwiera się w karcie tylko do odczytu. „Odrzuć zmianę” po publikacji, która nic nie utworzyła, nie cofa podmienionego zdjęcia, bo podmiana usunęła produkt i nie ma z czym porównać. W ofertach nic złego się nie dzieje, zdjęcie można cofnąć ręcznie.
+
 Test „'Wznów publikację' makes only the missing offers” upadł raz 2026-12-16 (karta nie została zamknięta), a potem 10 przebiegów było zielonych, z poprawkami R1 i bez nich. Przyczyna nieznana. Gdy wróci, zacznij od `closeDraft`.
 
 ## Wczesne przejście ręcznej ścieżki, bez AI (2026-12-16, `8ec19b49` + `47426581`)
@@ -94,6 +96,15 @@ Zostaje wszystko poniżej poza punktami z przejścia wyżej.
 - F4: kliknięcie „Gotowe” w Opisie z przyjętymi i nieprzyjętymi propozycjami, podgląd oferty dla dwóch kolorów i rozmiarów, jednostki w specyfikacji na prawdziwych parametrach Allegro, „Cofnij” po przestawieniu sekcji, a po poprawce edytora także Ctrl+Z po podmianie tekstu.
 - P1: „Ponów” na liście ofert, domyślny kolor w sklepie, oba archiwa ZIP, licznik, menu, edycja produktów i akcesoriów.
 - Karta: tabela rozmiarów na sandboxie, szyna etapów przy węższym oknie, przeciąganie zdjęć, okno „Zmień”.
+- Po R2:
+  - 20 zdjęć na „Slow 4G”: przejść do innego etapu, wyjść z karty i wrócić. Komunikat przy wyjściu, pytanie przy odświeżeniu, wszystkie zdjęcia w kolorze.
+  - Poprawka z niezapisaną zmianą: klik w inny model i w menu (pytanie), „Wstecz” (komunikat), F5 (pytanie).
+  - Poprawka zdjęcia: „Podmień plikiem” → „Odrzuć zmianę” → „Ponów”, i to samo z F5 zamiast odrzucenia. Przyciski czekają na wgranie.
+  - „Cofnij” po usunięciu zdjęć w imporcie, gdy w 4 s coś jeszcze zmieniono. „Cofnij” układu sekcji po dopisaniu tekstu.
+  - „Odśwież” przy cudzej blokadzie na dwóch kontach, ZIP w karcie tylko do odczytu, fokus po usunięciu i przesunięciu z klawiatury.
+  - Tytuł: po zleceniu generowania zmienić etap, wrócić i szybko kliknąć „Zaproponuj tytuły”. Nie może zlecić drugiego płatnego generowania.
+  - Baner „jest publikowany” znika po zakończeniu, gdy otwarty jest inny etap.
+  - 1280 px i ciemny motyw.
 - Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
 
 Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego braku, a import nie liczy gotowych modeli (wymagałyby dodatkowych odczytów). przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.

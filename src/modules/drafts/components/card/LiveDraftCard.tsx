@@ -4,6 +4,7 @@ import { putSizingTableAction } from "@/modules/catalog/actions";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import {
   changeIdentityAction,
+  discardFixAction,
   findExistingModelsAction,
   getCategoryParametersAction,
   lockDraftAction,
@@ -29,6 +30,7 @@ const ACTIONS: DraftCardActions = {
   saveStage: saveDraftStageAction,
   setStageDone: setStageDoneAction,
   saveFix: saveFixAction,
+  discardFix: discardFixAction,
   postponeColor: postponeColorAction,
   changeIdentity: changeIdentityAction,
   publishDraft: publishDraftAction,

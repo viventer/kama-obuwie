@@ -4,8 +4,13 @@ import { retryItems } from "@/modules/background-actions/server/service";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
 import type { ProductDraft, StageChange } from "@/modules/drafts/schemas";
-import { publishDraft, saveFix } from "@/modules/drafts/server/service";
-import { readDraft } from "@/modules/drafts/server/store";
+import { addPhotoVersion } from "@/modules/drafts/server/photos";
+import {
+  discardFix,
+  publishDraft,
+  saveFix,
+} from "@/modules/drafts/server/service";
+import { readDraft, readPhotos } from "@/modules/drafts/server/store";
 import { stageDataOf } from "@/modules/drafts/transitions";
 import type { Actor } from "@/server/auth/permissions";
 import { readItems } from "@/server/background-actions/store";
@@ -255,4 +260,23 @@ it("a correction of shared data goes to the live offers too", async () => {
   expect(of(variantName(live))[0].filePath).toContain("v1.png");
   expect(of(variantName(color))).toHaveLength(color.photoIds.length);
   expect(JSON.stringify(liveBodies())).toContain("v1.png");
+});
+
+it("a discarded correction takes a replaced photo back to the file of the offers", async () => {
+  await publishWithRefused(1);
+  const [replaced, untouched] = draft.colors[0].photoIds;
+  const before = await readPhotos([replaced, untouched]);
+  const old = before.get(replaced);
+  const path = `drafts/${replaced}/versions/v2.png`;
+  await adminStorage.bucket().file(path).save("new");
+  await addPhotoVersion(replaced, { id: "v2", path, kind: "replaced" });
+
+  await discardFix(anna, { id: draftId, windowId: basisOf().windowId });
+
+  const after = await readPhotos([replaced, untouched]);
+  expect(after.get(replaced)?.versionId).toBe(old?.versionId);
+  expect(after.get(replaced)?.versions).toHaveLength(
+    (old?.versions.length ?? 0) + 1,
+  );
+  expect(after.get(untouched)).toEqual(before.get(untouched));
 });

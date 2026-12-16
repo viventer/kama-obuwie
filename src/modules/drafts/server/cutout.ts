@@ -26,7 +26,13 @@ import { requireLock } from "./lock";
 import { addPhotoVersion, isPhotoInUse } from "./photos";
 import { requireNotPublished } from "./publicationRefusal";
 import { fileExists, versionPathOf, withUrls } from "./storage";
-import { draftPhotos, readDraft, readImport, readPhotos } from "./store";
+import {
+  draftPhotos,
+  photoOf,
+  readDraft,
+  readImport,
+  readPhotos,
+} from "./store";
 
 /*
  * F1b: removing the background of uploaded photos, one F9 item per photo. An import has one action, so has a model for
@@ -49,10 +55,6 @@ const REJECTIONS = {
 
 const STOPPED =
   "Obróbka tego zdjęcia jest zatrzymana. Uruchom pominięte w „Akcjach w tle” albo podmień zdjęcie.";
-
-const photoIn = (
-  doc: FirebaseFirestore.DocumentSnapshot,
-): DraftPhotoWithId => ({ ...(doc.data() as DraftPhoto), id: doc.id });
 
 const readPhoto = async (id: string) => (await readPhotos([id])).get(id);
 
@@ -117,7 +119,7 @@ async function reject(photoId: string, reason: string): Promise<PerformResult> {
   const photo = await adminDB.runTransaction(async (transaction) => {
     const doc = await transaction.get(ref);
     if (!doc.exists) return null;
-    const found = photoIn(doc);
+    const found = photoOf(doc);
     if (found.state !== "ready")
       transaction.update(ref, {
         state: "failed",
@@ -184,7 +186,7 @@ async function startPhotos(
     const docs = await transaction.getAll(...refs);
     const waiting = docs
       .filter((doc) => doc.exists)
-      .map(photoIn)
+      .map(photoOf)
       .filter(
         (photo) => !photo.ai && photo.state !== "ready" && !hasCutout(photo),
       );
@@ -347,7 +349,7 @@ export async function restoreCutout(
   const ref = draftPhotos().doc(photoId);
   await adminDB.runTransaction(async (transaction) => {
     const doc = await transaction.get(ref);
-    if (!doc.exists || !hasCutout(photoIn(doc)))
+    if (!doc.exists || !hasCutout(photoOf(doc)))
       throw new AppError(
         "INVALID",
         "To zdjęcie nie ma automatycznego wycięcia do przywrócenia.",

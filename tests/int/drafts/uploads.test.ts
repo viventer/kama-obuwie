@@ -82,7 +82,10 @@ describe("the upload of a photo", () => {
     await putFiles();
     const confirmed = await confirmUploads(anna, { photoIds: [PHOTO] });
     expect(confirmed.missing).toEqual([]);
-    expect(confirmed.photos).toMatchObject([{ id: PHOTO, state: "ready" }]);
+    // Every upload goes to the cutout at once (F1b, K1).
+    expect(confirmed.photos).toMatchObject([
+      { id: PHOTO, state: "processing" },
+    ]);
     expect(await startUploads(anna, upload("first"))).toEqual([
       { photoId: PHOTO, file: null, thumb: null },
     ]);
@@ -105,7 +108,7 @@ describe("the upload of a photo", () => {
     });
   });
 
-  it("can be replaced only when it is ready, not AI, and the file is there", async () => {
+  it("can be replaced only once it is uploaded, not when AI, and the file is there", async () => {
     const replacement = {
       photoId: PHOTO,
       versionId: VERSION,

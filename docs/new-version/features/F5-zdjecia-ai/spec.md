@@ -1,6 +1,6 @@
 # F5. Zdjęcia z AI
 
-Status: **szkic kompletny, czeka na akceptację użytkownika**.
+Status: **gotowa do implementacji (DoR)**. Zaakceptowana przez użytkownika 2026-12-16, otwartych pytań nie ma.
 Makieta: osobnej nie ma (§10). Wzór wyglądu: etap „Zdjęcia” z [makiety D z F1](../F1-wystawianie/mockup/wystawianie-d.html). Różnice względem niej są w §4 i mają pierwszeństwo.
 Podział prac: [implementation.md](implementation.md). Zasady do poleceń dla AI: [wzory-polecen.md](wzory-polecen.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3F), po scaleniu F1b oraz F2 albo F3, równolegle z F4.
 
@@ -278,9 +278,10 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-16 | 1280 px i wysoka jakość, AI nie ocenia wyniku, bez modelu piszącego polecenie | użytkownik |
 | 2026-12-16 | Jedno zdjęcie każdego rodzaju na kolor, zastępowanie z „Cofnij”, bez „Odrzuć”, propozycja nie blokuje „Gotowe”, oznaczenie AI zawsze, bez osobnej makiety | użytkownik |
 | 2026-12-16 | Płatne kredyty kupuje użytkownik przy starcie wdrożenia | użytkownik |
-| 2026-12-16 | Model `openai/gpt-image-2.6-sunburst`, bez zapasowego | projektant, do weta |
-| 2026-12-16 | Zdjęcie AI bez „Podmień plikiem” | projektant, do weta |
-| 2026-12-16 | Pion ok. 0,13 USD, a przy przycisku jedna cena „ok. 0,11 USD” | projektant, do weta |
+| 2026-12-16 | Model `openai/gpt-image-2.6-sunburst`, bez zapasowego | użytkownik |
+| 2026-12-16 | Zdjęcie AI bez „Podmień plikiem”, usuwane jak każde inne. Nieprzyjętej propozycji nie da się usunąć, znika po 30 dniach | użytkownik |
+| 2026-12-16 | „To samo ujęcie” tylko między kolorami jednej wersji roboczej | użytkownik |
+| 2026-12-16 | Pion ok. 0,13 USD, a przy przycisku jedna cena „ok. 0,11 USD” | użytkownik |
 | 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | użytkownik |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.

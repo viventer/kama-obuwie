@@ -2,7 +2,7 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-16: kodu brak. F5 wdraża się w etapie 3 ([wdrozenie.md](../../wdrozenie.md) §5, pozycja 3F), z gałęzi `feature/F1-wystawianie` i do niej wraca, równolegle z F4. Ścieżki w `src/modules/drafts` powstają w F1 K2, więc przed startem sprawdź je w kodzie.
+Stan na 2026-12-16: spec zaakceptowana, kodu brak. F5 wdraża się w etapie 3 ([wdrozenie.md](../../wdrozenie.md) §5, pozycja 3F), z gałęzi `feature/F1-wystawianie` i do niej wraca, równolegle z F4. Ścieżki w `src/modules/drafts` powstają w F1 K2, więc przed startem sprawdź je w kodzie.
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 

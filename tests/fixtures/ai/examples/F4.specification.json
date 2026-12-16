@@ -1,0 +1,131 @@
+[
+  {
+    "name": "Kapcie męskie, futro sztuczne, polski producent",
+    "input": {
+      "category": "kapcie męskie",
+      "parameters": [
+        {
+          "name": "Marka",
+          "value": "Lavora",
+          "unit": null
+        },
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "filc",
+          "unit": null
+        },
+        {
+          "name": "Materiał wewnętrzny",
+          "value": "futro sztuczne",
+          "unit": null
+        },
+        {
+          "name": "Ocieplenie",
+          "value": "tak",
+          "unit": null
+        },
+        {
+          "name": "Zapięcie",
+          "value": "wsuwane",
+          "unit": null
+        },
+        {
+          "name": "Wysokość obcasa/platformy",
+          "value": "2",
+          "unit": "cm"
+        },
+        {
+          "name": "Płeć",
+          "value": "mężczyzna",
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "Botki damskie ze skóry ekologicznej, bez ocieplenia",
+    "input": {
+      "category": "botki damskie",
+      "parameters": [
+        {
+          "name": "Marka",
+          "value": "Torven",
+          "unit": null
+        },
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "skóra ekologiczna",
+          "unit": null
+        },
+        {
+          "name": "Materiał wkładki",
+          "value": "tkanina",
+          "unit": null
+        },
+        {
+          "name": "Ocieplenie",
+          "value": "brak",
+          "unit": null
+        },
+        {
+          "name": "Zapięcie",
+          "value": "zamek",
+          "unit": null
+        },
+        {
+          "name": "Rodzaj obcasa",
+          "value": "słupek",
+          "unit": null
+        },
+        {
+          "name": "Wysokość obcasa/platformy",
+          "value": "6,5",
+          "unit": "cm"
+        },
+        {
+          "name": "Wysokość cholewki",
+          "value": "14",
+          "unit": "cm"
+        },
+        {
+          "name": "Płeć",
+          "value": "kobieta",
+          "unit": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "Trampki dziecięce, skórzana wkładka",
+    "input": {
+      "category": "trampki dziecięce",
+      "parameters": [
+        {
+          "name": "Marka",
+          "value": "Minik",
+          "unit": null
+        },
+        {
+          "name": "Materiał zewnętrzny",
+          "value": "tkanina",
+          "unit": null
+        },
+        {
+          "name": "Materiał wkładki",
+          "value": "skóra naturalna",
+          "unit": null
+        },
+        {
+          "name": "Zapięcie",
+          "value": "rzep",
+          "unit": null
+        },
+        {
+          "name": "Płeć",
+          "value": "chłopiec",
+          "unit": null
+        }
+      ]
+    }
+  }
+]

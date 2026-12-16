@@ -23,8 +23,13 @@ import {
   StartReplacementSchema,
   StartUploadsSchema,
 } from "./action-schemas";
+import {
+  AcceptDescriptionsSchema,
+  GenerateDescriptionSchema,
+} from "./descriptionProposal";
 import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
+  acceptDescriptions,
   acceptParametersProposal,
   acceptTitle,
   approveImport,
@@ -36,6 +41,7 @@ import {
   deleteDraft,
   deleteImport,
   findExistingModels,
+  generateDescription,
   generateParameters,
   generateTitles,
   lockDraft,
@@ -265,4 +271,19 @@ export const acceptParametersProposalAction = createAction(
     n: z.number().int().positive(),
   }),
   acceptParametersProposal,
+);
+
+// ---------- AI: Opis (F4) ----------
+
+export const generateDescriptionAction = createAction(
+  "drafts.generateDescription",
+  GenerateDescriptionSchema,
+  generateDescription,
+);
+
+/** Changes only the marks of the proposals. The texts are saved by the autosave of the stage before it. */
+export const acceptDescriptionsAction = createAction(
+  "drafts.acceptDescriptions",
+  AcceptDescriptionsSchema,
+  acceptDescriptions,
 );

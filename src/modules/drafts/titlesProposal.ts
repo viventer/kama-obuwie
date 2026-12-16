@@ -132,10 +132,10 @@ const plain = (text: string): string =>
     .replace(/\p{M}|-/gu, "")
     .replaceAll("ł", "l");
 
-const NEGATIVE = /^(?:nie|brak|bez)(?!\p{L})/iu;
+export const NEGATIVE = /^(?:nie|brak|bez)(?!\p{L})/iu;
 
 /** The parts of an instruction that ask for something: "usuń słowo skórzane" does not say that the shoe is leather. */
-const wishesOf = (instruction: string): string =>
+export const wishesOf = (instruction: string): string =>
   instruction
     .split(/[,.;!?\n]|(?<!\p{L})(?:ale|tylko|lecz)(?!\p{L})/iu)
     .filter(

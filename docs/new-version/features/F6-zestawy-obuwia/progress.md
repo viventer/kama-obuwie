@@ -48,3 +48,9 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 7. Kod, komentarze, logi i tytuły testów po angielsku; teksty dla użytkownika po polsku, z makiety. Mało testów: tylko kryteria Twojej części z `implementation.md` §6, przypadki jednej reguły w jednej tabeli. Każdy test sprawdź celowym zepsuciem kodu.
 8. Sprzeczność między dokumentami, brak albo inne zachowanie niż w `api-notes.md`: zgłoś, nie zgaduj. Nie uruchamiasz własnych subagentów.
 9. **Odpowiedź po polsku, do 25 linii:** gałąź i SHA, co zrobione, wyniki poleceń, odstępstwa, drobne decyzje, pytania.
+
+## Uwagi do sprawdzenia na sandboxie (od K2, 2026-12-16)
+
+- Kategoria 5542 (półbuty damskie) odrzuca kolor dodatkowy „brak”: wybierz wartość ze słownika, np. „szary”.
+- Tworzenie tabeli rozmiarów potrafi raz zwrócić `ServiceTimeoutException`; ponowienie działa.
+- Miejsce na dev-stack zwolnił K2; stack F6 uruchomiony z własną bazą `e2e-f6-zestawy-obuwia`.

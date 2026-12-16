@@ -43,7 +43,7 @@ export function MissingSeasonsNotice({
         {categories
           .map((category) => categoryLabel(category).toLocaleLowerCase("pl"))
           .join(", ")}
-        .
+        . Zmiana sezonów zadziała po ponownym przygotowaniu propozycji.
       </span>
       <Button asChild size="sm" variant="outline">
         <Link href={SEASONS_PAGE}>Ustaw sezony</Link>
@@ -64,7 +64,8 @@ const soldOutText = ({ soldOut }: BrokenBundle): string =>
 export function BrokenBundlesNotice({ bundles }: { bundles: BrokenBundle[] }) {
   const [open, setOpen] = useState(true);
   if (bundles.length === 0) return null;
-  const count = bundles.length;
+  // A bundle of two models has two rows.
+  const count = new Set(bundles.map((bundle) => bundle.bundleId)).size;
   return (
     <div className="rounded-xs border">
       <Alert className="border-0">

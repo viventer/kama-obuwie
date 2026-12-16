@@ -3,6 +3,12 @@ import "server-only";
 import type { AllegroOffer, Offer } from "@/modules/offers/schemas";
 import { AppError } from "@/server/errors";
 
+/** The invoice and the VAT rate, sent with every new offer. */
+export const SALE_TERMS = {
+  payments: { invoice: "VAT" },
+  taxSettings: { rates: [{ rate: "23.00", countryCode: "PL" }] },
+} satisfies Partial<AllegroOffer>;
+
 function refuse(reason: string): never {
   throw new AppError("CONFLICT", reason);
 }

@@ -1,3 +1,4 @@
+import { POST as backgroundJob } from "@/app/api/jobs/background-actions/route";
 import { GET as publicOffer } from "@/app/api/offers/[id]/route";
 import {
   changePricesAction,
@@ -9,10 +10,13 @@ import type { Offer, OfferWithId } from "@/modules/offers/schemas";
 import { syncAllegroOffers } from "@/modules/offers/server/sync/syncOffers";
 import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
 import { requireUser } from "@/server/auth/guards";
+import { readItems } from "@/server/background-actions/store";
 import { adminDB } from "@/server/firebase";
 import { getDocumentFromAdminDB } from "@/server/firestore";
+import { signedQstashRequest } from "../support/qstash";
 import {
   callRoute,
+  callRouteWithRequest,
   type RouteHandler,
   type RouteResult,
 } from "../support/route";
@@ -68,6 +72,27 @@ export const changePricesAsAdmin = (input: Input<typeof changePricesAction>) =>
 
 export const postOfferAsAdmin = (input: Input<typeof postOfferAction>) =>
   asRole("ADMIN", () => postOfferAction(input));
+
+/**
+ * One attempt at each item of a publication, in the order of the action, as QStash delivers them. Nothing else runs
+ * them: the tests have no QStash. `keys` are item keys.
+ */
+export async function runPublication(
+  actionId: string,
+  keys?: string[],
+): Promise<void> {
+  for (const key of keys ?? (await readItems(actionId)).map((i) => i.key)) {
+    const message = { kind: "item", actionId, type: "offers.publish", key };
+    const { status } = await callRouteWithRequest(
+      backgroundJob,
+      signedQstashRequest(
+        "http://localhost:3000/api/jobs/background-actions",
+        message,
+      ),
+    );
+    if (status !== 200) throw new Error(`The job answered ${status}`);
+  }
+}
 
 export async function readStored<T>(
   collection: "offers" | "products",

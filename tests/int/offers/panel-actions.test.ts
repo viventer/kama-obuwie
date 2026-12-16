@@ -1,11 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { ProductWithId } from "@/modules/catalog/schemas";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { fake } from "../../drivers/fakeServices";
 import {
   changePricesAsAdmin,
   getPublicOffer,
-  postOfferAsAdmin,
   readStored,
   setAvailabilityAsVerified,
 } from "../../drivers/offers";
@@ -28,7 +26,6 @@ beforeEach(async () => {
   await connectFakeAllegro();
 });
 
-const TITLE = "Sneakersy Marka czarne";
 const terms = {
   sellingPrices: { DTC: "199.00", AL1: "219.00", POS: "189.00" },
   shippingRates: { AL1: { allegroId: "rates-1" } },
@@ -106,7 +103,6 @@ it("a size without an Allegro offer, or with a deleted one, gets a new offer and
   expect(ids?.AL2).toEqual({ "38": "al2-38" });
   expect(fake.allegroOffers.get(ids?.AL1?.["39"] ?? "")).toMatchObject({
     stock: { available: 4 },
-    publication: { status: "ACTIVE" },
     sellingMode: { price: { amount: "219.00", currency: "PLN" } },
     external: { id: "Marka MC-001 czarny [AB2Cr39]" },
     description: {
@@ -134,60 +130,18 @@ it("new prices are saved with the price history and sent to Allegro by size", as
     sizePrices: { "38": { value: "159.00" }, "39": { value: "169.00" } },
   });
 
-  expect(result).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("rozmiaru 39")] },
-  });
+  // Size 39 has no offer yet: its price is saved and used when the offer is created, with no warning.
+  expect(result).toMatchObject({ ok: true, data: { warnings: [] } });
   expect(await readStored<OfferWithId>("offers", offerId)).toMatchObject({
     sellingPrices: { DTC: "149.00", AL1: "169.00", AL2: "180.00" },
-    allegroIndividualPrices: { "38": { value: "159.00" } },
+    allegroIndividualPrices: {
+      "38": { value: "159.00" },
+      "39": { value: "169.00" },
+    },
     priceHistory: { DTC: [{ price: "149.00" }], AL1: [{ price: "169.00" }] },
   });
   expect(fake.allegroOffers.get("al1-38")).toEqual({
     sellingMode: { price: { amount: "159.00", currency: "PLN" } },
-  });
-});
-
-it("posting an offer keeps the sizes Allegro took, and can be repeated when it refused the first one", async () => {
-  const productId = await seedTestProduct("postOffer");
-  const offerId = await seedOffer({ productId } as OfferWithId);
-  const post = () =>
-    postOfferAsAdmin({
-      offerId,
-      values: {
-        ...terms,
-        title: { czarny: TITLE },
-        availability: stock({ "38": "1", "39": "2" }),
-        addToMerchantCenter: false,
-      },
-    });
-
-  fake.refusedOffers.add(`${TITLE} 38`);
-  expect(await post()).toMatchObject({
-    ok: false,
-    error: { code: "EXTERNAL" },
-  });
-  expect(fake.allegroOffers.size).toBe(0);
-  expect(await readStored<ProductWithId>("products", productId)).toMatchObject({
-    creationStage: "postOffer",
-  });
-
-  fake.refusedOffers = new Set([`${TITLE} 39`]);
-  expect(await post()).toMatchObject({
-    ok: true,
-    data: { warnings: [expect.stringContaining("czarny, rozmiar 39")] },
-  });
-  const offer = await readStored<OfferWithId>("offers", offerId);
-  const allegroId = offer?.allegroOffersIds?.AL1?.["38"] ?? "";
-  expect(Object.keys(offer?.allegroOffersIds?.AL1 ?? {})).toEqual(["38"]);
-  expect(fake.allegroOffers.get(allegroId)).toMatchObject({
-    stock: { available: 1 },
-    payments: { invoice: "VAT" },
-  });
-  expect(await readStored<ProductWithId>("products", productId)).toMatchObject({
-    creationStage: "done",
-    offersIds: { czarny: offerId },
-    SKU: { czarny: offer?.SKU },
   });
 });
 

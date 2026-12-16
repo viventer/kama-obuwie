@@ -8,14 +8,21 @@ import { MerchantCenterFootwearProductSchema } from "@/integrations/gmc/schemas"
 import { mapWithConcurrency } from "@/modules/offers/concurrency";
 import type { Offer, OfferWithId } from "@/modules/offers/schemas";
 import { AppError } from "@/server/errors";
+import { requireOffer } from "../queries";
 import { patchOffer } from "../store";
 import { getGmcSizeAvailability } from "./footwearProduct";
 import { buildGmcProducts } from "./offerProducts";
 
 const CONCURRENCY = 10;
 
-/** Adds every size of the offer, then marks the offer as added. */
-export async function addOfferToGmc(offer: OfferWithId): Promise<void> {
+/**
+ * Adds every size of the offer, then marks the offer as added. A sale changes the stock in Google only when the mark is
+ * there, so the stock that changed before it is sent here. Calling it again is safe and sends everything again.
+ */
+export async function addOfferToGmc(
+  offer: OfferWithId,
+  signal?: AbortSignal,
+): Promise<void> {
   const products = await buildGmcProducts(offer);
   if (products.length === 0) {
     throw new AppError(
@@ -35,18 +42,28 @@ export async function addOfferToGmc(offer: OfferWithId): Promise<void> {
       `Nieprawidłowy payload produktu Merchant Center (offerId: ${product.offerId}): ${issues.join("; ")}`,
     );
   }
-  await mapWithConcurrency(products, CONCURRENCY, insertGmcProduct);
+  await mapWithConcurrency(products, CONCURRENCY, (product) =>
+    insertGmcProduct(product, signal),
+  );
   await patchOffer(offer.id, { isAddedToMerchantCenter: true });
+
+  const { SKU, availability } = await requireOffer(offer.id);
+  if (!SKU) return;
+  const changed = Object.entries(availability).filter(
+    ([size, { value }]) => value !== offer.availability[size]?.value,
+  );
+  await syncGmcAvailability(SKU, Object.fromEntries(changed), signal);
 }
 
 export async function syncGmcAvailability(
   SKU: string,
   availability: Offer["availability"] | undefined,
+  signal?: AbortSignal,
 ): Promise<void> {
   await mapWithConcurrency(
     Object.entries(availability ?? {}),
     CONCURRENCY,
-    ([size, { value }]) => syncGmcSizeAvailability(SKU, size, value),
+    ([size, { value }]) => syncGmcSizeAvailability(SKU, size, value, signal),
   );
 }
 
@@ -54,6 +71,11 @@ export async function syncGmcSizeAvailability(
   SKU: string,
   size: string,
   value: string,
+  signal?: AbortSignal,
 ): Promise<void> {
-  await patchGmcAvailability(`${SKU}r${size}`, getGmcSizeAvailability(value));
+  await patchGmcAvailability(
+    `${SKU}r${size}`,
+    getGmcSizeAvailability(value),
+    signal,
+  );
 }

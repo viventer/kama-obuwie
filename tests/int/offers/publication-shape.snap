@@ -1,0 +1,834 @@
+{
+  "offers": {
+    "czarny-biały": {
+      "allegroOffersIds": {
+        "AL1": {
+          "38": "new-Sneakersy-Marka-czarno-białe-38",
+          "36-37": "new-Sneakersy-Marka-czarno-białe-36-37"
+        }
+      },
+      "availability": {
+        "38": {
+          "value": "2"
+        },
+        "36-37": {
+          "value": "1"
+        }
+      },
+      "colorVariantName": "czarny-biały",
+      "EAN": {},
+      "id": "<offer czarny-biały>",
+      "impliedWarranty": {
+        "AL1": "implied-1"
+      },
+      "initialSellingPrices": {
+        "AL1": "219.00",
+        "DTC": "199.00",
+        "POS": "189.00"
+      },
+      "merchantCenterData": {
+        "title": "Sneakersy Marka do sklepu"
+      },
+      "priceHistory": {
+        "AL1": [
+          {
+            "date": "<date>",
+            "price": "219.00"
+          }
+        ],
+        "DTC": [
+          {
+            "date": "<date>",
+            "price": "199.00"
+          }
+        ]
+      },
+      "productId": "model",
+      "returnPolicy": {
+        "AL1": "return-1"
+      },
+      "sellingPrices": {
+        "AL1": "219.00",
+        "DTC": "199.00",
+        "POS": "189.00"
+      },
+      "shippingRates": {
+        "AL1": {
+          "allegroId": "rates-1"
+        }
+      },
+      "signature": "Marka MC-001 czarny-biały",
+      "SKU": "<SKU czarny-biały>",
+      "thumbnail": "products/czarny-biały-1.jpg",
+      "title": "Sneakersy Marka czarno białe",
+      "warranty": {
+        "AL1": "warranty-1"
+      }
+    },
+    "piaskowy": {
+      "allegroOffersIds": {
+        "AL1": {
+          "38": "new-Sneakersy-Marka-piaskowe-38",
+          "36-37": "new-Sneakersy-Marka-piaskowe-36-37"
+        }
+      },
+      "availability": {
+        "38": {
+          "value": "2"
+        },
+        "36-37": {
+          "value": "1"
+        }
+      },
+      "colorVariantName": "piaskowy",
+      "EAN": {},
+      "id": "<offer piaskowy>",
+      "impliedWarranty": {
+        "AL1": "implied-1"
+      },
+      "initialSellingPrices": {
+        "AL1": "219.00",
+        "DTC": "199.00",
+        "POS": "189.00"
+      },
+      "merchantCenterData": {
+        "title": "Sneakersy Marka piaskowe"
+      },
+      "priceHistory": {
+        "AL1": [
+          {
+            "date": "<date>",
+            "price": "219.00"
+          }
+        ],
+        "DTC": [
+          {
+            "date": "<date>",
+            "price": "199.00"
+          }
+        ]
+      },
+      "productId": "model",
+      "returnPolicy": {
+        "AL1": "return-1"
+      },
+      "sellingPrices": {
+        "AL1": "219.00",
+        "DTC": "199.00",
+        "POS": "189.00"
+      },
+      "shippingRates": {
+        "AL1": {
+          "allegroId": "rates-1"
+        }
+      },
+      "signature": "Marka MC-001 piaskowy",
+      "SKU": "<SKU piaskowy>",
+      "thumbnail": "products/piaskowy-1.jpg",
+      "title": "Sneakersy Marka piaskowe",
+      "warranty": {
+        "AL1": "warranty-1"
+      }
+    }
+  },
+  "product": {
+    "brand": "Marka",
+    "categoryId": "category",
+    "colorVariants": [
+      {
+        "additionalColor": "biały",
+        "color": "czarny"
+      },
+      {
+        "color": "beżowy",
+        "shade": "piaskowy"
+      }
+    ],
+    "creationStage": "done",
+    "description": [
+      {
+        "elements": [
+          {
+            "image": "2"
+          },
+          {
+            "content": "<p><strong>{marka} {kod producenta}</strong> {kolor}, {rozmiar}, {długość wkładki}</p>"
+          }
+        ],
+        "elementsTypes": [
+          "image",
+          "text"
+        ]
+      },
+      {
+        "elements": [
+          {
+            "content": "{rozmiarówka}"
+          },
+          {
+            "image": "rozmiarówka"
+          }
+        ],
+        "elementsTypes": [
+          "text",
+          "image"
+        ]
+      }
+    ],
+    "editedPhotos": [
+      {
+        "colorVariantName": "czarny-biały",
+        "filePath": "products/czarny-biały-1.jpg"
+      },
+      {
+        "colorVariantName": "czarny-biały",
+        "filePath": "products/czarny-biały-2.jpg",
+        "isAiCoCreated": true
+      },
+      {
+        "colorVariantName": "piaskowy",
+        "filePath": "products/piaskowy-1.jpg"
+      },
+      {
+        "colorVariantName": "piaskowy",
+        "filePath": "products/piaskowy-2.jpg"
+      }
+    ],
+    "id": "model",
+    "manufacturerCode": "MC-001",
+    "offersIds": {
+      "czarny-biały": "<offer czarny-biały>",
+      "piaskowy": "<offer piaskowy>"
+    },
+    "parameters": {
+      "optional": {},
+      "required": {
+        "Marka": "inna"
+      }
+    },
+    "productType": "obuwie",
+    "purchasePrice": 80,
+    "responsibleProducer": {
+      "AL1": "Producent"
+    },
+    "rootCategory": "obuwie męskie",
+    "sizingTableId": "sizing",
+    "SKU": {
+      "czarny-biały": "<SKU czarny-biały>",
+      "piaskowy": "<SKU piaskowy>"
+    },
+    "suggestedPrice": 199
+  },
+  "requests": [
+    {
+      "body": {
+        "afterSalesServices": {
+          "impliedWarranty": {
+            "id": "implied-1"
+          },
+          "returnPolicy": {
+            "id": "return-1"
+          },
+          "warranty": {
+            "id": "warranty-1"
+          }
+        },
+        "aiCoCreatedContent": {
+          "images": [
+            {
+              "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg"
+            }
+          ]
+        },
+        "delivery": {
+          "handlingTime": "PT24H",
+          "shippingRates": {
+            "id": "rates-1"
+          }
+        },
+        "description": {
+          "sections": [
+            {
+              "items": [
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg"
+                },
+                {
+                  "content": "<p><b>Marka MC-001</b> czarny, 36-37, 23,5 cm</p>",
+                  "type": "TEXT"
+                }
+              ]
+            },
+            {
+              "items": [
+                {
+                  "content": "<h2>Jak dobrać rozmiar?</h2>\n<p><b>1.</b>&nbsp;Stojąc na kartce papieru odrysuj kontur stopy.</p>\n<p><b>2.</b>&nbsp;Zmierz w centymetrach odległość pomiędzy najdalszymi punktami (A).</p>\n<p><b>3.</b>&nbsp;Dodaj do wyniku 0,5 cm i porównaj z długościami podanymi poniżej:</p><ul><li><b>r. 36-37</b> - 23.5 cm</li></ul><ul><li><b>r. 38</b> - 24.5 cm</li></ul>",
+                  "type": "TEXT"
+                },
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+                }
+              ]
+            }
+          ]
+        },
+        "external": {
+          "id": "Marka MC-001 czarny-biały [<SKU czarny-biały>r36-37]"
+        },
+        "images": [
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-1.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+        ],
+        "payments": {
+          "invoice": "VAT"
+        },
+        "productSet": [
+          {
+            "product": {
+              "category": {
+                "id": "0000"
+              },
+              "images": [
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-1.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+              ],
+              "name": "Sneakersy Marka czarno białe 36-37",
+              "parameters": [
+                {
+                  "name": "Marka",
+                  "values": [
+                    "bez marki"
+                  ]
+                },
+                {
+                  "name": "Rozmiar",
+                  "values": [
+                    "36-37"
+                  ]
+                },
+                {
+                  "name": "Długość wkładki",
+                  "values": [
+                    "23.5"
+                  ]
+                },
+                {
+                  "name": "Kolor",
+                  "values": [
+                    "czarny"
+                  ]
+                },
+                {
+                  "name": "Kod producenta",
+                  "values": [
+                    "MC-001 czarny-biały"
+                  ]
+                },
+                {
+                  "name": "Kolor dodatkowy",
+                  "values": [
+                    "biały"
+                  ]
+                }
+              ]
+            },
+            "responsiblePerson": {
+              "name": "fixture"
+            },
+            "responsibleProducer": {
+              "name": "Producent",
+              "type": "NAME"
+            },
+            "safetyInformation": {
+              "description": "Produkt przeznaczony jest do użytku zgodnie z jego przeznaczeniem – jako obuwie do chodzenia. Nie stosować w warunkach, do których nie jest przystosowany (np. kontakt z ogniem, ostrymi przedmiotami, substancjami chemicznymi). Użytkowanie w sposób niezgodny z przeznaczeniem może prowadzić do uszkodzeń obuwia lub urazów. Obuwie należy dobierać do rozmiaru stopy oraz rodzaju aktywności, dla której jest przeznaczone. Nie używać uszkodzonego lub nadmiernie zużytego obuwia. Przechowywać w suchym, przewiewnym miejscu, z dala od źródeł ciepła i ognia.",
+              "type": "TEXT"
+            }
+          }
+        ],
+        "sellingMode": {
+          "price": {
+            "amount": "219.00",
+            "currency": "PLN"
+          }
+        },
+        "sizeTable": {
+          "id": "size-table-1"
+        },
+        "stock": {
+          "available": 1,
+          "unit": "PAIR"
+        },
+        "taxSettings": {
+          "rates": [
+            {
+              "countryCode": "PL",
+              "rate": "23.00"
+            }
+          ]
+        }
+      },
+      "url": "/sale/product-offers"
+    },
+    {
+      "body": {
+        "afterSalesServices": {
+          "impliedWarranty": {
+            "id": "implied-1"
+          },
+          "returnPolicy": {
+            "id": "return-1"
+          },
+          "warranty": {
+            "id": "warranty-1"
+          }
+        },
+        "aiCoCreatedContent": {
+          "images": [
+            {
+              "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg"
+            }
+          ]
+        },
+        "delivery": {
+          "handlingTime": "PT24H",
+          "shippingRates": {
+            "id": "rates-1"
+          }
+        },
+        "description": {
+          "sections": [
+            {
+              "items": [
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg"
+                },
+                {
+                  "content": "<p><b>Marka MC-001</b> czarny, 38, 24,5 cm</p>",
+                  "type": "TEXT"
+                }
+              ]
+            },
+            {
+              "items": [
+                {
+                  "content": "<h2>Jak dobrać rozmiar?</h2>\n<p><b>1.</b>&nbsp;Stojąc na kartce papieru odrysuj kontur stopy.</p>\n<p><b>2.</b>&nbsp;Zmierz w centymetrach odległość pomiędzy najdalszymi punktami (A).</p>\n<p><b>3.</b>&nbsp;Dodaj do wyniku 0,5 cm i porównaj z długościami podanymi poniżej:</p><ul><li><b>r. 36-37</b> - 23.5 cm</li></ul><ul><li><b>r. 38</b> - 24.5 cm</li></ul>",
+                  "type": "TEXT"
+                },
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+                }
+              ]
+            }
+          ]
+        },
+        "external": {
+          "id": "Marka MC-001 czarny-biały [<SKU czarny-biały>r38]"
+        },
+        "images": [
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-1.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+        ],
+        "payments": {
+          "invoice": "VAT"
+        },
+        "productSet": [
+          {
+            "product": {
+              "category": {
+                "id": "0000"
+              },
+              "images": [
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-1.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fczarny-bia%C5%82y-2.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+              ],
+              "name": "Sneakersy Marka czarno białe 38",
+              "parameters": [
+                {
+                  "name": "Marka",
+                  "values": [
+                    "bez marki"
+                  ]
+                },
+                {
+                  "name": "Rozmiar",
+                  "values": [
+                    "38"
+                  ]
+                },
+                {
+                  "name": "Długość wkładki",
+                  "values": [
+                    "24.5"
+                  ]
+                },
+                {
+                  "name": "Kolor",
+                  "values": [
+                    "czarny"
+                  ]
+                },
+                {
+                  "name": "Kod producenta",
+                  "values": [
+                    "MC-001 czarny-biały"
+                  ]
+                },
+                {
+                  "name": "Kolor dodatkowy",
+                  "values": [
+                    "biały"
+                  ]
+                }
+              ]
+            },
+            "responsiblePerson": {
+              "name": "fixture"
+            },
+            "responsibleProducer": {
+              "name": "Producent",
+              "type": "NAME"
+            },
+            "safetyInformation": {
+              "description": "Produkt przeznaczony jest do użytku zgodnie z jego przeznaczeniem – jako obuwie do chodzenia. Nie stosować w warunkach, do których nie jest przystosowany (np. kontakt z ogniem, ostrymi przedmiotami, substancjami chemicznymi). Użytkowanie w sposób niezgodny z przeznaczeniem może prowadzić do uszkodzeń obuwia lub urazów. Obuwie należy dobierać do rozmiaru stopy oraz rodzaju aktywności, dla której jest przeznaczone. Nie używać uszkodzonego lub nadmiernie zużytego obuwia. Przechowywać w suchym, przewiewnym miejscu, z dala od źródeł ciepła i ognia.",
+              "type": "TEXT"
+            }
+          }
+        ],
+        "sellingMode": {
+          "price": {
+            "amount": "219.00",
+            "currency": "PLN"
+          }
+        },
+        "sizeTable": {
+          "id": "size-table-1"
+        },
+        "stock": {
+          "available": 2,
+          "unit": "PAIR"
+        },
+        "taxSettings": {
+          "rates": [
+            {
+              "countryCode": "PL",
+              "rate": "23.00"
+            }
+          ]
+        }
+      },
+      "url": "/sale/product-offers"
+    },
+    {
+      "body": {
+        "afterSalesServices": {
+          "impliedWarranty": {
+            "id": "implied-1"
+          },
+          "returnPolicy": {
+            "id": "return-1"
+          },
+          "warranty": {
+            "id": "warranty-1"
+          }
+        },
+        "delivery": {
+          "handlingTime": "PT24H",
+          "shippingRates": {
+            "id": "rates-1"
+          }
+        },
+        "description": {
+          "sections": [
+            {
+              "items": [
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg"
+                },
+                {
+                  "content": "<p><b>Marka MC-001</b> beżowy, 36-37, 23,5 cm</p>",
+                  "type": "TEXT"
+                }
+              ]
+            },
+            {
+              "items": [
+                {
+                  "content": "<h2>Jak dobrać rozmiar?</h2>\n<p><b>1.</b>&nbsp;Stojąc na kartce papieru odrysuj kontur stopy.</p>\n<p><b>2.</b>&nbsp;Zmierz w centymetrach odległość pomiędzy najdalszymi punktami (A).</p>\n<p><b>3.</b>&nbsp;Dodaj do wyniku 0,5 cm i porównaj z długościami podanymi poniżej:</p><ul><li><b>r. 36-37</b> - 23.5 cm</li></ul><ul><li><b>r. 38</b> - 24.5 cm</li></ul>",
+                  "type": "TEXT"
+                },
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+                }
+              ]
+            }
+          ]
+        },
+        "external": {
+          "id": "Marka MC-001 piaskowy [<SKU piaskowy>r36-37]"
+        },
+        "images": [
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-1.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+        ],
+        "payments": {
+          "invoice": "VAT"
+        },
+        "productSet": [
+          {
+            "product": {
+              "category": {
+                "id": "0000"
+              },
+              "images": [
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-1.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+              ],
+              "name": "Sneakersy Marka piaskowe 36-37",
+              "parameters": [
+                {
+                  "name": "Marka",
+                  "values": [
+                    "bez marki"
+                  ]
+                },
+                {
+                  "name": "Rozmiar",
+                  "values": [
+                    "36-37"
+                  ]
+                },
+                {
+                  "name": "Długość wkładki",
+                  "values": [
+                    "23.5"
+                  ]
+                },
+                {
+                  "name": "Kolor",
+                  "values": [
+                    "beżowy"
+                  ]
+                },
+                {
+                  "name": "Kod producenta",
+                  "values": [
+                    "MC-001 piaskowy"
+                  ]
+                },
+                {
+                  "name": "Odcień",
+                  "values": [
+                    "piaskowy"
+                  ]
+                },
+                {
+                  "name": "Kolor dodatkowy",
+                  "values": [
+                    "brak"
+                  ]
+                }
+              ]
+            },
+            "responsiblePerson": {
+              "name": "fixture"
+            },
+            "responsibleProducer": {
+              "name": "Producent",
+              "type": "NAME"
+            },
+            "safetyInformation": {
+              "description": "Produkt przeznaczony jest do użytku zgodnie z jego przeznaczeniem – jako obuwie do chodzenia. Nie stosować w warunkach, do których nie jest przystosowany (np. kontakt z ogniem, ostrymi przedmiotami, substancjami chemicznymi). Użytkowanie w sposób niezgodny z przeznaczeniem może prowadzić do uszkodzeń obuwia lub urazów. Obuwie należy dobierać do rozmiaru stopy oraz rodzaju aktywności, dla której jest przeznaczone. Nie używać uszkodzonego lub nadmiernie zużytego obuwia. Przechowywać w suchym, przewiewnym miejscu, z dala od źródeł ciepła i ognia.",
+              "type": "TEXT"
+            }
+          }
+        ],
+        "sellingMode": {
+          "price": {
+            "amount": "219.00",
+            "currency": "PLN"
+          }
+        },
+        "sizeTable": {
+          "id": "size-table-1"
+        },
+        "stock": {
+          "available": 1,
+          "unit": "PAIR"
+        },
+        "taxSettings": {
+          "rates": [
+            {
+              "countryCode": "PL",
+              "rate": "23.00"
+            }
+          ]
+        }
+      },
+      "url": "/sale/product-offers"
+    },
+    {
+      "body": {
+        "afterSalesServices": {
+          "impliedWarranty": {
+            "id": "implied-1"
+          },
+          "returnPolicy": {
+            "id": "return-1"
+          },
+          "warranty": {
+            "id": "warranty-1"
+          }
+        },
+        "delivery": {
+          "handlingTime": "PT24H",
+          "shippingRates": {
+            "id": "rates-1"
+          }
+        },
+        "description": {
+          "sections": [
+            {
+              "items": [
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg"
+                },
+                {
+                  "content": "<p><b>Marka MC-001</b> beżowy, 38, 24,5 cm</p>",
+                  "type": "TEXT"
+                }
+              ]
+            },
+            {
+              "items": [
+                {
+                  "content": "<h2>Jak dobrać rozmiar?</h2>\n<p><b>1.</b>&nbsp;Stojąc na kartce papieru odrysuj kontur stopy.</p>\n<p><b>2.</b>&nbsp;Zmierz w centymetrach odległość pomiędzy najdalszymi punktami (A).</p>\n<p><b>3.</b>&nbsp;Dodaj do wyniku 0,5 cm i porównaj z długościami podanymi poniżej:</p><ul><li><b>r. 36-37</b> - 23.5 cm</li></ul><ul><li><b>r. 38</b> - 24.5 cm</li></ul>",
+                  "type": "TEXT"
+                },
+                {
+                  "type": "IMAGE",
+                  "url": "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+                }
+              ]
+            }
+          ]
+        },
+        "external": {
+          "id": "Marka MC-001 piaskowy [<SKU piaskowy>r38]"
+        },
+        "images": [
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-1.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg",
+          "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+        ],
+        "payments": {
+          "invoice": "VAT"
+        },
+        "productSet": [
+          {
+            "product": {
+              "category": {
+                "id": "0000"
+              },
+              "images": [
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-1.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/products%2Fpiaskowy-2.jpg",
+                "https://storage.googleapis.com/<project>.appspot.com/other%2Fjak_dobrac_rozmiar%20(1).jpg"
+              ],
+              "name": "Sneakersy Marka piaskowe 38",
+              "parameters": [
+                {
+                  "name": "Marka",
+                  "values": [
+                    "bez marki"
+                  ]
+                },
+                {
+                  "name": "Rozmiar",
+                  "values": [
+                    "38"
+                  ]
+                },
+                {
+                  "name": "Długość wkładki",
+                  "values": [
+                    "24.5"
+                  ]
+                },
+                {
+                  "name": "Kolor",
+                  "values": [
+                    "beżowy"
+                  ]
+                },
+                {
+                  "name": "Kod producenta",
+                  "values": [
+                    "MC-001 piaskowy"
+                  ]
+                },
+                {
+                  "name": "Odcień",
+                  "values": [
+                    "piaskowy"
+                  ]
+                },
+                {
+                  "name": "Kolor dodatkowy",
+                  "values": [
+                    "brak"
+                  ]
+                }
+              ]
+            },
+            "responsiblePerson": {
+              "name": "fixture"
+            },
+            "responsibleProducer": {
+              "name": "Producent",
+              "type": "NAME"
+            },
+            "safetyInformation": {
+              "description": "Produkt przeznaczony jest do użytku zgodnie z jego przeznaczeniem – jako obuwie do chodzenia. Nie stosować w warunkach, do których nie jest przystosowany (np. kontakt z ogniem, ostrymi przedmiotami, substancjami chemicznymi). Użytkowanie w sposób niezgodny z przeznaczeniem może prowadzić do uszkodzeń obuwia lub urazów. Obuwie należy dobierać do rozmiaru stopy oraz rodzaju aktywności, dla której jest przeznaczone. Nie używać uszkodzonego lub nadmiernie zużytego obuwia. Przechowywać w suchym, przewiewnym miejscu, z dala od źródeł ciepła i ognia.",
+              "type": "TEXT"
+            }
+          }
+        ],
+        "sellingMode": {
+          "price": {
+            "amount": "219.00",
+            "currency": "PLN"
+          }
+        },
+        "sizeTable": {
+          "id": "size-table-1"
+        },
+        "stock": {
+          "available": 2,
+          "unit": "PAIR"
+        },
+        "taxSettings": {
+          "rates": [
+            {
+              "countryCode": "PL",
+              "rate": "23.00"
+            }
+          ]
+        }
+      },
+      "url": "/sale/product-offers"
+    }
+  ]
+}

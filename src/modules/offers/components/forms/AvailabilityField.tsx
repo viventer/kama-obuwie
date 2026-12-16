@@ -7,12 +7,10 @@ import { Input } from "@/components/ui/input";
 
 export default function AvailabilityField({
   sizes,
-  mode,
   namePrefix = "availability",
   isModal = false,
 }: {
   sizes: string[];
-  mode: "edit" | "create";
   namePrefix?: string;
   isModal?: boolean;
 }) {
@@ -42,7 +40,7 @@ export default function AvailabilityField({
                     type="number"
                     value={field.value || ""}
                     onChange={field.onChange}
-                    min={mode === "create" ? 1 : 0}
+                    min={0}
                     max={10000}
                   />
                 </FormItem>

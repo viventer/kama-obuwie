@@ -2,7 +2,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import {
   deleteCategoryAction,
   deleteSizingTableAction,
-  moveProductStageAction,
   putSizingTableAction,
   saveSizingTableAction,
 } from "@/modules/catalog/actions";
@@ -60,27 +59,6 @@ it("a category or a sizing table with products is not deleted, an unused one is"
   expect(
     (await getDocumentFromAdminDB("sizingTables", freeTable)).data,
   ).toBeNull();
-});
-
-it("moving a product to another stage changes only the stage and refuses an unknown product", async () => {
-  const id = await seedProduct(
-    buildProduct({ creationStage: "photos", manufacturerCode: "MV-1" }),
-  );
-
-  const moved = await asAdmin(() =>
-    moveProductStageAction({ id, stage: "photosEdit" }),
-  );
-
-  expect(moved).toMatchObject({ ok: true });
-  expect((await getDocumentFromAdminDB("products", id)).data).toMatchObject({
-    creationStage: "photosEdit",
-    manufacturerCode: "MV-1",
-  });
-  expect(
-    await asAdmin(() =>
-      moveProductStageAction({ id: "missing", stage: "photosEdit" }),
-    ),
-  ).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
 });
 
 it("a sizing table is saved when Allegro refuses it and the panel gets a warning", async () => {

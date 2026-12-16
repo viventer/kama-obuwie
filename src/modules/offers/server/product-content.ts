@@ -122,7 +122,7 @@ export async function saveProductParameters(
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
   // The form sends back the stage it was opened with. A publication in the background may have put the model in the shop
-  // since, and the old stage would take it out. The stage changes only with `moveProductStage` and the publication.
+  // since, and the old stage would take it out. Only the publication changes the stage.
   const { creationStage: _openedWith, ...changes } = input;
   const product = await requireProduct(actor, productId);
   const { data: category } = await getDocumentFromAdminDB<{

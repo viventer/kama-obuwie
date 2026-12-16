@@ -75,7 +75,7 @@ export async function startModelPublication(
     if (offers.get(name)?.SKU) continue;
     throw new AppError(
       "CONFLICT",
-      `Oferta koloru ${name} nie jest zapisana. Otwórz „Wystaw ofertę” i wyślij formularz.`,
+      `Oferta koloru ${name} nie jest zapisana. Wystaw model jeszcze raz z jego wersji roboczej.`,
     );
   }
   const all = [...offers];
@@ -146,7 +146,7 @@ export function refuseEndedAction({ state }: ActionSummary): void {
   if (state === "running" || state === "succeeded") return;
   throw new AppError(
     "CONFLICT",
-    "To wystawianie już się zakończyło i nie ruszy drugi raz. Sprawdź jego wynik w zakładce „Akcje w tle” albo otwórz formularz od nowa.",
+    "To wystawianie już się zakończyło i nie ruszy drugi raz. Sprawdź jego wynik w zakładce „Akcje w tle” albo otwórz wersję roboczą od nowa.",
   );
 }
 

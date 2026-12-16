@@ -28,7 +28,7 @@ import {
   pickColorOffers,
 } from "./model";
 
-/** The form "Wystaw ofertę" with the stock of every color apart, by color variant name and then by size. */
+/** The values of a publication, with the stock of every color apart, by color variant name and then by size. */
 export type ModelOfferValues = Omit<PostOfferFormValues, "availability"> & {
   availability: Record<string, PostOfferFormValues["availability"]>;
 };
@@ -110,7 +110,7 @@ export async function prepareModelOffers(
       saleTerms: values,
     });
 
-    // Drafts of "Wystaw ofertę" without a color yet. Two clicks may have left more of them than needed.
+    // Empty offers without a color yet, left by the removed "Wystaw ofertę". There may be more of them than needed.
     const drafts = offersOfProduct
       .filter((offer) => !offer.colorVariantName && !hasAllegroOffers(offer))
       .sort((a, b) => (a.id < b.id ? -1 : 1));

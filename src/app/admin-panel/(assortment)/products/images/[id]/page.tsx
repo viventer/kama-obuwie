@@ -42,7 +42,7 @@ export default async function ProductEditPage(props: Props) {
         productId={data.id}
         imagesType="raw"
       />
-      <CreateProductsPhotosForm productData={data} creationStage="done" />
+      <CreateProductsPhotosForm productData={data} />
     </FormWrapper>
   );
 }

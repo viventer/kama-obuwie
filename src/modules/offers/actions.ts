@@ -7,9 +7,7 @@ import {
   AddOfferToGmcSchema,
   ChangePricesSchema,
   ConnectOffersSchema,
-  CreateOfferDraftSchema,
   EditOfferSchema,
-  PostOfferSchema,
   RetrySizeOfferSchema,
   SaveProductDescriptionSchema,
   SaveProductParametersSchema,
@@ -33,25 +31,8 @@ import {
   saveProductParameters,
   saveProductPhotos,
 } from "./server/product-content";
-import { createOfferDraft, postOffer } from "./server/publication/form";
 import { getAllegroSyncStatus } from "./server/queries";
 import { startAllegroSync } from "./server/sync/startSync";
-
-export const createOfferDraftAction = createAction(
-  "offers.createDraft",
-  CreateOfferDraftSchema,
-  (actor, { productId }) => createOfferDraft(actor, productId),
-);
-
-export const postOfferAction = createAction(
-  "offers.post",
-  PostOfferSchema,
-  async (actor, input) => {
-    const result = await postOffer(actor, input);
-    refresh();
-    return result;
-  },
-);
 
 export const editOfferAction = createAction(
   "offers.edit",

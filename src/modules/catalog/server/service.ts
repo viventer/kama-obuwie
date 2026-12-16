@@ -35,19 +35,6 @@ function assertValid(schema: z.ZodType, data: unknown, what: string): void {
   }
 }
 
-export async function createProduct(
-  actor: Actor,
-  product: Partial<Product>,
-): Promise<string> {
-  authorize(actor, "panel.access");
-  assertValid(ProductPartialSchema, product, "produkt");
-
-  const ref = adminDB.collection("products").doc();
-  await ref.set(product);
-  await invalidateSearchIndex();
-  return ref.id;
-}
-
 export async function updateProduct(
   actor: Actor,
   id: string,
@@ -78,18 +65,6 @@ export async function updateLegacyProduct(
     throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
   }
   await ref.update(data);
-  await invalidateSearchIndex();
-}
-
-/** Offers of the product stay (backlog B12, the owner has not decided). */
-export async function deleteProduct(actor: Actor, id: string): Promise<void> {
-  authorize(actor, "panel.access");
-
-  const ref = adminDB.collection("products").doc(id);
-  if (!(await ref.get()).exists) {
-    throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
-  }
-  await ref.delete();
   await invalidateSearchIndex();
 }
 

@@ -114,6 +114,41 @@ it("before the first offer it changes everything, and 'Ponów' publishes the cor
   expect(await readDraft(draftId)).toBeNull();
 });
 
+it("is refused when 'Ponów' made an offer while it was being saved", async () => {
+  await publishWithRefused(draft.colors.length);
+  const publish = stageDataOf(draft, "publish");
+  const keys = (await readItems(actionId)).map(({ key }) => key);
+  fake.refusedOffers.clear();
+  // The state was read before the photos are copied.
+  const prototype = Object.getPrototypeOf(adminStorage.bucket().file("any"));
+  const copy = prototype.copy;
+  vi.spyOn(prototype, "copy").mockImplementationOnce(async function (
+    this: unknown,
+    target: unknown,
+  ) {
+    await retryItems(anna, { actionId, keys });
+    await runPublication(actionId, keys.slice(0, 1));
+    return copy.call(this, target);
+  });
+
+  await expect(
+    fix("all", {
+      stage: "publish",
+      data: { ...publish, prices: { ...publish.prices, AL1: "321" } },
+    }),
+  ).rejects.toMatchObject({ code: "CONFLICT" });
+
+  expect((await readDraft(draftId))?.offerSettings).toEqual(
+    draft.offerSettings,
+  );
+  expect(liveBodies()).toHaveLength(1);
+  for (const { filePath } of await adminDB
+    .collection("products")
+    .get()
+    .then(({ docs }) => docs.flatMap((doc) => doc.get("editedPhotos"))))
+    expect(await adminStorage.bucket().file(filePath).exists()).toEqual([true]);
+});
+
 it("after the first offer it changes only the wrong title and keeps what has been sold", async () => {
   await publishWithRefused(1);
   const sold = await offerOf(1);

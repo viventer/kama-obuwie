@@ -204,3 +204,22 @@ it("an offer that is being created elsewhere is a warning, and the stock is save
   expect(await stockOf(offerId, "38")).toBe("3");
   expect(creations()).toBe(0);
 });
+
+it("a change of one size leaves the stock of the others, which may have been sold since", async () => {
+  const offerId = await seedColor();
+  await setAvailabilityAsVerified({
+    offerId,
+    availability: stock({ "38": "2", "39": "2" }),
+  });
+  await sellInShop(offerId, "38", "0");
+  const before = patches();
+
+  await setAvailabilityAsVerified({
+    offerId,
+    availability: stock({ "39": "5" }),
+  });
+
+  expect(await stockOf(offerId, "38")).toBe("0");
+  expect(await stockOf(offerId, "39")).toBe("5");
+  expect(patches()).toBe(before + 1);
+});

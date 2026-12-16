@@ -14,7 +14,9 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | F2 | `feature/F2-parametry-ai` (`1a269dc7`) | scalona 2026-12-16 (`6ae472e3`). Pełne `npm run check` na `6ae472e3`: 277 unit, 231 int, build. Decyzje właściciela zapadły (F2 `spec.md` §10), nic na niego nie czeka. K18 z F2 po W1 sprawdzone w kodzie (pasek ukryty, `generateParameters` odmawia), na ekranie sprawdzi V1. Wątek `mcp:launch:a9452652ad97aaac575a11fb030a304bda8bcb6bb7abe32b42743017e59d5404` |
 | F3 | `feature/F3-tytuly-ai` (`72b24e8b`) | scalona 2026-12-16 (`c3e10315`). Pełne `npm run check` na `c1fa3a17`: 283 unit, 238 int, build. Decyzje właściciela: F3 `spec.md` §10, nic na niego nie czeka. Wątek `mcp:launch:9849665c139f7531619da7576b39b7cbb3dfe46b293e257d1c711528cd4112ea` |
 | F4 | `feature/F4-opisy-ai` (`99aeae06`) | scalona 2026-12-16 (`a0dbd5a1`). Pełne `npm run check` na tym scaleniu: 290 unit, 242 int, build. Wątek `mcp:launch:dd3fa27e5dcba8352200f219ac3315503907f39f94271cdc34126141605db94d`. Poprawka Ctrl+Z w `QuillField.tsx` czeka na odpowiedź użytkownika w wątku F4 (opis: F4 `tech-notes.md`, „Otwarte”): nie robić jej wcześniej. Gdy się zgodzi, wchodzi przed V1 |
-| F5 | własna, scala koordynator K2 | może ruszyć, F1b jest scalone |
+| F5 | własna, scala koordynator K2 | nie wystartowało: czeka na zgodę użytkownika i kredyty (orkiestrator, 2026-12-16) |
+| R1 (serwer) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 1 drobne, bez blokujących. S1–S4 poprawione, z testami: stan tylko zmienionych rozmiarów, stare formularze nie gubią nowego koloru, dwa nowe kolory naraz, „Ponów” w trakcie zapisu poprawki. S5 zostaje (niżej) |
+| R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | w toku. Po F5: osobne review jego zmian i miejsc styku |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -62,6 +64,12 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - Wersja robocza po pierwszej ofercie zmienia się tylko przez `saveFix`, który idzie usługami edycji wystawionego modelu. Przed pierwszą ofertą produkt i oferty powstają od nowa z karty.
 - Zmiana karty po „Wystaw”, które nic nie utworzyło, usuwa produkt i oferty (`forgetFailedPublication`), żeby „Ponów” w Akcjach w tle nie wystawiło starych danych.
 
+Znane, zostawione (R1, S5): dwa okna tej samej osoby klikające „Wystaw” w odstępie sekund mogą zostawić w karcie numer akcji, która nie ruszyła. Karta nie pokaże wtedy późniejszych błędów, są w Akcjach w tle.
+
+Powtórzenie poprawki stanu przerwanej w połowie ustawia zmieniony rozmiar drugi raz, więc cofa jego sprzedaż z tej przerwy (R1, tylko ślad w kodzie).
+
+Test „'Wznów publikację' makes only the missing offers” upadł raz 2026-12-16 (karta nie została zamknięta), a potem 10 przebiegów było zielonych, z poprawkami R1 i bez nich. Przyczyna nieznana. Gdy wróci, zacznij od `closeDraft`.
+
 ## Wczesne przejście ręcznej ścieżki, bez AI (2026-12-16, `8ec19b49` + `47426581`)
 
 Dev-stack z własną bazą, sandbox Allegro, Chromium 1440 px, jasny motyw. E2E: 7 z 7 (na `8ec19b49`).
@@ -106,7 +114,7 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 - Po pierwszej ofercie nie można w karcie wybrać innej tabeli rozmiarów ani wyłączyć Merchant Center.
 - Błąd parametru otwiera do poprawy kategorię i wszystkie parametry, nie jedno pole.
 - Gdy oferta ma stan „Wymaga sprawdzenia”, nie można zmienić tytułu, ceny, warunków ani stanu tego koloru.
-- Poprawka tytułu, ceny, warunków albo stanu od razu tworzy brakujące oferty koloru, a „Ponów” tylko je podłącza.
+- Poprawka tytułu, ceny albo warunków od razu tworzy brakujące oferty koloru, a „Ponów” tylko je podłącza. Poprawka stanu tworzy je tylko dla zmienionych rozmiarów.
 - W Akcjach w tle nie ma napisu „Poprawione, kliknij „Ponów””. Po zapisie poprawki karta mówi: „Teraz dokończ wystawianie”.
 - „Model wystawiony” po odświeżeniu widać przez 7 dni, tak długo Akcje w tle trzymają akcję.
 - F1b: gdy QStash nie przyjmie zlecenia, zdjęcie ma „Usuwam tło”, a nie od razu „Ponów” (inaczej niż spec §7), wiadomość dosyła silnik.

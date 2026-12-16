@@ -34,6 +34,29 @@ export async function saveUnpublishedProduct(
   await invalidateSearchIndex();
 }
 
+/**
+ * Puts the product in the shop with the offers of these colors. The offers of other colors stay: two drafts may add a
+ * color each to one model at the same moment.
+ */
+export async function putOffersInShop(
+  actor: Actor,
+  id: string,
+  added: Required<Pick<Product, "offersIds" | "SKU">>,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await adminDB.runTransaction(async (transaction) => {
+    const doc = await transaction.get(productRef(id));
+    if (!doc.exists) throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
+    const { offersIds, SKU } = doc.data() as Product;
+    transaction.update(doc.ref, {
+      offersIds: { ...offersIds, ...added.offersIds },
+      SKU: { ...SKU, ...added.SKU },
+      creationStage: "done",
+    });
+  });
+  await invalidateSearchIndex();
+}
+
 type Colors = Required<
   Pick<Product, "colorVariants" | "rawPhotos" | "editedPhotos">
 >;

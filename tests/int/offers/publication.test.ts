@@ -8,6 +8,7 @@ import {
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import {
   editOfferAction,
+  saveProductDescriptionAction,
   saveProductParametersAction,
 } from "@/modules/offers/actions";
 import type {
@@ -16,6 +17,7 @@ import type {
 } from "@/modules/offers/schemas";
 import { createMissingSizeOffer } from "@/modules/offers/server/allegro/sizeOffers";
 import { toItemError } from "@/modules/offers/server/publication/fixes";
+import { publishModel } from "@/modules/offers/server/publication/model";
 import {
   prepareModelOffers,
   startModelPublication,
@@ -859,5 +861,47 @@ it("a responsible producer that is not on the Allegro account is a warning", asy
   expect(result).toMatchObject({
     ok: true,
     data: { warnings: [expect.stringContaining("Nieznany")] },
+  });
+});
+
+it("a form opened before a new color was published does not take that color out of the shop", async () => {
+  const productId = await seedModel();
+  const { actionId } = await post(productId, { availability: stock("1", "0") });
+  await runPublication(actionId);
+  const product = await readProduct(productId);
+  const [oldColor] = product?.colorVariants ?? [];
+  const oldPhotos = product?.editedPhotos?.filter(
+    ({ colorVariantName }) => colorVariantName === BLACK,
+  );
+
+  await saveParameters(productId, { colorVariants: [oldColor] });
+  await asRole("ADMIN", () =>
+    saveProductDescriptionAction({
+      productId,
+      description: product?.description ?? [],
+      photos: oldPhotos ?? [],
+    }),
+  );
+
+  const saved = await readProduct(productId);
+  expect(saved?.colorVariants).toEqual(product?.colorVariants);
+  expect(saved?.editedPhotos).toHaveLength(product?.editedPhotos?.length ?? 0);
+});
+
+it("two new colors that reach the shop at the same moment both stay there", async () => {
+  const productId = await seedModel();
+  await post(productId, { availability: stock("1", "0") });
+
+  await Promise.all(
+    [BLACK, WHITE].map((name) =>
+      withRequest({}, () => publishModel({ productId, colors: [name] })),
+    ),
+  );
+
+  const offers = await readOffers(productId);
+  expect(await readProduct(productId)).toMatchObject({
+    creationStage: "done",
+    offersIds: { [BLACK]: offers[BLACK].id, [WHITE]: offers[WHITE].id },
+    SKU: { [BLACK]: offers[BLACK].SKU, [WHITE]: offers[WHITE].SKU },
   });
 });

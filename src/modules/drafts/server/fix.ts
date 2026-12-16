@@ -84,8 +84,10 @@ export async function saveFix(
 
   const next = await applyChanges(actor, before, changes);
   let warnings: string[] = [];
-  if (state === null) await writeDocuments(actor, next);
-  else {
+  if (state === null) {
+    if ((await writeDocuments(actor, next)) === "kept")
+      throw new AppError("CONFLICT", PUBLICATION_REFUSALS.publishing);
+  } else {
     const toCheck = (view?.items ?? [])
       .filter(
         ({ key, state }) => state === "needs_check" && !key.endsWith(":gmc"),
@@ -279,7 +281,7 @@ async function changeLiveModel(
   }
 
   if (change.stages.has("photos"))
-    collect(await changePhotos(actor, product, next, scope));
+    collect(await changePhotos(actor, productId, next, scope));
   if (
     fields.some(
       (field) =>
@@ -308,13 +310,13 @@ async function changeLiveModel(
     if (values) collect(await editOffer(actor, { offerId, ...values }));
     if (sizes.length > 0) {
       const stock = stockOf(next, color);
-      // A size that nobody changed keeps the number from the shop: pairs may have been sold.
-      const availability = { ...offer.availability };
-      for (const size of sizes)
-        availability[size] = {
-          ...availability[size],
-          value: String(stock[size] ?? 0),
-        };
+      // Only the changed sizes: pairs of the others may have been sold.
+      const availability = Object.fromEntries(
+        sizes.map((size) => [
+          size,
+          { ...offer.availability[size], value: String(stock[size] ?? 0) },
+        ]),
+      );
       collect(await setAvailability(actor, { offerId, availability }));
     }
     if (merchantTitle)
@@ -445,7 +447,7 @@ function termsOf(
 /** New versions get new addresses, so the old files go only after the offers have the new ones. */
 async function changePhotos(
   actor: Actor,
-  product: ProductWithId,
+  productId: string,
   next: PublishedDraft,
   scope: FixScope,
 ): Promise<{ warnings: string[] }> {
@@ -453,8 +455,10 @@ async function changePhotos(
     ({ id }) => scope === "all" || scope === `photos:${id}`,
   );
   const photos = await readPhotos(colors.flatMap(({ photoIds }) => photoIds));
-  const copies = copiesOf(product.id, colors, photos);
+  const copies = copiesOf(productId, colors, photos);
   await copyFiles(copies.files);
+  // Read after the copies: another draft may have added a color to the model.
+  const product = await requireProduct(actor, productId);
   const names = colors.map(variantName);
   const withNew = <T extends { colorVariantName?: string }>(
     old: T[] | undefined,
@@ -465,7 +469,6 @@ async function changePhotos(
     ),
     ...added,
   ];
-  const productId = product.id;
   const raw = await saveProductPhotos(actor, {
     productId,
     kind: "raw-photos",

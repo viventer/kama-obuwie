@@ -28,6 +28,7 @@ export { getAllegroSizingTable } from "./allegroSizingTables";
 export { archiveFiles, deleteUnusedPhotos } from "./files";
 export {
   deleteUnpublishedProduct,
+  putOffersInShop,
   putProductColors,
   removeProductColors,
   saveUnpublishedProduct,

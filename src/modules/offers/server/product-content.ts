@@ -50,6 +50,25 @@ import { patchOffer } from "./store";
 // Photos, description and parameters of a product. When the product is already on sale, its Allegro offers are changed
 // first and the product is saved after them, also when some of the offers failed.
 
+/**
+ * The photos from a form that may have been opened before a new color of the model was published, with the photos of
+ * the colors that the form does not know.
+ */
+async function withNewColors(
+  actor: Actor,
+  productId: string,
+  photos: EditedPhoto[],
+): Promise<EditedPhoto[]> {
+  const { editedPhotos = [] } = await requireProduct(actor, productId);
+  const known = new Set(photos.map((photo) => photo.colorVariantName ?? ""));
+  return [
+    ...photos,
+    ...editedPhotos.filter(
+      ({ colorVariantName }) => !known.has(colorVariantName ?? ""),
+    ),
+  ];
+}
+
 export async function saveProductPhotos(
   actor: Actor,
   { productId, ...input }: SaveProductPhotos,
@@ -78,7 +97,12 @@ export async function saveProductPhotos(
     productId,
     input.kind === "raw-photos"
       ? { rawPhotos: input.photos }
-      : { editedPhotos: input.photos },
+      : {
+          editedPhotos:
+            product.creationStage === "done"
+              ? await withNewColors(actor, productId, input.photos)
+              : input.photos,
+        },
   );
   try {
     await deleteUnusedPhotos(actor, productId, input.kind);
@@ -91,10 +115,11 @@ export async function saveProductPhotos(
 
 export async function saveProductDescription(
   actor: Actor,
-  { productId, description, photos }: SaveProductDescription,
+  { productId, description, photos: sent }: SaveProductDescription,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
   const product = await requireProduct(actor, productId);
+  const photos = await withNewColors(actor, productId, sent);
 
   const warnings =
     product.creationStage === "done"
@@ -112,7 +137,10 @@ export async function saveProductDescription(
         })
       : [];
 
-  await updateProduct(actor, productId, { description, editedPhotos: photos });
+  await updateProduct(actor, productId, {
+    description,
+    editedPhotos: await withNewColors(actor, productId, photos),
+  });
   return { warnings };
 }
 
@@ -121,9 +149,13 @@ export async function saveProductParameters(
   { productId, product: input }: SaveProductParameters,
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
-  // The form sends back the stage it was opened with. A publication in the background may have put the model in the shop
-  // since, and the old stage would take it out. Only the publication changes the stage.
-  const { creationStage: _openedWith, ...changes } = input;
+  // The form sends back the stage and the colors it was opened with. A publication in the background may have put the
+  // model or a new color in the shop since, and the old ones would take it out. Only the publication changes them.
+  const {
+    creationStage: _openedWith,
+    colorVariants: _openedWithColors,
+    ...changes
+  } = input;
   const product = await requireProduct(actor, productId);
   const { data: category } = await getDocumentFromAdminDB<{
     allegroCategoryId?: string;

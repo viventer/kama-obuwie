@@ -128,12 +128,13 @@ async function deleteOtherCopies(
 /**
  * Photos, then the product, then one offer per color, all from the draft. Only for a draft without an offer. Repeating
  * it gives the same documents, SKUs and files. Nothing here calls Allegro. A draft with new colors of a model changes
- * only these colors of its product.
+ * only these colors of its product. "kept": a publication of some color has started meanwhile, from a repeated click or
+ * from "Ponów" in "Akcje w tle", and that color still has the data from before.
  */
 export async function writeDocuments(
   actor: Actor,
   draft: PublishedDraft,
-): Promise<void> {
+): Promise<"written" | "kept"> {
   authorize(actor, "panel.access");
   const { publication, colors, basics, offerSettings, addsColorTo } = draft;
   const { productId } = publication;
@@ -193,7 +194,7 @@ export async function writeDocuments(
   const { shippingRateId, returnPolicyId, impliedWarrantyId, warrantyId } =
     offerSettings;
   const prices = pricesOf(draft);
-  await prepareModelOffers(actor, {
+  const prepared = await prepareModelOffers(actor, {
     productId,
     ...(addsColorTo ? { colors: names } : {}),
     ids: byName(({ id }) => publication.offers[id]),
@@ -209,11 +210,14 @@ export async function writeDocuments(
       merchantCenterTitle: byName((color) => merchantTitleOf(color).trim()),
     },
   });
+  // Being published by now, so its files stay too.
+  if (Object.values(prepared).some(({ isKept }) => isKept)) return "kept";
   await deleteOtherCopies(
     productId,
     names,
     copies.files.map(({ to }) => to),
   ).catch((error) => logError("drafts.deleteOtherCopies", error, productId));
+  return "written";
 }
 
 /** As the offer forms write them: "199.00". */

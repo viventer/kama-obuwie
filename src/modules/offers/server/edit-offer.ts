@@ -23,7 +23,7 @@ import { reportFailure } from "./failure";
 import { syncGmcAvailability } from "./gmc/sync";
 import { hasAllegroOffers, publishModel } from "./publication/model";
 import { requireOffer } from "./queries";
-import { patchOffer, saveConnections } from "./store";
+import { patchOffer, patchStock, saveConnections } from "./store";
 
 // Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings. They get the
 // offer read again after the save: a background publication may have saved an Allegro id since the first read. One saved
@@ -57,6 +57,7 @@ export async function editOffer(
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
+/** Changes the given sizes and leaves the others as they are, here and on Allegro. */
 export async function setAvailability(
   actor: Actor,
   { offerId, availability }: SetAvailability,
@@ -66,12 +67,16 @@ export async function setAvailability(
   if (invalid) throw new AppError("INVALID", invalid.message);
 
   const before = await requireOffer(offerId);
-  await patchOffer(offerId, { availability });
+  await patchStock(offerId, availability);
   const offer = await requireOffer(offerId);
 
   const warnings = await updateGmc(offer);
-  const failed = await updateSizeOffers(offer, (size) =>
-    getStockPatch(Number(offer.availability[size].value) || 0),
+  const given = Object.fromEntries(
+    Object.keys(availability).map((size) => [size, offer.availability[size]]),
+  );
+  const failed = await updateSizeOffers(
+    { ...offer, availability: given },
+    (size) => getStockPatch(Number(given[size].value) || 0),
   );
   await publishAfterFirstOffer(before);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };

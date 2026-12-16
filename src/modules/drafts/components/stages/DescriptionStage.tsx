@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, Plus } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
@@ -17,6 +17,10 @@ import DescriptionAi from "./description/DescriptionAi";
 import ImportDialog, { type ImportSource } from "./description/ImportDialog";
 import { importDescription } from "./description/importDescription";
 import PhotoNumberDialog from "./description/PhotoNumberDialog";
+import type {
+  ReportSection,
+  SectionReport,
+} from "./description/proposalAccept";
 import SectionCard from "./description/SectionCard";
 import {
   moveSection,
@@ -39,6 +43,18 @@ export default function DescriptionStage(props: StageProps<"description">) {
     from: string;
     before: DraftSection[];
   }>();
+  // What AI of each section has to say to the buttons above them.
+  const [reports, setReports] = useState<Record<string, SectionReport>>({});
+  const report = useCallback<ReportSection>(
+    (sectionId, next) =>
+      setReports((current) => {
+        if (next) return { ...current, [sectionId]: next };
+        if (!(sectionId in current)) return current;
+        const { [sectionId]: _, ...others } = current;
+        return others;
+      }),
+    [],
+  );
 
   const parameterNames = (
     parameters?.categoryId === draft.categoryId
@@ -104,7 +120,6 @@ export default function DescriptionStage(props: StageProps<"description">) {
 
   return (
     <>
-      <DescriptionAi {...props} />
       {imported && (
         <Alert role="status" className="flex-wrap">
           <span className="grow">
@@ -122,7 +137,8 @@ export default function DescriptionStage(props: StageProps<"description">) {
           </Button>
         </Alert>
       )}
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <DescriptionAi {...props} reports={reports} />
         <Button
           type="button"
           variant="outline"
@@ -162,6 +178,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
               onMove={(by) => move(section.id, by)}
               onRemove={() => remove(section, index)}
               onPickImage={(element) => setPicking({ id: section.id, element })}
+              onReport={report}
             />
           </div>
         ))}

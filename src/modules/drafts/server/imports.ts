@@ -16,6 +16,7 @@ import { modelKey } from "../modelKey";
 import {
   type DraftColor,
   type DraftOfferSettings,
+  type DraftPhotoWithId,
   type ImportCard,
   type PhotoImport,
   PhotoImportSchema,
@@ -24,6 +25,7 @@ import {
 } from "../schemas";
 import { joinColors } from "../transitions";
 import type { ApproveImportResult } from "../types";
+import { settleCutout } from "./cutout";
 import { requireNobodyElse } from "./drafts";
 import {
   imageOfProduct,
@@ -91,7 +93,9 @@ export async function saveImport(
   authorize(actor, "panel.access");
   const { importId, cards } = input;
   await requireLock(actor, importId, input.windowId);
-  return adminDB.runTransaction(async (transaction) => {
+  /** Photos that this save takes out of the groups. */
+  let removed: string[] = [];
+  const answer = await adminDB.runTransaction(async (transaction) => {
     const doc = await transaction.get(photoImports().doc(importId));
     if (!doc.exists) throw importIsGone();
     const saved = importOf(doc);
@@ -111,10 +115,14 @@ export async function saveImport(
     if (!added.every(isOwn))
       throw new AppError("INVALID", "Zdjęcie nie należy do tego importu.");
 
+    const kept = new Set(photoIds);
+    removed = [...known].filter((id) => !kept.has(id));
     const next = { ...saved, cards, ...written(actor, saved, input.saveId) };
     setImport(transaction, next);
     return { revision: next.revision };
   });
+  await settleCutout(actor, removed);
+  return answer;
 }
 
 const keyOf = (card: ImportCard): string =>
@@ -379,11 +387,13 @@ export async function approveImport(
       const leftPhotoIds =
         left.length > 0
           ? []
-          : await photosOnlyIn(
-              transaction,
-              importId,
-              new Set(moved.map(({ photoId }) => photoId)),
-            );
+          : (
+              await photosOnlyIn(
+                transaction,
+                importId,
+                new Set(moved.map(({ photoId }) => photoId)),
+              )
+            ).map(({ id }) => id);
 
       // Only writes from here.
       for (const draft of created) setDraft(transaction, draft);
@@ -420,14 +430,13 @@ async function photosOnlyIn(
   transaction: FirebaseFirestore.Transaction,
   importId: string,
   moved: Set<string> = new Set(),
-): Promise<string[]> {
+): Promise<DraftPhotoWithId[]> {
   const { docs } = await transaction.get(
     draftPhotos().where("importId", "==", importId),
   );
   return docs
     .map(photoOf)
-    .filter(({ id, draftId }) => !draftId && !moved.has(id))
-    .map(({ id }) => id);
+    .filter(({ id, draftId }) => !draftId && !moved.has(id));
 }
 
 /** Deletes the import, the photos that are in no draft and their files. Safe to repeat. */
@@ -437,13 +446,14 @@ export async function deleteImport(
 ): Promise<void> {
   authorize(actor, "panel.access");
   await requireLock(actor, importId);
-  const photoIds = await adminDB.runTransaction(async (transaction) => {
-    const ids = await photosOnlyIn(transaction, importId);
-    for (const id of ids) transaction.delete(draftPhotos().doc(id));
+  const photos = await adminDB.runTransaction(async (transaction) => {
+    const found = await photosOnlyIn(transaction, importId);
+    for (const { id } of found) transaction.delete(draftPhotos().doc(id));
     transaction.delete(photoImports().doc(importId));
-    return ids;
+    return found;
   });
-  await deleteFilesOfPhotos(photoIds);
+  await settleCutout(actor, photos);
+  await deleteFilesOfPhotos(photos.map(({ id }) => id));
 }
 
 /**

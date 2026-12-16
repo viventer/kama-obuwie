@@ -20,6 +20,7 @@ import { getCutoutServiceUrl } from "@/server/env";
 import { AppError, logError } from "@/server/errors";
 import { adminDB, adminStorage } from "@/server/firebase";
 import type { CutoutPhoto } from "../action-schemas";
+import { CUTOUT_ACTION_TYPE, cutoutActionId } from "../cutoutState";
 import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView } from "../types";
 import { requireLock } from "./lock";
@@ -34,10 +35,7 @@ import {
   readPhotos,
 } from "./store";
 
-/*
- * F1b: removing the background of uploaded photos, one F9 item per photo. An import has one action, so has a model for
- * the photos added in its card.
- */
+// F1b: removing the background of uploaded photos, one F9 item per photo.
 
 /** One per photo: a repeated attempt replaces the version and writes the same file. */
 const VERSION_ID = "cutout";
@@ -113,7 +111,10 @@ function fixOf({ draftId, importId }: DraftPhotoWithId): ItemFix {
   };
 }
 
-/** Saves why the service refused the photo, unless somebody replaced the file in the meantime. */
+/**
+ * Saves why the service refused the photo, unless somebody replaced the file in the meantime. A photo that was removed
+ * meanwhile is nobody's error.
+ */
 async function reject(photoId: string, reason: string): Promise<PerformResult> {
   const ref = draftPhotos().doc(photoId);
   const photo = await adminDB.runTransaction(async (transaction) => {
@@ -130,11 +131,12 @@ async function reject(photoId: string, reason: string): Promise<PerformResult> {
   });
   if (!photo) return REMOVED;
   if (photo.state === "ready") return REPLACED;
+  if (!(await isPhotoInUse(photo))) return REMOVED;
   throw new DataError(reason, fixOf(photo));
 }
 
 export const cutoutOperation: BackgroundOperation = {
-  type: "drafts.cutout",
+  type: CUTOUT_ACTION_TYPE,
   label: "Usuwanie tła",
   itemNoun: ["zdjęcie", "zdjęcia", "zdjęć"],
   settings: z.object({}),
@@ -196,13 +198,10 @@ async function startPhotos(
   });
 }
 
-const actionIdOf = ({ importId, draftId }: DraftPhotoWithId) =>
-  `cutout-${importId ?? draftId}`;
-
 function byAction(photos: DraftPhotoWithId[]): Map<string, DraftPhotoWithId[]> {
   const groups = new Map<string, DraftPhotoWithId[]>();
   for (const photo of photos) {
-    const id = actionIdOf(photo);
+    const id = cutoutActionId(photo);
     groups.set(id, [...(groups.get(id) ?? []), photo]);
   }
   return groups;
@@ -319,7 +318,7 @@ export async function retryCutout(
 
   let action: ActionSummary | null;
   try {
-    action = await addToAction(actor, actionIdOf(photo), [photo]);
+    action = await addToAction(actor, cutoutActionId(photo), [photo]);
   } catch (error) {
     if (error instanceof AppError) throw error;
     logError("drafts.retryCutout", error, photoId);
@@ -362,18 +361,30 @@ export async function restoreCutout(
 /**
  * After a photo with an error was replaced or removed: runs its item again, which ends without the service, so the error
  * leaves "Akcje w tle". Never throws, the change of the photo is saved already. Also for a running action, because an
- * import is often still running when somebody fixes its first photo.
+ * import is often still running when somebody fixes its first photo. A photo whose document the caller has deleted
+ * comes as it was, not as an id.
  */
 export async function settleCutout(
   actor: Actor,
-  photoIds: string[],
+  photos: Array<string | DraftPhotoWithId>,
 ): Promise<void> {
   try {
     authorize(actor, "panel.access");
-    const photos = [...(await readPhotos(photoIds)).values()].filter(
-      (photo) => !photo.ai && !hasCutout(photo),
+    const read = await readPhotos(
+      photos.filter((photo) => typeof photo === "string"),
     );
-    for (const [actionId, group] of byAction(photos)) {
+    // Only these can have an error: not finished, or finished by hand.
+    const unsettled = [
+      ...read.values(),
+      ...photos.filter((photo) => typeof photo !== "string"),
+    ].filter(
+      (photo) =>
+        !photo.ai &&
+        !hasCutout(photo) &&
+        photo.state !== "uploading" &&
+        (photo.state !== "ready" || isReplaced(photo)),
+    );
+    for (const [actionId, group] of byAction(unsettled)) {
       const action = await getAction(actionId);
       if (
         !action ||

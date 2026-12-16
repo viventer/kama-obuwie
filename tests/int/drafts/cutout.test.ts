@@ -6,8 +6,9 @@ import {
   requestCutout,
   restoreCutout,
   retryCutout,
-  settleCutout,
 } from "@/modules/drafts/server/cutout";
+import { saveDraftStage } from "@/modules/drafts/server/drafts";
+import { deleteImport, saveImport } from "@/modules/drafts/server/imports";
 import { lockDraft } from "@/modules/drafts/server/lock";
 import { addPhotoVersion } from "@/modules/drafts/server/photos";
 import { versionPathOf } from "@/modules/drafts/server/storage";
@@ -17,12 +18,13 @@ import {
   photoImports,
   readPhotos,
 } from "@/modules/drafts/server/store";
+import { confirmReplacement } from "@/modules/drafts/server/uploads";
 import type { Actor } from "@/server/auth/permissions";
 import { getAction } from "@/server/background-actions/service";
 import { readItems } from "@/server/background-actions/store";
 import { adminStorage } from "@/server/firebase";
 import { panelUser } from "../../drivers/ai";
-import { savedDraft, savedPhoto } from "../../drivers/drafts";
+import { basisOf, cardOf, savedDraft, savedPhoto } from "../../drivers/drafts";
 import { fake } from "../../drivers/fakeServices";
 import { isolateTests } from "../../support/intTests";
 import { signedQstashRequest } from "../../support/qstash";
@@ -210,19 +212,72 @@ describe("the cutout of uploaded photos", () => {
       },
     });
 
-    await replace(replaced);
-    await saveGroup([replaced, waiting]);
-    await settleCutout(anna, [replaced, removed]);
-    await run(replaced, removed);
+    await adminStorage
+      .bucket()
+      .file(versionPathOf(replaced, "by-hand", "image/jpeg"))
+      .save(RAW, { resumable: false });
+    await confirmReplacement(anna, {
+      photoId: replaced,
+      versionId: "by-hand",
+      contentType: "image/jpeg",
+    });
+    await saveImport(anna, {
+      importId,
+      cards: [
+        cardOf("card", [], {
+          groups: [{ id: "group", color: "", photoIds: [replaced] }],
+        }),
+      ],
+      ...basisOf(),
+    });
+    // The third photo was taken out while it waited: its refusal is nobody's error any more.
+    await run(replaced, removed, waiting);
 
     expect(await item(replaced)).toMatchObject({
       state: "succeeded",
       result: { text: "Podmienione ręcznie" },
     });
-    expect(await item(removed)).toMatchObject({
-      state: "succeeded",
-      result: { text: "Zdjęcie usunięte" },
+    for (const id of [removed, waiting])
+      expect(await item(id)).toMatchObject({
+        state: "succeeded",
+        result: { text: "Zdjęcie usunięte" },
+      });
+    expect((await getAction(actionId))?.state).toBe("succeeded");
+    expect(serviceCalls()).toHaveLength(3);
+  });
+
+  it("closes the error when a failed photo is taken out of a color, or its import is deleted (K14)", async () => {
+    const draftId = randomUUID();
+    const draft = await savedDraft(draftId);
+    const [removed] = draft.colors[0].photoIds;
+    await savedPhoto(removed, { draftId, state: "processing" });
+    const [deleted] = await importWith("deleted");
+    fake.mode.cutout = "no_subject";
+    await requestCutout(anna, [removed, deleted]);
+    await run(deleted);
+    actionId = `cutout-${draftId}`;
+    await run(removed);
+
+    await saveDraftStage(anna, {
+      draftId,
+      change: {
+        stage: "photos",
+        data: {
+          colors: draft.colors.map(({ id, photoIds }) => ({
+            id,
+            photoIds: photoIds.filter((photoId) => photoId !== removed),
+          })),
+        },
+      },
+      ...basisOf(),
     });
+    await run(removed);
+    expect((await getAction(actionId))?.state).toBe("succeeded");
+
+    await deleteImport(anna, { importId });
+    actionId = `cutout-${importId}`;
+    await run(deleted);
+    expect((await getAction(actionId))?.state).toBe("succeeded");
     expect(serviceCalls()).toHaveLength(2);
   });
 
@@ -329,7 +384,11 @@ describe("the cutout of uploaded photos", () => {
   it("puts a photo added in the card into the action of its model, under the lock of that model (K5, K10)", async () => {
     const draftId = randomUUID();
     const id = `added-${randomUUID()}`;
-    await savedDraft(draftId);
+    const [first, ...rest] = (await savedDraft(draftId)).colors;
+    // The card has saved its place already.
+    await savedDraft(draftId, {
+      colors: [{ ...first, photoIds: [...first.photoIds, id] }, ...rest],
+    });
     await savedPhoto(id, { draftId, state: "uploading" });
     actionId = `cutout-${draftId}`;
     fake.mode.cutout = "no_subject";

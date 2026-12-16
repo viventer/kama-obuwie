@@ -4,10 +4,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
+  RotateCcw,
   Trash2,
   Upload as UploadIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,9 +18,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
+import { useCutouts } from "@/modules/drafts/components/cutout/CutoutProvider";
 import type { DraftPhotoView } from "@/modules/drafts/types";
 import PhotoProcessing from "./PhotoProcessing";
-import { Picture, pictureOf } from "./PhotoTile";
+import { isReplaced, Picture, pictureOf } from "./PhotoTile";
 
 /** One photo large: the raw file next to the version in use, and what can be done with it. */
 export default function PhotoDialog({
@@ -28,6 +30,7 @@ export default function PhotoDialog({
   number,
   total,
   targets,
+  disabled,
   onClose,
   onStep,
   onReplace,
@@ -42,6 +45,8 @@ export default function PhotoDialog({
   total: number;
   /** The other colors that can take the photo. */
   targets: Array<{ id: string; name: string }>;
+  /** The card cannot be changed, or a new file of the photo is on its way. */
+  disabled: boolean;
   onClose: () => void;
   onStep: (by: -1 | 1) => void;
   onReplace: (file: File) => void;
@@ -51,7 +56,13 @@ export default function PhotoDialog({
   overlay?: React.ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const hint = useId();
   const title = `${colorName}, zdjęcie ${number} z ${total}`;
+  const { stateOf, busy, restore } = useCutouts();
+  // Without a result the picture would be the raw file, which is not what "Po obróbce" is about.
+  const hasResult = Boolean(photo.versionId) || stateOf(photo).kind === "ready";
+  const canRestore =
+    isReplaced(photo) && photo.versions.some(({ kind }) => kind === "cutout");
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -88,16 +99,29 @@ export default function PhotoDialog({
               Po obróbce
             </figcaption>
             <div className="relative aspect-[8/7] rounded-xs border">
-              <Picture url={photo.url ?? pictureOf(photo)} alt={title} />
-              {overlay}
+              {hasResult && (
+                <Picture url={photo.url ?? pictureOf(photo)} alt={title} />
+              )}
+              {overlay || (
+                <PhotoProcessing
+                  photo={photo}
+                  name={`zdjęcie ${number}, ${colorName}`}
+                  place="dialog"
+                  disabled={disabled}
+                />
+              )}
             </div>
-            <PhotoProcessing photo={photo} place="dialog" disabled={false} />
           </figure>
         </div>
         <div className="flex flex-wrap gap-2">
           {!photo.ai && (
             <>
-              <Button onClick={() => input.current?.click()}>
+              <Button
+                data-stays
+                aria-describedby={hint}
+                disabled={disabled}
+                onClick={() => input.current?.click()}
+              >
                 <UploadIcon aria-hidden /> Podmień plikiem
               </Button>
               <input
@@ -113,13 +137,39 @@ export default function PhotoDialog({
               />
             </>
           )}
-          <Button disabled={number === 1} onClick={onMakeThumb}>
+          {canRestore && (
+            <Button
+              variant="outline"
+              className="aria-disabled:opacity-50"
+              aria-disabled={busy.has(photo.id)}
+              disabled={disabled}
+              onClick={({ currentTarget: button }) =>
+                restore(photo.id, () => {
+                  // The button goes away: the focus moves to what stays.
+                  if (document.activeElement !== button) return;
+                  button
+                    .closest('[role="dialog"]')
+                    ?.querySelector<HTMLElement>("[data-stays]")
+                    ?.focus();
+                })
+              }
+            >
+              <RotateCcw aria-hidden /> Przywróć automatyczne wycięcie
+            </Button>
+          )}
+          <Button disabled={disabled || number === 1} onClick={onMakeThumb}>
             <ImageIcon aria-hidden /> Ustaw jako miniaturę
           </Button>
-          <Button variant="ghost" onClick={onRemove}>
+          <Button variant="ghost" disabled={disabled} onClick={onRemove}>
             <Trash2 aria-hidden /> Usuń zdjęcie
           </Button>
         </div>
+        {!photo.ai && (
+          <p id={hint} className="text-xs text-muted-foreground">
+            JPEG, PNG albo WebP. Zdjęcie trafi na białe tło. Plik przezroczysty
+            dostanie też korektę kolorów.
+          </p>
+        )}
         {targets.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Przenieś do koloru:</span>
@@ -128,6 +178,7 @@ export default function PhotoDialog({
                 key={id}
                 size="sm"
                 variant="outline"
+                disabled={disabled}
                 onClick={() => onMove(id)}
               >
                 {name}

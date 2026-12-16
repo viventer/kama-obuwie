@@ -20,6 +20,7 @@ import type {
   DraftCardData,
   DraftListItem,
 } from "@/modules/drafts/types";
+import CutoutProvider from "../cutout/CutoutProvider";
 import BasicsStage from "../stages/BasicsStage";
 import DescriptionStage from "../stages/DescriptionStage";
 import ParametersStage from "../stages/ParametersStage";
@@ -226,7 +227,14 @@ export default function DraftCard({
           aria-label={STAGE_LABELS[stage]}
           className="flex min-w-0 flex-col gap-4"
         >
-          {renderStage(stage)}
+          <CutoutProvider
+            draftId={draft.id}
+            photos={card.photos}
+            updatePhotos={card.updatePhotos}
+            watches={!only}
+          >
+            {renderStage(stage)}
+          </CutoutProvider>
         </fieldset>
         {stage !== "publish" && !only && (
           <StageFooter

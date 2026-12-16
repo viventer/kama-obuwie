@@ -30,6 +30,7 @@ import {
 } from "../stages";
 import { changeStage, hasSameColors, markStage } from "../transitions";
 import type { SavedDraft } from "../types";
+import { settleCutout } from "./cutout";
 import { readOpenModels } from "./existingModels";
 import { readLocks, requireLock } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
@@ -182,7 +183,9 @@ export async function saveDraftStage(
     change.stage,
     (draft) => changeStage(draft, change, () => NO_CONTEXT),
   );
-  return changeDraft(actor, input, async (draft) => {
+  /** Photos that this save takes out of the draft. */
+  let removed: string[] = [];
+  const saved = await changeDraft(actor, input, async (draft) => {
     requireOwnData(draft, change);
     if (!hasSameColors(draft, change))
       throw new AppError(
@@ -191,8 +194,15 @@ export async function saveDraftStage(
       );
     await requireOwnPhotos(draft, change);
     const context = await contextOf(draft);
-    return changeStage(draft, change, () => context);
+    const next = changeStage(draft, change, () => context);
+    const kept = new Set(next.colors.flatMap(({ photoIds }) => photoIds));
+    removed = draft.colors
+      .flatMap(({ photoIds }) => photoIds)
+      .filter((id) => !kept.has(id));
+    return next;
   });
+  await settleCutout(actor, removed);
+  return saved;
 }
 
 /** "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything. */

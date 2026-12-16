@@ -1,6 +1,16 @@
 import type { DraftPhotoWithId } from "./schemas";
 
 /** The engine does not tell the feature that an item is gone, so a photo left in "processing" has this reason. */
+/** The type of the background action that removes backgrounds. */
+export const CUTOUT_ACTION_TYPE = "drafts.cutout";
+
+/** An import has one action, so has a model for the photos added in its card. */
+export const cutoutActionId = ({
+  importId,
+  draftId,
+}: Pick<DraftPhotoWithId, "importId" | "draftId">) =>
+  `cutout-${importId ?? draftId}`;
+
 export const NO_ANSWER_FAILURE = "Brak odpowiedzi po 3 próbach.";
 
 export type CutoutDisplayState =

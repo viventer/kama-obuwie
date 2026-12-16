@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { ProposalFixSchema } from "@/server/ai/schemas";
 import { callsFakeLeatherReal, saysRealLeather } from "./leather";
-import type { DraftColor, DraftPhoto } from "./schemas";
+import { type DraftColor, DraftIdSchema, type DraftPhoto } from "./schemas";
 import {
   MIN_TITLE_LENGTH,
   type StageContext,
@@ -31,6 +32,22 @@ export type TitlesInput = {
   /** Storage paths of previews. */
   images: string[];
 };
+
+/** All the browser sends: the server reads everything else from the saved draft. */
+export const GenerateTitlesSchema = z.object({
+  draftId: DraftIdSchema,
+  colorId: DraftIdSchema,
+  fix: ProposalFixSchema.optional(),
+});
+export type GenerateTitlesInput = z.output<typeof GenerateTitlesSchema>;
+
+/** `n` is the version the title was chosen from. */
+export const AcceptTitleSchema = z.object({
+  draftId: DraftIdSchema,
+  colorId: DraftIdSchema,
+  n: z.number().int().positive(),
+});
+export type AcceptTitleInput = z.output<typeof AcceptTitleSchema>;
 
 /** How the card reads a saved version. */
 export const TitlesVersionSchema = z.object({ titles: z.array(z.string()) });

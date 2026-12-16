@@ -2,6 +2,7 @@ import "server-only";
 
 import { startAllegroSync } from "@/modules/offers/server/service";
 import { startPromotionsRefresh } from "@/modules/promotions/server/service";
+import { startRun } from "@/modules/quantity-discounts/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AUTOMATIC_TASKS } from "@/server/background-actions/system-tasks";
 import type { SystemTask } from "@/server/background-actions/types";
@@ -56,5 +57,10 @@ export const systemTasks: SystemTask[] = [
     ...AUTOMATIC_TASKS.promotionsRefresh,
     // Takes the lock and refuses with "Dane są właśnie odświeżane" itself.
     rerun: (actor: Actor) => startPromotionsRefresh(actor),
+  },
+  {
+    ...AUTOMATIC_TASKS.quantityDiscounts,
+    // The same as "Uruchom teraz": takes the lock and refuses when a run works.
+    rerun: (actor: Actor) => startRun(actor),
   },
 ];

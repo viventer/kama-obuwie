@@ -7,8 +7,9 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 | Warunki 1–4 | – | 0 | 1, 2 i 4 spełnione 2026-12-16 (projekt dev `kama-obuwie-ap`, płatności włączone). 3: `check` zielone na `b9698c9a` (251 unit, 159 int, build) |
 | A1 | `feature/F1b-a1` | 0 | scalona 2026-12-16 (`37eaf50f`), review R1 bez uwag blokujących |
 | U1 | `feature/F1b-u1` | 1 | scalona 2026-12-16. Usługa działa w dev, po pomiarze 4 vCPU i 8 GiB (pierwsze zdjęcie 44 s, kolejne 26–36 s) |
-| P1 | `feature/F1b-p1` | 2 | fala 1 scalona, fala 2 (ekran i wpięcia) w toku |
-| R1, V1 | – | – | czekają |
+| P1 | `feature/F1b-p1` | 2 | fale 1 i 2 scalone. Pełne `check` zielone na `29c8bf94` (276 unit, 208 int, build) |
+| R1 całości | – | 0 | w toku |
+| V1 | `feature/F1b-v1` (tylko stack) | 1 | w toku, stack zostaje do odbioru |
 
 Wdrożone w projekcie dev: usługa `cutout` (europe-west4), konta `cutout-run` i `cutout-build`, repozytorium obrazów `cutout`, zasobniki `kama-obuwie-ap_cloudbuild` i `kama-obuwie-ap-cutout-model`. Adres usługi jest w `.env.dev` głównego checkoutu.
 

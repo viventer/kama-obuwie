@@ -2,5 +2,9 @@
   "DEMO.title": {
     "version": 1,
     "sha256": "ec23f6e59f152886645b57f077f50b5627238ac44e0ebb28f40462b63ed2d7d8"
+  },
+  "F2.parameters": {
+    "version": 1,
+    "sha256": "95a816c4b183f9dd8cbb0b6edd8904f5ac024f0bf25a429b5987460a8759eadc"
   }
 }

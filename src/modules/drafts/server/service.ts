@@ -17,7 +17,11 @@ export {
   saveImport,
 } from "./imports";
 export { lockDraft, unlockDraft } from "./lock";
-export { acceptParametersProposal, generateParameters } from "./parametersAi";
+export {
+  acceptParametersProposal,
+  generateParameters,
+  parametersTask,
+} from "./parametersAi";
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
 export {

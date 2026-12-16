@@ -23,6 +23,12 @@ Koszt AI: ok. 0,001 USD z 1 USD.
 
 - **Q7**: powiadomienie z „Cofnij” zasłania „Gotowe” na każdym etapie karty (wspólny `Toaster` w `src/app/layout.tsx`). Rekomendacja: powiadomienia na górze, pośrodku, jak w makiecie D. Zmiana należy do K2.
 
+## Przed oddaniem F3 (prośba K2 z 2026-12-16)
+
+1. Dołączyć aktualne `feature/F1-wystawianie` (fala 2, kod `8ec19b49`).
+2. Sprawdzić resztę K17: poprawka na naprawdę wystawionym modelu nie ma paska AI.
+3. Podać koordynatorowi K2 SHA, wyniki poleceń i listę tego, czego nie sprawdzono.
+
 ## Do koordynatora K2
 
 - Q7, gdy użytkownik się zgodzi.

@@ -83,6 +83,8 @@ function TitleProposals({
       });
     },
   });
+  const newestTitle = useRef(color.title);
+  newestTitle.current = color.title;
   const isShown = useRef(true);
   useEffect(() => {
     isShown.current = true;
@@ -113,6 +115,8 @@ function TitleProposals({
       showToast("Tytuł zmieniony.", "default", undefined, {
         label: "Cofnij",
         onClick: async () => {
+          if (newestTitle.current !== title)
+            return showToast("Tytuł zmienił się później, więc zostaje.");
           // The toast outlives the card, but the card is what saves.
           if (!(await setTitle(previous, title)) && !isShown.current)
             showToast("Otwórz model, żeby cofnąć zmianę tytułu.", "error");
@@ -148,7 +152,7 @@ function TitleProposals({
                       aria-pressed={isChosen}
                       // Not `disabled` while it saves: the button would lose the focus.
                       aria-disabled={isChoosing || undefined}
-                      className="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left aria-pressed:border-primary"
+                      className="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left font-normal aria-pressed:border-primary"
                       onClick={() => void choose(version.n, title)}
                     >
                       <span className="min-w-0 wrap-anywhere">{title}</span>

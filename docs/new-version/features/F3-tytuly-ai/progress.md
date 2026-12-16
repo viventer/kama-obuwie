@@ -8,9 +8,9 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 | Fala 0 | `feature/F3-tytuly-ai` | `ai-try`, polecenie, reguły, kontrakt gotowe. Próba na Lunie i Sol czeka na kredyty |
 | Fala 1: P1 | `feature/F3-tytuly-ai-p1` | scalona (`9e8b8096`), zadanie przeniesione do `server/titlesTask.ts` |
 | Fala 2: R1 | – | zrobiona, uwagi 1–7 i 9–12 poprawione. 8 do K2. Decyzje użytkownika: niżej |
-| Fala 2: V1 | – | po R1, dev-stack zależnie od pamięci. Prawdziwy model po Q2 |
+| Fala 2: V1 | – | aplikacja sprawdzona 2026-12-16 na modelu `mistral-nemo`: K1–K16 spełnione, K17 częściowo (prawdziwej publikacji jeszcze nie ma w F1). Stack zatrzymany, baza `e2e-f3-tytuly-ai` z wersjami `v1-*` została. Czeka: próba polecenia i porównanie na Lunie i Sol (Q1, Q2) |
 
-Koszt AI: 0,0002 USD z 1 USD.
+Koszt AI: ok. 0,001 USD z 1 USD.
 
 ## Otwarte pytania do użytkownika
 
@@ -21,8 +21,12 @@ Koszt AI: 0,0002 USD z 1 USD.
 - **Q5**: słowa spoza tabeli spec §5 („wodoszczelne”, „nieprzemakalne”, „nubuk”, „bestseller”, „super cena”). Rekomendacja: dopisać.
 - **Q6**: po „Cofnij” pasek nadal pokazuje „Zaakceptowano”. Rekomendacja: zostawić.
 
+- **Q7**: powiadomienie z „Cofnij” zasłania „Gotowe” na każdym etapie karty (wspólny `Toaster` w `src/app/layout.tsx`). Rekomendacja: powiadomienia na górze, pośrodku, jak w makiecie D. Zmiana należy do K2.
+
 ## Do koordynatora K2
 
+- Q7, gdy użytkownik się zgodzi.
+- Do sprawdzenia po W1: poprawka po publikacji nie ma paska AI (K17) na prawdziwie wystawionym modelu.
 - Generowanie odnawia blokadę bez `windowId`, bo propsy etapu go nie mają. Gdy blokada wygasła i po generowaniu nic nie zapisano, wyjście z karty jej nie zwalnia i inni czekają do 10 minut.
 
 ## Odstępstwa

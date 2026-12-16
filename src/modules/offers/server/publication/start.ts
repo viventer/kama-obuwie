@@ -9,6 +9,7 @@ import {
   findMissingSaleTerm,
   type SavedWithWarnings,
 } from "@/modules/offers/action-schemas";
+import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import {
@@ -20,10 +21,7 @@ import {
 } from "@/server/background-actions/service";
 import type { ActionSummary, NewItem } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
-import {
-  DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME,
-  getResponsibleProducers,
-} from "../allegro/responsibleProducers";
+import { getResponsibleProducers } from "../allegro/responsibleProducers";
 import {
   gmcKey,
   onlyColors,

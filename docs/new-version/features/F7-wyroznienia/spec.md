@@ -1,6 +1,6 @@
 # F7. Wyróżnienia ofert na Allegro
 
-Status: **makieta D zaakceptowana, punktacja zatwierdzona 2026-12-11 jako wersja startowa**, do dopracowania po testach na prawdziwych danych. Bez otwartych pytań. Kod po etapie 4 refaktoru, według [implementation.md](implementation.md).
+Status: **wdrożone w kodzie i odebrane 2026-12-16**, jeszcze nie na produkcji. Punktacja to wersja startowa, do dopracowania po testach na prawdziwych danych (etap 4 w §8). Jak działa API: [api-notes.md](api-notes.md).
 
 ## 1. Cel
 
@@ -214,6 +214,8 @@ Brak otwartych pytań przed kodem. Decyzje techniczne do potwierdzenia przy star
 | 2026-12-11 | Kategorie spoza arkusza dostają sezon z podobnej kategorii |
 | 2026-12-11 | Różne rozmiary kolorów jednego modelu także między nowymi i sprawdzonymi, nawet gdy sprawdzony dostaje przez to słabszy rozmiar |
 | 2026-12-11 | Kolor bez sprzedaży w trakcie wyróżnienia wraca do propozycji po 7 dniach, ze sprzedażą od razu |
+| 2026-12-16 | Mapa kategorii spoza arkusza zatwierdzona. Trzewiki to tylko buty zimowe, więc mają sezon butów zimowych |
+| 2026-12-16 | Postęp i wynik włączania pokazuje wspólny blok z F9, bez kosztu i bez „Ukryj”. Ostatni wynik wraca na stronę przez 24 godziny |
 | 2026-12-16 | Konwersja to zamówienia / wizyty, nie sztuki |
 | 2026-12-16 | Po przeładowaniu strony propozycje są znowu zaznaczone |
 | 2026-12-16 | Ostrzeżenie o odnowieniu włączonym poza panelem ma link do Sales Center |

@@ -2,7 +2,7 @@
 
 Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
-Stan na 2026-12-11: spec, punktacja i makieta D zaakceptowane, kodu brak. Refaktor w trakcie etapu 4.
+Stan na 2026-12-16: wdrożone i odebrane. Aktualny pozostaje §8 (uruchomienie na produkcji).
 
 **Co obowiązuje, gdy dokumenty się różnią:**
 

@@ -21,8 +21,33 @@ export async function getAllegroSizingTable(
   );
 }
 
+type NewAllegroSizingTable = Omit<AllegroSizingTable, "template">;
+
+const rowsKey = (values: AllegroSizingTable["values"]) =>
+  values
+    .map(({ cells }) => cells.join("|"))
+    .sort()
+    .join(";");
+
+/** The id of a table Allegro already has with this name and these rows, e.g. one whose answer got lost. */
+export async function findAllegroSizingTable(
+  table: NewAllegroSizingTable,
+): Promise<string | null> {
+  const { tables } = await allegroRequest<{
+    tables: (Pick<AllegroSizingTable, "name" | "values"> & { id: string })[];
+  }>({
+    path: PATH,
+    errorMessage: "Błąd podczas pobierania tabel rozmiarów z Allegro",
+  });
+  const twin = tables.find(
+    ({ name, values }) =>
+      name === table.name && rowsKey(values) === rowsKey(table.values),
+  );
+  return twin?.id ?? null;
+}
+
 export async function createAllegroSizingTable(
-  table: Omit<AllegroSizingTable, "template">,
+  table: NewAllegroSizingTable,
 ): Promise<string> {
   AllegroSizingTableSchema.partial().parse(table);
   const errorMessage = "Błąd podczas tworzenia tabeli rozmiarów w Allegro";
@@ -47,7 +72,7 @@ export async function createAllegroSizingTable(
 
 export async function updateAllegroSizingTable(
   id: string,
-  table: Omit<AllegroSizingTable, "template">,
+  table: NewAllegroSizingTable,
 ): Promise<AllegroSizingTable> {
   AllegroSizingTableSchema.partial().parse(table);
   return allegroRequest({

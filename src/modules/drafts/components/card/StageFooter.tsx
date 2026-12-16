@@ -43,7 +43,7 @@ export default function StageFooter({
   );
 
   return (
-    <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-4 border-t bg-background py-3 text-sm">
+    <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-md">
       {isReadOnly ? (
         <>
           <span />
@@ -90,15 +90,20 @@ export default function StageFooter({
               </span>
             )}
           </div>
-          <Button
-            variant="important"
-            aria-label={`Gotowe: ${STAGE_LABELS[stage]}`}
-            aria-disabled={isSaving}
-            disabled={problems.length > 0}
-            onClick={() => setDone(true)}
-          >
-            <Check aria-hidden /> Gotowe
-          </Button>
+          <div className="ml-auto flex items-center gap-4">
+            <span className="whitespace-nowrap text-muted-foreground">
+              Dalej: {STAGE_LABELS[next]}
+            </span>
+            <Button
+              variant="important"
+              aria-label={`Gotowe: ${STAGE_LABELS[stage]}`}
+              aria-disabled={isSaving}
+              disabled={problems.length > 0}
+              onClick={() => setDone(true)}
+            >
+              <Check aria-hidden /> Gotowe
+            </Button>
+          </div>
         </>
       )}
     </div>

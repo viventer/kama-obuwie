@@ -47,7 +47,7 @@ export type NewPhotoFile = {
   id: string;
   file: File;
   /** "Wgraj gotowe". The format is set here from the picture: "pion" when it is higher than wide. */
-  ai?: AiPhoto;
+  ai?: Pick<AiPhoto, "kind">;
 };
 
 /** Files sent at once, over all calls. */
@@ -375,9 +375,12 @@ export function typeOf(
   };
 }
 
-async function withFormat(ai: AiPhoto, file: File): Promise<AiPhoto> {
+async function withFormat(
+  { kind }: Pick<AiPhoto, "kind">,
+  file: File,
+): Promise<AiPhoto> {
   const { width, height } = await thumbnailOf(file);
-  return { kind: ai.kind, format: height > width ? "portrait" : "square" };
+  return { kind, format: height > width ? "portrait" : "square" };
 }
 
 function batches<T>(items: T[], size: number): T[][] {

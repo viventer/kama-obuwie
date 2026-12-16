@@ -1,7 +1,10 @@
 "use client";
 
+import { putSizingTableAction } from "@/modules/catalog/actions";
+import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import {
   changeIdentityAction,
+  findExistingModelsAction,
   getCategoryParametersAction,
   lockDraftAction,
   postponeColorAction,
@@ -17,7 +20,9 @@ import type {
   AiState,
   DraftCardActions,
   DraftCardData,
+  DraftListItem,
 } from "@/modules/drafts/types";
+import { type CardServices, CardServicesContext } from "./cardServices";
 import DraftCard from "./DraftCard";
 
 const ACTIONS: DraftCardActions = {
@@ -32,11 +37,22 @@ const ACTIONS: DraftCardActions = {
   loadParameters: getCategoryParametersAction,
 };
 
+const SERVICES: CardServices = {
+  findExisting: findExistingModelsAction,
+  putSizingTable: putSizingTableAction,
+};
+
 export default function LiveDraftCard(props: {
   data: DraftCardData;
   ai: AiState | null;
   initialStage: CardStage;
   only: FixScope | null;
+  models: DraftListItem[];
+  colors: AllegroShoeColors | null;
 }) {
-  return <DraftCard key={props.data.draft.id} {...props} actions={ACTIONS} />;
+  return (
+    <CardServicesContext value={SERVICES}>
+      <DraftCard key={props.data.draft.id} {...props} actions={ACTIONS} />
+    </CardServicesContext>
+  );
 }

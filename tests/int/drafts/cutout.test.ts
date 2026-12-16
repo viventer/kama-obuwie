@@ -157,6 +157,8 @@ describe("the cutout of uploaded photos", () => {
     await draftPhotos()
       .doc(ai)
       .update({ ai: { kind: "use", format: "square" } });
+    // Right after the upload a photo is in no group yet, and it has to be done all the same.
+    await saveGroup([]);
 
     await requestCutout(anna, [first, ai]);
     await requestCutout(anna, [second]);

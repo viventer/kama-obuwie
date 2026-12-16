@@ -17,6 +17,9 @@ export async function requestCutout(
   const batch = adminDB.batch();
   for (const photo of photos.values())
     if (!photo.ai && photo.state !== "ready")
-      batch.update(draftPhotos().doc(photo.id), { state: "ready" });
+      batch.update(draftPhotos().doc(photo.id), {
+        state: "ready",
+        updatedAt: new Date().toISOString(),
+      });
   await batch.commit();
 }

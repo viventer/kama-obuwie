@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { cardFixtures } from "@/modules/drafts/fixtures";
-import { findImportProblems } from "@/modules/drafts/importRules";
-import type {
-  DraftColor,
-  ImportCard,
-  ProductDraftWithId,
-  StageChange,
+import {
+  type ExistingModel,
+  findIdentityProblems,
+  findImportProblems,
+} from "@/modules/drafts/importRules";
+import { publicationState } from "@/modules/drafts/publicationState";
+import {
+  type DraftColor,
+  type ImportCard,
+  type ProductDraftWithId,
+  type StageChange,
+  StageDataSchemas,
 } from "@/modules/drafts/schemas";
 import {
   draftPrices,
   findPublishBlockers,
   findStageProblems,
+  isFieldDisabled,
   nextStage,
   type StageContext,
   stageContextOf,
@@ -35,7 +42,7 @@ function fixture(screen: string, state: string) {
     sizingTables: data.lists.sizingTables,
     parameters: data.parameters,
   });
-  return { draft: data.draft, context, stage };
+  return { draft: data.draft, context, stage, data };
 }
 const ready = fixture("Wystawienie", "Gotowe");
 const ALL = ["photos", "basics", "parameters", "titles", "description"];
@@ -258,6 +265,14 @@ describe("findStageProblems", () => {
       ["price:AL1 | cena: Allegro, co najmniej 1 zł"],
     ],
     [
+      "below it in the other channels",
+      settings({ prices: { AL1: "159.00", DTC: "0.50", POS: "0" } }),
+      [
+        "price:DTC | cena: sklep, co najmniej 1 zł",
+        "price:POS | cena: POS, co najmniej 1 zł",
+      ],
+    ],
+    [
       "no terms",
       settings({
         shippingRateId: undefined,
@@ -378,7 +393,9 @@ describe("changeStage", () => {
       ALL,
     ],
   ])("%s", (_name, input, context, done) => {
-    expect(changeStage(ready.draft, input, context).doneStages).toEqual(done);
+    expect(changeStage(ready.draft, input, () => context).doneStages).toEqual(
+      done,
+    );
   });
 
   it("remembers the parameters from the first text on, and again at Gotowe", () => {
@@ -387,14 +404,43 @@ describe("changeStage", () => {
     const written = changeStage(
       draft,
       { stage: "description", data: { description: ready.draft.description } },
-      context,
+      () => context,
     );
-    expect(written.descriptionBasis).toEqual(draft.parameters);
+    expect(written.descriptionBasis).toEqual({
+      ...draft.parameters,
+      confirmed: false,
+    });
 
-    const changed = changeStage(written, change("tkanina"), context);
+    const changed = changeStage(written, change("tkanina"), () => context);
     expect(stageStatus(changed, "description")).toBe("check");
     const checked = markStage(changed, "description", true);
     expect(stageStatus(checked, "description")).toBe("done");
+    expect(checked.descriptionBasis?.confirmed).toBe(true);
+  });
+
+  it("looks for what is missing in the table the change has chosen", () => {
+    const { data } = ready;
+    const table = data.lists.sizingTables.find(({ id }) =>
+      id.includes("double"),
+    );
+    const next = changeStage(
+      ready.draft,
+      {
+        stage: "basics",
+        data: {
+          ...stageDataOf(ready.draft, "basics"),
+          basics: { ...ready.draft.basics, sizingTableId: table?.id },
+        },
+      },
+      (draft) =>
+        stageContextOf(draft, {
+          photos: data.photos,
+          sizingTables: data.lists.sizingTables,
+          parameters: data.parameters,
+        }),
+    );
+    // No pairs for the sizes of that table yet.
+    expect(next.doneStages).not.toContain("basics");
   });
 
   it("clears an optional field and leaves other stages alone", () => {
@@ -411,12 +457,34 @@ describe("changeStage", () => {
           })),
         },
       },
-      ready.context,
+      () => ready.context,
     );
-    const back = changeStage(own, titles("Buty damskie nowe"), ready.context);
+    const back = changeStage(
+      own,
+      titles("Buty damskie nowe"),
+      () => ready.context,
+    );
     expect(own.colors[0]?.merchantTitle).toBe("Lavora");
     expect(back.colors[0]?.merchantTitle).toBeUndefined();
     expect(back.colors[0]?.photoIds).toEqual(ready.draft.colors[0]?.photoIds);
+  });
+
+  it("saves titles as the limits count them, and a description only with one size guide", () => {
+    const colors = [{ id: "c", title: " Buty ", merchantTitle: "Buty " }];
+    expect(
+      StageDataSchemas.titles.parse({ colors, addToMerchantCenter: true })
+        .colors,
+    ).toEqual([{ id: "c", title: "Buty", merchantTitle: "Buty" }]);
+
+    const { description } = ready.draft;
+    const guides = description.filter(({ kind }) => kind === "size");
+    const isSaved = (sections: typeof description) =>
+      StageDataSchemas.description.safeParse({ description: sections }).success;
+    expect([
+      isSaved(description),
+      isSaved(description.slice(0, -1)),
+      isSaved([...description, ...guides]),
+    ]).toEqual([true, false, false]);
   });
 
   it("recognises a change made for other colors", () => {
@@ -478,6 +546,145 @@ it("nextStage goes to the next open stage, also before this one, then to the pub
   ]).toEqual(["basics", "basics", "publish"]);
 });
 
+describe("isFieldDisabled", () => {
+  it.each([
+    ["an ordinary stage", false, null, [false, false, false]],
+    ["one wrong title", false, "title:c", [false, false, true]],
+    ["every field", false, "all", [false, false, false]],
+    ["locked by somebody else", true, "all", [true, true, true]],
+    ["locked, with one wrong title", true, "title:c", [true, true, true]],
+  ] as const)("%s", (_name, disabled, only, expected) => {
+    expect(
+      (["title:c", "merchantTitle:c", "title:d"] as const).map((field) =>
+        isFieldDisabled({ disabled, only }, field),
+      ),
+    ).toEqual(expected);
+  });
+});
+
+describe("publicationState", () => {
+  it.each([
+    ["W toku", "publishing"],
+    ["Częściowa porażka", "published"],
+    ["Oznaczona jako załatwiona", "published"],
+    ["Nie wiadomo, czy oferta powstała", "uncertain"],
+    ["Nic się nie udało", null],
+  ])("%s", (state, expected) => {
+    const { publication } = fixture("Wynik", state).data;
+    expect(publicationState(publication)).toBe(expected);
+  });
+
+  it("stays uncertain after the action was resolved, and Merchant Center does not count", () => {
+    const { publication } = fixture(
+      "Wynik",
+      "Nie wiadomo, czy oferta powstała",
+    ).data;
+    if (!publication) throw new Error("no publication");
+    const resolved = { ...publication, action: null };
+    expect(publicationState(resolved)).toBe("uncertain");
+    const items = resolved.items.map((item) => ({
+      ...item,
+      key: `${item.key}:gmc`,
+    }));
+    expect(publicationState({ ...resolved, items })).toBeNull();
+  });
+});
+
+/** A model with the brand and the code of the tables below. */
+const existingModel = (
+  kind: ExistingModel["kind"],
+  color: string,
+  id = "e",
+  modelId = id,
+): ExistingModel => ({
+  kind,
+  id,
+  modelId,
+  brand: "Torven",
+  manufacturerCode: "tr 90",
+  colors: [{ color }],
+  imageUrl: null,
+});
+
+describe("findIdentityProblems", () => {
+  const draft: ProductDraftWithId = {
+    ...ready.draft,
+    id: "d",
+    brand: "Torven",
+    manufacturerCode: "TR-90",
+    modelKey: "torven|tr90",
+  };
+  const change = {
+    brand: "Torven",
+    manufacturerCode: "TR-90",
+    colors: [{ id: "c", color: "czarny" }],
+    separate: false,
+  };
+  const newCode = { ...change, manufacturerCode: "TR-91" };
+  const added = { ...draft, addsColorTo: "p" };
+
+  it.each([
+    ["only a color", draft, change, [existingModel("draft", "biały", "d")], []],
+    ["a free code", draft, newCode, [], []],
+    [
+      "a code of another model",
+      draft,
+      newCode,
+      [existingModel("product", "biały")],
+      ["separate"],
+    ],
+    [
+      "a separate model on purpose",
+      draft,
+      { ...newCode, separate: true },
+      [existingModel("product", "biały")],
+      [],
+    ],
+    [
+      "a published color, also in a separate model",
+      draft,
+      { ...newCode, separate: true },
+      [existingModel("product", "czarny")],
+      ["color"],
+    ],
+    [
+      "a color that was put aside from this draft",
+      draft,
+      change,
+      [existingModel("draft", "czarny", "waits", "d")],
+      ["color"],
+    ],
+    [
+      "two colors with one name",
+      draft,
+      {
+        ...change,
+        colors: [
+          { id: "c", color: "beżowy", shade: "kremowy" },
+          { id: "d", color: "biały", shade: "kremowy" },
+        ],
+      },
+      [],
+      ["color", "color"],
+    ],
+    ["another code of a draft with a new color", added, newCode, [], ["brand"]],
+    [
+      "another color of it",
+      added,
+      change,
+      [
+        existingModel("product", "biały", "p"),
+        existingModel("draft", "zielony", "d", "p"),
+      ],
+      [],
+    ],
+  ])("%s", (_name, current, input, existing, fields) => {
+    expect(
+      findIdentityProblems(current, input, existing).map(({ field }) => field),
+    ).toEqual(fields);
+  });
+});
+
 describe("findImportProblems", () => {
   const card: ImportCard = {
     id: "k",
@@ -487,14 +694,6 @@ describe("findImportProblems", () => {
     groups: [{ id: "g", color: "czarny", photoIds: ["p"] }],
   };
   const photos = { p: { state: "ready" as const } };
-  const existing = (kind: "draft" | "product" | "legacy", color: string) => ({
-    kind,
-    id: "e",
-    brand: "Torven",
-    manufacturerCode: "tr 90",
-    colors: [{ color }],
-    imageUrl: null,
-  });
   const join = (target: "draft" | "product"): ImportCard => ({
     ...card,
     decision: { kind: "join", target, id: "e" },
@@ -525,49 +724,76 @@ describe("findImportProblems", () => {
       "a draft exists and nobody decided",
       card,
       photos,
-      [existing("draft", "biały")],
+      [existingModel("draft", "biały")],
       ["decision"],
     ],
     [
       "joins the draft",
       join("draft"),
       photos,
-      [existing("draft", "biały")],
+      [existingModel("draft", "biały")],
       [],
     ],
     [
       "the same color in the draft gets the photos",
       join("draft"),
       photos,
-      [existing("draft", "czarny")],
+      [existingModel("draft", "czarny")],
       [],
     ],
     [
       "a new color of a published model",
       join("product"),
       photos,
-      [existing("product", "biały")],
+      [existingModel("product", "biały")],
       [],
     ],
     [
       "the same color is published",
       join("product"),
       photos,
-      [existing("product", "czarny")],
+      [existingModel("product", "czarny")],
       ["color"],
     ],
     [
       "a separate model on purpose",
       { ...card, decision: { kind: "separate" as const } },
       photos,
-      [existing("product", "czarny")],
+      [existingModel("product", "biały"), existingModel("draft", "czarny")],
       [],
+    ],
+    [
+      "a published color in a separate model",
+      { ...card, decision: { kind: "separate" as const } },
+      photos,
+      [existingModel("product", "czarny")],
+      ["color"],
+    ],
+    [
+      "a published color in a draft that adds to the product",
+      join("draft"),
+      photos,
+      [
+        existingModel("draft", "biały", "e", "p"),
+        existingModel("product", "czarny", "p"),
+      ],
+      ["color"],
+    ],
+    [
+      "a color that waits in another draft of the product",
+      join("product"),
+      photos,
+      [
+        existingModel("product", "biały"),
+        existingModel("draft", "czarny", "waits", "e"),
+      ],
+      ["color"],
     ],
     [
       "an old product only warns",
       card,
       photos,
-      [existing("legacy", "czarny")],
+      [existingModel("legacy", "czarny")],
       [],
     ],
     ["the chosen model is gone", join("draft"), photos, [], ["decision"]],
@@ -586,7 +812,50 @@ describe("findImportProblems", () => {
     ],
   ])("%s", (_name, input, states, models, fields) => {
     expect(
-      findImportProblems(input, states, models).map(({ field }) => field),
+      findImportProblems(input, {
+        photos: states,
+        existing: models,
+        cards: [input],
+      }).map(({ field }) => field),
     ).toEqual(fields);
   });
+
+  const separate = { kind: "separate" as const };
+  const later = { ...card, id: "later", manufacturerCode: "tr 90" };
+  it.each([
+    ["the later one asks", card, later, [], [[], ["decision"]]],
+    [
+      "a separate model on purpose",
+      card,
+      { ...later, decision: separate },
+      [],
+      [[], []],
+    ],
+    [
+      "both join one draft",
+      join("draft"),
+      { ...join("draft"), id: "later" },
+      [existingModel("draft", "biały")],
+      [[], []],
+    ],
+    [
+      "both add one color to one product",
+      join("product"),
+      { ...join("product"), id: "later" },
+      [existingModel("product", "biały")],
+      [[], ["color"]],
+    ],
+  ])(
+    "two cards with one brand and code: %s",
+    (_name, first, second, existing, fields) => {
+      const cards: ImportCard[] = [first, second];
+      expect(
+        cards.map((input) =>
+          findImportProblems(input, { photos, existing, cards }).map(
+            ({ field }) => field,
+          ),
+        ),
+      ).toEqual(fields);
+    },
+  );
 });

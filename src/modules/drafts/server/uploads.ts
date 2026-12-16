@@ -38,16 +38,19 @@ export async function confirmUploads(
   return notImplemented("confirmUploads");
 }
 
-/** "Podmień plikiem". Refuses an AI photo (F5 §9). */
+/**
+ * "Podmień plikiem". Refuses an AI photo (F5 §9). Null when the photo has this version already: no address, so its file
+ * cannot be overwritten, and a window whose confirmation got lost goes straight to the confirmation.
+ */
 export async function startReplacement(
   actor: Actor,
   _input: StartReplacement,
-): Promise<UploadTarget> {
+): Promise<UploadTarget | null> {
   authorize(actor, "panel.access");
   return notImplemented("startReplacement");
 }
 
-/** Checks the file and adds it with `addPhotoVersion` as "replaced". */
+/** Checks the file and adds it with `addPhotoVersion` as "replaced". Repeatable. */
 export async function confirmReplacement(
   actor: Actor,
   _input: ConfirmReplacement,

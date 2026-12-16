@@ -5,21 +5,25 @@ import { personOf } from "@/server/background-actions/service";
 import type { Person } from "@/server/background-actions/types";
 import { AppError } from "@/server/errors";
 import { redis } from "@/server/redis";
+import type { Lock } from "../action-schemas";
 import type { LockState } from "../types";
 
 /**
- * Redis `draft-lock:{id}`: the users document id of the person who edits a draft or an import. It belongs to the
- * person, not to the window; the revision tells two windows apart. Every save extends it, and it ends 10 minutes after
- * the last one. Nobody can take it over (spec §2, "Blokada").
+ * Redis `draft-lock:{id}`: `{userId}|{windowId}`, the users document id of the person who edits a draft or an import and
+ * the window that used the lock last. The lock belongs to the person: every window of that person can save, and the
+ * revision tells the windows apart. The window only decides who releases the lock, so closing a forgotten one does not
+ * free a model that is edited in another. Every save extends the lock, and it ends 10 minutes after the last one.
+ * Nobody can take it over (spec §2, "Blokada").
  */
 const TTL_MS = 10 * 60_000;
 const keyOf = (id: string) => `draft-lock:${id}`;
 
-/** Returns who holds the lock after the call. */
+/** Returns the user who holds the lock after the call. Without a window the last one stays. */
 const ACQUIRE = `
-local holder = redis.call("GET", KEYS[1])
-if holder and holder ~= ARGV[1] then return holder end
-redis.call("SET", KEYS[1], ARGV[1], "PX", ARGV[2])
+local user, window = string.match(redis.call("GET", KEYS[1]) or "", "^(.*)|(.*)$")
+if user and user ~= ARGV[1] then return user end
+if ARGV[2] ~= "" then window = ARGV[2] end
+redis.call("SET", KEYS[1], ARGV[1] .. "|" .. (window or ""), "PX", ARGV[3])
 return ARGV[1]
 `;
 const RELEASE = `
@@ -38,31 +42,42 @@ const personById = (userId: string): Promise<Person> =>
 /** Takes or extends the lock. "other" when somebody else has it: the card is then read only. */
 export async function lockDraft(
   actor: Actor,
-  { id }: { id: string },
+  { id, windowId }: Pick<Lock, "id"> & Partial<Lock>,
 ): Promise<NonNullable<LockState>> {
   authorize(actor, "panel.access");
   const userId = userIdOf(actor);
   // Upstash parses an answer that looks like JSON.
   const holder = String(
-    await redis.eval(ACQUIRE, [keyOf(id)], [userId, String(TTL_MS)]),
+    await redis.eval(
+      ACQUIRE,
+      [keyOf(id)],
+      [userId, windowId ?? "", String(TTL_MS)],
+    ),
   );
   return holder === userId
     ? { kind: "own" }
     : { kind: "other", person: await personById(holder) };
 }
 
-/** Leaving the card. Does nothing when the lock belongs to somebody else. */
+/** Leaving the card. Does nothing when somebody else or another window of this person used the lock last. */
 export async function unlockDraft(
   actor: Actor,
-  { id }: { id: string },
+  { id, windowId }: Lock,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await redis.eval(RELEASE, [keyOf(id)], [userIdOf(actor)]);
+  await redis.eval(RELEASE, [keyOf(id)], [`${userIdOf(actor)}|${windowId}`]);
 }
 
-/** For every service that changes a draft or an import: extends the lock or refuses (K9). */
-export async function requireLock(actor: Actor, id: string): Promise<void> {
-  const lock = await lockDraft(actor, { id });
+/**
+ * For every service that changes a draft or an import: extends the lock or refuses (K9). Pass `windowId` when the input
+ * has one.
+ */
+export async function requireLock(
+  actor: Actor,
+  id: string,
+  windowId?: string,
+): Promise<void> {
+  const lock = await lockDraft(actor, { id, windowId });
   if (lock.kind === "other")
     throw new AppError(
       "CONFLICT",
@@ -81,7 +96,7 @@ export async function readLocks(
   return Promise.all(
     holders.map(async (holder): Promise<LockState> => {
       if (holder === null) return null;
-      const userId = String(holder);
+      const userId = String(holder).replace(/\|[^|]*$/, "");
       return actor.kind === "user" && userId === actor.userId
         ? { kind: "own" }
         : { kind: "other", person: await personById(userId) };

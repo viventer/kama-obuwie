@@ -59,6 +59,10 @@ describe("documents", () => {
 
 describe("the lock of a draft", () => {
   const id = "draft-1";
+  const inWindow = (letter: string) => ({
+    id,
+    windowId: `${letter.repeat(8)}-0000-4000-8000-000000000000`,
+  });
   let anna: Actor;
   let kasia: Actor;
   beforeEach(async () => {
@@ -66,10 +70,9 @@ describe("the lock of a draft", () => {
     kasia = await panelUser("Kasia");
   });
 
-  it("belongs to one person, also in two windows, until that person leaves", async () => {
-    expect(await lockDraft(anna, { id })).toEqual({ kind: "own" });
-    expect(await lockDraft(anna, { id })).toEqual({ kind: "own" });
-    expect(await lockDraft(kasia, { id })).toMatchObject({
+  it("belongs to one person until that person leaves", async () => {
+    expect(await lockDraft(anna, inWindow("a"))).toEqual({ kind: "own" });
+    expect(await lockDraft(kasia, inWindow("b"))).toMatchObject({
       kind: "other",
       person: { name: "Anna" },
     });
@@ -77,13 +80,24 @@ describe("the lock of a draft", () => {
       code: "CONFLICT",
     });
 
-    await unlockDraft(kasia, { id });
+    await unlockDraft(kasia, inWindow("a"));
     expect(await readLocks(kasia, [id, "free"])).toMatchObject([
-      { kind: "other" },
+      { kind: "other", person: { name: "Anna" } },
       null,
     ]);
-    await unlockDraft(anna, { id });
-    expect(await lockDraft(kasia, { id })).toEqual({ kind: "own" });
+    await unlockDraft(anna, inWindow("a"));
+    expect(await lockDraft(kasia, inWindow("b"))).toEqual({ kind: "own" });
+  });
+
+  it("is released only by the window of that person that used it last", async () => {
+    await lockDraft(anna, inWindow("a"));
+    await requireLock(anna, id, inWindow("b").windowId);
+    // An operation without a window, e.g. an upload.
+    await requireLock(anna, id);
+    await unlockDraft(anna, inWindow("a"));
+    expect(await readLocks(anna, [id])).toEqual([{ kind: "own" }]);
+    await unlockDraft(anna, inWindow("b"));
+    expect(await readLocks(anna, [id])).toEqual([null]);
   });
 
   it("goes to one of two people who open the model at the same moment", async () => {

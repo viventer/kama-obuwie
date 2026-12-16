@@ -4,12 +4,12 @@ import LiveDraftCard from "@/modules/drafts/components/card/LiveDraftCard";
 import { proposalKeysOf } from "@/modules/drafts/proposalKeys";
 import { CARD_STAGES, type ProductDraftWithId } from "@/modules/drafts/schemas";
 import { getDraftCard } from "@/modules/drafts/server/queries";
-import type { StageField } from "@/modules/drafts/stages";
+import type { FixScope } from "@/modules/drafts/stages";
 import type { AiState } from "@/modules/drafts/types";
 import { requirePageUser } from "@/server/auth/guards";
 import type { Actor } from "@/server/auth/permissions";
 
-/** `?stage=` opens a stage. `?fix=` with a `StageField` opens the correction of one field after a publication. */
+/** `?stage=` opens a stage. `?fix=` with a `FixScope` opens the correction after a publication. */
 export default async function DraftPage({
   params,
   searchParams,
@@ -28,7 +28,7 @@ export default async function DraftPage({
       ai={await readAi(actor, data.draft)}
       initialStage={CARD_STAGES.find((other) => other === stage) ?? "photos"}
       // An unknown field matches nothing, so everything stays read only.
-      only={fix ? (fix as StageField) : null}
+      only={fix ? (fix as FixScope) : null}
     />
   );
 }

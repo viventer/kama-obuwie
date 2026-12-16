@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { variantName } from "@/modules/drafts/colors";
 import type { ReadOnlyReason } from "@/modules/drafts/hooks/useDraftCard";
 import { changedParameters } from "@/modules/drafts/parameters";
+import { PUBLICATION_REFUSALS } from "@/modules/drafts/publicationState";
 import type { SaveStatus } from "@/modules/drafts/saveQueue";
 import type { CardStage, ProductDraftWithId } from "@/modules/drafts/schemas";
 import { isInheritedStage } from "@/modules/drafts/stages";
@@ -56,13 +57,18 @@ export default function StageBanners({
       )}
       {readOnly === "publishing" && (
         <Banner icon={<Lock aria-hidden />}>
-          Model jest publikowany, danych nie można teraz zmienić.
+          {PUBLICATION_REFUSALS.publishing}
         </Banner>
       )}
       {readOnly === "published" && !isFixing && (
         <Banner icon={<Lock aria-hidden />}>
-          Część ofert już działa, więc danych modelu nie można tu zmienić.
-          Błędne pole otworzysz przyciskiem „Popraw” w wyniku publikacji.
+          {PUBLICATION_REFUSALS.published} Błędne pole otworzysz przyciskiem
+          „Popraw” w wyniku publikacji.
+        </Banner>
+      )}
+      {readOnly === "uncertain" && !isFixing && (
+        <Banner icon={<Lock aria-hidden />}>
+          {PUBLICATION_REFUSALS.uncertain}
         </Banner>
       )}
       {!readOnly && publication && (

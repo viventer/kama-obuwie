@@ -131,6 +131,6 @@ Odpowiedzi z błędem też mają nagłówki CORS, więc panel zna status. Wysył
 2. Przygotuj `cors.json`: wszystkie reguły z `cors-przed.json` i dopisana reguła z tej sekcji, z `"origin"` równym tylko adresowi, pod którym otwiera się panel. Polecenie z punktu 3 zastępuje całą konfigurację, więc pominięta reguła znika.
 3. `gcloud storage buckets update gs://<zasobnik> --cors-file=cors.json`.
 4. Sprawdź, zmiana działa po chwili: `curl -i -X OPTIONS -H "Origin: <adres panelu>" -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type,x-goog-content-length-range" "https://storage.googleapis.com/<zasobnik>/drafts/test"`. Odpowiedź ma `access-control-allow-origin` z adresem panelu.
-5. Wgraj w panelu jedno zdjęcie i otwórz jego adres bez części po `?`. Ma być odmowa, bo pliki wersji roboczych czyta się tylko przez podpisany adres (spec §9).
+5. Wgraj w panelu jedno zdjęcie.
 
 Powrót: ten sam rozkaz z `cors-przed.json`, a gdy reguł nie było, `gcloud storage buckets update gs://<zasobnik> --clear-cors`.

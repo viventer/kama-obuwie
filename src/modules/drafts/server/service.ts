@@ -2,6 +2,7 @@ import "server-only";
 
 export { requestCutout } from "./cutout";
 export {
+  changeIdentity,
   deleteDraft,
   postponeColor,
   saveDraftStage,

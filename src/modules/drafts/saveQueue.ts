@@ -1,8 +1,12 @@
 import type { ActionResult } from "@/server/action";
+import { MAX_LOST_SAVES, type SaveBasis } from "./action-schemas";
 
 /**
- * The saves of one document: one at a time, each with the newest revision. Without React and without the module, so
- * the card (a change is a stage) and the import (a change is the whole list of models) share it.
+ * The saves of one document: one at a time, each with the newest revision. Without React, so the card (a change is a
+ * stage) and the import (a change is the whole list of models) share it.
+ *
+ * An answer can get lost after the server saved. The same data then goes again with the same `saveId`. Newer data goes
+ * with a new one and with the lost ones in `lostSaveIds`, so the server knows the document was changed by this window.
  */
 
 export type SaveStatus =
@@ -17,10 +21,19 @@ export type SaveStatus =
    */
   | { kind: "conflict"; message: string };
 
-/** `conflict` is the code CONFLICT of an action, see `answerOf`. */
+/**
+ * conflict: the code CONFLICT of an action. refused: any other refusal, nothing was saved. unknown: no answer or an
+ * unexpected error, so it may be saved.
+ */
 export type SaveAnswer<R> =
   | { ok: true; data: R }
-  | { ok: false; conflict: boolean; message: string };
+  | {
+      ok: false;
+      reason: "conflict" | "refused" | "unknown";
+      message: string;
+    };
+
+const REASONS = { CONFLICT: "conflict", INTERNAL: "unknown" } as const;
 
 export async function answerOf<R>(
   call: Promise<ActionResult<R>>,
@@ -28,7 +41,9 @@ export async function answerOf<R>(
   const result = await call;
   if (result.ok) return result;
   const { code, message } = result.error;
-  return { ok: false, conflict: code === "CONFLICT", message };
+  const reason =
+    code === "CONFLICT" || code === "INTERNAL" ? REASONS[code] : "refused";
+  return { ok: false, reason, message };
 }
 
 export type SaveQueue<C, R> = {
@@ -43,28 +58,44 @@ export type SaveQueue<C, R> = {
   /**
    * Another operation that changes the revision, e.g. "Gotowe". Runs after the waiting changes, and not at all when they
    * cannot be saved: then null. Its refusal comes back to the caller; only a conflict also changes the status.
+   *
+   * `key` names the operation with everything it sends: after a lost answer the same key repeats the same operation,
+   * so the server does it once.
    */
   run<T extends R>(
-    operation: (revision: number) => Promise<SaveAnswer<T>>,
+    key: string,
+    operation: (basis: SaveBasis) => Promise<SaveAnswer<T>>,
   ): Promise<SaveAnswer<T> | null>;
   hasUnsaved(): boolean;
-  /** The document was read again. Ignored while changes wait, because they belong to the older one. */
+  /**
+   * The document was read again. False when the older one stays: changes still wait, or the read one is older. The same
+   * revision is taken, because an operation can change more than its answer says, e.g. the colors.
+   */
   reset(revision: number): boolean;
+  /** The card is gone: nothing is sent any more. */
+  close(): void;
 };
 
-type Waiting<C> = { change: C; resolve: Array<(saved: boolean) => void> };
+type Waiting<C> = {
+  change: C;
+  resolve: Array<(saved: boolean) => void>;
+  /** From the first attempt on. */
+  saveId?: string;
+};
 
 export function createSaveQueue<C, R extends { revision: number }>({
   revision: initial,
+  windowId,
   delayMs,
   send,
   onStatus,
   onSaved,
 }: {
   revision: number;
+  windowId: string;
   /** The pause in typing that starts a save. */
   delayMs: number;
-  send(change: C, revision: number): Promise<SaveAnswer<R>>;
+  send(change: C, basis: SaveBasis): Promise<SaveAnswer<R>>;
   onStatus(status: SaveStatus): void;
   /** After every success, also of `run`. `isLast` is false when newer changes already wait. */
   onSaved(data: R, isLast: boolean): void;
@@ -74,6 +105,10 @@ export function createSaveQueue<C, R extends { revision: number }>({
   let timer: ReturnType<typeof setTimeout> | undefined;
   let chain: Promise<unknown> = Promise.resolve();
   let active = 0;
+  let isClosed = false;
+  /** The order is the order of sending. Any success proves what the server has, so it clears both. */
+  let lostSaveIds: string[] = [];
+  const lostRuns = new Map<string, string>();
   const waiting = new Map<string, Waiting<C>>();
 
   const setStatus = (next: SaveStatus) => {
@@ -92,19 +127,31 @@ export function createSaveQueue<C, R extends { revision: number }>({
   }
 
   async function ask<T extends R>(
-    call: () => Promise<SaveAnswer<T>>,
+    saveId: string,
+    call: (basis: SaveBasis) => Promise<SaveAnswer<T>>,
   ): Promise<SaveAnswer<T>> {
-    const answer = await call().catch(
+    const answer = await call({
+      revision,
+      saveId,
+      lostSaveIds,
+      windowId,
+    }).catch(
       (): SaveAnswer<T> => ({
         ok: false,
-        conflict: false,
+        reason: "unknown",
         message: "Brak połączenia z serwerem.",
       }),
     );
     if (answer.ok) {
       revision = answer.data.revision;
+      lostSaveIds = [];
+      lostRuns.clear();
       onSaved(answer.data, waiting.size === 0);
-    }
+    } else if (answer.reason === "unknown")
+      lostSaveIds = [
+        ...lostSaveIds.filter((lost) => lost !== saveId),
+        saveId,
+      ].slice(-MAX_LOST_SAVES);
     return answer;
   }
 
@@ -116,30 +163,33 @@ export function createSaveQueue<C, R extends { revision: number }>({
   async function sendWaiting(): Promise<boolean> {
     const refused = new Set<Waiting<C>>();
     let failure: string | null = null;
-    while (status.kind !== "conflict") {
+    while (status.kind !== "conflict" && !isClosed) {
       const next = [...waiting].find(([, entry]) => !refused.has(entry));
       if (!next) break;
       const [key, entry] = next;
       waiting.delete(key);
       setStatus({ kind: "saving" });
-      const answer = await ask(() => send(entry.change, revision));
+      entry.saveId ??= crypto.randomUUID();
+      const answer = await ask(entry.saveId, (basis) =>
+        send(entry.change, basis),
+      );
       if (answer.ok) {
         for (const resolve of entry.resolve) resolve(true);
         continue;
       }
       const newer = waiting.get(key);
-      if (newer && !answer.conflict) {
-        // The newer data replaces the refused one, and its save answers for both.
+      if (newer && answer.reason !== "conflict") {
+        // The newer data replaces this one, and its save answers for both.
         newer.resolve.unshift(...entry.resolve);
         continue;
       }
       if (!newer) waiting.set(key, entry);
       refuse(entry);
       refused.add(entry);
-      if (answer.conflict) stop(answer.message);
+      if (answer.reason === "conflict") stop(answer.message);
       else failure = answer.message;
     }
-    if (status.kind === "conflict") return false;
+    if (status.kind === "conflict" || isClosed) return false;
     if (failure !== null) setStatus({ kind: "failed", message: failure });
     else if (status.kind !== "saved") setStatus({ kind: "saved" });
     return failure === null;
@@ -160,7 +210,7 @@ export function createSaveQueue<C, R extends { revision: number }>({
     flush,
     retry: flush,
     save(key, change) {
-      if (status.kind === "conflict") return Promise.resolve(false);
+      if (status.kind === "conflict" || isClosed) return Promise.resolve(false);
       return new Promise((resolve) => {
         const earlier = waiting.get(key);
         waiting.set(key, {
@@ -172,21 +222,31 @@ export function createSaveQueue<C, R extends { revision: number }>({
         timer = setTimeout(flush, delayMs);
       });
     },
-    async run(operation) {
+    async run(key, operation) {
       clearTimeout(timer);
       return enqueue(async () => {
         if (!(await sendWaiting())) return null;
-        const answer = await ask(() => operation(revision));
-        if (!answer.ok && answer.conflict) stop(answer.message);
+        const saveId = lostRuns.get(key) ?? crypto.randomUUID();
+        const answer = await ask(saveId, operation);
+        if (!answer.ok && answer.reason === "unknown")
+          lostRuns.set(key, saveId);
+        if (!answer.ok && answer.reason === "conflict") stop(answer.message);
         return answer;
       });
     },
     hasUnsaved: () => waiting.size > 0 || active > 0,
     reset(next) {
-      if (waiting.size > 0 || active > 0 || next <= revision) return false;
+      if (waiting.size > 0 || active > 0 || isClosed || next < revision)
+        return false;
+      if (next === revision) return status.kind !== "conflict";
       revision = next;
       setStatus({ kind: "saved" });
       return true;
+    },
+    close() {
+      isClosed = true;
+      clearTimeout(timer);
+      for (const entry of waiting.values()) refuse(entry);
     },
   };
 }

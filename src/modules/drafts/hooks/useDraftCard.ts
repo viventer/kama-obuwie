@@ -2,7 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { answerOf, createSaveQueue, type SaveStatus } from "../saveQueue";
+import { useToast } from "@/hooks/useToast";
+import type { ActionResult } from "@/server/action";
+import type { SaveBasis } from "../action-schemas";
+import { type PublicationState, publicationState } from "../publicationState";
+import {
+  answerOf,
+  createSaveQueue,
+  type SaveAnswer,
+  type SaveStatus,
+} from "../saveQueue";
 import type {
   CardStage,
   DraftStage,
@@ -10,12 +19,7 @@ import type {
   StageChange,
   StageData,
 } from "../schemas";
-import {
-  findStageProblems,
-  type StageContext,
-  type StageField,
-  stageContextOf,
-} from "../stages";
+import { type FixScope, findStageProblems, stageContextOf } from "../stages";
 import { changeStage, stageDataOf } from "../transitions";
 import type {
   DraftCardActions,
@@ -38,28 +42,48 @@ export type SaveStage = <S extends CardStage>(
   update: StageUpdate<S>,
 ) => Promise<boolean>;
 
-export type ReadOnlyReason = "locked" | "publishing" | "published";
+/**
+ * An operation that changes the revision and is not a save of a stage, e.g. "Wystaw". Runs after the waiting changes;
+ * null when they could not be saved, and the card already says why. `key` names the operation with everything it sends,
+ * see `SaveQueue.run`. Spread `basis` into the input of the action.
+ */
+export type RunOperation = <T extends SavedDraft>(
+  key: string,
+  operation: (basis: SaveBasis) => Promise<ActionResult<T>>,
+) => Promise<SaveAnswer<T> | null>;
+
+/** Null: the correction did not go out, because the window cannot save any more. */
+export type FixAnswer = SaveAnswer<SavedDraft & { warnings: string[] }> | null;
+
+export type ReadOnlyReason = "locked" | PublicationState;
 
 /**
  * The state of one opened model: the draft with unsaved changes, its autosave, its lock and what the rules of the
- * stages need. A change shows at once; a failed save never takes it back (K8). With `fix`, the correction of one field
- * after a publication, nothing is saved until `saveFix`.
+ * stages need. A change shows at once; a failed save never takes it back (K8). With `fix`, the correction after a
+ * publication, nothing is saved until `saveFix`.
  */
 export function useDraftCard(
   data: DraftCardData,
   actions: DraftCardActions,
-  fix: StageField | null,
+  fix: FixScope | null,
 ) {
   const router = useRouter();
+  const { showToast } = useToast();
+  const newestToast = useRef(showToast);
+  newestToast.current = showToast;
+  const [windowId] = useState(() => crypto.randomUUID());
   const [draft, setDraft] = useState(data.draft);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [lock, setLock] = useState(data.lock);
-  const [added, setAdded] = useState<DraftPhotoView[]>([]);
+  const [changedPhotos, setChangedPhotos] = useState<DraftPhotoView[]>([]);
   const [parameters, setParameters] = useState(data.parameters);
+  const [runs, setRuns] = useState(0);
   // Changes come faster than renders, so the newest values live outside of the state too.
   const newestDraft = useRef(data.draft);
-  const newestContext = useRef<StageContext>(null);
+  const newestStatus = useRef<SaveStatus["kind"]>("saved");
   const hasSaved = useRef(false);
+  /** The stages that the correction has changed. */
+  const fixedStages = useRef(new Set<CardStage>());
 
   const show = useCallback((next: ProductDraftWithId) => {
     newestDraft.current = next;
@@ -69,12 +93,16 @@ export function useDraftCard(
   const [queue] = useState(() =>
     createSaveQueue<StageChange, SavedDraft>({
       revision: data.draft.revision,
+      windowId,
       delayMs: SAVE_DELAY_MS,
-      send: (change, revision) =>
+      send: (change, basis) =>
         answerOf(
-          actions.saveStage({ draftId: data.draft.id, revision, change }),
+          actions.saveStage({ ...basis, draftId: data.draft.id, change }),
         ),
-      onStatus: setStatus,
+      onStatus: (next) => {
+        newestStatus.current = next.kind;
+        setStatus(next);
+      },
       onSaved: (saved, isLast) => {
         hasSaved.current = true;
         const { revision, doneStages, colorsToCheck, descriptionBasis } = saved;
@@ -88,29 +116,35 @@ export function useDraftCard(
     }),
   );
 
-  const photos = useMemo(() => {
-    const known = new Set(data.photos.map(({ id }) => id));
-    return [...data.photos, ...added.filter(({ id }) => !known.has(id))];
-  }, [data.photos, added]);
-
+  const photos = useMemo(
+    () => newestPhotos(data.photos, changedPhotos),
+    [data.photos, changedPhotos],
+  );
   const { sizingTables } = data.lists;
+  const sources = { photos, sizingTables, parameters };
+  const newestSources = useRef(sources);
+  newestSources.current = sources;
   const context = useMemo(
     () => stageContextOf(draft, { photos, sizingTables, parameters }),
     [draft, photos, sizingTables, parameters],
   );
-  newestContext.current = context;
 
-  // The page read the draft again, e.g. after a color joined it or after another action.
+  // The page read the draft again, e.g. after a color joined it or after another action. While something is being sent
+  // the read one waits for the end (`status`, `runs`), and it is taken only once: later it is older than the screen.
+  const takenDraft = useRef(data.draft);
   useEffect(() => {
-    if (queue.reset(data.draft.revision)) show(data.draft);
-  }, [data.draft, queue, show]);
+    if (takenDraft.current === data.draft) return;
+    if (!queue.reset(data.draft.revision)) return;
+    takenDraft.current = data.draft;
+    show(data.draft);
+  }, [data.draft, queue, show, status, runs]);
 
   const { id } = data.draft;
   const isOpen = useRef(false);
   useEffect(() => {
     isOpen.current = true;
     actions
-      .lock({ id })
+      .lock({ id, windowId })
       .then((result) => {
         if (isOpen.current && result.ok) setLock(result.data);
       })
@@ -118,15 +152,24 @@ export function useDraftCard(
       .catch(() => {});
     return () => {
       isOpen.current = false;
-      void queue.flush().then(async () => {
+      void queue.flush().then(async (isSaved) => {
         // Opened again meanwhile, e.g. by the strict mode of React.
         if (isOpen.current) return;
-        await actions.unlock({ id }).catch(() => {});
+        queue.close();
+        // The lock stays after a failure: the person comes back to the model, or it ends by itself.
+        if (isSaved) await actions.unlock({ id, windowId }).catch(() => {});
+        else if (newestStatus.current === "failed") {
+          const { brand, manufacturerCode } = newestDraft.current;
+          newestToast.current(
+            `Nie zapisano ostatniej zmiany w modelu ${brand} ${manufacturerCode}. Otwórz go i sprawdź dane.`,
+            "error",
+          );
+        }
         // "Wstecz" would show the draft as it was before the saves.
         if (hasSaved.current) router.refresh();
       });
     };
-  }, [id, actions, queue, router]);
+  }, [id, windowId, actions, queue, router]);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -160,9 +203,20 @@ export function useDraftCard(
         ? update(stageDataOf(current, stage))
         : update;
     const change = { stage, data: stageData } as StageChange;
-    if (newestContext.current)
-      show(changeStage(current, change, newestContext.current));
-    return fix ? true : queue.save(stage, change);
+    show(
+      changeStage(current, change, (changed) =>
+        stageContextOf(changed, newestSources.current),
+      ),
+    );
+    if (!fix) return queue.save(stage, change);
+    fixedStages.current.add(stage);
+    return true;
+  };
+
+  const run: RunOperation = async (key, operation) => {
+    const answer = await queue.run(key, (basis) => answerOf(operation(basis)));
+    setRuns((count) => count + 1);
+    return answer;
   };
 
   return {
@@ -175,46 +229,69 @@ export function useDraftCard(
     readOnly: readOnlyReason(data, lock),
     problemsOf: (stage: CardStage) => findStageProblems(draft, stage, context),
     save,
+    run,
     flush: queue.flush,
     retry: queue.retry,
     /** The message of a refusal, or null when it worked or when the changes before it could not be saved. */
     async setStageDone(stage: DraftStage, done: boolean) {
-      const answer = await queue.run((revision) =>
-        answerOf(actions.setStageDone({ draftId: id, revision, stage, done })),
+      const answer = await run(`done:${stage}:${done}`, (basis) =>
+        actions.setStageDone({ ...basis, draftId: id, stage, done }),
       );
       return answer && !answer.ok ? answer.message : null;
     },
-    /** Saves the correction of `fix`, made in the given stage. Returns the message of a refusal, or null. */
-    async saveFix(stage: CardStage) {
-      if (!fix) return null;
-      const change = {
-        stage,
-        data: stageDataOf(newestDraft.current, stage),
-      } as StageChange;
-      const answer = await queue.run((revision) =>
-        answerOf(
-          actions.saveFix({ draftId: id, revision, field: fix, change }),
-        ),
+    /** "Zapisz poprawkę": every stage changed in this window. The caller shows `warnings` too. */
+    async saveFix(): Promise<FixAnswer> {
+      const changes = [...fixedStages.current].map(
+        (stage) =>
+          ({
+            stage,
+            data: stageDataOf(newestDraft.current, stage),
+          }) as StageChange,
       );
-      return answer && !answer.ok ? answer.message : null;
+      if (!fix || changes.length === 0)
+        return {
+          ok: false,
+          reason: "refused",
+          message: "Nic się nie zmieniło.",
+        };
+      const answer = await run(
+        `fix:${fix}:${JSON.stringify(changes)}`,
+        (basis) =>
+          actions.saveFix({ ...basis, draftId: id, field: fix, changes }),
+      );
+      if (answer?.ok) fixedStages.current.clear();
+      return answer;
     },
-    /** Photos uploaded in this window. The next read of the page brings them with the others. */
-    addPhotos: (views: DraftPhotoView[]) =>
-      setAdded((before) => {
-        const ids = new Set(views.map((view) => view.id));
-        return [...before.filter((photo) => !ids.has(photo.id)), ...views];
-      }),
+    /** Photos uploaded, replaced or restored in this window, as the action gave them back. */
+    updatePhotos(views: DraftPhotoView[]) {
+      // At once, because their place in a color is usually saved right after.
+      newestSources.current = {
+        ...newestSources.current,
+        photos: newestPhotos(newestSources.current.photos, views),
+      };
+      setChangedPhotos((before) => newestPhotos(before, views));
+    },
     /** "Spróbuj ponownie" when Allegro did not give the parameters. */
     reloadParameters: () =>
       draft.categoryId ? loadParameters(draft.categoryId) : undefined,
   };
 }
 
-function readOnlyReason(
+const readOnlyReason = (
   { publication }: DraftCardData,
   lock: DraftCardData["lock"],
-): ReadOnlyReason | null {
-  if (lock?.kind === "other") return "locked";
-  if (publication?.action?.state === "running") return "publishing";
-  return publication && publication.publishedOffers > 0 ? "published" : null;
+): ReadOnlyReason | null =>
+  lock?.kind === "other" ? "locked" : publicationState(publication);
+
+/** The later write of each photo, whether the page or an action of this window brought it. */
+function newestPhotos(
+  photos: DraftPhotoView[],
+  others: DraftPhotoView[],
+): DraftPhotoView[] {
+  const byId = new Map(photos.map((photo) => [photo.id, photo]));
+  for (const other of others) {
+    const known = byId.get(other.id);
+    if (!known || other.updatedAt > known.updatedAt) byId.set(other.id, other);
+  }
+  return [...byId.values()];
 }

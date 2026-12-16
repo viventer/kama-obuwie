@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DescriptionRow } from "@/modules/catalog/schemas";
 import {
   type ColorFields,
   findOtherColorName,
@@ -8,6 +9,7 @@ import {
   initialDescription,
   missingPhotoNumbers,
   SPECIFICATION_START,
+  sectionsOf,
   sectionText,
 } from "@/modules/drafts/description";
 import { modelKey } from "@/modules/drafts/modelKey";
@@ -103,6 +105,10 @@ describe("findOtherColorName", () => {
     // "bez" and "białkowe" are not colors.
     ["Buty bez sznurowadeł", color("czarny"), color("beżowy", "beż"), null],
     ["Buty białkowe", color("czarny"), color("biały"), null],
+    ["Botki w fiolecie", color("czarny"), color("fioletowy"), "fioletowy"],
+    ["Botki w fiolecie", color("czarny"), color("różowy", "fiolet"), "fiolet"],
+    // One value with two colors.
+    ["Buty białe z czernią", color("biało-czarny"), color("biały"), null],
     // The own color, also when the other one shares its words.
     [
       "Sneakersy białe",
@@ -136,6 +142,7 @@ describe("changedParameters", () => {
   const basis = {
     required: { Materiał: "skóra", Wysokość: 4 },
     optional: { Płeć: ["kobieta", "mężczyzna"], Nosek: "" },
+    confirmed: true,
   };
   it.each([
     ["nothing", basis, []],
@@ -164,6 +171,18 @@ describe("changedParameters", () => {
     expect(
       other ? changedParameters(basis, other) : changedParameters(other, basis),
     ).toEqual(changes);
+  });
+
+  it("does not count a parameter filled in before the first Gotowe", () => {
+    const current = {
+      required: { Materiał: "tkanina", Wysokość: 4 },
+      optional: { ...basis.optional, Nosek: "szpic", Zapięcie: "rzep" },
+    };
+    expect(
+      changedParameters({ ...basis, confirmed: false }, current).map(
+        ({ name }) => name,
+      ),
+    ).toEqual(["Materiał"]);
   });
 });
 
@@ -207,6 +226,35 @@ describe("description", () => {
       "size",
     ]);
     expect(missingPhotoNumbers(sections, 0)).toEqual([]);
+  });
+
+  it("recognises the fixed sections of a published description and changes no row", () => {
+    const text = (content: string): DescriptionRow => ({
+      elementsTypes: ["text"],
+      elements: [{ content }],
+    });
+    const rows: DescriptionRow[] = [
+      text("<h1>{tytuł oferty}</h1>"),
+      text("<h1>{tytuł oferty}</h1><p>Nowość</p>"),
+      {
+        elementsTypes: ["image", "text"],
+        elements: [{ image: "rozmiarówka" }, { content: "{rozmiarówka}" }],
+      },
+      text("<p>{rozmiarówka}</p>"),
+      {
+        elementsTypes: ["image", "text"],
+        elements: [{ image: "2" }, { content: "<p>Lekkie.</p>" }],
+      },
+    ];
+    const sections = sectionsOf(rows, () => "id");
+    expect(sections.map(({ kind }) => kind)).toEqual([
+      "title",
+      "text",
+      "size",
+      "size",
+      "text",
+    ]);
+    expect(sections.map(({ row }) => row)).toEqual(rows);
   });
 
   it("finds photo numbers a color does not have", () => {

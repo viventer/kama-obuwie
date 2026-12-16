@@ -27,7 +27,7 @@ import type {
   ImportGroup,
   ProductDraftWithId,
 } from "./schemas";
-import type { StageField } from "./stages";
+import type { FixScope } from "./stages";
 import { joinColors, markStage } from "./transitions";
 import type {
   DraftCardData,
@@ -72,6 +72,7 @@ function photo(
     thumbPath: `drafts/${id}/thumb.jpg`,
     versions: [],
     state: "ready",
+    updatedAt: AT,
     thumbUrl: change.state === "uploading" ? null : url,
     url: change.state === "uploading" ? null : url,
     ...change,
@@ -224,7 +225,7 @@ const full: ProductDraftWithId = {
   responsibleProducer: "Wolka24Hurt.eu",
   features: ["lekkie", "na co dzień"],
   description: writtenSections(),
-  descriptionBasis: PARAMETERS,
+  descriptionBasis: { ...PARAMETERS, confirmed: true },
   offerSettings: {
     prices: { AL1: "159.00", DTC: "149.00" },
     shippingRateId: "rate-1",
@@ -480,11 +481,7 @@ const partlyFailed = publication("failed", (index) =>
 );
 
 /** Somebody resolved the action: F9 gives it no more, and the card offers "Wznów publikację". */
-const settled: DraftPublicationView = {
-  ...partlyFailed,
-  action: null,
-  items: [],
-};
+const settled: DraftPublicationView = { ...partlyFailed, action: null };
 
 // ---------- The states of the card ----------
 
@@ -493,7 +490,7 @@ export type CardFixture = {
   state: string;
   stage: CardStage;
   data: DraftCardData;
-  only?: StageField;
+  only?: FixScope;
   /** The proposal itself belongs to this feature, which adds it to the fixture with its subject key. */
   ai?: "F2" | "F3" | "F4" | "F5";
 };
@@ -700,6 +697,13 @@ export const cardFixtures: CardFixture[] = [
     }),
   ),
   {
+    screen: "Wystawienie",
+    state: "Poprawka wszystkich pól",
+    stage: "publish",
+    only: "all",
+    data: card(published, { publication: partlyFailed }),
+  },
+  {
     screen: "Tytuł",
     state: "Poprawka po publikacji",
     stage: "titles",
@@ -846,6 +850,12 @@ export const cardFixtures: CardFixture[] = [
           index === 8 ? "needs_check" : "succeeded",
         ),
       ],
+      [
+        "Nie wiadomo, czy oferta powstała",
+        publication("failed", (index) =>
+          index === 8 ? "needs_check" : "data_error",
+        ),
+      ],
       ["Nic się nie udało", publication("failed", () => "data_error")],
       [
         "Ponawianie",
@@ -920,6 +930,7 @@ const existingModel = (
 ): ExistingModel => ({
   kind,
   id,
+  modelId: id,
   brand,
   manufacturerCode,
   colors: names.map((name) => ({ color: name })),

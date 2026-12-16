@@ -3,6 +3,7 @@ import "server-only";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import type { CreateAiPhoto } from "../action-schemas";
 import type { DraftPhotoWithId, PhotoVersion } from "../schemas";
+import type { DraftPhotoView } from "../types";
 import { notImplemented } from "./notImplemented";
 
 /**
@@ -12,7 +13,7 @@ import { notImplemented } from "./notImplemented";
  * - "added": the version is in `versions` and `state` is "ready", without `failure`. It becomes the used one, except
  *   for a "cutout" while a "replaced" version is used, because a person chose that one.
  *
- * Repeatable: a version with the same id is replaced, never added twice. No `actor` and no lock: F1b calls it from a
+ * Sets `updatedAt`, as every write of a photo. Repeatable: a version with the same id is replaced, never added twice. No `actor` and no lock: F1b calls it from a
  * background item, so the callers in this module authorize. Never from an action.
  */
 export async function addPhotoVersion(
@@ -40,7 +41,7 @@ export async function isPhotoInUse(
 export async function createAiPhoto(
   actor: Actor,
   _input: CreateAiPhoto,
-): Promise<{ photoId: string }> {
+): Promise<DraftPhotoView> {
   authorize(actor, "panel.access");
   return notImplemented("createAiPhoto");
 }

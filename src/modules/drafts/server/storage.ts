@@ -21,11 +21,12 @@ const folderOf = (photoId: string) => `drafts/${photoId}/`;
 export const rawPathOf = (photoId: string, type: PhotoType) =>
   `${folderOf(photoId)}raw.${EXTENSIONS[type]}`;
 export const thumbPathOf = (photoId: string) => `${folderOf(photoId)}thumb.jpg`;
+/** In a folder of their own, so no id of a version can point to the raw file or the thumbnail. */
 export const versionPathOf = (
   photoId: string,
   versionId: string,
   type: PhotoType,
-) => `${folderOf(photoId)}${versionId}.${EXTENSIONS[type]}`;
+) => `${folderOf(photoId)}versions/${versionId}.${EXTENSIONS[type]}`;
 
 const bucket = () => adminStorage.bucket();
 

@@ -1,4 +1,4 @@
-import type { DescriptionRow } from "@/modules/catalog/schemas";
+import type { Description, DescriptionRow } from "@/modules/catalog/schemas";
 import type { DraftSection } from "./schemas";
 
 /** The value of an image that shows the fixed picture of the size guide instead of a photo number. */
@@ -57,6 +57,25 @@ export function initialDescription(newId: () => string): DraftSection[] {
       row: imageAndText(SIZE_GUIDE_IMAGE, "{rozmiarówka}"),
     },
   ];
+}
+
+/**
+ * The rows of a published model as sections, unchanged: for a description inherited by a new color and for the import of
+ * a description. There can be no size guide or more than one, so whoever lets a person edit them puts exactly one.
+ */
+export const sectionsOf = (
+  rows: Description,
+  newId: () => string,
+): DraftSection[] =>
+  rows.map((row) => ({ id: newId(), kind: kindOf(row), row }));
+
+function kindOf({ elements }: DescriptionRow): DraftSection["kind"] {
+  if (elements.some(({ image }) => image === SIZE_GUIDE_IMAGE)) return "size";
+  // Only the variable: text written next to it belongs to a person.
+  const text = elements.map(({ content }) => plainText(content)).join("");
+  const hasImage = elements.some(({ image }) => image !== undefined);
+  if (!hasImage && text === plainText("{tytuł oferty}")) return "title";
+  return text === plainText("{rozmiarówka}") ? "size" : "text";
 }
 
 /**

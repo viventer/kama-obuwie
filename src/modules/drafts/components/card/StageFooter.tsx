@@ -16,6 +16,7 @@ export default function StageFooter({
   isDone,
   isReadOnly,
   problems,
+  hint,
   onSetDone,
   onOpenStage,
 }: {
@@ -24,6 +25,8 @@ export default function StageFooter({
   isDone: boolean;
   isReadOnly: boolean;
   problems: StageProblem[];
+  /** From the stage, see `StageProps.setHint`. */
+  hint: string | null;
   onSetDone: (done: boolean) => Promise<void>;
   onOpenStage: (stage: CardStage) => void;
 }) {
@@ -66,7 +69,7 @@ export default function StageFooter({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {problems.length === 0 ? (
               <span className="text-muted-foreground">
-                Wszystko uzupełnione.
+                {hint ?? "Wszystko uzupełnione."}
               </span>
             ) : (
               <span className="text-muted-foreground">Brakuje:</span>

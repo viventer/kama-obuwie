@@ -1,4 +1,5 @@
 import type { ProductParameters } from "@/modules/catalog/schemas";
+import type { DescriptionBasis } from "./schemas";
 
 type Value = ProductParameters["required"][string];
 
@@ -19,15 +20,18 @@ function textOf(value: Value | undefined): string {
 /**
  * Parameters changed since the description was written, with the old and the new value (K18). Going back to the old
  * value gives an empty list. A value moved between required and optional, as Allegro changes its list, is no change.
+ * Until the first "Gotowe" a parameter filled in after the text is no change either: the text could not use it.
  */
 export function changedParameters(
-  basis: ProductParameters | undefined,
+  basis: DescriptionBasis | undefined,
   current: ProductParameters,
 ): ChangedParameter[] {
   if (!basis) return [];
+  const { confirmed } = basis;
   const before = { ...basis.optional, ...basis.required };
   const after = { ...current.optional, ...current.required };
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((name) => confirmed || hasValue(before[name]))
     .map((name) => ({
       name,
       from: textOf(before[name]),

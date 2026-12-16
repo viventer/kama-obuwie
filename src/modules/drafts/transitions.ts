@@ -1,8 +1,8 @@
-import type { ProductParameters } from "@/modules/catalog/schemas";
 import { isSameColor } from "./colors";
 import { sectionText } from "./description";
 import {
   type CardStage,
+  type DescriptionBasis,
   DRAFT_STAGES,
   type DraftColor,
   type DraftStage,
@@ -137,21 +137,26 @@ function merge<T extends ProductDraft>(
 }
 
 /** From the first text of the description on, a changed parameter is noticed (K18). */
-const basisOf = (draft: ProductDraft): ProductParameters | undefined =>
+const basisOf = (draft: ProductDraft): DescriptionBasis | undefined =>
   draft.descriptionBasis ??
   (draft.description.some((section) => sectionText(section) === "written")
-    ? draft.parameters
+    ? { ...draft.parameters, confirmed: false }
     : undefined);
 
-/** One autosave: the data of the stage, the basis of the description and every "Gotowe" that no longer holds. */
+/**
+ * One autosave: the data of the stage, the basis of the description and every "Gotowe" that no longer holds.
+ *
+ * `contextOf` gets the changed draft, because the change can choose another sizing table or category. The server reads
+ * the ones of the change before its transaction.
+ */
 export function changeStage<T extends ProductDraft>(
   draft: T,
   change: StageChange,
-  context: StageContext,
+  contextOf: (draft: ProductDraft) => StageContext,
 ): T {
   const merged = merge(draft, change);
   const next = { ...merged, descriptionBasis: basisOf(merged) };
-  return { ...next, doneStages: stagesStillDone(next, context) };
+  return { ...next, doneStages: stagesStillDone(next, contextOf(next)) };
 }
 
 /**
@@ -172,7 +177,9 @@ export function markStage<T extends ProductDraft>(
       (other) => other === stage || others.includes(other),
     ),
     colorsToCheck,
-    ...(stage === "description" ? { descriptionBasis: draft.parameters } : {}),
+    ...(stage === "description"
+      ? { descriptionBasis: { ...draft.parameters, confirmed: true } }
+      : {}),
   };
 }
 

@@ -5,6 +5,7 @@ import type {
   CategoryWithId,
   SizingTableWithId,
 } from "@/modules/catalog/schemas";
+import type { SavedWithWarnings } from "@/modules/offers/action-schemas";
 import type { ActionResult } from "@/server/action";
 import type { AiProposalsResponse } from "@/server/ai/types";
 import type {
@@ -12,7 +13,15 @@ import type {
   ActionSummary,
   Person,
 } from "@/server/background-actions/types";
-import type { SaveDraftStage, SaveFix, SetStageDone } from "./action-schemas";
+import type {
+  ChangeIdentity,
+  Lock,
+  PostponeColor,
+  PublishDraft,
+  SaveDraftStage,
+  SaveFix,
+  SetStageDone,
+} from "./action-schemas";
 import type {
   DraftPhotoWithId,
   PhotoImportWithId,
@@ -32,7 +41,10 @@ export type SavedDraft = Pick<
 >;
 
 export type DraftPhotoView = DraftPhotoWithId & {
-  /** Signed addresses, the same for an hour. Null while the file is not uploaded. */
+  /**
+   * Signed addresses, the same for an hour. Null while the file is not uploaded. The thumbnail is always of the uploaded
+   * file, so a changed photo is seen only in `url`.
+   */
   thumbUrl: string | null;
   /** The version in use, full size. */
   url: string | null;
@@ -63,6 +75,7 @@ export type CategoryParameters = {
 export type DraftPublicationView = {
   /** Null when F9 does not keep it any more (7 days) or somebody resolved it: then "Wznów publikację". */
   action: ActionSummary | null;
+  /** Also of a resolved action: "Wymaga sprawdzenia" still means that the offer can exist (`publicationState`). */
   items: ActionItem[];
   /** Offers that exist. From the first one on only the wrong field can be changed. */
   publishedOffers: number;
@@ -131,9 +144,18 @@ export type AiState = Pick<AiProposalsResponse, "limits"> & {
 export type DraftCardActions = {
   saveStage(input: SaveDraftStage): Promise<ActionResult<SavedDraft>>;
   setStageDone(input: SetStageDone): Promise<ActionResult<SavedDraft>>;
-  saveFix(input: SaveFix): Promise<ActionResult<SavedDraft>>;
-  lock(input: { id: string }): Promise<ActionResult<LockState>>;
-  unlock(input: { id: string }): Promise<ActionResult<void>>;
+  saveFix(
+    input: SaveFix,
+  ): Promise<ActionResult<SavedDraft & SavedWithWarnings>>;
+  postponeColor(
+    input: PostponeColor,
+  ): Promise<ActionResult<SavedDraft & { newDraftId: string }>>;
+  changeIdentity(input: ChangeIdentity): Promise<ActionResult<SavedDraft>>;
+  publishDraft(
+    input: PublishDraft,
+  ): Promise<ActionResult<SavedDraft & SavedWithWarnings>>;
+  lock(input: Lock): Promise<ActionResult<LockState>>;
+  unlock(input: Lock): Promise<ActionResult<void>>;
   loadParameters(input: {
     categoryId: string;
   }): Promise<ActionResult<CategoryParameters>>;

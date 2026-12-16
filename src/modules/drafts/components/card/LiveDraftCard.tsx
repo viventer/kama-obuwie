@@ -1,15 +1,18 @@
 "use client";
 
 import {
+  changeIdentityAction,
   getCategoryParametersAction,
   lockDraftAction,
+  postponeColorAction,
+  publishDraftAction,
   saveDraftStageAction,
   saveFixAction,
   setStageDoneAction,
   unlockDraftAction,
 } from "@/modules/drafts/actions";
 import type { CardStage } from "@/modules/drafts/schemas";
-import type { StageField } from "@/modules/drafts/stages";
+import type { FixScope } from "@/modules/drafts/stages";
 import type {
   AiState,
   DraftCardActions,
@@ -21,6 +24,9 @@ const ACTIONS: DraftCardActions = {
   saveStage: saveDraftStageAction,
   setStageDone: setStageDoneAction,
   saveFix: saveFixAction,
+  postponeColor: postponeColorAction,
+  changeIdentity: changeIdentityAction,
+  publishDraft: publishDraftAction,
   lock: lockDraftAction,
   unlock: unlockDraftAction,
   loadParameters: getCategoryParametersAction,
@@ -30,7 +36,7 @@ export default function LiveDraftCard(props: {
   data: DraftCardData;
   ai: AiState | null;
   initialStage: CardStage;
-  only: StageField | null;
+  only: FixScope | null;
 }) {
   return <DraftCard key={props.data.draft.id} {...props} actions={ACTIONS} />;
 }

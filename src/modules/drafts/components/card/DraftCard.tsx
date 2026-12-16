@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import { useDraftCard } from "@/modules/drafts/hooks/useDraftCard";
 import { CARD_STAGES, type CardStage } from "@/modules/drafts/schemas";
 import {
+  type FixScope,
   isInheritedStage,
   nextStage,
   STAGE_LABELS,
-  type StageField,
 } from "@/modules/drafts/stages";
 import type {
   AiState,
@@ -51,7 +51,7 @@ export default function DraftCard({
   actions: DraftCardActions;
   ai: AiState | null;
   initialStage: CardStage;
-  only?: StageField | null;
+  only?: FixScope | null;
 }) {
   const card = useDraftCard(data, actions, only);
   const [stage, setStage] = useState(initialStage);
@@ -59,10 +59,21 @@ export default function DraftCard({
   const { draft } = card;
   const problems = card.problemsOf(stage);
   const isConflict = card.status.kind === "conflict";
+  // A correction is made exactly when offers exist or may exist. Everything else locks it as well.
+  const isOpenToFix =
+    only !== null &&
+    (card.readOnly === "published" || card.readOnly === "uncertain");
   const isReadOnly =
-    card.readOnly === "locked" ||
     isConflict ||
-    (!only && (card.readOnly !== null || isInheritedStage(draft, stage)));
+    isInheritedStage(draft, stage) ||
+    (card.readOnly !== null && !isOpenToFix);
+
+  // Remembered with its stage, so the hint of the previous one never shows.
+  const [hint, setHint] = useState<{ stage: CardStage; text: string | null }>();
+  const setStageHint = useCallback(
+    (text: string | null) => setHint({ stage, text }),
+    [stage],
+  );
 
   const openStage = (next: CardStage) => {
     setStage(next);
@@ -87,7 +98,10 @@ export default function DraftCard({
         reloadParameters={card.reloadParameters}
         save={(update) => card.save(current, update)}
         flush={card.flush}
-        addPhotos={card.addPhotos}
+        run={card.run}
+        actions={actions}
+        updatePhotos={card.updatePhotos}
+        setHint={setStageHint}
         disabled={isReadOnly}
         only={only}
         problems={problems}
@@ -150,6 +164,7 @@ export default function DraftCard({
           isDone={draft.doneStages.includes(stage)}
           isReadOnly={isReadOnly}
           problems={problems}
+          hint={hint?.stage === stage ? hint.text : null}
           onOpenStage={openStage}
           onSetDone={async (done) => {
             const refusal = await card.setStageDone(stage, done);

@@ -6,7 +6,7 @@ import type { ExistingModel } from "../importRules";
 import type { ApproveImportResult } from "../types";
 import { notImplemented } from "./notImplemented";
 
-// The lock, the revision and the codes of refusals work as in `drafts.ts`.
+// The lock, `saveVerdict`, `lastSaveId` and the codes of refusals work as in `drafts.ts`.
 
 /** An empty import. The browser then uploads photos to it and saves the groups. */
 export async function createImport(actor: Actor): Promise<{ id: string }> {
@@ -34,7 +34,8 @@ export async function saveImport(
  * - join a product: a draft with `addsColorTo` and the data of the model (spec §3). The brand and the code keep the
  *   spelling of the model.
  *
- * Photos get `draftId` and keep `importId`.
+ * Photos get `draftId` and keep `importId`. Every draft made or changed here gets `lastSaveId` = `saveId`, so a repeated
+ * call, also when the import is gone already, finds them by it and gives the same answer.
  */
 export async function approveImport(
   actor: Actor,
@@ -55,7 +56,8 @@ export async function deleteImport(
 
 /**
  * Models with the same `modelKey` in `productDrafts`, `products` and `legacyProducts`. Reads only the brand, the code,
- * the colors and one photo of each. Drafts whose publication made an offer are left out: their product is there.
+ * the colors and one photo of each. Gives the product and all drafts that add colors to it, also the ones that wait.
+ * Drafts whose publication made an offer are left out: their product is there.
  */
 export async function findExistingModels(
   actor: Actor,

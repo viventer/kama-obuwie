@@ -34,11 +34,21 @@ const ENDINGS =
   "y|i|a|ą|e|ę|o|u|em|ie|iem|ego|iego|ej|iej|emu|iemu|ym|im|ych|ich|ymi|imi";
 
 function inflected(word: string): string {
+  // fioletowy: also "w fiolecie", "z fioletem"
+  const noun = /^(\p{L}{3,})owy$/u.exec(word)?.[1];
+  return noun ? `(?:${formsOf(word)}|${formsOf(noun)})` : formsOf(word);
+}
+
+function formsOf(word: string): string {
   // zieleń, zieleni, zielenią; szarość, szarości, szarością
   if (word.endsWith("ń")) return `${word.slice(0, -1)}(?:ń|ni|nią)`;
   if (word.endsWith("ść")) return `${word.slice(0, -2)}(?:ść|ści|ścią)`;
   const stem = word.length > 3 ? word.replace(/[yiaeo]$/, "") : word;
-  return `${stem}(?:${ENDINGS})?`;
+  // fiolet, fiolecie
+  const soft = /[td]$/.test(stem)
+    ? `|${stem.slice(0, -1)}${stem.endsWith("t") ? "cie" : "dzie"}`
+    : "";
+  return `(?:${stem}(?:${ENDINGS})?${soft})`;
 }
 
 const wordsOf = (value: string): string[] =>
@@ -51,24 +61,27 @@ const phrasesOf = ({ color, shade, additionalColor }: ColorFields): string[] =>
   );
 
 /**
- * The name of another color of the model found in the text, also inflected ("białe" for "biały"), or null. Names made
- * only of words of the own color are ignored: the text may hold them. For "Popraw kolor" in titles and for AI texts.
+ * The name of another color of the model found in the text, also inflected ("białe" for "biały"), or null. The longest
+ * one when there are more. Names made only of words of the own color are ignored, also inflected ("biało-czarny" has
+ * "biały"): the text may hold them. For "Popraw kolor" in titles and for AI texts.
  */
 export function findOtherColorName(
   text: string,
   own: ColorFields,
   others: ColorFields[],
 ): string | null {
-  const ownWords = new Set(phrasesOf(own).flatMap(wordsOf));
-  for (const phrase of others.flatMap(phrasesOf)) {
+  const ownWords = phrasesOf(own).flatMap(wordsOf);
+  const isOwn = (word: string) => {
+    const pattern = new RegExp(`^${inflected(word)}$`, "u");
+    return ownWords.some((ownWord) => pattern.test(ownWord));
+  };
+  const found = others.flatMap(phrasesOf).filter((phrase) => {
     const words = wordsOf(phrase);
-    if (words.length === 0 || words.every((word) => ownWords.has(word)))
-      continue;
-    const pattern = new RegExp(
+    if (words.every(isOwn)) return false;
+    return new RegExp(
       `(?<!\\p{L})${words.map(inflected).join("[^\\p{L}]+")}(?!\\p{L})`,
       "u",
-    );
-    if (pattern.test(text.toLowerCase())) return phrase;
-  }
-  return null;
+    ).test(text.toLowerCase());
+  });
+  return found.sort((a, b) => b.length - a.length)[0] ?? null;
 }

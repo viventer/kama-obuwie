@@ -21,6 +21,12 @@ export const DraftIdSchema = z
 
 const isoDate = z.string();
 
+/**
+ * The `saveId` of the write that gave the document its revision, see `saveVerdict`. A write that is not a save of this
+ * document removes it or puts an id of its own here.
+ */
+const lastSaveId = z.uuid().optional();
+
 /** The stages that a person ends with "Gotowe", in order. */
 export const DRAFT_STAGES = [
   "photos",
@@ -40,7 +46,7 @@ export type CardStage = (typeof CARD_STAGES)[number];
 
 export const PhotoVersionSchema = z.object({
   id: DraftIdSchema,
-  /** In Storage, under `drafts/{photoId}/`. */
+  /** In Storage, under `drafts/{photoId}/versions/`. */
   path: z.string(),
   /** cutout: without background (F1b). replaced: "Podmień plikiem". ai: made by AI, here or outside the panel. */
   kind: z.enum(["cutout", "replaced", "ai"]),
@@ -79,6 +85,8 @@ export const DraftPhotoSchema = z.object({
   failure: z.string().optional(),
   /** Present only for an AI photo. Its offer image gets `isAiCoCreated`. */
   ai: AiPhotoSchema.optional(),
+  /** Set by every write, also by F1b and F5: an open card shows the newer of two views of a photo. */
+  updatedAt: isoDate,
 });
 export type DraftPhoto = z.infer<typeof DraftPhotoSchema>;
 export type DraftPhotoWithId = DraftPhoto & { id: string };
@@ -128,6 +136,7 @@ export type ImportCard = z.infer<typeof ImportCardSchema>;
 export const PhotoImportSchema = z.object({
   /** Grows with every save. A save made on an older one is refused. */
   revision: z.number().int(),
+  lastSaveId,
   cards: z.array(ImportCardSchema),
   createdAt: isoDate,
   /** The users document id, like `updatedBy`. */
@@ -187,11 +196,7 @@ export const DraftSectionSchema = z.object({
   /** title: the title of each color. size: the fixed guide with the sizing table. Nobody edits these two. */
   kind: z.enum(["title", "text", "size"]),
   /** Goes to `products.description` as it is. */
-  row: DescriptionRowSchema.refine(
-    ({ elements, elementsTypes }) =>
-      elements.length === elementsTypes.length &&
-      SECTION_LAYOUTS.some((layout) => layout === elementsTypes.join(".")),
-  ),
+  row: DescriptionRowSchema,
   promptId: z.enum(PROMPT_IDS).optional(),
   /**
    * Brand and code of the model whose specification came in this text, mixed with other sentences, by an import of a
@@ -201,9 +206,20 @@ export const DraftSectionSchema = z.object({
 });
 export type DraftSection = z.infer<typeof DraftSectionSchema>;
 
-/** The size guide is obligatory and there is one. */
-export const DraftDescriptionSchema = z
-  .array(DraftSectionSchema)
+/**
+ * What the stage Opis saves: rows Allegro takes and exactly one size guide. Only here, because a description inherited
+ * from a published model is kept as it is, and an old one has no guide, two of them or another layout.
+ */
+export const StageDescriptionSchema = z
+  .array(
+    DraftSectionSchema.extend({
+      row: DescriptionRowSchema.refine(
+        ({ elements, elementsTypes }) =>
+          elements.length === elementsTypes.length &&
+          SECTION_LAYOUTS.some((layout) => layout === elementsTypes.join(".")),
+      ),
+    }),
+  )
   .refine(
     (sections) => sections.filter(({ kind }) => kind === "size").length === 1,
   );
@@ -242,9 +258,16 @@ export const DraftPublicationSchema = z.object({
 });
 export type DraftPublication = z.infer<typeof DraftPublicationSchema>;
 
+export const DescriptionBasisSchema = ProductParametersSchema.extend({
+  /** Somebody has clicked "Gotowe" in Opis. Until then a parameter that was empty here does not count as changed. */
+  confirmed: z.boolean(),
+});
+export type DescriptionBasis = z.infer<typeof DescriptionBasisSchema>;
+
 export const ProductDraftSchema = z.object({
   /** Starts at 1 and grows with every write. A save made on an older one is refused. */
   revision: z.number().int(),
+  lastSaveId,
   brand,
   manufacturerCode,
   /** `modelKey(brand, manufacturerCode)`. */
@@ -260,9 +283,9 @@ export const ProductDraftSchema = z.object({
   responsibleProducer: z.string().optional(),
   features: z.array(z.string()),
   otherInfo: z.string().max(128).optional(),
-  description: DraftDescriptionSchema,
+  description: z.array(DraftSectionSchema),
   /** The parameters the description was written from. The server saves them, see `transitions.ts`. */
-  descriptionBasis: ProductParametersSchema.optional(),
+  descriptionBasis: DescriptionBasisSchema.optional(),
   offerSettings: DraftOfferSettingsSchema,
   doneStages: z.array(DraftStageSchema),
   /** Ids of colors that joined the draft, by the stage where nobody has checked them yet. "Gotowe" clears the stage. */
@@ -297,11 +320,16 @@ export const StageDataSchemas = {
   }),
   titles: z.object({
     colors: z.array(
-      DraftColorSchema.pick({ id: true, title: true, merchantTitle: true }),
+      z.object({
+        id: DraftIdSchema,
+        // The limits count the title without the spaces around it, so it is saved without them.
+        title: z.string().trim(),
+        merchantTitle: z.string().trim().optional(),
+      }),
     ),
     addToMerchantCenter: z.boolean(),
   }),
-  description: z.object({ description: DraftDescriptionSchema }),
+  description: z.object({ description: StageDescriptionSchema }),
   publish: DraftOfferSettingsSchema.omit({ addToMerchantCenter: true }),
 } as const satisfies Record<CardStage, z.ZodType>;
 

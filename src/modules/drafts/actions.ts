@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createAction } from "@/server/action";
 import {
   ApproveImportSchema,
+  ChangeIdentitySchema,
   ConfirmReplacementSchema,
   ConfirmUploadsSchema,
   DraftRefSchema,
@@ -23,6 +24,7 @@ import {
 import { getCategoryParameters } from "./server/queries";
 import {
   approveImport,
+  changeIdentity,
   confirmReplacement,
   confirmUploads,
   createImport,
@@ -148,6 +150,16 @@ export const postponeColorAction = createAction(
   PostponeColorSchema,
   async (actor, input) => {
     const result = await postponeColor(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const changeIdentityAction = createAction(
+  "drafts.changeIdentity",
+  ChangeIdentitySchema,
+  async (actor, input) => {
+    const result = await changeIdentity(actor, input);
     refresh();
     return result;
   },

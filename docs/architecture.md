@@ -74,11 +74,13 @@ Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
 Praca w toku nad modelem: import zdjęć (`photoImports`), wersja robocza (`productDrafts`) i jej zdjęcia (`draftPhotos`). Sklep, wyszukiwarka i synchronizacje tych kolekcji nie czytają. `products` i `offers` powstają dopiero przy „Wystaw”.
 
-- **Reguły są czystymi funkcjami, wspólnymi dla karty i serwera:** `stages.ts` (braki etapu, „Gotowe”, limit tytułu), `transitions.ts` (jak zmienia się wersja robocza po zapisie, „Gotowe” i dołączeniu koloru), `importRules.ts` (braki w imporcie). Nie licz tego drugi raz w komponencie ani w usłudze.
-- **Zapis etapu** to zawsze całe dane etapu i `revision`. Usługa bierze `requireLock`, potem w transakcji porównuje `revision`. Kod `CONFLICT` znaczy dla karty „to okno nie może już zapisywać”, więc zwykłe odmowy mają `INVALID`.
+- **Reguły są czystymi funkcjami, wspólnymi dla karty i serwera:** `stages.ts` (braki etapu, „Gotowe”, limit tytułu), `transitions.ts` (jak zmienia się wersja robocza po zapisie, „Gotowe” i dołączeniu koloru), `importRules.ts` (braki w imporcie i w „Zmień”), `publicationState.ts` (kiedy publikacja blokuje zmiany). Nie licz tego drugi raz w komponencie ani w usłudze.
+- **Zapis etapu** to zawsze całe dane etapu i `SaveBasis` (`revision`, `saveId`, `lostSaveIds`, `windowId`). Usługa bierze `requireLock`, potem w transakcji pyta `saveVerdict`: odpowiedź mogła zginąć po zapisie, więc sama `revision` nie wystarcza. Zapis ustawia `lastSaveId`. Kto zmienia cudzą wersję roboczą przy okazji innej operacji, usuwa z niej `lastSaveId` albo wpisuje swoje. Kod `CONFLICT` znaczy dla karty „to okno nie może już zapisywać”, więc zwykłe odmowy mają `INVALID`.
 - **W przeglądarce** zapisy idą przez `saveQueue.ts`: po kolei, z najnowszą `revision`, a nieudana zmiana zostaje do ponowienia. Każda inna operacja, która zmienia `revision`, idzie przez `run` tej samej kolejki.
 - **Etap** to `components/stages/<Etap>Stage.tsx` z propsami `StageProps`. Pole ma `data-field` z identyfikatorem `StageField`, bo prowadzą do niego braki i „Popraw”.
-- **Wersję zdjęcia zapisuje tylko `addPhotoVersion`.** Pliki leżą w `drafts/{photoId}/`, zawsze bez `makePublic`. Adresy daje `server/storage.ts`.
+- **Blokada** należy do osoby, ale pamięta okno, które ostatnio jej używało, i tylko ono ją zwalnia.
+- **Pliki z przeglądarki** wysyła tylko `client/uploads.ts`, w imporcie i w karcie.
+- **Wersję zdjęcia zapisuje tylko `addPhotoVersion`.** Każdy zapis `draftPhotos` ustawia `updatedAt`, bo otwarta karta pokazuje nowszy z dwóch stanów zdjęcia. Pliki leżą w `drafts/{photoId}/`, zawsze bez `makePublic`. Adresy daje `server/storage.ts`.
 - **Pole AI** dopisuje swoje klucze do `proposalKeys.ts`, a strona karty podaje etapom stan w propsie `ai`.
 - Stany z makiety na stałych danych: `/admin-panel/dev/drafts`, poza produkcją.
 

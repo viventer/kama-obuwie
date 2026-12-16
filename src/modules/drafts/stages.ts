@@ -24,8 +24,8 @@ export const MAX_TITLE_LENGTH = 72;
 export const MIN_TITLE_LENGTH = 12;
 const MIN_TITLE_WORDS = 3;
 export const MERCHANT_TITLE_LENGTH = { min: 3, max: 140 };
-/** Allegro refuses a lower price. */
-const MIN_ALLEGRO_PRICE = 1;
+/** Allegro refuses a lower price, and the other channels keep the same limit. */
+const MIN_PRICE = 1;
 
 const CHANNELS = { AL1: "Allegro", DTC: "sklep", POS: "POS" } as const;
 export type PriceChannel = keyof typeof CHANNELS;
@@ -71,14 +71,22 @@ export type StageProblem = {
   temporary?: true;
 };
 
-/** A correction after a publication opens one field; the title of a color also opens its Merchant Center title. */
+/**
+ * What a correction after a publication opens (spec §2, step 12): the wrong field, or "all" when nobody knows which one
+ * it is. The brand, the code and the colors are not fields of a stage, so "all" never opens them.
+ */
+export type FixScope = StageField | "all";
+
+/** `disabled` of the stage always wins. The title of a color also opens its Merchant Center title. */
 export const isFieldDisabled = (
-  { disabled, only }: { disabled: boolean; only: StageField | null },
+  { disabled, only }: { disabled: boolean; only: FixScope | null },
   field: StageField,
 ): boolean =>
-  only
-    ? field !== only && field !== only.replace(/^title:/, "merchantTitle:")
-    : disabled;
+  disabled ||
+  (only !== null &&
+    only !== "all" &&
+    field !== only &&
+    field !== only.replace(/^title:/, "merchantTitle:"));
 
 /** What the rules need and the draft does not hold. The card and the server give the same. */
 export type StageContext = {
@@ -369,10 +377,10 @@ const publishProblems: Rule = (draft, { sizingTable }) => {
         field: `price:${channel}`,
         message: `cena: ${CHANNELS[channel]}`,
       });
-    else if (channel === "AL1" && Number(price) < MIN_ALLEGRO_PRICE)
+    else if (Number(price) < MIN_PRICE)
       found.push({
-        field: "price:AL1",
-        message: "cena: Allegro, co najmniej 1 zł",
+        field: `price:${channel}`,
+        message: `cena: ${CHANNELS[channel]}, co najmniej ${MIN_PRICE} zł`,
       });
   }
   const { shippingRateId, returnPolicyId, impliedWarrantyId } =

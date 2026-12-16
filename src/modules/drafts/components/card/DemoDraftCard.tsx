@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { ProductDraftWithId } from "@/modules/drafts/schemas";
+import type {
+  ProductDraft,
+  ProductDraftWithId,
+} from "@/modules/drafts/schemas";
 import { stageContextOf } from "@/modules/drafts/stages";
 import { changeStage, markStage } from "@/modules/drafts/transitions";
 import type {
@@ -33,17 +36,33 @@ function demoActions(data: DraftCardData): DraftCardActions {
     return { ok: true as const, data: { ...draft, warnings: [] } };
   };
   const { photos, lists, parameters } = data;
-  const contextOf = (current: ProductDraftWithId) =>
+  const contextOf = (current: ProductDraft) =>
     stageContextOf(current, {
       photos,
       sizingTables: lists.sizingTables,
       parameters,
     });
+  // These change more than the card holds, e.g. they make another draft.
+  const notHere = async () => ({
+    ok: false as const,
+    error: {
+      code: "INVALID" as const,
+      message: "Na stronie testowej to nie działa.",
+    },
+  });
   return {
     saveStage: ({ change }) =>
-      save((current) => changeStage(current, change, contextOf(current))),
-    saveFix: ({ change }) =>
-      save((current) => changeStage(current, change, contextOf(current))),
+      save((current) => changeStage(current, change, contextOf)),
+    saveFix: ({ changes }) =>
+      save((current) =>
+        changes.reduce(
+          (next, change) => changeStage(next, change, contextOf),
+          current,
+        ),
+      ),
+    postponeColor: notHere,
+    changeIdentity: notHere,
+    publishDraft: notHere,
     setStageDone: ({ stage, done }) =>
       save((current) => markStage(current, stage, done)),
     lock: async () => ({ ok: true, data: data.lock ?? { kind: "own" } }),

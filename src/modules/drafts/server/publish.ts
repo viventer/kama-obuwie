@@ -4,20 +4,20 @@ import type { SavedWithWarnings } from "@/modules/offers/action-schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import type { PublishDraft } from "../action-schemas";
 import type { ProductDraftWithId } from "../schemas";
-import type { DraftPublicationView } from "../types";
+import type { DraftPublicationView, SavedDraft } from "../types";
 import { notImplemented } from "./notImplemented";
 
 /**
  * "Wystaw" and "Wznów publikację". Refuses with INVALID while `findPublishBlockers` finds anything, then step by step:
  * ids and SKU into `publication` → copies of the photos → `products` and `offers` through the services of catalog and
  * offers → `startModelPublication`. Every step can be repeated, so a second click continues where the first one
- * stopped (K35). A photo with `ai` gets `isAiCoCreated`, and its file is copied unchanged. An unaccepted AI proposal is
+ * stopped (K35), also when `saveVerdict` says "repeated". A photo with `ai` gets `isAiCoCreated`, and its file is copied unchanged. An unaccepted AI proposal is
  * never read here: it is not in the draft (K20).
  */
 export async function publishDraft(
   actor: Actor,
   _input: PublishDraft,
-): Promise<SavedWithWarnings> {
+): Promise<SavedDraft & SavedWithWarnings> {
   authorize(actor, "panel.access");
   return notImplemented("publishDraft");
 }

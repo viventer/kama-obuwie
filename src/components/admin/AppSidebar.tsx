@@ -152,6 +152,9 @@ export default function AppSidebar({
               </LinkText>
             </SidebarMenuItem>
             <SidebarMenuItem>
+              <LinkText href="/admin-panel/offers/bundles">Zestawy</LinkText>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <LinkText href="/admin-panel/offers/sync">
                 Synchronizacja z Allegro
               </LinkText>

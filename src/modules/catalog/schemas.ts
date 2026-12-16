@@ -83,12 +83,19 @@ export const SizingTableSchema = z.object({
   allegroId: z.string().optional(),
 });
 
+/** In the order of the year, as the panel shows them. */
+export const SEASONS = ["wiosna", "lato", "jesień", "zima"] as const;
+export const SeasonSchema = z.enum(SEASONS);
+export type Season = z.infer<typeof SeasonSchema>;
+
 export const CategorySchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3).max(32),
   rootCategory: z.enum(RootCategoryValues),
   allegroCategoryId: z.string(),
   variantParameters: z.array(z.string()).default([]),
+  /** When its shoes go to Allegro bundles (F6). None and an empty list mean never. Only `saveCategorySeasons` writes it. */
+  seasons: z.array(SeasonSchema).optional(),
 });
 
 export const CategorySchemaWithAllegroCategoryName = CategorySchema.extend({
@@ -249,13 +256,21 @@ export const SizingTableUpdateDataSchema = SizingTableSchema.partial()
   })
   .strict();
 
-export const CategoryUpdateDataSchema = CategorySchema.partial()
+/** Without `seasons`: a form opened earlier must not bring old seasons back. */
+export const CategoryUpdateDataSchema = CategorySchema.omit({ seasons: true })
+  .partial()
   .extend({
     variantParameters: CategorySchema.shape.variantParameters
       .removeDefault()
       .optional(),
   })
   .strict();
+
+/** Category id → its seasons. The page sends only the categories that were changed. */
+export const CategorySeasonsSchema = z.record(
+  z.string().min(1),
+  z.array(SeasonSchema),
+);
 
 export type AllegroColorWithShades = {
   color: string;

@@ -4,10 +4,13 @@ import { getPolandDateString } from "@/lib/datetime";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import {
   getActiveItems,
+  getFailedActions,
+  personOf,
+  resolveReplacedAction,
   startBackgroundAction,
 } from "@/server/background-actions/service";
 import type { ActionSummary } from "@/server/background-actions/types";
-import { AppError } from "@/server/errors";
+import { AppError, logError } from "@/server/errors";
 import { chosenSlots, listOf } from "../rules/pick";
 import {
   CHECK_ITEM_KEY,
@@ -26,14 +29,16 @@ export { publishOperation } from "./publish";
 export { startPublish } from "./start-publish";
 
 const STALE =
-  "Te propozycje są już nieaktualne. Odśwież stronę i popraw propozycję jeszcze raz.";
-const CHANGED =
-  "Ktoś zmienił tę propozycję. Odśwież stronę i popraw ją jeszcze raz.";
+  "Te propozycje są już nieaktualne. Sprawdź listę i spróbuj ponownie.";
+const CHANGED = "Ktoś zmienił tę propozycję. Sprawdź listę i spróbuj ponownie.";
 
-/** Starts `bundle-check`. Refuses while another check works or anything is being published. */
+/**
+ * Starts `bundle-check`. Refuses while another check works or anything is being published, and when it would drop a
+ * correction that the person has not seen (`discardedEdits`). Closes the checks that failed before.
+ */
 export async function startCheck(
   actor: Actor,
-  { id, season }: StartCheckInput,
+  { id, season, discardedEdits }: StartCheckInput,
 ): Promise<ActionSummary> {
   authorize(actor, "panel.access");
 
@@ -54,7 +59,9 @@ export async function startCheck(
       "Propozycje są już przygotowywane. Poczekaj na koniec.",
     );
 
-  return startBackgroundAction(actor, checkOperation, {
+  await requireSeenEdits(discardedEdits);
+
+  const action = await startBackgroundAction(actor, checkOperation, {
     id,
     title: "Propozycje zestawów",
     items: [
@@ -66,6 +73,38 @@ export async function startCheck(
     ],
     settings: { season, previousCheckId: await readCheckId() },
   });
+  // The new check has started: a failure here only leaves an old entry on the list.
+  await resolveEarlierChecks(actor, id).catch((error) =>
+    logError("bundles.resolveReplacedAction", error),
+  );
+  return action;
+}
+
+/** A saved check that cannot be read has no correction that could be shown, so nothing to agree to. */
+async function requireSeenEdits(
+  discardedEdits: StartCheckInput["discardedEdits"],
+): Promise<void> {
+  const seen = new Set(
+    discardedEdits.map(({ key, version }) => `${key} ${version}`),
+  );
+  const unseen = [...((await readBundles())?.proposals.values() ?? [])].filter(
+    ({ key, version, edited, parts }) =>
+      edited &&
+      parts.some((part) => !part.published) &&
+      !seen.has(`${key} ${version}`),
+  );
+  if (unseen.length === 0) return;
+  throw new AppError(
+    "CONFLICT",
+    `Ktoś poprawił w międzyczasie: ${unseen.map(({ model }) => model.name).join(", ")}. Sprawdź listę i przygotuj propozycje jeszcze raz.`,
+  );
+}
+
+/** A new check does the work of the failed ones, so they stop counting in "Akcje w tle". */
+async function resolveEarlierChecks(actor: Actor, id: string): Promise<void> {
+  const by = await personOf(actor);
+  for (const failed of await getFailedActions(CHECK_OPERATION_TYPE))
+    if (failed.id !== id) await resolveReplacedAction(failed.id, by);
 }
 
 /**

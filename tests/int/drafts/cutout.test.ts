@@ -22,6 +22,7 @@ import { getAction } from "@/server/background-actions/service";
 import { readItems } from "@/server/background-actions/store";
 import { adminStorage } from "@/server/firebase";
 import { panelUser } from "../../drivers/ai";
+import { savedDraft, savedPhoto } from "../../drivers/drafts";
 import { fake } from "../../drivers/fakeServices";
 import { isolateTests } from "../../support/intTests";
 import { signedQstashRequest } from "../../support/qstash";
@@ -185,9 +186,14 @@ describe("the cutout of uploaded photos", () => {
   });
 
   it("fails a refused photo at once, and replacing or removing it closes the error (K11, K14)", async () => {
-    const [replaced, removed] = await importWith("replaced", "removed");
+    const [replaced, removed, waiting] = await importWith(
+      "replaced",
+      "removed",
+      "waiting",
+    );
     fake.mode.cutout = "no_subject";
-    await requestCutout(anna, [replaced, removed]);
+    // The third photo keeps the action running: errors are fixed while an import is still processed.
+    await requestCutout(anna, [replaced, removed, waiting]);
     await run(replaced, removed);
 
     const reason = "Nie udało się znaleźć buta na zdjęciu.";
@@ -205,7 +211,7 @@ describe("the cutout of uploaded photos", () => {
     });
 
     await replace(replaced);
-    await saveGroup([replaced]);
+    await saveGroup([replaced, waiting]);
     await settleCutout(anna, [replaced, removed]);
     await run(replaced, removed);
 
@@ -318,6 +324,30 @@ describe("the cutout of uploaded photos", () => {
         message: expect.stringContaining("Uruchom pominięte"),
       },
     );
+  });
+
+  it("puts a photo added in the card into the action of its model, under the lock of that model (K5, K10)", async () => {
+    const draftId = randomUUID();
+    const id = `added-${randomUUID()}`;
+    await savedDraft(draftId);
+    await savedPhoto(id, { draftId, state: "uploading" });
+    actionId = `cutout-${draftId}`;
+    fake.mode.cutout = "no_subject";
+
+    await requestCutout(anna, [id]);
+    await run(id);
+
+    expect((await getAction(actionId))?.title).toBe(
+      "Usuwanie tła: Lavora 14452",
+    );
+    expect((await item(id)).fix?.href).toBe(
+      `/admin-panel/drafts/${draftId}?stage=photos`,
+    );
+    await lockDraft(kasia, { id: draftId });
+    await expect(retryCutout(anna, { photoId: id })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect((await photo(id)).state).toBe("failed");
   });
 
   it("refuses 'Ponów' and 'Przywróć' while somebody else edits (K10)", async () => {

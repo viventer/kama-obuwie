@@ -24,6 +24,7 @@ import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView } from "../types";
 import { requireLock } from "./lock";
 import { addPhotoVersion, isPhotoInUse } from "./photos";
+import { requireNotPublished } from "./publicationRefusal";
 import { fileExists, versionPathOf, withUrls } from "./storage";
 import { draftPhotos, readDraft, readImport, readPhotos } from "./store";
 
@@ -274,7 +275,10 @@ export async function requestCutout(
   }
 }
 
-/** For the two buttons of the card: the photo, when this person holds the lock of where it is now. */
+/**
+ * For the two buttons of the card: the photo, when this person holds the lock of where it is now and its model is not
+ * being published.
+ */
 async function lockedPhoto(
   actor: Actor,
   photoId: string,
@@ -284,6 +288,8 @@ async function lockedPhoto(
   if (!photo || !owner)
     throw new AppError("NOT_FOUND", "Tego zdjęcia już nie ma.");
   await requireLock(actor, owner);
+  const draft = photo.draftId ? await readDraft(photo.draftId) : null;
+  if (draft) await requireNotPublished(draft);
   return photo;
 }
 

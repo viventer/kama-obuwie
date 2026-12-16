@@ -122,6 +122,11 @@ function initialState() {
     /** Bodies of the single messages QStash accepted (`publishJSON`), in order. A repeated send is there once. */
     qstashMessages: [] as Record<string, unknown>[],
     qstashIds: new Set<string>(),
+    /** Messages of the batches it accepted (`batchJSON`), in order, also repeated ones. */
+    qstashBatched: [] as {
+      deduplicationId: string;
+      body: Record<string, unknown>;
+    }[],
     /** For `lost`: hands a message to the worker. The fake does not know the app, which starts after it. */
     deliverQstash: null as
       | ((body: Record<string, unknown>) => Promise<unknown>)
@@ -177,7 +182,7 @@ async function readJson(
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
   // The OAuth token request is a form.
-  return text.startsWith("{")
+  return text.startsWith("{") || text.startsWith("[")
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
@@ -210,6 +215,21 @@ async function startFakeServices(): Promise<FakeServices> {
     if (url.startsWith("/v2/")) {
       const { qstash } = fake.mode;
       if (qstash === "down") return void req.socket.destroy();
+      if (url === "/v2/batch") {
+        const batch = body as unknown as {
+          headers: Record<string, string>;
+          body: string;
+        }[];
+        for (const message of batch)
+          fake.qstashBatched.push({
+            deduplicationId: message.headers["upstash-deduplication-id"],
+            body: JSON.parse(message.body) as Record<string, unknown>,
+          });
+        return send(
+          200,
+          batch.map((_, index) => ({ messageId: `batch-${index}` })),
+        );
+      }
       const id = String(req.headers["upstash-deduplication-id"] ?? "");
       if (!id || !fake.qstashIds.has(id)) {
         fake.qstashIds.add(id);

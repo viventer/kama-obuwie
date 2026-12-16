@@ -9,6 +9,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
+| S1 | `feature/F1-wystawianie-s1` | scalona 2026-12-16 (`01b550fc`). Na gałęzi części: 251 unit, 174 int |
 | F1b | własna, scala koordynator K2 | w toku od 2026-12-16. Testy całości czekają na S1, ekran na C1: dać znać po scaleniu fali 1 (wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`) |
 | F2–F5 | – | czekają: F2 i F3 na falę 1 |
 
@@ -53,7 +54,22 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 - `hooks/useDraftCard.ts` i pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `stages`, `transitions`, `saveQueue`, `revision`) w fali 1 zmienia tylko koordynator.
 - `drafts/server` zwraca produkt i wszystkie wersje robocze istniejącego modelu (`ExistingModel`).
 
+## Po fali 1, koordynator
+
+- `findImportProblems` i `findIdentityProblems`: marka albo kod z samych myślników ma dać brak w oknie (serwer już odmawia). Po scaleniu I1, bo to jego plik.
+
+## Dla W1, z review S1
+
+- `server/writes.ts`: `isRepeated`, `written`, `setDraft`, `savedOf`. `written` wymaga użytkownika, a `closeDraft` nie ma `actor`. `publicationRefusal.ts` importuje `publish.ts`, odwrotny import dałby cykl.
+- Produkt dostaje `offersIds` i `done`, zanim zniknie wersja robocza: na tym stoi wykrywanie duplikatów (K6).
+- `deleteDraft` po nieudanym „Wystaw” bez ofert musi posprzątać `products` i `offers` albo kolor dopisany do `colorVariants`.
+- Testy odmów dla każdego `publicationState` i po pierwszym „Wystaw”: S1 nie mógł ich napisać, bo `readPublication` nie ma treści.
+- `isAiCoCreated`, kopie zdjęć i zablokowane nazwy kolorów: `implementation.md` §6 i ustalenia F5 wyżej.
+
 ## Do potwierdzenia przez właściciela
+
+- Po pierwszym „Wystaw” nie da się też odłożyć koloru ani dołączyć koloru do tej wersji roboczej.
+- Nowy kolor wystawionego modelu przejmuje z jego pierwszej oferty ceny oraz warunki dostawy, zwrotów, reklamacji i gwarancji.
 
 - „Zmień” pozwala tylko na osobny model, dołączenie do istniejącego idzie przez import.
 - Zmiana marki, kodu albo koloru cofa „Gotowe” w Tytule.

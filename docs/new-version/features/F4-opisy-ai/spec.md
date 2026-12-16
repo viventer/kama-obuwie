@@ -1,6 +1,6 @@
 # F4. Opisy z AI
 
-Status: **gotowa do implementacji (DoR)**. Zaakceptowana przez użytkownika 2026-12-16, otwartych pytań nie ma.
+Status: **wdrożona na gałęzi wystawiania** (2026-12-16), bez prawdziwego AI. Zaakceptowana przez użytkownika 2026-12-16. Pytania z wdrożenia: [tech-notes.md](tech-notes.md).
 Makieta: osobnej nie ma (decyzja użytkownika, §10). Wzór wyglądu: ekran „Opis” z [makiety D z F1](../F1-wystawianie/mockup/wystawianie-d.html#opis). Różnice względem niej są w §4 i mają pierwszeństwo. Pasek AI: gotowy `AiProposalBar` z F0.
 Podział prac: [implementation.md](implementation.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3E), po scaleniu F2 albo F3, równolegle z F5.
 

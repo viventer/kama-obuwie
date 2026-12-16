@@ -52,3 +52,19 @@ Modele uruchomił T3 jako subagentów na 3 wymyślonych butach (`tests/fixtures/
 - **Uwag nie było wcale, więc próba nie mówi, jak często będą fałszywe.** Pokaże to dopiero praca na prawdziwych butach.
 - Po pierwszej próbie do poleceń doszło: opis sprzedażowy wplata jedną albo dwie cechy z danych (Sol nie podawał żadnej), opis zalety zaczyna się małą literą, lista porad to zwykłe akapity (✅ trafia w sklepie do zalet), specyfikacja pomija wartości „brak” i „nie”.
 - Po poprawce nie powtórzono próby zalet, więc mała litera jest sprawdzona tylko w „Popraw obecny tekst”. Luna dostała regułę o „brak” i raz pominęła „Ocieplenie: brak”, w jedynym bucie, który ją miał.
+- Po próbie z zasad zniknęły „suche stopy” jako wzór korzyści, bo sugerowały wodoodporność. Polecenia tekstów mają wersję 2, tej zmiany nie wypróbowano na modelu.
+
+## Sprawdzenie w aplikacji (2026-12-16)
+
+Dev-stack z własną bazą i **udawanym AI Gateway**. Sprawdza ekran i zapis, a nie jakość tekstów.
+
+- Działa: „Wygeneruj teksty”, przyjęcie pojedyncze i wszystkich naraz, poprawka, wersje, „Popraw obecny tekst”, własne polecenie, „Cofnij” także po pisaniu z przerwami, pisanie i przestawienie sekcji w trakcie generowania, odświeżenie, błąd i ponowienie, nieudany zapis, limit osoby i firmy, import i jego cofnięcie, druga osoba, model bez kategorii. Sklep rozpoznaje opis sprzedażowy i zalety.
+- Propozycja raz pokazana pod tekstem zostaje pod nim, także gdy ktoś ten tekst skasuje. Inaczej wskoczyłaby pod kursor, a następna litera by ją przyjęła.
+- Niesprawdzone: prawdziwy model, zdjęcia, koszt, liczba fałszywych uwag, kliknięcie „Gotowe”, podgląd oferty dla koloru i rozmiaru, czytnik ekranu.
+
+## Otwarte
+
+- **Ctrl+Z po podmianie tekstu z zewnątrz** (nowa wersja AI, „Cofnij”, import) przywraca poprzedni tekst i zapisuje go jako zmianę człowieka. Poprawka w `QuillField.tsx`, tylko przy `isTabFree`: `history: { userOnly: true }` **i** `history.clear()` po każdej zmianie `value`, której nie oddał sam edytor. Samo `userOnly` wpisuje skasowane słowa starej wersji do nowej (K2 sprawdził to na quill-delta). Plik jest poza zakresem F4, czeka na zgodę właściciela.
+- „Wygeneruj teksty” bez kategorii pokazuje to samo powiadomienie przy każdej sekcji.
+- Po „Cofnij” w pustej sekcji pasek pokazuje „Zaakceptowano”, a tekstu nie ma. Wraca tylko przez „Generuj ponownie”, czyli płatnie. Pytanie do właściciela.
+- Uwagi nie łapią słowa „kożuch”. Pytanie do właściciela.

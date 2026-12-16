@@ -3,9 +3,12 @@ import {
   deleteCategoryAction,
   deleteSizingTableAction,
   moveProductStageAction,
+  putSizingTableAction,
   saveSizingTableAction,
 } from "@/modules/catalog/actions";
 import { getDocumentFromAdminDB } from "@/server/firestore";
+import { fake } from "../../drivers/fakeServices";
+import { connectFakeAllegro } from "../../drivers/orders";
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
 import { buildProduct } from "../../fixtures/product";
 import {
@@ -102,4 +105,31 @@ it("a sizing table is saved when Allegro refuses it and the panel gets a warning
   expect((await getDocumentFromAdminDB("sizingTables", id)).data).toMatchObject(
     { name: "Nowa", insoleLengths: [{ size: "40", insoleLength: 26 }] },
   );
+});
+
+it("a new sizing table Allegro refused, or whose answer got lost, exists once there after a repeat", async () => {
+  await connectFakeAllegro();
+  const table = buildSizingTable();
+  const put = () =>
+    asAdmin(() => putSizingTableAction({ id: "new-table", data: table }));
+  const stored = async () =>
+    (await getDocumentFromAdminDB("sizingTables", "new-table")).data;
+
+  fake.mode.allegroSizingTable = "reject";
+  expect(await put()).toMatchObject({
+    ok: true,
+    data: { warnings: [expect.stringContaining("Odmowa")] },
+  });
+  fake.mode.allegroSizingTable = "lost";
+  expect(await put()).toMatchObject({
+    ok: true,
+    data: { warnings: [expect.any(String)] },
+  });
+  expect(await stored()).toMatchObject({ name: table.name });
+  expect(await stored()).not.toHaveProperty("allegroId");
+  expect(fake.sizingTables.size).toBe(1);
+
+  fake.mode.allegroSizingTable = "ok";
+  expect(await put()).toMatchObject({ ok: true, data: { warnings: [] } });
+  expect([...fake.sizingTables.keys()]).toEqual([(await stored())?.allegroId]);
 });

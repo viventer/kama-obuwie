@@ -18,6 +18,8 @@ interface Mode {
   allegroCreate: "ok" | "stalled";
   /** ignored never answers a PATCH of an offer and changes nothing. */
   allegroPatch: "ok" | "ignored";
+  /** reject refuses a new sizing table; lost creates it and drops the response. */
+  allegroSizingTable: "ok" | "lost" | "reject";
   /** The offer list, searched by `external.id`. */
   allegroSearch: "ok" | "down";
   /** The order events read by the orders import. */
@@ -85,6 +87,8 @@ function initialState() {
     beforeAllegroCreate: null as (() => Promise<void>) | null,
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
+    /** Sizing tables Allegro holds, as they were sent, by their id. */
+    sizingTables: new Map<string, Record<string, unknown>>(),
     /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
     promo: {
       offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
@@ -106,6 +110,7 @@ function initialState() {
       allegro: "ok",
       allegroCreate: "ok",
       allegroPatch: "ok",
+      allegroSizingTable: "ok",
       allegroSearch: "ok",
       allegroEvents: "ok",
       allegroRefund: "ok",
@@ -428,6 +433,22 @@ async function startFakeServices(): Promise<FakeServices> {
         images: ["https://example.invalid/allegro.jpg"],
         ...fake.allegroOffers.get(url.split("/")[3]),
       });
+    if (url === "/sale/size-tables-templates")
+      return send(200, {
+        templates: [{ id: "shoes", name: "Obuwie - wkładka" }],
+      });
+    if (req.method === "GET" && url === "/sale/size-tables")
+      return send(200, {
+        tables: [...fake.sizingTables].map(([id, table]) => ({ id, ...table })),
+      });
+    if (req.method === "POST" && url === "/sale/size-tables") {
+      if (fake.mode.allegroSizingTable === "reject") return send(422, refused);
+      const id = `table-${fake.sizingTables.size + 1}`;
+      fake.sizingTables.set(id, body);
+      if (fake.mode.allegroSizingTable === "lost")
+        return void req.socket.destroy();
+      return send(201, { id });
+    }
     if (req.method === "POST" && url === "/payments/refunds") {
       if (fake.mode.allegroRefund === "reject")
         return send(422, { errors: [{ code: "ERROR", message: "refused" }] });

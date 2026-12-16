@@ -29,6 +29,7 @@ import {
   deleteCategory,
   deleteProduct,
   deleteSizingTable,
+  putSizingTable,
   saveSizingTable,
   updateCategory,
   updateLegacyProduct,
@@ -109,6 +110,17 @@ export const saveSizingTableAction = createAction(
   "catalog.saveSizingTable",
   IdSchema.extend({ data: SizingTableSchema }),
   async (actor, { id, data }) => saveSizingTable(actor, id, data),
+);
+
+/** A new or an edited table in one call that is safe to repeat: saved here and sent to Allegro. */
+export const putSizingTableAction = createAction(
+  "catalog.putSizingTable",
+  IdSchema.extend({ data: SizingTableSchema }),
+  async (actor, { id, data }) => {
+    const result = await putSizingTable(actor, id, data);
+    refresh();
+    return result;
+  },
 );
 
 export const deleteSizingTableAction = createAction(

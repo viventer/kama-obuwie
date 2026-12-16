@@ -223,6 +223,8 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F7 wdrożone i odebrane, w `main` | – | użytkownik |
 | 2026-12-16 | F1 K1 (publikacja) wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-16 | F1 K2: import opisu z wymieszaną specyfikacją przenosi całe pole z ostrzeżeniem, bez automatycznego wycinania | propozycja wycinania odrzucona | użytkownik |
+| 2026-12-16 | F1 K2: „Wgraj gotowe” dla zdjęć AI zrobionych poza panelem, z oznaczeniem AI i bez usuwania tła | bez tego trafiałyby na Allegro bez wymaganego oznaczenia | użytkownik |
 | 2026-12-16 | F4: spec gotowa do implementacji, bez osobnej makiety. Teksty Sol (`openai/gpt-6.2-sol`), specyfikacja Luna. Cecha bez pokrycia w danych daje uwagę, a nie blokadę | projekt F4 | użytkownik |
 | 2026-12-16 | F1b: spec i plan zaakceptowane. Usługa dev w projekcie Google dev, JPEG 95, podmiana z kadrem i kolorami, „Przywróć” zamiast „Wytnij ponownie”, lekkie wygładzenie krawędzi, automatyczne wdrażanie po pushu | projekt F1b | użytkownik |
 | 2026-12-16 | F5: spec i plan gotowe do implementacji, bez osobnej makiety. Model `openai/gpt-image-2.6-sunburst`, zdjęcia stają przy 35 z 50 USD, zgoda na wysyłanie zdjęć butów do OpenAI | projekt F5 | użytkownik |

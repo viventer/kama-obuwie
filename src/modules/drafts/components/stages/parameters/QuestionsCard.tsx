@@ -93,7 +93,7 @@ function Question({
   const group = {
     variant: "outline",
     size: "sm",
-    "aria-label": name,
+    "aria-labelledby": `${id}-question`,
     className: "flex-wrap justify-start",
   } as const;
 
@@ -112,7 +112,11 @@ function Question({
       )}
       <div className="flex min-w-0 grow flex-col gap-2">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <Label htmlFor={id} className="text-sm font-medium">
+          <Label
+            id={`${id}-question`}
+            htmlFor={showsList ? id : undefined}
+            className="text-sm font-medium"
+          >
             {text ?? name}
           </Label>
           <span className="text-sm text-muted-foreground">

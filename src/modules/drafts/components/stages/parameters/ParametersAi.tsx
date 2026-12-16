@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRunAction } from "@/hooks/useRunAction";
 import AiProposalBar from "@/modules/ai/components/AiProposalBar";
 import { useAiProposal } from "@/modules/ai/hooks/useAiProposal";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
@@ -73,7 +72,8 @@ export default function ParametersAi(
 ) {
   const { subjectKey, definitions, afterSave, ...stage } = props;
   const { draft, photos, ai, save, flush, setHint, disabled } = stage;
-  const run = useRunAction();
+  // Of this whole component: another category has another `key`.
+  const categoryId = draft.categoryId ?? "";
   const known = ai?.proposals[subjectKey];
   const proposal = useAiProposal({
     subjectKey,
@@ -84,7 +84,7 @@ export default function ParametersAi(
     // The server reads the draft itself, so what waits for the autosave is saved first.
     generate: async (fix) =>
       (await flush())
-        ? generateParametersAction({ draftId: draft.id, fix })
+        ? generateParametersAction({ draftId: draft.id, categoryId, fix })
         : { ok: false, error: { code: "INVALID", message: NOT_SAVED } },
   });
   const readFirst = useEffectEvent(() => {
@@ -106,7 +106,19 @@ export default function ParametersAi(
   const [answered, setAnswered] = useState<Record<string, ParameterQuestion>>(
     {},
   );
-  const [editing, setEditing] = useState<Record<string, Editing>>({});
+  /** What is open belongs to one version: another one has other values in the same rows. */
+  const [opened, setOpened] = useState<{
+    n?: number;
+    rows: Record<string, Editing>;
+  }>({ rows: {} });
+  const editing = opened.n === version?.n ? opened.rows : {};
+  const setEditing = (
+    update: (rows: Record<string, Editing>) => Record<string, Editing>,
+  ) =>
+    setOpened((before) => ({
+      n: version?.n,
+      rows: update(before.n === version?.n ? before.rows : {}),
+    }));
   /**
    * Changed in the card below while this version was shown. A required one that is cleared there does not jump to the
    * questions from under the hand.
@@ -167,6 +179,16 @@ export default function ParametersAi(
     ...rows.map(({ key }) => key),
     ...questions.map(({ question }) => question.name),
   ]);
+  /** Cleared by the person while changing it: the screen shows no value, so there is none to accept. */
+  const isCleared = (key: string) =>
+    Boolean(editing[key]?.isChanged) &&
+    (key === FEATURES_ROW
+      ? draft.features.length === 0
+      : !hasValue(values[key]));
+  const acceptable = {
+    proposals: reading.proposals.filter(({ name }) => !isCleared(name)),
+    features: isCleared(FEATURES_ROW) ? [] : reading.features,
+  };
   const waiting =
     reading.proposals.length + (reading.features.length > 0 ? 1 : 0);
   const isWaiting =
@@ -198,17 +220,21 @@ export default function ParametersAi(
     do {
       state.isAskedAgain = false;
       const { selected, accepted } = latest.current.proposal;
-      if (!selected || accepted?.n === selected.n) break;
+      // A change made while looking at an older version does not take the mark from a newer one.
+      if (!selected || (accepted && accepted.n >= selected.n)) break;
       const finished = finishedVersion({
         output: selected.output,
         parameters: definitions,
         draft: latest.current.draft,
       });
       if (!finished) break;
-      const result = await run(
-        acceptParametersProposalAction({ draftId: draft.id, n: selected.n }),
-      );
-      if (result) latest.current.proposal.refresh();
+      // The values are saved already, so a failure is not shown. The next save tries again.
+      const result = await acceptParametersProposalAction({
+        draftId: draft.id,
+        categoryId,
+        n: selected.n,
+      }).catch(() => null);
+      if (result?.ok) latest.current.proposal.refresh();
     } while (state.isAskedAgain);
     state.isSending = false;
   }
@@ -272,16 +298,14 @@ export default function ParametersAi(
 
   const accept = (key: string) => {
     const isFeatures = key === FEATURES_ROW;
-    // A value that the person cleared while changing it goes back to being a proposal.
-    const isCleared =
-      editing[key]?.isChanged &&
-      (isFeatures ? draft.features.length === 0 : !hasValue(values[key]));
-    if (!isCleared) focusAfter(key);
+    // A cleared value goes back to being a proposal, and the person looks at it first.
+    const wasCleared = isCleared(key);
+    if (!wasCleared) focusAfter(key);
     stopEditing(key);
     const proposals = reading.proposals.filter(({ name }) => name === key);
     const features = isFeatures ? reading.features : [];
     // Nothing is left of a value that was changed here: it is saved already.
-    if (!isCleared && (proposals.length > 0 || features.length > 0))
+    if (!wasCleared && (proposals.length > 0 || features.length > 0))
       acceptProposals(proposals, features);
   };
 
@@ -348,13 +372,16 @@ export default function ParametersAi(
                 ({ thumbPath }) => thumbPath === path,
               ) ?? [],
           )}
-          waiting={waiting}
+          waiting={
+            acceptable.proposals.length +
+            (acceptable.features.length > 0 ? 1 : 0)
+          }
           readOnly={disabled}
           onAccept={accept}
           onAcceptAll={() => {
             focusAfter(null);
-            setEditing({});
-            acceptProposals(reading.proposals, reading.features);
+            setEditing(() => ({}));
+            acceptProposals(acceptable.proposals, acceptable.features);
           }}
           onEdit={edit}
           onChange={change}

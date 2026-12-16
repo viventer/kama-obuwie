@@ -210,13 +210,19 @@ export const saveFixAction = createAction(
 
 export const generateParametersAction = createAction(
   "drafts.generateParameters",
-  DraftRefSchema.extend({ fix: ProposalFixSchema.optional() }),
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    fix: ProposalFixSchema.optional(),
+  }),
   generateParameters,
 );
 
 /** Changes only the mark of the proposal. The card reads it again with `refresh` of `useAiProposal`. */
 export const acceptParametersProposalAction = createAction(
   "drafts.acceptParametersProposal",
-  DraftRefSchema.extend({ n: z.number().int().positive() }),
+  DraftRefSchema.extend({
+    categoryId: z.string().min(1),
+    n: z.number().int().positive(),
+  }),
   acceptParametersProposal,
 );

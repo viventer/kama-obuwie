@@ -41,7 +41,7 @@ const PARAMETERS_FIXED = `Uzupełniasz parametry oferty buta na podstawie jego z
 Reguły stałe:
 - Wybierasz tylko wartości z list podanych w formacie odpowiedzi.
 - status VALUE: cechę wyraźnie widać na zdjęciach. W values są wybrane wartości, a question jest pusty.
-- status ASK: masz wątpliwość albo cechy nie widać na zdjęciach. W values są najwyżej 4 najbardziej prawdopodobne wartości, a w question krótkie pytanie po polsku, które mówi, gdzie sprawdzić odpowiedź.
+- status ASK: masz wątpliwość albo cechy nie widać na zdjęciach. W values są najwyżej 4 najbardziej prawdopodobne wartości, a w question pytanie po polsku, najwyżej 200 znaków, które mówi, gdzie sprawdzić odpowiedź.
 - Pole oznaczone „tylko pytanie” ma zawsze status ASK.
 - status SKIP: parametr nie dotyczy tego buta. values i question są puste.
 - features: tylko cechy, które wyraźnie widać na zdjęciach, inaczej pusta lista.
@@ -120,25 +120,34 @@ async function parametersOf(actor: Actor, categoryId: string) {
 
 /**
  * Starts one generation for the stage Parametry. The browser sends only ids and the correction: everything the model
- * gets is read here, after `requireLock`. Refused (INVALID) without a category, for a draft that inherits its
+ * gets is read here, after `requireLock`. `categoryId` is the one on the screen and is only compared with the saved one. Refused (INVALID) without a category, for a draft that inherits its
  * parameters, without photos and when no field is empty; and, like a save, when the model is published.
  */
 export async function generateParameters(
   actor: Actor,
-  { draftId, fix }: { draftId: string; fix?: ProposalFix },
+  {
+    draftId,
+    categoryId,
+    fix,
+  }: { draftId: string; categoryId: string; fix?: ProposalFix },
 ): Promise<RequestProposalResult> {
   authorize(actor, "panel.access");
+  await requireLock(actor, draftId);
   const draft = await readDraft(draftId);
   if (!draft) throw draftIsGone();
-  await requireLock(actor, draftId);
   await requireNotPublished(draft, "INVALID");
   if (inheritsModel(draft))
     throw new AppError(
       "INVALID",
       "Parametry są przejęte z modelu i nie można ich tu zmienić.",
     );
-  const { categoryId } = draft;
-  if (!categoryId) throw new AppError("INVALID", "Wybierz najpierw kategorię.");
+  if (!draft.categoryId)
+    throw new AppError("INVALID", "Wybierz najpierw kategorię.");
+  if (draft.categoryId !== categoryId)
+    throw new AppError(
+      "INVALID",
+      "Kategoria modelu się zmieniła. Spróbuj ponownie.",
+    );
   const photos = await readPhotos(
     draft.colors.flatMap(({ photoIds }) => photoIds),
   );
@@ -187,14 +196,18 @@ export async function generateParameters(
  */
 export async function acceptParametersProposal(
   actor: Actor,
-  { draftId, n }: { draftId: string; n: number },
+  {
+    draftId,
+    categoryId,
+    n,
+  }: { draftId: string; categoryId: string; n: number },
 ): Promise<void> {
   authorize(actor, "panel.access");
+  await requireLock(actor, draftId);
   const draft = await readDraft(draftId);
   if (!draft) throw draftIsGone();
-  await requireLock(actor, draftId);
-  const { categoryId } = draft;
-  if (!categoryId) return;
+  // The proposals belong to a category the draft has no more.
+  if (draft.categoryId !== categoryId) return;
 
   const parameters = await parametersOf(actor, categoryId);
   const subjectKey = parametersSubjectKey(draftId, categoryId);

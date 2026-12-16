@@ -23,3 +23,7 @@ W `src/modules/drafts/parametersProposal.ts` i `server/parametersAi.ts`. Względ
 - **`refresh()` z `next/cache` w akcji akceptacji nie ma**, jak w każdym autozapisie karty. Stan paska odświeża `refresh()` z `useAiProposal`.
 - **Bez AI** (K18): model, który przejmuje parametry (`inheritsModel`), tryb poprawki (`only !== null`) i model po pierwszym „Wystaw” z blokadą (`disabled` i `draft.publication`). Zwykła cudza blokada (`disabled` bez `publication`): propozycje tylko do odczytu.
 - **Kategoria wybrana po wczytaniu strony** nie ma wpisu w propsie `ai`, a `ai` może być `null`. Etap zaczyna wtedy od stanu „Brak” i woła `refresh()`.
+- **Przeglądarka wysyła też `categoryId`**, tylko do porównania z zapisaną. Bez tego zmiana kategorii tuż po kliknięciu zlecałaby płatne generowanie dla innej kategorii.
+- **Nieudana akceptacja nie pokazuje błędu**, bo wartości są już zapisane. Ponawia ją następny zapis etapu. Zmiana zrobiona przy oglądaniu starszej wersji nie odbiera oznaczenia nowszej.
+- **Puste cechy to też pole dla AI**: gdy wszystkie parametry są wypełnione, a cech nie ma, „Generuj ponownie” woła model o same cechy.
+- **Model zapasowy**: Anthropic może oddać wartość z inną wielkością liter (spec §2). Schemat ją wtedy odrzuca i pole pokazuje „Błąd”.

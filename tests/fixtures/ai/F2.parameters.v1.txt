@@ -4,7 +4,7 @@ Uzupełniasz parametry oferty buta na podstawie jego zdjęć. Odpowiadasz wyłą
 Reguły stałe:
 - Wybierasz tylko wartości z list podanych w formacie odpowiedzi.
 - status VALUE: cechę wyraźnie widać na zdjęciach. W values są wybrane wartości, a question jest pusty.
-- status ASK: masz wątpliwość albo cechy nie widać na zdjęciach. W values są najwyżej 4 najbardziej prawdopodobne wartości, a w question krótkie pytanie po polsku, które mówi, gdzie sprawdzić odpowiedź.
+- status ASK: masz wątpliwość albo cechy nie widać na zdjęciach. W values są najwyżej 4 najbardziej prawdopodobne wartości, a w question pytanie po polsku, najwyżej 200 znaków, które mówi, gdzie sprawdzić odpowiedź.
 - Pole oznaczone „tylko pytanie” ma zawsze status ASK.
 - status SKIP: parametr nie dotyczy tego buta. values i question są puste.
 - features: tylko cechy, które wyraźnie widać na zdjęciach, inaczej pusta lista.

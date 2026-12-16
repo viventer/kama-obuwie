@@ -109,7 +109,9 @@ async function generated(draftId: string): Promise<void> {
   await saveThumbnails(draft?.colors.flatMap(({ photoIds }) => photoIds) ?? []);
   fake.aiOutput = ANSWER;
   expect(
-    await deliver(jobOf(await generateParameters(anna, { draftId }))),
+    await deliver(
+      jobOf(await generateParameters(anna, { draftId, categoryId: CATEGORY })),
+    ),
   ).toBe(200);
 }
 
@@ -151,8 +153,17 @@ describe("parameters with AI", () => {
     await generated("draft-locked");
 
     for (const call of [
-      () => generateParameters(kasia, { draftId: "draft-locked" }),
-      () => acceptParametersProposal(kasia, { draftId: "draft-locked", n: 1 }),
+      () =>
+        generateParameters(kasia, {
+          draftId: "draft-locked",
+          categoryId: CATEGORY,
+        }),
+      () =>
+        acceptParametersProposal(kasia, {
+          draftId: "draft-locked",
+          categoryId: CATEGORY,
+          n: 1,
+        }),
     ])
       await expect(call()).rejects.toMatchObject({ code: "CONFLICT" });
     expect(fake.aiRequests).toHaveLength(1);
@@ -170,15 +181,25 @@ describe("parameters with AI", () => {
       features: ["lekkie"],
     });
     await expect(
-      generateParameters(anna, { draftId: "draft-full" }),
+      generateParameters(anna, { draftId: "draft-full", categoryId: CATEGORY }),
     ).rejects.toMatchObject({ code: "INVALID", message: NOTHING_TO_FILL });
 
     await emptyDraft("draft-bare", {
       colors: colors.map((color) => ({ ...color, photoIds: [] })),
     });
     await expect(
-      generateParameters(anna, { draftId: "draft-bare" }),
+      generateParameters(anna, { draftId: "draft-bare", categoryId: CATEGORY }),
     ).rejects.toMatchObject({ code: "INVALID", message: NO_PHOTOS });
+    expect(fake.aiRequests).toEqual([]);
+  });
+
+  it("refuses a model that takes its parameters from another one, and a category changed meanwhile", async () => {
+    await emptyDraft("draft-color", { addsColorTo: "product-1" });
+    await emptyDraft("draft-moved", { categoryId: "category-boots" });
+    for (const draftId of ["draft-color", "draft-moved"])
+      await expect(
+        generateParameters(anna, { draftId, categoryId: CATEGORY }),
+      ).rejects.toMatchObject({ code: "INVALID" });
     expect(fake.aiRequests).toEqual([]);
   });
 
@@ -187,7 +208,11 @@ describe("parameters with AI", () => {
     await generated("draft-accept");
     const key = parametersSubjectKey("draft-accept", CATEGORY);
     const accept = (n: number) =>
-      acceptParametersProposal(anna, { draftId: "draft-accept", n });
+      acceptParametersProposal(anna, {
+        draftId: "draft-accept",
+        categoryId: CATEGORY,
+        n,
+      });
     const fill = (required: Record<string, string>, features: string[]) =>
       drafts()
         .doc("draft-accept")

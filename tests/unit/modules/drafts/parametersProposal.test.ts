@@ -303,7 +303,7 @@ describe("what goes to the model", () => {
       parameter("Liczba", [], { type: "integer" }),
       parameter("Pusta", []),
       parameter("Za długa", list(101)),
-      // 8 fields of 100 values cost 824, so 73 more values do not fit and 72 do.
+      // 8 fields of 100 values cost 824, so 74 more values do not fit and 73 do.
       ...Array.from({ length: 8 }, (_, index) =>
         parameter(`Wkładka ${index}`, list(100)),
       ),

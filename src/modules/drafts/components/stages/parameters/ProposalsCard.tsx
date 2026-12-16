@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { availableProductFeatures } from "@/modules/catalog/constants";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
@@ -165,12 +166,15 @@ function Row({
       data-field={field}
       className="flex min-h-11 flex-wrap items-center gap-2 border-b py-1"
     >
-      <span className="w-36 shrink-0 text-sm text-muted-foreground">
+      <Label
+        htmlFor={editing && parameter ? id : undefined}
+        className="w-36 shrink-0 flex-col items-start gap-0 text-sm font-normal text-muted-foreground"
+      >
         {name}
         {parameter && !parameter.required && (
-          <span className="block text-xs">opcjonalny</span>
+          <span className="text-xs">opcjonalny</span>
         )}
-      </span>
+      </Label>
       <div className="min-w-40 flex-1">{control}</div>
       {!readOnly && (
         <div className="flex gap-1">

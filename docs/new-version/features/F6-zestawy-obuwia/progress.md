@@ -8,8 +8,8 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 |---|---|---|
 | A1 podstawy | `feature/F6-A1` | scalone, review kontraktu R1 zrobione, uwagi poprawione |
 | S1 sprawdzanie i reguły | `feature/F6-S1` | scalone |
-| S2 publikacja | `feature/F6-S2` | w toku |
-| U1 ekrany | `feature/F6-U1` | w toku |
+| S2 publikacja | `feature/F6-S2` | scalone |
+| U1 ekrany | `feature/F6-U1` | scalone |
 
 Do sprzątnięcia na sandboxie: nic.
 

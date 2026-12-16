@@ -78,6 +78,7 @@ Są dwa rodzaje: **miniaturka** (buty na nogach, białe tło) i **zdjęcie w uż
 - **Oba:** naturalna poza, stonowane ubranie do sezonu, bez napisów, ramek i znaków wodnych.
 - **Najwyżej jedno zdjęcie AI każdego rodzaju na kolor.** Przyjęcie innej wersji zastępuje poprzednią w tym samym miejscu.
 - **Oznaczenie AI jest automatyczne** i nie da się go wyłączyć. Zdjęcie AI nie ma „Podmień plikiem”, bo inny plik miałby to samo, nieprawdziwe oznaczenie.
+- **Usuwanie i kolejność.** Przyjęte zdjęcie AI usuwa się, przestawia i przenosi do innego koloru tak samo jak każde inne, z „Cofnij” (F1). Usunięcie nie kasuje propozycji: zdjęcie można przyjąć znowu bez płacenia.
 - **Przycisk zależy od karty, nie od historii.** Jeśli pokazanej wersji nie ma wśród zdjęć koloru (bo ktoś ją usunął albo cofnął przyjęcie), można ją przyjąć znowu.
 - **Propozycja nie blokuje „Gotowe”** i nie trafia do oferty. Przy „Gotowe” jest „Niezaakceptowane zdjęcia AI (1) nie trafią do oferty.”
 - **To samo ujęcie** używa przyjętego zdjęcia z innego koloru jako wzoru i zmienia tylko buty. Przy kilku wzorach bierze pierwszy kolor z karty. Działa tylko między kolorami tej samej wersji roboczej: nowy kolor wystawionego modelu nie widzi zdjęć z produktu.
@@ -97,7 +98,7 @@ Są dwa rodzaje: **miniaturka** (buty na nogach, białe tło) i **zdjęcie w uż
 | Wersje, błąd, limit | brak | jak w pasku F0 |
 | „Odrzuć” | jest | nie ma. Propozycja zostaje małym kafelkiem i znika sama po 30 dniach |
 | Niezaakceptowana propozycja | blokuje „Gotowe” | nie blokuje |
-| Zdjęcie AI | jak inne | bez „Podmień plikiem” |
+| Zdjęcie AI | jak inne | bez „Podmień plikiem”. Usuwanie, kolejność i przenoszenie bez zmian |
 
 Okno: po lewej zdjęcia buta do zaznaczenia, po prawej propozycja, pod nimi pola i pasek F0. Na 1280 px wszystko oprócz pól mieści się bez przewijania.
 
@@ -232,7 +233,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 - [ ] K8. Samo generowanie nie zmienia `productDrafts` ani `draftPhotos`. Propozycja nie trafia do oferty i nie blokuje „Gotowe”.
 - [ ] K9. Miniaturka trafia na pierwsze miejsce, zdjęcie w użyciu na koniec. Inna wersja zastępuje poprzednią w jej miejscu. „Cofnij” przywraca poprzedni stan.
 - [ ] K10. Powtórzone przyjęcie, także po nieudanym zapisie etapu, nie tworzy drugiego zdjęcia.
-- [ ] K11. Przyjęte zdjęcie ma znacznik AI, który po wystawieniu jest w `isAiCoCreated` i w żądaniu do Allegro. Zdjęcie AI nie ma „Podmień plikiem”.
+- [ ] K11. Przyjęte zdjęcie ma znacznik AI, który po wystawieniu jest w `isAiCoCreated` i w żądaniu do Allegro. Zdjęcie AI nie ma „Podmień plikiem”, ale da się je usunąć i cofnąć usunięcie.
 - [ ] K12. Plik przyjętego zdjęcia ma metadane `TrainedAlgorithmicMedia`.
 - [ ] K13. Po odświeżeniu widać te same wersje, a okno ma ich zdjęcia, opis, scenę i format.
 
@@ -280,7 +281,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-16 | Model `openai/gpt-image-2.6-sunburst`, bez zapasowego | projektant, do weta |
 | 2026-12-16 | Zdjęcie AI bez „Podmień plikiem” | projektant, do weta |
 | 2026-12-16 | Pion ok. 0,13 USD, a przy przycisku jedna cena „ok. 0,11 USD” | projektant, do weta |
-| 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | projektant, do weta |
+| 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | użytkownik |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

@@ -276,9 +276,10 @@ export function parameterFacts(
   definitions: AllegroProductParameter[] | null,
 ): DescriptionFact[] {
   const units = new Map(definitions?.map(({ name, unit }) => [name, unit]));
+  const code = draft.manufacturerCode.trim().toLowerCase();
   return [...filledParameters(draft)].flatMap(([name, values]) =>
     values
-      .filter((value) => value.trim() !== draft.manufacturerCode.trim())
+      .filter((value) => value.trim().toLowerCase() !== code)
       .map((value) => ({ name, value, unit: units.get(name) ?? null })),
   );
 }
@@ -361,6 +362,30 @@ const numbersOf = (text: string): { word: string; value: number }[] =>
     value: Number(word.replace(",", ".")),
   }));
 
+/** `wishesOf` cuts at commas and dots, also at the one of "6,5". */
+const askedIn = (request: string): string =>
+  wishesOf(request.replace(/(\d)[.,](?=\d)/g, "$1·")).replaceAll("·", ",");
+
+/** Rows of a specification are the data itself, also "Ocieplenie: brak". A row ends with its value or its unit. */
+function withoutDataRows(
+  text: string,
+  draft: Pick<ProductDraft, "parameters">,
+): string {
+  const rows = [...filledParameters(draft)].map(
+    ([name, values]) => `${name}: ${values.join(", ")}`,
+  );
+  const isRow = (line: string) =>
+    rows.some(
+      (row) =>
+        line === row ||
+        (line.startsWith(`${row} `) && !line.includes(" ", row.length + 1)),
+    );
+  return text
+    .split("\n")
+    .filter((line) => !isRow(line))
+    .join("\n");
+}
+
 /**
  * What a person should check before accepting, from the data the draft has now (K5). `requests`: the own instruction and
  * every correction of the saved versions. `currentText`: the text a "rewrite" started from, else null.
@@ -377,14 +402,14 @@ export function descriptionWarnings(
     currentText: string | null;
   },
 ): DescriptionWarning[] {
-  const text = plainTextOf(html);
+  const text = withoutDataRows(plainTextOf(html), draft);
   const facts = [...parameterFacts(draft, null), ...featureFacts(draft)];
   // "Ocieplenie: brak" is not a warm shoe.
   const sources = [
     ...facts
       .filter(({ value }) => !NEGATIVE.test(value.trim()))
       .flatMap(({ name, value }) => [name, value]),
-    ...requests.map(wishesOf),
+    ...requests.map(askedIn),
     plainTextOf(currentText ?? ""),
     draft.brand,
   ].join("\n");
@@ -398,7 +423,7 @@ export function descriptionWarnings(
   const values = facts.map(({ value }) => value);
   if (
     callsFakeLeatherReal(text, values) &&
-    !callsFakeLeatherReal(requests.map(wishesOf).join("\n"), values)
+    !callsFakeLeatherReal(requests.map(askedIn).join("\n"), values)
   )
     found.push({
       word: REAL_LEATHER.exec(text)?.[0] ?? "skóra",

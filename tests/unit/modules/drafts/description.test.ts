@@ -1,0 +1,258 @@
+import { describe, expect, it } from "vitest";
+import { parseProductDescription } from "@/modules/catalog/productInfo";
+import { SPECIFICATION_START } from "@/modules/drafts/description";
+import {
+  type DescriptionVersion,
+  descriptionWarnings,
+  parameterFacts,
+  plainTextOf,
+  refuseText,
+  sectionHtml,
+  textOutput,
+} from "@/modules/drafts/descriptionProposal";
+
+type Draft = Parameters<typeof descriptionWarnings>[1]["draft"];
+type TextVersion = Parameters<typeof refuseText>[0];
+
+const draftOf = (
+  parameters: Draft["parameters"]["required"] = {},
+  change: Partial<Draft> = {},
+): Draft => ({
+  parameters: { required: parameters, optional: {} },
+  features: [],
+  manufacturerCode: "TR-90",
+  brand: "Torven",
+  colors: [{ id: "c-black", color: "czarny", photoIds: [], title: "" }],
+  ...change,
+});
+
+const ECO = { "Materiał zewnętrzny": "skóra ekologiczna" };
+
+/** The rows of the table of warnings in spec §5, with what covers a word and what does not. */
+const WARNINGS: {
+  text: string;
+  draft?: Draft;
+  requests?: string[];
+  currentText?: string;
+  words: string[];
+}[] = [
+  // Features without a source.
+  {
+    text: "Skórzana cholewka, zamszowy przód, nubukowy tył.",
+    words: ["Skórzana", "zamszowy", "nubukowy"],
+  },
+  {
+    text: "Wełniane wnętrze, miękkie futerko i membrana.",
+    words: ["Wełniane", "futerko", "membrana"],
+  },
+  {
+    text: "Wodoodporne, nieprzemakalne i ocieplane.",
+    words: ["Wodoodporne", "nieprzemakalne", "ocieplane"],
+  },
+  {
+    text: "Antypoślizgowa podeszwa, polski producent.",
+    words: ["Antypoślizgowa", "polski"],
+  },
+  {
+    text: "Zdrowotna, ortopedyczna wkładka z certyfikatem.",
+    words: ["Zdrowotna", "ortopedyczna", "certyfikatem"],
+  },
+  // What covers a word.
+  {
+    text: "Ocieplane botki.",
+    draft: draftOf({ Ocieplenie: "tak" }),
+    words: [],
+  },
+  { text: "Miękkie futerko.", draft: draftOf({ Wnętrze: "futro" }), words: [] },
+  {
+    text: "Antypoślizgowa podeszwa.",
+    draft: draftOf({}, { features: ["antypoślizgowe"] }),
+    words: [],
+  },
+  { text: "Podeszwa z membraną.", requests: ["Napisz o membranie"], words: [] },
+  { text: "Ocieplane botki.", currentText: "<p>Ocieplane</p>", words: [] },
+  // What does not.
+  {
+    text: "Ocieplane botki.",
+    draft: draftOf({ Ocieplenie: "brak" }),
+    words: ["Ocieplane"],
+  },
+  {
+    text: "Ocieplane botki.",
+    requests: ["Usuń słowo ocieplane"],
+    words: ["Ocieplane"],
+  },
+  // Ecological leather is not leather.
+  { text: "Skórzane botki.", draft: draftOf(ECO), words: ["Skórzane"] },
+  {
+    text: "Cholewka ze skóry naturalnej.",
+    draft: draftOf(ECO),
+    words: ["skóry naturalnej"],
+  },
+  {
+    text: "Skóra ekologiczna chroni skórę stóp.",
+    draft: draftOf(ECO),
+    words: [],
+  },
+  {
+    text: "Skórzane botki.",
+    draft: draftOf({ ...ECO, Wkładka: "skóra naturalna" }),
+    words: [],
+  },
+  // Numbers.
+  { text: "Obcas 7 cm.", words: ["7"] },
+  { text: "Obcas 6,5 cm.", draft: draftOf({ Obcas: 6.5 }), words: [] },
+  { text: "Obcas 6,5 cm.", requests: ["Obcas ma 6,5 cm"], words: [] },
+  { text: "Obcas 6,5 cm.", currentText: "<p>Obcas 6.5 cm</p>", words: [] },
+  // Colors.
+  {
+    text: "Pasują czarne spodnie.",
+    words: ["czarne"],
+  },
+  // The specification is written by the code from the parameters.
+  {
+    text: "Ocieplenie: brak\nWodoodporność: nie",
+    draft: draftOf({ Ocieplenie: "brak", Wodoodporność: false }),
+    words: [],
+  },
+];
+
+const version = (
+  command: TextVersion["command"],
+  heading: string,
+  blocks: TextVersion["blocks"],
+): TextVersion => ({ command, request: "", heading, blocks });
+
+const paragraph = (text: string) =>
+  ({ type: "PARAGRAPH", lead: "", text }) as const;
+const advantage = (lead: string, text: string) =>
+  ({ type: "ADVANTAGE", lead, text }) as const;
+
+const SALES = version("sales", "Wygoda na co dzień", [
+  paragraph("Lekkie botki do pracy i na spacer."),
+  paragraph("Wybierz wygodę!"),
+]);
+const ADVANTAGES = version("advantages", "Najważniejsze zalety", [
+  advantage("Lekkie", "nie ciążą na stopach."),
+  advantage("Zamek", "zakładasz je szybko."),
+  advantage("", "pasują do spodni."),
+]);
+
+const shopReads = (html: string) =>
+  parseProductDescription([
+    { elementsTypes: ["text"], elements: [{ content: html }] },
+  ]);
+
+describe("AI descriptions", () => {
+  it("warns about what the data of the shoe does not say (K5)", () => {
+    for (const {
+      text,
+      draft = draftOf(),
+      requests = [],
+      currentText = null,
+      words,
+    } of WARNINGS) {
+      const html = text
+        .split("\n")
+        .map((line) => `<p>${line}</p>`)
+        .join("");
+      const found = descriptionWarnings(html, {
+        draft,
+        requests,
+        currentText,
+      });
+      expect(
+        found.map(({ word }) => word),
+        text,
+      ).toEqual(words);
+    }
+  });
+
+  it("builds texts the shop finds in their places (K2)", () => {
+    const sales = sectionHtml(SALES, draftOf());
+    const advantages = sectionHtml(ADVANTAGES, draftOf());
+
+    expect(shopReads(sales).salesDescription).toBe(sales);
+    expect(shopReads(advantages)).toEqual({
+      advantages: [
+        "✅ <strong>Lekkie</strong> – nie ciążą na stopach.",
+        "✅ <strong>Zamek</strong> – zakładasz je szybko.",
+        "✅ pasują do spodni.",
+      ],
+    });
+  });
+
+  it("keeps the answer of the model plain text in h2, p and bold only (K4)", () => {
+    const answer = textOutput("own", "Pianka").parse({
+      heading: "✅ Pianka <EVA>",
+      blocks: [
+        {
+          type: "ADVANTAGE",
+          lead: "Lekka & cicha",
+          text: "waży <200 g> ✅ &lt;",
+        },
+      ],
+    }) as TextVersion;
+    const html = sectionHtml(answer, draftOf());
+
+    expect(html).toBe(
+      "<h2>Pianka &lt;EVA&gt;</h2><p>✅ <strong>Lekka &amp; cicha</strong> – waży &lt;200 g&gt; &amp;lt;</p>",
+    );
+    expect(plainTextOf(html)).toBe(
+      "Pianka <EVA>\n✅ Lekka & cicha – waży <200 g> &lt;",
+    );
+  });
+
+  it("refuses an answer nobody can use (K2, K4)", () => {
+    const ok = [SALES, ADVANTAGES];
+    const refused: TextVersion[] = [
+      version("own", "Sam nagłówek", []),
+      version("own", "", [paragraph("Kolor {kolor}.")]),
+      version("own", "", [paragraph("Zobacz na www.example.com")]),
+      version("own", "", [paragraph("Napisz: sklep@example.pl")]),
+      version("own", "", [paragraph("a".repeat(3001))]),
+      // The shop takes "dane" inside a word for the heading of the data.
+      { ...SALES, heading: "Dodane ciepło" },
+      { ...SALES, heading: "" },
+      { ...SALES, blocks: [] },
+      { ...ADVANTAGES, blocks: ADVANTAGES.blocks.slice(1) },
+      { ...ADVANTAGES, blocks: [...ADVANTAGES.blocks, paragraph("I tyle.")] },
+    ];
+    for (const answer of ok) expect(refuseText(answer)).toBeNull();
+    for (const answer of refused)
+      expect(refuseText(answer), JSON.stringify(answer)).not.toBeNull();
+  });
+
+  it("writes a specification with the values the draft has now (K3)", () => {
+    const saved: DescriptionVersion = {
+      command: "specification",
+      rows: [
+        { name: "Zapięcie", unit: null },
+        { name: "Wysokość obcasa", unit: "cm" },
+        { name: "Materiał", unit: null },
+        { name: "Ocieplenie", unit: null },
+      ],
+    };
+    const now = draftOf({
+      Zapięcie: ["rzep", "zamek"],
+      "Wysokość obcasa": 6.5,
+      Materiał: "",
+    });
+
+    expect(sectionHtml(saved, now)).toBe(
+      `${SPECIFICATION_START}<p>Zapięcie: <strong>rzep, zamek</strong></p><p>Wysokość obcasa: <strong>6,5 cm</strong></p>`,
+    );
+  });
+
+  it("keeps the code of the producer out of the facts (K17)", () => {
+    const draft = draftOf({
+      "Kod producenta": "TR-90",
+      Model: "tr-90",
+      Seria: "Trail",
+    });
+
+    expect(parameterFacts(draft, null)).toEqual([
+      { name: "Seria", value: "Trail", unit: null },
+    ]);
+  });
+});

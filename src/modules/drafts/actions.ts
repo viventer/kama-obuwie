@@ -22,7 +22,7 @@ import {
   StartReplacementSchema,
   StartUploadsSchema,
 } from "./action-schemas";
-import { getCategoryParameters } from "./server/queries";
+import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
   approveImport,
   changeIdentity,
@@ -158,6 +158,13 @@ export const getCategoryParametersAction = createAction(
   "drafts.getCategoryParameters",
   z.object({ categoryId: z.string().min(1) }),
   getCategoryParameters,
+);
+
+/** Only reads. The window of the import of a description asks when it opens. */
+export const getDraftDescriptionsAction = createAction(
+  "drafts.getDraftDescriptions",
+  DraftRefSchema,
+  getDraftDescriptions,
 );
 
 export const postponeColorAction = createAction(

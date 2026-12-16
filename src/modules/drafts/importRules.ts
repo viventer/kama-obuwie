@@ -5,7 +5,7 @@ import {
   repeatedColorNames,
   variantName,
 } from "./colors";
-import { modelKey } from "./modelKey";
+import { isModelName, modelKey } from "./modelKey";
 import type { DraftPhoto, ImportCard, ProductDraftWithId } from "./schemas";
 import { inheritsModel } from "./stages";
 
@@ -70,11 +70,15 @@ function findColorProblems(
   for (const color of colors) {
     const name = variantName(color);
     const sibling = siblings.find((other) => isIn(other.colors, color));
+    const twice = colors.some(
+      (other) => other.id !== color.id && isSameColor(other, color),
+    );
     if (!color.color) problems.set(color.id, "kolor");
     else if (isIn(published, color))
       problems.set(color.id, `kolor ${name} jest już w wystawionym modelu`);
     else if (sibling)
       problems.set(color.id, `kolor ${name} jest już ${sibling.where}`);
+    else if (twice) problems.set(color.id, `ten sam kolor dwa razy (${name})`);
     else if (repeated.includes(name))
       problems.set(color.id, `różne nazwy kolorów (dwa razy ${name})`);
   }
@@ -120,8 +124,9 @@ export function findImportProblems(
   },
 ): ImportProblem[] {
   const problems: ImportProblem[] = [];
-  if (!card.brand.trim()) problems.push({ field: "brand", message: "marka" });
-  if (!card.manufacturerCode.trim())
+  if (!isModelName(card.brand))
+    problems.push({ field: "brand", message: "marka" });
+  if (!isModelName(card.manufacturerCode))
     problems.push({ field: "manufacturerCode", message: "kod producenta" });
   if (card.groups.length === 0)
     problems.push({ field: "photos", message: "zdjęcia" });
@@ -235,8 +240,8 @@ export function findIdentityProblems(
   const problems: IdentityProblem[] = [];
   const brand = change.brand.trim();
   const code = change.manufacturerCode.trim();
-  if (!brand) problems.push({ field: "brand", message: "marka" });
-  if (!code)
+  if (!isModelName(brand)) problems.push({ field: "brand", message: "marka" });
+  if (!isModelName(code))
     problems.push({ field: "manufacturerCode", message: "kod producenta" });
   if (
     identityScope(draft) !== "all" &&

@@ -6,7 +6,7 @@ Obowiązuje dla każdej zmiany w `src/`. Gdy kod i ten plik się różnią, popr
 
 ```
 src/app/            # trasy: strony, layouty, route handlery. Bez logiki biznesowej
-src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, drafts, background-actions, ai
+src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, quantity-discounts, drafts, background-actions, ai
 src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai. Nie znają modułów
 src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle, silnik AI
 src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
@@ -35,7 +35,7 @@ Moduł ma tylko te pliki, których potrzebuje:
 
 ## Kto kogo importuje
 
-`lib`, `server`, `integrations` → `catalog` → `offers` → `orders` → `checkout`, `shipping`, `returns`. Strzałka znaczy: następny może importować poprzednie. `storefront` czyta `catalog` i `offers`. `promotions` (wyróżnienia na Allegro) może czytać `catalog`, `offers` i `orders`, a importuje go tylko `background-actions`. `drafts` (nowe wystawianie) stoi nad `catalog` i `offers`, więc one nigdy nie importują `drafts`.
+`lib`, `server`, `integrations` → `catalog` → `offers` → `orders` → `checkout`, `shipping`, `returns`. Strzałka znaczy: następny może importować poprzednie. `storefront` czyta `catalog` i `offers`. `promotions` (wyróżnienia na Allegro) może czytać `catalog`, `offers` i `orders`, a importuje go tylko `background-actions`. Tak samo `quantity-discounts` (rabaty ilościowe na Allegro). `drafts` (nowe wystawianie) stoi nad `catalog` i `offers`, więc one nigdy nie importują `drafts`.
 
 - Reguła dotyczy kodu serwera i schematów. Komponent może użyć akcji, schematów, hooków i komponentów innego modułu.
 - Z cudzego `server/` wolno importować tylko `service` i `queries`. To samo dotyczy `src/app`.

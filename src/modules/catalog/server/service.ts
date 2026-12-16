@@ -16,9 +16,11 @@ import {
   SizingTableSchema,
   SizingTableUpdateDataSchema,
 } from "../schemas";
+import { findSizingTableProblems } from "../sizingTables";
 
 import {
   createAllegroSizingTable,
+  findAllegroSizingTable,
   updateAllegroSizingTable,
 } from "./allegroSizingTables";
 
@@ -166,6 +168,14 @@ export async function updateSizingTable(
   await ref.update(data);
 }
 
+const toAllegroTable = ({ name, insoleLengths }: SizingTable) => ({
+  name,
+  headers: [{ name: "długość wkładki (cm)" }, { name: "rozmiar EU" }],
+  values: insoleLengths.map(({ size, insoleLength }) => ({
+    cells: [insoleLength.toString(), size.toString()],
+  })),
+});
+
 /**
  * Saves the table, then creates or updates its twin in Allegro. The saved table stays when Allegro refuses it: that
  * comes back as a warning.
@@ -181,14 +191,7 @@ export async function saveSizingTable(
     (await adminDB.collection("sizingTables").doc(id).get()).data() ?? {};
   await updateSizingTable(actor, id, data);
 
-  const { name, insoleLengths } = data;
-  const allegroTable = {
-    name,
-    headers: [{ name: "długość wkładki (cm)" }, { name: "rozmiar EU" }],
-    values: insoleLengths.map(({ size, insoleLength }) => ({
-      cells: [insoleLength.toString(), size.toString()],
-    })),
-  };
+  const allegroTable = toAllegroTable(data);
   try {
     if (allegroId) {
       await updateAllegroSizingTable(allegroId, {
@@ -204,6 +207,64 @@ export async function saveSizingTable(
     return {
       warnings: [
         "Tabela rozmiarów została zapisana, ale Allegro jej nie przyjęło. Zapisz ją ponownie.",
+      ],
+    };
+  }
+  return { warnings: [] };
+}
+
+/**
+ * Saves a whole table under an id the browser made, then creates or updates its twin in Allegro. One call, safe to
+ * repeat until Allegro takes the table: it is written under the same id, and a twin that Allegro already has is
+ * adopted instead of created again. A refusal of Allegro keeps the table and comes back as a warning.
+ */
+export async function putSizingTable(
+  actor: Actor,
+  id: string,
+  table: SizingTable,
+): Promise<{ warnings: string[] }> {
+  authorize(actor, "panel.access");
+  assertValid(SizingTableSchema, table, "tabela rozmiarów");
+
+  const tables = adminDB.collection("sizingTables");
+  const all = (await tables.get()).docs;
+  const stored = all.find((doc) => doc.id === id)?.data() as
+    | SizingTable
+    | undefined;
+  const isNewName = stored?.name !== table.name;
+  const [problem] = findSizingTableProblems(table, {
+    otherNames: isNewName
+      ? all.filter((doc) => doc.id !== id).map((doc) => String(doc.data().name))
+      : [],
+    keptSizes: stored?.insoleLengths.map(({ size }) => size),
+  });
+  if (problem) throw new AppError("INVALID", problem);
+
+  const { name, insoleLengths, sizingAccuracy } = table;
+  await tables
+    .doc(id)
+    .set({ name, insoleLengths, sizingAccuracy }, { merge: true });
+
+  const allegroTable = toAllegroTable(table);
+  try {
+    if (stored?.allegroId) {
+      await updateAllegroSizingTable(stored.allegroId, {
+        id: stored.allegroId,
+        ...allegroTable,
+      });
+    } else {
+      const allegroId =
+        (await findAllegroSizingTable(allegroTable)) ??
+        (await createAllegroSizingTable(allegroTable));
+      await tables.doc(id).update({ allegroId });
+    }
+  } catch (error) {
+    logError("catalog.putSizingTable.allegro", error, id);
+    const reason =
+      error instanceof AppError ? `: ${error.message.replace(/\.$/, "")}` : "";
+    return {
+      warnings: [
+        `Allegro nie przyjęło tabeli${reason}. Tabela jest zapisana w panelu. Popraw dane i spróbuj ponownie.`,
       ],
     };
   }

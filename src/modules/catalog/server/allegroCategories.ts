@@ -90,6 +90,42 @@ export async function getAllegroCategoryName(
   return category.name ?? "";
 }
 
+type NamedCategory = { name: string; parentId: string | null };
+/** Names do not change while the process lives. A failed request is not kept. */
+const namedCategories = new Map<string, Promise<NamedCategory>>();
+
+function getNamedCategory(categoryId: string): Promise<NamedCategory> {
+  const known = namedCategories.get(categoryId);
+  if (known) return known;
+  const request = allegroRequest<{
+    name: string;
+    parent?: { id: string } | null;
+  }>({
+    path: `/sale/categories/${encodeURIComponent(categoryId)}`,
+    errorMessage: ERROR,
+    timeoutMs: 10_000,
+  }).then(({ name, parent }) => ({ name, parentId: parent?.id ?? null }));
+  namedCategories.set(categoryId, request);
+  request.catch(() => namedCategories.delete(categoryId));
+  return request;
+}
+
+/**
+ * The name with the name of the parent: "Damskie › Sandały". The id when Allegro does not answer: a missing name must not
+ * stop the caller. No session check: the caller authorizes.
+ */
+export async function getAllegroCategoryPath(
+  categoryId: string,
+): Promise<string> {
+  try {
+    const { name, parentId } = await getNamedCategory(categoryId);
+    if (!parentId) return name;
+    return `${(await getNamedCategory(parentId)).name} › ${name}`;
+  } catch {
+    return categoryId;
+  }
+}
+
 const ADULT_GROUP: Partial<Record<RootCategory, string>> = {
   "obuwie męskie": "Męskie",
   "obuwie damskie": "Damskie",

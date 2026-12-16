@@ -19,7 +19,7 @@ Sprawdzone na sandboxie 2026-12-15, konto AL1, 11 własnych ofert `[TEST F11]` w
 3. **Dwa `POST` w tej samej chwili mogą utworzyć dwa rabaty na te same oferty** (2 z 3 prób). Allegro przed tym nie chroni, musi nasza blokada.
 4. **`POST` przyjmuje tylko aktywne oferty.** Jedna zakończona odrzuca całość: 412 `InactiveOfferException`, bez informacji która.
 5. **Zakończona oferta znika z `GET` rabatu** po 2–30 s, ale rabat ją pamięta: po wznowieniu wraca sama, na to samo miejsce. Na liście aktywnych ofert widać ją do 4 s wcześniej niż w rabacie.
-6. **Rabat, w którym zostaje mniej niż 2 aktywne oferty, ma `status: SUSPENDED`**, także z pustą listą. Dalej zajmuje swoje oferty. Po wznowieniu ofert wraca do `ACTIVE`.
+6. **Rabat, w którym zostaje mniej niż 2 aktywne oferty, ma `status: SUSPENDED`**, także z pustą listą (`offers: []`, sprawdzone 2026-12-16). Dalej zajmuje swoje oferty. Po wznowieniu ofert wraca do `ACTIVE`.
 7. **Rabat na jedną ofertę to osobny typ `MULTIPACK`**: nie ma go na liście `CROSS_MULTIPACK`, a blokuje naszą ofertę tak samo. Allegro wycofa ten typ 12.01.2027 ([zgłoszenie #14168](https://github.com/allegro/allegro-api/issues/14168)) i wyłączy filtr `MULTIPACK`.
 8. Najwyżej 1000 ofert w rabacie (1001: 412 `InvalidCrossMultipackOffersCountException`). Oferty mogą być z różnych kategorii.
 9. `DELETE` odpowiada 204, także powtórzony od razu. Nieistniejący rabat: 404.

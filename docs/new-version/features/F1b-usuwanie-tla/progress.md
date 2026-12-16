@@ -5,9 +5,9 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 | Część | Gałąź | TEST_SLOT | Stan |
 |---|---|---|---|
 | Warunki 1–4 | – | 0 | 1, 2 i 4 spełnione 2026-12-16 (projekt dev `kama-obuwie-ap`, płatności włączone). 3: `check` zielone na `b9698c9a` (251 unit, 159 int, build) |
-| A1 | `feature/F1b-a1` | 0 | scalona 2026-12-16 (`37eaf50f`), osobne review w toku |
+| A1 | `feature/F1b-a1` | 0 | scalona 2026-12-16 (`37eaf50f`), review R1 bez uwag blokujących |
 | U1 | `feature/F1b-u1` | 1 | w toku |
-| P1 | `feature/F1b-p1` | 2 | w toku (fala 1). Testy całości czekają na S1, ekran na C1 z fali 1 K2 |
+| P1 | `feature/F1b-p1` | 2 | w toku (fala 1). Fala 1 K2 dołączona 2026-12-16 (`83c18ce2`), więc ekran może iść zaraz po niej |
 | R1, V1 | – | – | czekają |
 
 Wdrożone w projekcie dev: nic.

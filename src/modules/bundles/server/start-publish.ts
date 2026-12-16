@@ -42,7 +42,7 @@ export async function startPublish(
   if (stored?.check.id !== checkId)
     throw new AppError(
       "CONFLICT",
-      "Tych propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Odśwież stronę.",
+      "Tych propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Sprawdź listę i spróbuj ponownie.",
     );
 
   const items = chosen.flatMap(({ key, version }) => {
@@ -50,12 +50,12 @@ export async function startPublish(
     if (!proposal)
       throw new AppError(
         "CONFLICT",
-        "Jednej z wybranych propozycji już nie ma. Odśwież stronę.",
+        "Jednej z wybranych propozycji już nie ma. Sprawdź listę i spróbuj ponownie.",
       );
     if (proposal.version !== version)
       throw new AppError(
         "CONFLICT",
-        `Ktoś zmienił tę propozycję: „${proposal.model.name}”. Odśwież stronę i sprawdź ją jeszcze raz.`,
+        `Ktoś zmienił tę propozycję: „${proposal.model.name}”. Sprawdź listę i spróbuj ponownie.`,
       );
     requireCategories(proposal);
     return itemsOf(proposal);
@@ -63,7 +63,7 @@ export async function startPublish(
   if (items.length === 0)
     throw new AppError(
       "CONFLICT",
-      "Wybrane zestawy są już opublikowane. Odśwież stronę.",
+      "Wybrane zestawy są już opublikowane. Sprawdź listę i spróbuj ponownie z innymi.",
     );
 
   return startBackgroundAction(actor, publishOperation, {

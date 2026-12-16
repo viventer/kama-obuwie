@@ -367,22 +367,26 @@ async function startFakeServices(): Promise<FakeServices> {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
     }
-    if (url.startsWith("/sale/offers?offer.id="))
+    if (url.startsWith("/sale/offers?offer.id=")) {
+      const offers = new URL(url, fake.url).searchParams
+        .getAll("offer.id")
+        .flatMap((id): Record<string, unknown>[] => {
+          const highlighted = fake.promo.offers.get(id);
+          if (highlighted) return highlighted.active ? [{ id }] : [];
+          // In any status, as at Allegro.
+          return fake.promotions.offers
+            .filter((offer) => offer.id === id)
+            .map((offer) => ({
+              publication: { status: "ACTIVE" },
+              ...offer,
+            }));
+        });
       return send(200, {
-        offers: new URL(url, fake.url).searchParams
-          .getAll("offer.id")
-          .flatMap((id): Record<string, unknown>[] => {
-            const highlighted = fake.promo.offers.get(id);
-            if (highlighted) return highlighted.active ? [{ id }] : [];
-            // In any status, as at Allegro.
-            return fake.promotions.offers
-              .filter((offer) => offer.id === id)
-              .map((offer) => ({
-                publication: { status: "ACTIVE" },
-                ...offer,
-              }));
-          }),
+        offers,
+        count: offers.length,
+        totalCount: offers.length + fake.promotions.offersTotalExtra,
       });
+    }
     if (url.startsWith("/sale/flexible-bundles")) {
       const readOffers = () =>
         fake.promotions.offers.map((offer) => ({

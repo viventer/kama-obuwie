@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { allegroRequest } from "./client";
+import { AllegroError, allegroRequest } from "./client";
 
 // Fresh reads of single offers for shoe bundles (F6). The list of offers does not give the product from the catalogue,
 // so it is read offer by offer.
@@ -11,6 +11,7 @@ const IDS_PER_REQUEST = 100;
 const TIMEOUT_MS = 30_000;
 
 const OffersSchema = z.object({
+  totalCount: z.number().int().min(0),
   offers: z.array(
     z.object({
       id: z.string(),
@@ -31,7 +32,10 @@ export type AllegroOfferState = {
   status: string;
 };
 
-/** The offers in any status, by id. One that Allegro does not know, e.g. deleted long ago, is missing from the result. */
+/**
+ * The offers in any status, by id. One that Allegro does not know, e.g. deleted long ago, is missing from the result. An
+ * answer with fewer offers than Allegro counted is an error, so a missing offer is never one that only got lost.
+ */
 export async function fetchOffersById(
   offerIds: string[],
   signal: AbortSignal,
@@ -51,6 +55,8 @@ export async function fetchOffersById(
         signal,
       }),
     );
+    if (page.offers.length < page.totalCount)
+      throw new AllegroError("Allegro zwróciło tylko część ofert", 0);
     for (const { id, name, category, stock, publication } of page.offers)
       offers.set(id, {
         id,

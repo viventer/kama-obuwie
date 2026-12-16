@@ -15,7 +15,7 @@ export type FakeBundle = {
     requiredQuantity: number;
     offers: { id: string; excludedFromDiscount: boolean }[];
   }[];
-  discount: null;
+  discount: unknown;
 };
 
 export type BundleRequest = {
@@ -37,6 +37,8 @@ export type BundleFault = {
 
 /** Rule 3: how long an offer stays taken after its bundle was deleted. Never zero, or the most important error hides. */
 const RELEASE_MS = 400;
+/** Rule 5: a second POST that comes before the first one is done creates a second bundle. */
+const CREATE_MS = 30;
 
 export function initialBundles() {
   return {
@@ -74,11 +76,15 @@ const isFree = (state: FakeBundles, offerId: string) =>
   (state.releasedAt.get(offerId) ?? 0) <= Date.now();
 
 /** Displays the bundle in every free offer of its entry slots. Only a save does it, never a delete of another (rule 2). */
-function display(state: FakeBundles, bundle: FakeBundle): void {
+function display(
+  state: FakeBundles,
+  bundle: FakeBundle,
+  free = (offerId: string) => isFree(state, offerId),
+): void {
   for (const slot of bundle.slots)
     if (slot.entryPoint)
       for (const { id } of slot.offers)
-        if (isFree(state, id)) state.displayed.set(id, bundle.id);
+        if (free(id)) state.displayed.set(id, bundle.id);
 }
 
 /** A bundle that was on Allegro before the test. The first slot is the entry, unless `entrySlots` says otherwise. */
@@ -106,6 +112,7 @@ function insert(
   state: FakeBundles,
   createdBy: FakeBundle["createdBy"],
   slots: SentSlot[],
+  discount: unknown = null,
 ): FakeBundle {
   state.created += 1;
   const id = `bundle-${state.created}`;
@@ -114,7 +121,7 @@ function insert(
     createdBy,
     createdAt: new Date(Date.now()).toISOString(),
     slots: toSlots(id, slots),
-    discount: null,
+    discount,
   };
   state.all.set(id, bundle);
   return bundle;
@@ -158,15 +165,16 @@ export async function answerBundles(
       id,
       query: request.url.searchParams,
       slots,
+      discount: request.body.discount,
     });
   if (!fault) return carryOut();
-  if (fault.carriedOut) carryOut();
+  if (fault.carriedOut) await carryOut();
   await fault.after;
   if (fault.reply === "lost") return "lost";
   return refuse(fault.reply.status, fault.reply.code, fault.reply.userMessage);
 }
 
-function answer(
+async function answer(
   state: FakeBundles,
   offers: FakeOffer[],
   request: {
@@ -174,9 +182,10 @@ function answer(
     id: string | null;
     query: URLSearchParams;
     slots: SentSlot[];
+    discount: unknown;
   },
-): Reply {
-  const { method, id, query, slots } = request;
+): Promise<Reply> {
+  const { method, id, query, slots, discount } = request;
   const known = new Map(offers.map((offer) => [offer.id, offer]));
   const toAnswer = (bundle: FakeBundle) => ({
     ...bundle,
@@ -266,11 +275,14 @@ function answer(
 
   if (bundle) {
     bundle.slots = toSlots(bundle.id, slots);
+    bundle.discount = discount;
     display(state, bundle);
     return { status: 200, body: toAnswer(bundle) };
   }
-  const created = insert(state, "USER", slots);
-  display(state, created);
+  const free = new Set(entries.filter((offer) => isFree(state, offer)));
+  await new Promise((resolve) => setTimeout(resolve, CREATE_MS));
+  const created = insert(state, "USER", slots, discount);
+  display(state, created, (offerId) => free.has(offerId));
   for (const offerId of state.hiddenOnce)
     if (state.displayed.get(offerId) === created.id)
       state.displayed.delete(offerId);

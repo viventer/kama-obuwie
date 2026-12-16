@@ -1,0 +1,197 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { createAction } from "@/server/action";
+import {
+  ApproveImportSchema,
+  ChangeIdentitySchema,
+  ConfirmReplacementSchema,
+  ConfirmUploadsSchema,
+  DraftRefSchema,
+  FindExistingModelsSchema,
+  ImportRefSchema,
+  LockSchema,
+  PostponeColorSchema,
+  PublishDraftSchema,
+  SaveDraftStageSchema,
+  SaveFixSchema,
+  SaveImportSchema,
+  SetStageDoneSchema,
+  StartReplacementSchema,
+  StartUploadsSchema,
+} from "./action-schemas";
+import { getCategoryParameters } from "./server/queries";
+import {
+  approveImport,
+  changeIdentity,
+  confirmReplacement,
+  confirmUploads,
+  createImport,
+  deleteDraft,
+  deleteImport,
+  findExistingModels,
+  lockDraft,
+  postponeColor,
+  publishDraft,
+  saveDraftStage,
+  saveFix,
+  saveImport,
+  setStageDone,
+  startReplacement,
+  startUploads,
+  unlockDraft,
+} from "./server/service";
+
+// Autosaves, the lock and uploads do not refresh the page: they run while somebody types, and the card keeps its own
+// state (`useDraftCard`). The card refreshes the router once, when it closes.
+
+export const lockDraftAction = createAction(
+  "drafts.lock",
+  LockSchema,
+  lockDraft,
+);
+
+export const unlockDraftAction = createAction(
+  "drafts.unlock",
+  LockSchema,
+  unlockDraft,
+);
+
+// ---------- Import ----------
+
+export const createImportAction = createAction(
+  "drafts.createImport",
+  z.void(),
+  (actor) => createImport(actor),
+);
+
+export const saveImportAction = createAction(
+  "drafts.saveImport",
+  SaveImportSchema,
+  saveImport,
+);
+
+export const approveImportAction = createAction(
+  "drafts.approveImport",
+  ApproveImportSchema,
+  async (actor, input) => {
+    const result = await approveImport(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const deleteImportAction = createAction(
+  "drafts.deleteImport",
+  ImportRefSchema,
+  async (actor, input) => {
+    await deleteImport(actor, input);
+    refresh();
+  },
+);
+
+/** Only reads. The import asks while the brand and the code are typed. */
+export const findExistingModelsAction = createAction(
+  "drafts.findExistingModels",
+  FindExistingModelsSchema,
+  findExistingModels,
+);
+
+// ---------- Photos ----------
+
+export const startUploadsAction = createAction(
+  "drafts.startUploads",
+  StartUploadsSchema,
+  startUploads,
+);
+
+export const confirmUploadsAction = createAction(
+  "drafts.confirmUploads",
+  ConfirmUploadsSchema,
+  confirmUploads,
+);
+
+export const startReplacementAction = createAction(
+  "drafts.startReplacement",
+  StartReplacementSchema,
+  startReplacement,
+);
+
+export const confirmReplacementAction = createAction(
+  "drafts.confirmReplacement",
+  ConfirmReplacementSchema,
+  confirmReplacement,
+);
+
+// ---------- Draft ----------
+
+export const saveDraftStageAction = createAction(
+  "drafts.saveStage",
+  SaveDraftStageSchema,
+  saveDraftStage,
+);
+
+export const setStageDoneAction = createAction(
+  "drafts.setStageDone",
+  SetStageDoneSchema,
+  setStageDone,
+);
+
+/** Only reads. The stage Parametry asks again when the category changes. */
+export const getCategoryParametersAction = createAction(
+  "drafts.getCategoryParameters",
+  z.object({ categoryId: z.string().min(1) }),
+  getCategoryParameters,
+);
+
+export const postponeColorAction = createAction(
+  "drafts.postponeColor",
+  PostponeColorSchema,
+  async (actor, input) => {
+    const result = await postponeColor(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const changeIdentityAction = createAction(
+  "drafts.changeIdentity",
+  ChangeIdentitySchema,
+  async (actor, input) => {
+    const result = await changeIdentity(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const deleteDraftAction = createAction(
+  "drafts.delete",
+  DraftRefSchema,
+  async (actor, input) => {
+    await deleteDraft(actor, input);
+    refresh();
+  },
+);
+
+// ---------- Publication ----------
+
+export const publishDraftAction = createAction(
+  "drafts.publish",
+  PublishDraftSchema,
+  async (actor, input) => {
+    const result = await publishDraft(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const saveFixAction = createAction(
+  "drafts.saveFix",
+  SaveFixSchema,
+  async (actor, input) => {
+    const result = await saveFix(actor, input);
+    refresh();
+    return result;
+  },
+);

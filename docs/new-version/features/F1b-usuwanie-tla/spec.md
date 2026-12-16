@@ -124,7 +124,7 @@ Nowych kolekcji i pól nie ma. F1b korzysta z `draftPhotos` z [F1 §9](../F1-wys
 | Firestore `draftPhotos/{id}.versions` | wersja `cutout` o stałym id `cutout`, wersja `replaced` z nowym id przy każdej podmianie | z wersją roboczą |
 | `draftPhotos/{id}.versionId` | wersja używana. Automat ustawia ją tylko wtedy, gdy nikt nie podmienił zdjęcia | jw. |
 | `draftPhotos/{id}.state`, `failure` | `processing` po wgraniu, `ready` po wyniku albo podmianie, `failed` z powodem przy błędzie danych | jw. |
-| Storage `drafts/…/{photoId}/cutout.jpg` | wynik automatu, zawsze ta sama ścieżka | jw. |
+| Storage `drafts/{photoId}/versions/cutout.jpg` | wynik automatu, zawsze ta sama ścieżka | jw. |
 | Redis `bg:*` | akcja F9 o id `cutout-{importId}` albo `cutout-{draftId}`, element = zdjęcie | według F9 |
 
 **Skąd ekran wie o błędzie po trzech próbach.** F9 nie powiadamia funkcji, że element przepadł, np. gdy padł serwer aplikacji. Dlatego pokazywany stan liczy jedna funkcja z dokumentu i listy aktywnych elementów F9 (`getActiveItems`):

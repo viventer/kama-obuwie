@@ -11,23 +11,10 @@ import {
 } from "@/components/ui/accordion";
 import { useRunAction } from "@/hooks/useRunAction";
 import { getAllegroParametersAction } from "@/modules/catalog/actions";
+import { allegroParametersToSkip } from "@/modules/catalog/constants";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
 import { ProductWithId } from "@/modules/catalog/schemas";
 import AllegroParametersSectionFormItem from "./AllegroParametersSectionFormItem";
-
-export const allegroParametersToSkip = [
-  "Rozmiar",
-  "Rozmiar (new)",
-  "Długość wkładki wew.",
-  "Kod producenta",
-  "Długość wkładki",
-  "Kolor",
-  "Odcień",
-  "Kolor dodatkowy",
-  "Rozmiar zakresowy",
-  "EAN (GTIN)",
-  "EAN",
-];
 
 export default function AllegroParametersSection({
   allegroCategoryId,

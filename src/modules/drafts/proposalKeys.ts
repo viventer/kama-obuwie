@@ -1,0 +1,10 @@
+import type { ProductDraftWithId } from "./schemas";
+
+/**
+ * The AI fields of a card, as subject keys of F0 (`[A-Za-z0-9_-]{1,200}`). F2–F5 add their functions here, and the
+ * page of the card reads the state of every key once. A section added later is not in that read: its state is "Brak".
+ */
+const SOURCES: Array<(draft: ProductDraftWithId) => string[]> = [];
+
+export const proposalKeysOf = (draft: ProductDraftWithId): string[] =>
+  SOURCES.flatMap((keysOf) => keysOf(draft));

@@ -34,7 +34,7 @@ import { signedQstashRequest } from "../../support/qstash";
 import { flushRedis } from "../../support/redis";
 import { callRouteWithRequest } from "../../support/route";
 
-// QStash is a closed port in int tests: every send fails and is swallowed, so the tests deliver the messages themselves.
+// QStash drops the connection in int tests (`fake.mode.qstash`): every send fails and is swallowed, so the tests deliver the messages themselves.
 const JOB_URL = "http://localhost:3000/api/jobs/background-actions";
 const MINUTE = 60_000;
 

@@ -276,8 +276,8 @@ Po pierwszej udanej ofercie jeden zapis ustawia w produkcie `offersIds` i `SKU` 
 | `postponeColor`, `deleteDraft`, `deleteImport` | według spec §2 i §3 |
 | `addPhotoVersion(photoId, version)` i stan obróbki | **jedyny** zapis wersji zdjęcia. Używają go F1b, F5 i „Podmień plikiem” |
 | `requestCutout(photoIds)` | miejsce wpięcia F1b, wołane po każdym wgraniu. Do scalenia F1b oznacza zdjęcia jako gotowe z wersją surową |
-| Propsy etapu | wersja robocza, `save(data)`, `disabled`, `only` (pole odblokowane w trybie poprawki), braki z identyfikatorem pola |
-| Miejsce na AI | komponent z F2–F5 dostaje wersję roboczą i `save`. Do zapisu trafia tylko zaakceptowany wynik (kryt. K20) |
+| Propsy etapu | wersja robocza, `save(data)` zwracające obietnicę, na której koniec da się poczekać (F2, F3), `disabled`, `only` (pole odblokowane w trybie poprawki), braki z identyfikatorem pola |
+| Miejsce na AI | komponent z F2–F5 dostaje wersję roboczą i `save`. Do zapisu trafia tylko zaakceptowany wynik (kryt. K20). Strona karty czyta `getProposals` (`src/modules/ai/server/queries.ts`) dla kluczy pól i podaje etapom stan propozycji w propsach, inaczej pasek AI po odświeżeniu nie zna stanu (F2–F5) |
 | `publishDraft(actor, { draftId, actionId })` | braki → identyfikatory i SKU w `publication` → kopia zdjęć → `products` i `offers` przez usługi `catalog` i `offers` → `startModelPublication`. Każdy krok powtarzalny |
 | `saveFix(actor, { draftId, field, data })` | przed pierwszą udaną ofertą zmienia wersję roboczą i dokumenty. Po niej tylko błędne pole: wspólne dane przez `saveProductPhotos`, `saveProductDescription`, `saveProductParameters` i zapis tabeli, dane koloru przez `editOffer`. Nie powstaje drugi sposób zmiany żywych ofert |
 | `closeDraft` | `onFinished` publikacji, podpięte w rejestrze operacji, bo `offers` nie może importować `drafts`. Usuwa wersję roboczą i jej pliki **po** sprawdzeniu, że kopie istnieją. Powtarzalne |

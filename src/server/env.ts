@@ -91,6 +91,12 @@ const gmcSchema = z.object({
   GOOGLE_MERCHANT_DATASOURCE: text,
 });
 
+const aiSchema = z.object({
+  AI_GATEWAY_API_KEY: text,
+  // Set in tests, where a local server stands in for AI Gateway.
+  AI_GATEWAY_BASE_URL: text.optional(),
+});
+
 // B22: the service account email used to live in NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL.
 // The old name is read as a fallback for one deployment, then this map goes away.
 const FALLBACK_NAMES: Record<string, string> = {
@@ -167,6 +173,7 @@ const qstash = createGroup("qstash", qstashSchema);
 const resend = createGroup("resend", resendSchema);
 const inpost = createGroup("inpost", inpostSchema);
 const gmc = createGroup("gmc", gmcSchema);
+const ai = createGroup("ai", aiSchema);
 
 // Firebase Admin and Redis are separate accessors: the build needs Firebase but not Redis.
 export const getFirebaseEnv = firebase.get;
@@ -177,11 +184,12 @@ export const getQstashEnv = qstash.get;
 export const getResendEnv = resend.get;
 export const getInpostEnv = inpost.get;
 export const getGmcEnv = gmc.get;
+export const getAiEnv = ai.get;
 
 /** Problems of every group, one line per group. Empty when all variables are set. */
 export function validateAllEnv(): string[] {
   const problems: string[] = [];
-  for (const group of [core, p24, allegro, qstash, resend, inpost, gmc]) {
+  for (const group of [core, p24, allegro, qstash, resend, inpost, gmc, ai]) {
     const result = group.check();
     if (!result.ok) {
       problems.push(`${group.name}: ${result.variables.join(", ")}`);

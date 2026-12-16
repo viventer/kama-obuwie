@@ -29,6 +29,7 @@ export function ConfirmPublishDialog({
   request,
   onClose,
   onStarted,
+  onRefused,
   onCloseAutoFocus,
 }: {
   open: boolean;
@@ -36,6 +37,8 @@ export function ConfirmPublishDialog({
   request: PublishRequest;
   onClose: () => void;
   onStarted: () => void;
+  /** A refusal or no answer: the data of the page may be old. */
+  onRefused: () => void;
   onCloseAutoFocus: (event: Event) => void;
 }) {
   const [sending, setSending] = useState(false);
@@ -66,6 +69,7 @@ export function ConfirmPublishDialog({
       onStarted();
       return;
     }
+    onRefused();
     setFailed({
       id: input.id,
       text: result

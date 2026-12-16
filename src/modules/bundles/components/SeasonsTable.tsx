@@ -25,8 +25,7 @@ import { capitalize, seasonLabel } from "./format";
 
 type Category = { id: string; name: string; seasons: Season[] };
 
-const same = (a: Season[], b: Season[]) =>
-  a.length === b.length && a.every((season) => b.includes(season));
+const field = (id: string, season: Season) => `${id}:${season}`;
 
 /** The table of categories of shoes and the four seasons. "Zapisz" sends only the categories that were changed. */
 export default function SeasonsTable({
@@ -36,31 +35,49 @@ export default function SeasonsTable({
 }) {
   const run = useRunAction();
   const { showToast } = useToast();
-  const [drafts, setDrafts] = useState<Record<string, Season[]>>({});
+  /** Changed fields only, one category and season each. The rest is always the newest data of the page. */
+  const [edits, setEdits] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
+  const chosenOf = ({ id, seasons }: Category): Season[] =>
+    SEASONS.filter(
+      (season) => edits[field(id, season)] ?? seasons.includes(season),
+    );
+  // Somebody else may have saved the same meanwhile: that field is not a change any more.
   const changes = Object.fromEntries(
     groups
       .flatMap((group) => group.categories)
-      .flatMap(({ id, seasons }) =>
-        drafts[id] && !same(drafts[id], seasons) ? [[id, drafts[id]]] : [],
-      ),
+      .flatMap((category) => {
+        const chosen = chosenOf(category);
+        const same = SEASONS.every(
+          (season) =>
+            chosen.includes(season) === category.seasons.includes(season),
+        );
+        return same ? [] : [[category.id, chosen]];
+      }),
   );
   const changed = Object.keys(changes).length > 0;
+
+  const toggle = (category: Category, season: Season, value: boolean) =>
+    setEdits((now) => {
+      const next = { ...now };
+      if (value === category.seasons.includes(season))
+        delete next[field(category.id, season)];
+      else next[field(category.id, season)] = value;
+      return next;
+    });
 
   const save = async () => {
     if (!changed || saving) return;
     setSaving(true);
-    const sent = changes;
-    const result = await run(saveCategorySeasonsAction(sent));
+    const sent = edits;
+    const result = await run(saveCategorySeasonsAction(changes));
     setSaving(false);
     if (!result) return;
     // The page brings the saved values. What was changed again meanwhile stays.
-    setDrafts((now) =>
+    setEdits((now) =>
       Object.fromEntries(
-        Object.entries(now).filter(
-          ([id, seasons]) => !sent[id] || !same(seasons, sent[id]),
-        ),
+        Object.entries(now).filter(([key, value]) => sent[key] !== value),
       ),
     );
     showToast("Zapisano sezony kategorii", "success");
@@ -112,7 +129,7 @@ export default function SeasonsTable({
                   </TableHead>
                 </TableRow>
                 {group.categories.map((category) => {
-                  const chosen = drafts[category.id] ?? category.seasons;
+                  const chosen = chosenOf(category);
                   return (
                     <TableRow key={category.id}>
                       <TableHead scope="row" className="font-normal">
@@ -130,18 +147,7 @@ export default function SeasonsTable({
                             checked={chosen.includes(season)}
                             aria-label={`${category.name} ${group.rootCategory.split(" ")[1]}, ${season}`}
                             onCheckedChange={(value) =>
-                              setDrafts((now) => {
-                                const before =
-                                  now[category.id] ?? category.seasons;
-                                return {
-                                  ...now,
-                                  [category.id]: SEASONS.filter((item) =>
-                                    item === season
-                                      ? value === true
-                                      : before.includes(item),
-                                  ),
-                                };
-                              })
+                              toggle(category, season, value === true)
                             }
                           />
                         </TableCell>

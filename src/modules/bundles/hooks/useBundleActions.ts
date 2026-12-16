@@ -6,7 +6,10 @@ import {
   useActionsPageOpen,
   useBackgroundActions,
 } from "@/modules/background-actions/hooks/useBackgroundActions";
-import type { ActionSummary } from "@/server/background-actions/types";
+import type {
+  ActionSummary,
+  BackgroundActionsResponse,
+} from "@/server/background-actions/types";
 import { CHECK_OPERATION_TYPE, PUBLISH_OPERATION_TYPE } from "../schemas";
 
 export const isPublishAction = (action: ActionSummary): boolean =>
@@ -14,6 +17,22 @@ export const isPublishAction = (action: ActionSummary): boolean =>
 
 const isBundleAction = (action: ActionSummary): boolean =>
   action.type === CHECK_OPERATION_TYPE || isPublishAction(action);
+
+/** The item of the newest failed check started after `since`, with its reason. A check settled by hand is not one. */
+export function failedCheckItem(
+  data: BackgroundActionsResponse | undefined,
+  since: number,
+) {
+  const [last] = (data?.actions ?? [])
+    .filter(
+      (action) =>
+        action.type === CHECK_OPERATION_TYPE &&
+        action.state === "failed" &&
+        action.startedAt > since,
+    )
+    .sort((a, b) => b.startedAt - a.startedAt);
+  return last && data?.items?.[last.id]?.[0];
+}
 
 const stampOf = ({ state, progressAt, counts }: ActionSummary) =>
   `${state}:${progressAt}:${Object.values(counts).join(",")}`;

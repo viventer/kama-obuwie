@@ -123,16 +123,18 @@ export async function deleteCategory(categoryId: string): Promise<void> {
 
 // ---------- Redis ----------
 //
-// `quantity-discounts:lock`: `<runId>:queued` after "Uruchom teraz" (the job waits in QStash), `<runId>:running` after
-//   the job took it. Two runs at once would create two discounts for a category, and Allegro does not prevent it. The
-//   run extends the lock before every DELETE and POST; after a crash it expires in 2 minutes.
+// `quantity-discounts:lock`: `<runId>:queued` after "Uruchom teraz" (the job waits in QStash), `<owner>:running` after
+//   a job took it. The owner is new for every delivery: QStash may deliver a message again while the first delivery
+//   still hangs, and with the id from the message both would hold the lock. Two runs at once would create two discounts
+//   for a category, and Allegro does not prevent it. The run extends the lock before every change; after a crash it
+//   expires in 2 minutes.
 const LOCK_KEY = "quantity-discounts:lock";
 const LOCK_SECONDS = 2 * 60;
 
-/** Takes the lock for a run: free, or queued for this very run. */
+/** Takes the lock: free, or queued for the run of this message. */
 const CLAIM_SCRIPT = `
 local current = redis.call("GET", KEYS[1])
-if not current or current == ARGV[1] .. ":queued" then
+if not current or current == ARGV[3] .. ":queued" then
   redis.call("SET", KEYS[1], ARGV[1] .. ":running", "EX", ARGV[2])
   return 1
 end
@@ -165,15 +167,24 @@ export async function queueLock(runId: string): Promise<boolean> {
   return taken === "OK";
 }
 
-export const claimLock = async (runId: string): Promise<boolean> =>
-  (await redis.eval(CLAIM_SCRIPT, [LOCK_KEY], [runId, LOCK_SECONDS])) === 1;
+/** `queuedRunId`: the run from the message, which "Uruchom teraz" queued. */
+export const claimLock = async (
+  owner: string,
+  queuedRunId = "",
+): Promise<boolean> =>
+  (await redis.eval(
+    CLAIM_SCRIPT,
+    [LOCK_KEY],
+    [owner, LOCK_SECONDS, queuedRunId],
+  )) === 1;
 
 /** False: the lock is lost and the run has to stop before its next change at Allegro. */
-export const extendLock = async (runId: string): Promise<boolean> =>
-  (await redis.eval(EXTEND_SCRIPT, [LOCK_KEY], [runId, LOCK_SECONDS])) === 1;
+export const extendLock = async (owner: string): Promise<boolean> =>
+  (await redis.eval(EXTEND_SCRIPT, [LOCK_KEY], [owner, LOCK_SECONDS])) === 1;
 
-export const releaseLock = async (runId: string): Promise<void> => {
-  await redis.eval(RELEASE_SCRIPT, [LOCK_KEY], [runId]);
+/** `owner` of a running lock, or the run id of a queued one. */
+export const releaseLock = async (owner: string): Promise<void> => {
+  await redis.eval(RELEASE_SCRIPT, [LOCK_KEY], [owner]);
 };
 
 /** A run works or waits in the queue. */

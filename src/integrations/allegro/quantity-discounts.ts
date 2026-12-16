@@ -213,6 +213,28 @@ export function isRefusal(
   );
 }
 
+/** The change may have been carried out: Allegro did not answer, or answered with an error of its own. */
+export const isUnknownOutcome = (error: unknown): boolean =>
+  error instanceof AllegroError && (error.status === 0 || error.status >= 500);
+
+/**
+ * The offers of the sent list that a refusal names, with the words of Allegro for a person (null: it gave none). Other
+ * numbers in the text are not ours to judge.
+ */
+export function refusedOffers(
+  error: AllegroError,
+  sent: readonly string[],
+): Map<string, string | null> {
+  const refused = new Map<string, string | null>();
+  for (const item of error.allegroErrors) {
+    const text = [item.message, item.details, item.userMessage].join(" ");
+    const named = new Set(text.match(/\d+/g));
+    for (const id of sent)
+      if (named.has(id)) refused.set(id, item.userMessage || null);
+  }
+  return refused;
+}
+
 export type AllegroCategorisedOffer = AllegroActiveOffer & {
   categoryId: string;
 };

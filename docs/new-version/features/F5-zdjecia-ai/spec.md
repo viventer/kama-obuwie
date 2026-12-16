@@ -261,6 +261,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | F1 K2 | `publishDraft` ustawia `isAiCoCreated: true` dla zdjęcia z polem `ai` i kopiuje plik bez przetwarzania |
 | F1 K2 | zdjęcie z polem `ai` nie ma „Podmień plikiem”, a „Gotowe” nie patrzy na propozycje |
 | F1 K2 | strona karty czyta `getProposals` dla kluczy z §5. `colorId` i `draftId` ze znaków `A-Za-z0-9_-` |
+| F1 K2 | w miejscu na AI jest już „Wgraj gotowe” dla zdjęć zrobionych poza panelem (F1 §2, decyzja z 2026-12-16). Tworzy zdjęcie z tym samym polem `ai`. F5 dokłada swoje przyciski obok i go nie usuwa |
 | F1b | pomija zdjęcia AI. Jest już w jego planie |
 | F12 | nie zmienia pól `AiImageTask` z §5 bez uzgodnienia |
 

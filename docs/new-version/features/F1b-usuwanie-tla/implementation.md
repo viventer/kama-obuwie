@@ -164,7 +164,7 @@ Do potwierdzenia przez koordynatora K2 przed startem (warunek 2):
 | `requestCutout` dostaje `actor` jako pierwszy argument | F9 zapisuje autora |
 | „Podmień plikiem” (C1) przepuszcza plik przez `prepareReplacement` przed wysłaniem. Do scalenia F1b może wysyłać go bez zmian | K7 |
 | Kafelek i okno zdjęcia mają nazwane miejsce na stan obróbki i przyciski. Okno bez „Wytnij ponownie” | spec §4 |
-| Usuwanie zdjęcia woła `settleCutout` przed usunięciem dokumentu | K14 |
+| Usuwanie zdjęcia woła `settleCutout`. **Zmiana po sprawdzeniu przez K2 (2026-12-16):** dokument zdjęcia nie znika od razu, bo usunięcie da się cofnąć (F1 kryt. K11), tylko razem z wersją roboczą albo importem. „Usunięte” znaczy więc: dokumentu nie ma **albo** zdjęcia nie ma w żadnym kolorze ani grupie. Mówi to `isPhotoInUse(photo)` z K2, a `perform` i `settleCutout` używają jej zamiast samego sprawdzenia dokumentu | K14 |
 
 ### Testy
 

@@ -90,6 +90,8 @@ Pod parametrami Allegro są trzy pola modelu:
 
 **Zdjęcia AI.** Po ostatnim zdjęciu koloru jest puste miejsce z wyborem „Miniaturka” albo „Zdjęcie w użyciu”. To jedyne dwa rodzaje. Po akceptacji miniaturka trafia na pierwsze miejsce, a zdjęcie w użyciu na koniec. Kolejność można zmienić.
 
+**Gotowe zdjęcie AI z pliku.** W tym samym miejscu jest „Wgraj gotowe” dla zdjęcia zrobionego poza panelem, np. w ChatGPT: wybór rodzaju i plik. Plik trafia do oferty bez zmian (bez usuwania tła i kadrowania, z zachowanymi metadanymi), z oznaczeniem AI, na miejsce właściwe dla rodzaju. Zastępuje zdjęcie AI tego samego rodzaju w tym kolorze. Działa bez F5 i niezależnie od limitów AI.
+
 **Tabela rozmiarów.** Wybór z wyszukiwaniem. „Dodaj nową tabelę” otwiera okno z tymi samymi polami co dziś (nazwa, charakterystyka, rozmiary z długością wkładki). Po „Dodaj tabelę” nowa tabela jest na liście i od razu wybrana.
 
 **Pytania AI w Parametrach.** AI może zadać dowolną liczbę pytań o to, czego nie widać na zdjęciach. Odpowiedzi są nad propozycjami.
@@ -123,6 +125,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 - Opis pamięta parametry, na podstawie których powstał. Gdy któryś się zmieni, Opis traci „Gotowe” i pokazuje, co się zmieniło (stara i nowa wartość). Teksty zostają bez zmian. Użytkownik poprawia je ręcznie albo uzupełnia specyfikację ponownie, a potem klika „Gotowe”. Powrót do starej wartości usuwa ostrzeżenie.
 - Akceptacji wymagają tylko nowe teksty wygenerowane przez AI. Wpisane ręcznie i zaimportowane są gotowe od razu.
 - Import z innego modelu przenosi teksty, układ i numery zdjęć. Tytuł, specyfikacja i rozmiarówka są z bieżącego modelu: gotowa specyfikacja zostaje, niegotową trzeba uzupełnić.
+- **Specyfikacja w jednym polu z innym tekstem** (zaletami albo opisem sprzedażowym; tak ma większość starych opisów): pole przechodzi w całości, a przy sekcji jest ostrzeżenie „W tym tekście jest specyfikacja modelu {marka kod}. Popraw ją albo usuń.” z wymienionymi wierszami. Ostrzeżenie znika po zmianie tekstu albo po „Sprawdzone” i nie blokuje „Gotowe”. Pole z samą specyfikacją jest pomijane.
 
 ### Część C: publikacja
 
@@ -301,6 +304,8 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-15 | Przeglądarka wysyła zdjęcia wprost do Storage (podpisany adres, CORS na zasobniku) | domyślna, przyjęta |
 | 2026-12-15 | Kolekcje `photoImports` i `draftPhotos` obok `productDrafts`. Bez nowego pola w `products`. Bez nowych zależności npm | domyślna, przyjęta |
 | 2026-12-15 | Spec i makieta D z poprawkami zaakceptowane | użytkownik |
+| 2026-12-16 | Import opisu, w którym specyfikacja jest w jednym polu z innym tekstem: całe pole przechodzi, z ostrzeżeniem. Propozycja automatycznego wycinania wierszy odrzucona | użytkownik |
+| 2026-12-16 | „Wgraj gotowe” dla zdjęcia AI zrobionego poza panelem, w miejscu na zdjęcia AI. Robi to K2, nie F5 | użytkownik |
 
 ## 6. Pytania P1–P13
 
@@ -515,6 +520,7 @@ W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Częś�
 
 **Zdjęcia i dane podstawowe** (część K2)
 - [ ] K11. Zdjęcie można dodać, usunąć, przenieść do innego koloru i ustawić w kolejności. Usunięcie i przeniesienie da się cofnąć.
+- [ ] K37. Zdjęcie AI wgrane przez „Wgraj gotowe” trafia do oferty bez zmian w pliku, z `isAiCoCreated`, i nie przechodzi przez usuwanie tła.
 - [ ] K12. Puste pole liczby par blokuje „Gotowe”, a 0 nie.
 - [ ] K13. Nowa tabela rozmiarów po dodaniu jest wybrana, ma wpisaną charakterystykę i istnieje na Allegro.
 
@@ -524,7 +530,7 @@ W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Częś�
 - [ ] K16. Sekcję można wstawić w dowolnym miejscu, przestawić i usunąć. Rozmiarówki nie da się usunąć ani edytować. Układu z dwoma tekstami nie ma.
 - [ ] K17. Numer zdjęcia, którego nie ma któryś kolor, blokuje „Gotowe” i publikację. Serwer też ją odrzuca (serwer: część K1).
 - [ ] K18. Zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie i pokazuje starą i nową wartość. Teksty i Tytuł się nie zmieniają.
-- [ ] K19. Import opisu przenosi teksty, układ i numery zdjęć, bez tytułu, specyfikacji i rozmiarówki. Nie wymaga akceptacji i da się go cofnąć.
+- [ ] K19. Import opisu przenosi teksty, układ i numery zdjęć, bez tytułu, osobnej specyfikacji i rozmiarówki. Specyfikacja połączona w jednym polu z innym tekstem przechodzi z ostrzeżeniem. Import nie wymaga akceptacji i da się go cofnąć.
 - [ ] K20. Niezaakceptowana propozycja AI nigdy nie trafia do oferty, a pusta sekcja tekstowa blokuje „Gotowe”.
 - [ ] K31. Brak producenta odpowiedzialnego blokuje „Gotowe” w Parametrach. Producent spoza konta Allegro jest zamieniany na domyślnego, a Wystawienie mówi o tym przed publikacją.
 - [ ] K32. Zmiana tytułu oferty zmienia tytuł Merchant Center tego koloru, dopóki nie zmieniono go ręcznie, a odwrotnie nigdy. Przy wyłączonym „Dodaj do Merchant Center” wpisy nie powstają.

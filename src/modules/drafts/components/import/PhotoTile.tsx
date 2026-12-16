@@ -41,6 +41,7 @@ function PhotoTile({
     <div className="group relative aspect-[8/7] w-(--tile) shrink-0">
       <button
         type="button"
+        data-photo={id}
         draggable={!disabled}
         // Read only: nothing can be selected, so a click shows the photo.
         onClick={(event) =>

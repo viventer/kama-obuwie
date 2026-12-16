@@ -146,6 +146,13 @@ export function ZoomDialog({
     <Dialog open onOpenChange={(open) => !open && onChange(null)}>
       <DialogContent
         className="md:max-w-3xl"
+        // To the photo seen last, also when the arrows left the one that was opened.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          document
+            .querySelector<HTMLElement>(`[data-photo="${CSS.escape(photoId)}"]`)
+            ?.focus();
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") step(-1);
           if (event.key === "ArrowRight") step(1);

@@ -54,3 +54,28 @@ Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 
 - Zmiana marki, kodu albo koloru cofa „Gotowe” w Tytule.
 - Słowo „krem” w tekście daje uwagę o kolorze „kremowy”.
 - Próg 3 minut w grupowaniu zdjęć do dostrojenia przy odbiorze.
+
+## Wspólny brief fali 1
+
+**Lektura przed kodem:** główny `AGENTS.md`, `docs/new-version/AGENTS.md`, `docs/architecture.md`, `docs/testing.md`, sekcje `docs/NOTES.md` o zadaniu, a w tym katalogu `spec.md`, `implementation.md` (§4–§7, §9, części K2), `tech-notes.md` i ten plik. Interfejs: także makieta D (`mockup/wystawianie-d.*`, `mockup/f1.*`) i `plan-d.md`. Potem komentarze kontraktu w `src/modules/drafts`, są wiążące.
+
+**Gałąź i środowisko.** Własna gałąź `feature/F1-wystawianie-<symbol>` z commita, z którego powstał worktree. Najpierw `npm ci --prefer-offline` i `scripts/dev-stack.sh setup` (bez `.env.local` build pada). Każde polecenie:
+`export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock TEST_SLOT=<własny>`.
+`typecheck`, `build` i testy int przez `flock /tmp/kama-heavy.lock`. Na koniec: `typecheck`, `lint`, `test:unit` i własne pliki int. Pełne `check` i E2E robi koordynator. Dev-stacka nie uruchamiaj.
+
+**Pliki.** Zmieniasz tylko swoje:
+
+| Agent | Pliki |
+|---|---|
+| S1 | `drafts/server/{drafts,imports,photos,store,queries,lock,storage,service}.ts`, `tests/int/drafts/*` (bez plików wysyłki) |
+| I1 | `drafts/components/import/*`, `drafts/client/*`, `drafts/server/uploads.ts`, `drafts/importRules.ts`, `drafts/photoGroups.ts` i ich testy, `tests/int/drafts/uploads.test.ts` |
+| C1 | `drafts/components/{list,card}/*`, `drafts/components/stages/{Photos,Basics}Stage.tsx`, `stages/photos/*` bez `PhotoProcessing.tsx`, `stages/basics/*`, w `catalog` zdjęcia (`PhotosReorder`, `uploaders/*`) i tabele rozmiarów |
+| C2 | `drafts/components/stages/{Parameters,Titles,Description}Stage.tsx`, `stages/{parameters,titles,description}/*` bez plików `*Ai.tsx`, w `catalog/components` katalogi `parameters`, `description`, `form`, w `offers` tylko wydzielenie wspólnej części z `TitlesField` i `MerchantCenterField` |
+
+Pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `actions`, `stages`, `transitions`, `description`, `colors`, `parameters`, `modelKey`, `saveQueue`, `revision`, `publicationState`, `fixtures`, `hooks/useDraftCard`, `stages/types`) zmienia koordynator. Gdy kontrakt ma lukę: rób resztę, a lukę i proponowaną zmianę opisz w odpowiedzi. Błąd, bez którego nie da się iść dalej, popraw najmniejszą zmianą w osobnym commicie i wymień go w odpowiedzi.
+
+**Zasady.** Istniejących części używaj albo wydziel z nich wspólną część, nie kopiuj. Wydzielenie nie zmienia zachowania starych ekranów. Kod, komentarze i testy po angielsku, teksty dla użytkownika po polsku ze spec i makiety. Komponenty shadcn, dostępność z klawiatury, bez `any`, bez nowych zależności, bez warstw i opcji na zapas. Mało testów, tylko z `docs/testing.md`, bez testów komponentów.
+
+**Zakazy:** wszystkie z `implementation.md` §9. W szczególności bez push i PR, bez `kama-obuwie-prod`, bez zapisu do wspólnej bazy dev, bez gołego `git stash`, bez zatrzymywania cudzych kontenerów, bez uruchamiania subagentów. Luki w bezpieczeństwie zgłoś w odpowiedzi, nie w plikach.
+
+**Odpowiedź, po polsku, do 25 linii:** gałąź i SHA, co zrobione według kryteriów, wyniki poleceń z liczbami, czego nie sprawdzono, odstępstwa od spec lub makiety, luki kontraktu, pytania. Commity kończ `Co-Authored-By: Claude <noreply@anthropic.com>`.

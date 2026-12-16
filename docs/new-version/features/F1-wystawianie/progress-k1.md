@@ -5,9 +5,10 @@ Znika przy scaleniu do `main`.
 - Warunki startu: spełnione 2026-12-15.
 - Fala 0 i 1: A1, P1 i E1 scalone na `feature/F1-publikacja`. Pełny `npm run check` zielony na `aab9628b` (72 unit, 106 int, build).
 - Review R1 i wąskie sprawdzenie poprawek: bez otwartych uwag. Scenariusze recenzenta 1-5, 7, 8 i 10 powtórzone testami int na obecnym kodzie, wyniki prawidłowe. Scenariusz 6 to znane ryzyko (pytanie 1). Uwaga o synchronizacji po sygnaturze w `docs/NOTES.md`.
-- Pełny `npm run check` zielony na `45f7ac54` (72 unit, 110 int, build).
-- Dev-stack: pierwszeństwo do następnego wolnego miejsca (orkiestrator, 2026-12-15). Nie uruchamiać trzeciego, czekać na wiadomość.
-- Zostało: E2E, V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
+- `main` z F0 (`e1032a2d` i nowsze) dołączony 2026-12-16 w `a1b38f47`. Pełny check zielony (80 unit, 134 int, build), E2E 6/6.
+- Dev-stack działa: `https://f1-publikacja-dev.kama-obuwie.pl`, baza `e2e-f1-publikacja`. V1 w toku (pracuje w tym checkoucie, nie zmieniać kodu w trakcie).
+- Token Allegro odnowić tuż przed odbiorem: `scripts/dev-stack.sh allegro-token`.
+- Zostało: V1, odbiór. W commicie scalenia `docs/NOTES.md` i `docs/architecture.md` według implementation.md §7.
 
 ## Scenariusz V1 (sandbox, stack z własną bazą)
 

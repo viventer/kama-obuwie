@@ -8,8 +8,8 @@ Plik koordynatora, znika przy scaleniu do `main`. Gałąź główna: `feature/F1
 | A1 podstawy | `feature/F11-A1` | scalone, R1 kontraktu zrobiony, poprawki koordynatora w gałęzi głównej |
 | S1 przebieg | `feature/F11-S1` | scalone |
 | U1 strona | `feature/F11-U1` | scalone |
-| R1, R2 | – | w toku, razem z pełnym `npm run check` |
-| V1 | – | po poprawkach, na dev-stacku |
+| R1, R2 | – | zrobione, poprawki w gałęzi głównej |
+| V1 | – | w toku, dev-stack z bazą `e2e-f11-rabaty-ilosciowe` |
 
 **Zasoby:** `TEST_SLOT` 6 (A1, S1, koordynator po kolei), 7 (U1). `DEV_SLOT` tego worktree to 7: gdy działa dev-stack, testów w slocie 7 nie uruchamiać.
 
@@ -17,4 +17,4 @@ Plik koordynatora, znika przy scaleniu do `main`. Gałąź główna: `feature/F1
 
 **Zmiany w plikach K1:** brak.
 
-**Otwarte pytania:** tekst okna „Przejmij”, gdy ręczny rabat już się zgadza (makieta mówi o zastąpieniu, spec §3.3: zostaje).
+**Otwarte pytania:** brak.

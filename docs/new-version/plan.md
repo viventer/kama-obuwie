@@ -110,7 +110,9 @@ Tylko obuwie. Akcesoria poza tą wersją.
 - **Implementacja:**
   - gotowe polecenia w kodzie, bez ekranu edycji i bez schematów opisu,
   - wynik w obecnej strukturze `DescriptionRow` ze zmienną `kolor`,
-  - kontekst z opisów podobnych ofert.
+  - opisy podobnych modeli są tylko wzorem stylu,
+  - w specyfikacji AI wybiera parametry, a nazwy i wartości wpisuje kod,
+  - bez osobnej makiety. Szczegóły: [F4](features/F4-opisy-ai/spec.md).
 
 ### F5. Zdjęcia z AI
 
@@ -212,6 +214,8 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-15 | F2: spec gotowa do implementacji, bez osobnej makiety. Kategorię wybiera człowiek, materiały są zawsze pytaniem, liczby i teksty nie idą do AI. Tani model (`openai/gpt-6-luna`) do parametrów, mocniejszy (Sol) dopiero do opisów F4 | projekt F2 | użytkownik |
 | 2026-12-15 | F3: spec gotowa do implementacji, bez osobnej makiety. Bez listy słów kluczowych, styl z naszych dotychczasowych tytułów, kolor nieobowiązkowy. Start z `openai/gpt-6-luna` i porównanie z `openai/gpt-6.2-sol` przy wdrożeniu | projekt F3 | użytkownik |
 | 2026-12-16 | F0 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-16 | F7 wdrożone i odebrane, w `main` | – | użytkownik |
+| 2026-12-16 | F4: spec gotowa do implementacji, bez osobnej makiety. Teksty Sol (`openai/gpt-6.2-sol`), specyfikacja Luna. Cecha bez pokrycia w danych daje uwagę, a nie blokadę | projekt F4 | użytkownik |
 | 2026-12-16 | F1b: model BEN3 (licencja MIT i DINOv3 zaakceptowana) na osobnej usłudze Cloud Run. Tylko białe tło, bez wersji przezroczystej, bez reguły na podstawkę, obecna korekta kolorów zostaje. Białe buty oceniane na produkcji | próba F1b | użytkownik |
 | 2026-12-15 | F11: spec, makieta A i plan wdrożenia gotowe. Strona z jedną tabelą kategorii, dostęp VERIFIED i ADMIN, błędy tylko w „Akcjach w tle”, bez e-maila. Start po F7 | projekt F11 | użytkownik |
 | 2026-12-15 | F6: spec gotowa do implementacji, makieta A bez ekranu „Wynik”. Automatyczny zestaw Allegro jest usuwany przed utworzeniem nowego | Allegro nie pozwala na odwrotną kolejność (test na sandboxie) | użytkownik |

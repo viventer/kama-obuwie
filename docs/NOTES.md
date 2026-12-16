@@ -114,7 +114,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Duże dane do server action tylko jako `File`/`Blob`/`FormData`** (2026-12-15, sprawdzone w logach produkcji i źródłach Next 16.5.1): React odrzuca argumenty akcji, które razem mają ponad 1e6 elementów tablic, a string w liście argumentów liczy się swoją długością (`Maximum array nesting exceeded`). Limitu nie da się zmienić w Next. Tak padało wgrywanie zdjęć w base64 powyżej ok. 750 kB. Blob się nie liczy.
 - **Edycja oferty na Allegro nie może wysyłać pola `promotion`** (2026-12-15, zgłoszenie allegro-api#4458): `emphasized: false` wyłącza opłacone wyróżnienie. `CHANGE` po `REMOVE_WITH_END_OF_CYCLE` przywraca płatne odnowienie (sprawdzone). Ważne dla F1, F6 i F11. Szczegóły: F7 `api-notes.md`.
 
-- **Allegro wymaga niektórych parametrów zależnie od marki** (2026-12-16, sandbox, F2): `requiredIf` ma „EAN (GTIN)” w 53 z 54 kategorii obuwia (347 marek) i „Model” w dwóch (i tak wymagany). Formularz parametrów zna tylko `required` i pomija EAN, a typ w `catalog/schemas.ts` mówi, że `requiredIf` to `null`. Brak wyjdzie dopiero przy publikacji. Decyzja właściciela otwarta. Szczegóły: F2 `tech-notes.md`.
+- **Allegro wymaga niektórych parametrów zależnie od marki** (2026-12-16, sandbox, F2): `requiredIf` ma „EAN (GTIN)” w 53 z 54 kategorii obuwia (347 marek) i „Model” w dwóch (i tak wymagany). Formularz parametrów zna tylko `required` i pomija EAN, a typ w `catalog/schemas.ts` mówi, że `requiredIf` to `null`. Brak wyjdzie dopiero przy publikacji. Decyzja właściciela (2026-12-16): bez obsługi. Szczegóły: F2 `tech-notes.md`.
 
 ## Środowisko i testy
 

@@ -89,6 +89,8 @@ export const parametersSubjectKey = (
 
 /** The brand is matched by the code, not by AI: its list is long and the draft knows it. */
 const BRAND = "Marka";
+/** Decided by the owner: they cannot be seen in a photo. A person fills them in as ordinary fields. */
+const NOT_FOR_AI = [BRAND, "Rozmiar US", "Rozmiar UK", "Tęgość"];
 const MAX_LIST_VALUES = 100;
 /**
  * OpenAI takes at most 1000 enum values in a schema, and the 3 values of `status` and the features count too, so a
@@ -122,7 +124,7 @@ const listOf = (parameter: AllegroProductParameter): string[] => [
 const isMultiple = (parameter: AllegroProductParameter): boolean =>
   Boolean(parameter.restrictions?.multipleChoices);
 
-/** Empty fields with a list of values, without "Marka", within the limits of spec §7. */
+/** Empty fields with a list of values, without `NOT_FOR_AI`, within the limits of spec §7. */
 export function selectAiFields(
   parameters: AllegroProductParameter[],
   draft: DraftValues,
@@ -132,7 +134,11 @@ export function selectAiFields(
   let used = 0;
   for (const parameter of requiredFirst(parameters)) {
     const { id, name, type } = parameter;
-    if (type !== "dictionary" || name === BRAND || hasValue(filled[name]))
+    if (
+      type !== "dictionary" ||
+      NOT_FOR_AI.includes(name) ||
+      hasValue(filled[name])
+    )
       continue;
     const values = listOf(parameter);
     const cost = values.length + STATUS_VALUES;

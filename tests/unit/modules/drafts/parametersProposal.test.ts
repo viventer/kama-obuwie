@@ -299,6 +299,7 @@ describe("what goes to the model", () => {
     const parameters = [
       parameter("Opcjonalny", list(10), { required: false }),
       parameter("Marka", ["Lavora"]),
+      parameter("Rozmiar US", list(2)),
       parameter("Wypełniony", list(2)),
       parameter("Liczba", [], { type: "integer" }),
       parameter("Pusta", []),

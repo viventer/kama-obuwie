@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>F11 Rabaty ilościowe: wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="rabaty-a.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="rabaty-a.js" defer></script>
+</head>
+<!-- Panele stanów są puste: rabaty-a.js rysuje w aktywnym tę samą stronę w danym momencie. -->
+<body data-variants="rabaty-a.html">
+<main class="panel-main">
+  <section data-screen="Rabaty">
+    <div data-states="zwykły dzień,pierwsze uruchomienie,trwa przebieg,po nieudanej nocy,nic do zmiany,ładowanie,błąd Allegro,brak ofert">
+      <div data-when="zwykły dzień"></div>
+      <div data-when="pierwsze uruchomienie"></div>
+      <div data-when="trwa przebieg"></div>
+      <div data-when="po nieudanej nocy"></div>
+      <div data-when="nic do zmiany"></div>
+      <div data-when="ładowanie"></div>
+      <div data-when="błąd Allegro"></div>
+      <div data-when="brak ofert"></div>
+    </div>
+  </section>
+  <section data-screen="Okno uruchomienia">
+    <div data-states="zmiany do zrobienia"><div data-when="zmiany do zrobienia"></div></div>
+  </section>
+  <section data-screen="Okno przejęcia">
+    <div data-states="jeden rabat,kilka rabatów,wszystkie naraz">
+      <div data-when="jeden rabat"></div>
+      <div data-when="kilka rabatów"></div>
+      <div data-when="wszystkie naraz"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

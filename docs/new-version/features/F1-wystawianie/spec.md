@@ -414,7 +414,7 @@ Szkic kontraktu (nazwy może doprecyzować fala 0 w K2, znaczenia nie):
 const DraftPhoto = z.object({
   id: z.string(), importId: z.string().optional(), draftId: z.string().optional(),
   fileName: z.string(), takenAt: z.string(),                 // z EXIF albo data pliku
-  rawPath: z.string().optional(), thumbPath: z.string(),     // zdjęcie AI nie ma surowego
+  rawPath: z.string().optional(), thumbPath: z.string(),     // zdjęcie AI nie ma surowego. thumbPath: JPEG, dłuższy bok 1024 px (wymaga tego F2)
   versions: z.array(z.object({ id: z.string(), path: z.string(), kind: z.enum(["cutout", "replaced", "ai"]) })),
   versionId: z.string().optional(),                          // wersja używana w karcie i w ofercie
   state: z.enum(["uploading", "processing", "ready", "failed"]), failure: z.string().optional(),

@@ -12,9 +12,23 @@ import type {
   DraftCardActions,
   DraftCardData,
 } from "@/modules/drafts/types";
+import { type CardServices, CardServicesContext } from "./cardServices";
 import DraftCard from "./DraftCard";
 
 const ANSWER_MS = 400;
+
+const NOT_HERE = async () => ({
+  ok: false as const,
+  error: {
+    code: "INVALID" as const,
+    message: "Na stronie testowej to nie działa.",
+  },
+});
+
+const SERVICES: CardServices = {
+  findExisting: async () => ({ ok: true, data: [] }),
+  putSizingTable: NOT_HERE,
+};
 
 /** The card on fixed data: saves stay in the browser and go through the same functions as on the server. */
 export default function DemoDraftCard({
@@ -25,7 +39,11 @@ export default function DemoDraftCard({
   ai: AiState | null;
 }) {
   const [actions] = useState(() => demoActions(data));
-  return <DraftCard {...props} data={data} ai={ai} actions={actions} />;
+  return (
+    <CardServicesContext value={SERVICES}>
+      <DraftCard {...props} data={data} ai={ai} actions={actions} />
+    </CardServicesContext>
+  );
 }
 
 function demoActions(data: DraftCardData): DraftCardActions {
@@ -42,14 +60,6 @@ function demoActions(data: DraftCardData): DraftCardActions {
       sizingTables: lists.sizingTables,
       parameters,
     });
-  // These change more than the card holds, e.g. they make another draft.
-  const notHere = async () => ({
-    ok: false as const,
-    error: {
-      code: "INVALID" as const,
-      message: "Na stronie testowej to nie działa.",
-    },
-  });
   return {
     saveStage: ({ change }) =>
       save((current) => changeStage(current, change, contextOf)),
@@ -60,9 +70,10 @@ function demoActions(data: DraftCardData): DraftCardActions {
           current,
         ),
       ),
-    postponeColor: notHere,
-    changeIdentity: notHere,
-    publishDraft: notHere,
+    // These change more than the card holds, e.g. they make another draft.
+    postponeColor: NOT_HERE,
+    changeIdentity: NOT_HERE,
+    publishDraft: NOT_HERE,
     setStageDone: ({ stage, done }) =>
       save((current) => markStage(current, stage, done)),
     lock: async () => ({ ok: true, data: data.lock ?? { kind: "own" } }),

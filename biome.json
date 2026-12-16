@@ -143,6 +143,7 @@
                       "@/app/**",
                       "@/modules/background-actions/**",
                       "!@/modules/background-actions/components/**",
+                      "!@/modules/background-actions/hooks/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
                       "@/server/background-actions/watchdog",
@@ -154,7 +155,7 @@
                       "**/server/ai/limits",
                       "**/server/ai/usage"
                     ],
-                    "message": "Import only the public files of a module. Background actions: only their components. AI: only its components and hooks. Their engines: only through the service."
+                    "message": "Import only the public files of a module. Background actions and AI: only their components and hooks. Their engines: only through the service."
                   },
                   {
                     "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
@@ -274,6 +275,7 @@
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
                       "@/modules/stats/**",
+                      "@/modules/promotions/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -326,6 +328,7 @@
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
                       "@/modules/stats/**",
+                      "@/modules/promotions/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -376,6 +379,7 @@
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
+                      "@/modules/promotions/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -427,6 +431,7 @@
                       "@/modules/shipping/**",
                       "@/modules/returns/**",
                       "@/modules/stats/**",
+                      "@/modules/promotions/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -458,6 +463,8 @@
         "src/modules/shipping/*schemas.ts",
         "src/modules/returns/server/**",
         "src/modules/returns/*schemas.ts",
+        "src/modules/promotions/server/**",
+        "src/modules/promotions/*schemas.ts",
         "src/modules/stats/server/**",
         "src/modules/stats/*schemas.ts"
       ],

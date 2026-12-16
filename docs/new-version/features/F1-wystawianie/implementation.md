@@ -202,7 +202,7 @@ Koniec fali: R1 przyjął kontrakt. Koordynator daje znać orkiestratorowi, że 
 
 | Wątek | Start | Jego pliki | Czego nie zmienia |
 |---|---|---|---|
-| F1b | po fali 0 | własny moduł usuwania tła, operacja F9, zapis wersji w `draftPhotos` przez usługę z §6 | schemat, import, etap Zdjęcia poza miejscem na stan obróbki |
+| F1b | po fali 0, ekran po fali 1. Przedtem koordynator K2 potwierdza ustalenia z [F1b](../F1b-usuwanie-tla/implementation.md) §6 „Od F1 K2” | `services/cutout`, `src/integrations/cutout` i pliki `cutout` w module `drafts`, operacja F9, zapis wersji w `draftPhotos` przez usługę z §6 | schemat, import, etap Zdjęcia poza miejscem na stan obróbki |
 | F2, F3 | po fali 1, F0 w `main` | `stages/ParametersStage.tsx` i `stages/TitlesStage.tsx` z podkatalogami, zadania AI, prompty | szyna karty, schemat, braki etapów |
 | F4, F5 | po scaleniu F2 albo F3 | `stages/DescriptionStage.tsx` i miejsce na AI w `PhotosStage.tsx` | jak wyżej |
 
@@ -339,7 +339,7 @@ Jedna wiadomość: adres dev-stacka, przygotowane dane i lista do przeklikania, 
 1. CORS na produkcyjnym zasobniku Storage według `tech-notes.md`. Bez tego nie wgra się żadne zdjęcie.
 2. Sprawdzić, że w starym panelu nie ma modeli w trakcie wystawiania. Migracji nie ma, a ich ekrany znikają (P12).
 3. Powiedzieć zespołowi, że nowych akcesoriów nie da się na razie wystawić w panelu.
-4. Wymagania F1b i kluczy AI opisują ich własne plany.
+4. Usuwanie tła: jednorazowa konfiguracja z [F1b](../F1b-usuwanie-tla/implementation.md) §8 **przed** pushem, inaczej nowa wersja sklepu nie wystartuje. Wymagania kluczy AI opisują ich własne plany.
 
 ## 9. Zakazy i kiedy zapytać
 

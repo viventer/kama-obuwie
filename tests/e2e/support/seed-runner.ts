@@ -21,6 +21,7 @@ import {
   SECOND_PRODUCT_ID,
   STORAGE_OBJECT,
 } from "./constants";
+import { seedPromotionSnapshot } from "./promotions";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -95,6 +96,7 @@ export async function wipeAndSeed(): Promise<void> {
     }),
     id: ADMIN_UID,
   });
+  await seedPromotionSnapshot(adminDB);
   console.log(
     `seed ${DATABASE_ID}: 1 category, 1 sizing table, 2 products, 2 DTC offers, 1 sent order, admin`,
   );

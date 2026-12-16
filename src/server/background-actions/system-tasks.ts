@@ -21,6 +21,10 @@ export const AUTOMATIC_TASKS = {
     key: "allegro-orders",
     title: "Pobieranie zamówień z Allegro",
   },
+  promotionsRefresh: {
+    key: "promotions-refresh",
+    title: "Dane do wyróżnień",
+  },
 } as const;
 
 /**

@@ -2,10 +2,14 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, expect, it, vi } from "vitest";
 import { POST as jobRoute } from "@/app/api/jobs/background-actions/route";
 import { getBundlesView } from "@/modules/bundles/server/queries";
-import { startCheck } from "@/modules/bundles/server/service";
+import {
+  startCheck,
+  startPublish,
+  updateProposal,
+} from "@/modules/bundles/server/service";
 import type { Season } from "@/modules/catalog/schemas";
 import type { Actor } from "@/server/auth/permissions";
-import { readItems } from "@/server/background-actions/store";
+import { readItems, readSummary } from "@/server/background-actions/store";
 import { addBundle } from "../../drivers/fakeBundles";
 import { fake } from "../../drivers/fakeServices";
 import { connectFakeAllegro } from "../../drivers/orders";
@@ -92,6 +96,21 @@ async function deliverCheck(actionId: string) {
   return (await readItems(actionId))[0];
 }
 
+/** Every attempt of a check whose read fails: the item and the view after the last one. */
+async function deliverFailingCheck(actionId: string) {
+  let item = await deliverCheck(actionId);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    while (item.state === "retrying") {
+      vi.setSystemTime(item.nextAttemptAt ?? 0);
+      item = await deliverCheck(actionId);
+    }
+    return { item, view: await getBundlesView(anna) };
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 it("saves the proposals of a whole read and keeps them when the next read is incomplete", async () => {
   const winter: Season[] = ["jesień", "zima"];
   const fresh = await seedModel(
@@ -164,25 +183,66 @@ it("saves the proposals of a whole read and keeps them when the next read is inc
   };
   const second = randomUUID();
   await startCheck(anna, { id: second, season: "zima", discardedEdits: [] });
-  let item = await deliverCheck(second);
-  vi.useFakeTimers({ toFake: ["Date"] });
-  try {
-    while (item.state === "retrying") {
-      vi.setSystemTime(item.nextAttemptAt ?? 0);
-      item = await deliverCheck(second);
-    }
-    expect(item).toMatchObject({
-      state: "transient_error",
-      reason: "Nie udało się pobrać wszystkich zestawów z Allegro",
-    });
-    expect(await getBundlesView(anna)).toEqual({
-      ...view,
-      checkState: expect.objectContaining({
-        status: "failed",
-        season: "zima",
-      }),
-    });
-  } finally {
-    vi.useRealTimers();
-  }
+  const failed = {
+    state: "transient_error",
+    reason: "Nie udało się pobrać wszystkich zestawów z Allegro",
+  };
+  const unchanged = (proposals = view.proposals) => ({
+    ...view,
+    proposals,
+    checkState: expect.objectContaining({ status: "failed", season: "zima" }),
+  });
+  const afterBundles = await deliverFailingCheck(second);
+  expect(afterBundles.item).toMatchObject(failed);
+  expect(afterBundles.view).toEqual(unchanged());
+
+  // Somebody else corrects the new model: a check that would drop it without consent does not start.
+  fake.bundles.fault = () => undefined;
+  const [own, ...rest] = view.proposals;
+  const slots = own.slots
+    .slice(0, 2)
+    .map(({ modelKeys }) => ({ modelKeys: [...modelKeys] }));
+  const change = { checkId: first, key: own.key, slots };
+  const edited = await updateProposal(anna, { ...change, version: 1 });
+  for (const discardedEdits of [[], [{ key: own.key, version: 1 }]])
+    await expect(
+      startCheck(anna, { id: randomUUID(), season: "zima", discardedEdits }),
+    ).rejects.toThrow("Ktoś poprawił w międzyczasie: Norden N1.");
+
+  // With the consent it starts and closes the failed one. The list of offers does not add up, so it fails too.
+  fake.promotions.offersTotalExtra = 1;
+  const third = randomUUID();
+  await startCheck(anna, {
+    id: third,
+    season: "zima",
+    // An entry too many does not matter.
+    discardedEdits: [
+      { key: own.key, version: edited.version },
+      { key: rest[0].key, version: 9 },
+    ],
+  });
+  expect((await readSummary(second))?.state).toBe("resolved");
+  expect((await getBundlesView(anna)).checkState).toEqual({
+    status: "running",
+  });
+  const afterOffers = await deliverFailingCheck(third);
+  expect(afterOffers.item).toMatchObject(failed);
+  expect(afterOffers.view).toEqual(unchanged([edited, ...rest]));
+
+  // While the model is being published, neither it nor the whole list can change.
+  await startPublish(anna, {
+    id: randomUUID(),
+    checkId: first,
+    proposals: [{ key: own.key, version: edited.version }],
+  });
+  await expect(
+    updateProposal(anna, { ...change, version: edited.version }),
+  ).rejects.toThrow("właśnie publikowana");
+  await expect(
+    startCheck(anna, {
+      id: randomUUID(),
+      season: "zima",
+      discardedEdits: [{ key: own.key, version: edited.version }],
+    }),
+  ).rejects.toThrow("Trwa publikacja");
 });

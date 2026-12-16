@@ -173,7 +173,7 @@ export function chosenSlots(
   for (const slotKeys of keys) {
     const models = slotKeys.flatMap((key) => byKey.get(key) ?? []);
     if (models.length !== slotKeys.length)
-      return "Tego modelu nie ma już wśród dostępnych. Odśwież stronę i wybierz inny.";
+      return "Tego modelu nie ma już wśród dostępnych. Sprawdź listę i wybierz inny.";
     const { category } = models[0];
     if (
       models.some(

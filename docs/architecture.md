@@ -82,6 +82,9 @@ Praca w toku nad modelem: import zdjęć (`photoImports`), wersja robocza (`prod
 - **Pliki z przeglądarki** wysyła tylko `client/uploads.ts`, w imporcie i w karcie.
 - **Wersję zdjęcia zapisuje tylko `addPhotoVersion`.** Każdy zapis `draftPhotos` ustawia `updatedAt`, bo otwarta karta pokazuje nowszy z dwóch stanów zdjęcia. Pliki leżą w `drafts/{photoId}/`, zawsze bez `makePublic`. Adresy daje `server/storage.ts`.
 - **Pole AI** dopisuje swoje klucze do `proposalKeys.ts`, a strona karty podaje etapom stan w propsie `ai`.
+- **„Wystaw”** (`server/publish.ts`) najpierw zapisuje w `publication` identyfikatory i SKU, potem kopiuje zdjęcia, tworzy `products` i `offers`, a na końcu uruchamia akcję w tle. Każdy krok można powtórzyć, więc ponowny klik kończy przerwaną próbę. Nadane raz identyfikatory zostają, bo z SKU powstaje `external.id`. Po sukcesie `closeDraft` (`onFinished` akcji) usuwa wersję roboczą i pliki, dopiero gdy istnieją kopie.
+- **Po „Wystaw” decyduje `publicationState`.** Gdy nic nie powstało, `products` i `offers` robi się od nowa z wersji roboczej: po „Popraw” od razu (`saveFix`), a zwykła zmiana w karcie usuwa je i unieważnia nieudaną akcję, żeby „Ponów” nie wystawiło starych danych. Od pierwszej oferty wersja robocza jest tylko zapisem: żywe oferty zmieniają wyłącznie usługi `offers`, których używa też panel.
+- **„Popraw”** prowadzi na `?stage=…&fix=…`. `offers` nie zna wersji roboczych, więc podaje identyfikator oferty, a strona karty zamienia go na kolor (`fixScopeOf`).
 - Stany z makiety na stałych danych: `/admin-panel/dev/drafts`, poza produkcją.
 
 ### AI (F0)

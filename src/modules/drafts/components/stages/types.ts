@@ -6,6 +6,7 @@ import type { CardStage, ProductDraftWithId } from "@/modules/drafts/schemas";
 import type {
   FixScope,
   StageContext,
+  StageField,
   StageProblem,
 } from "@/modules/drafts/stages";
 import type {
@@ -46,6 +47,8 @@ export type StageProps<S extends CardStage> = {
    * nothing. The last call wins, so one component of a stage sets it. The function stays the same between renders.
    */
   setHint(text: string | null): void;
+  /** Opens another stage, with `field` at that field. */
+  openStage(stage: CardStage, field?: StageField): void;
   /** The whole stage is read only. */
   disabled: boolean;
   /** The correction after a publication: what can be changed. Ask `isFieldDisabled`, which knows `disabled` too. */

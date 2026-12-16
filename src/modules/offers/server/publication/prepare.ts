@@ -23,6 +23,7 @@ import { adminDB } from "@/server/firebase";
 import { checkOffer } from "../store";
 import {
   hasAllegroOffers,
+  onlyColors,
   PUBLICATION_TYPE,
   parseItemKey,
   pickColorOffers,
@@ -59,15 +60,22 @@ export type PreparedOffers = Record<
  * Two calls at once, also without `ids`, give the same documents and SKUs: both write the product (an empty change), so
  * one of them waits and then reads what the other one saved.
  *
+ * `colors` (variant names) leaves the other colors of the product alone: a new color of a model that is in the shop.
+ *
  * Merchant Center is on for a color when its offer has `merchantCenterData`. With `addToMerchantCenter: false` the
  * field is absent, also after an earlier try that had it.
  */
 export async function prepareModelOffers(
   actor: Actor,
-  input: { productId: string; values: ModelOfferValues; ids?: ModelOfferIds },
+  input: {
+    productId: string;
+    values: ModelOfferValues;
+    ids?: ModelOfferIds;
+    colors?: string[];
+  },
 ): Promise<PreparedOffers> {
   authorize(actor, "panel.access");
-  const { productId, values, ids } = input;
+  const { productId, values, ids, colors } = input;
   // The transaction may run again: a color gets one new SKU.
   const newSKUs = new Map<string, string>();
 
@@ -77,7 +85,10 @@ export async function prepareModelOffers(
     if (!productDoc.exists) {
       throw new AppError("NOT_FOUND", "Produkt nie istnieje.");
     }
-    const product = { ...productDoc.data(), id: productId } as ProductWithId;
+    const product = onlyColors(
+      { ...productDoc.data(), id: productId } as ProductWithId,
+      colors,
+    );
     const offersOfProduct = (
       await transaction.get(
         adminDB.collection("offers").where("productId", "==", productId),

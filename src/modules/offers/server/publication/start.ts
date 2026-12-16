@@ -9,6 +9,7 @@ import {
   findMissingSaleTerm,
   type SavedWithWarnings,
 } from "@/modules/offers/action-schemas";
+import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 import type { OfferWithId } from "@/modules/offers/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import {
@@ -20,12 +21,10 @@ import {
 } from "@/server/background-actions/service";
 import type { ActionSummary, NewItem } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
-import {
-  DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME,
-  getResponsibleProducers,
-} from "../allegro/responsibleProducers";
+import { getResponsibleProducers } from "../allegro/responsibleProducers";
 import {
   gmcKey,
+  onlyColors,
   PUBLICATION_TYPE,
   pickColorOffers,
   publishModel,
@@ -57,15 +56,25 @@ const PRODUCERS_LIMIT_MS = 10_000;
  * of the model are marked as resolved only after the new one exists. One with a warning or a check stays: the new
  * action does not settle them.
  *
+ * `colors` (variant names): a publication of only these colors, new ones of a model that is in the shop.
+ *
  * `warnings`: Polish sentences that do not stop it, e.g. a responsible producer replaced by the default one.
  */
 export async function startModelPublication(
   actor: Actor,
-  input: { actionId: string; productId: string; draftId?: string },
+  input: {
+    actionId: string;
+    productId: string;
+    draftId?: string;
+    colors?: string[];
+  },
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
   const { actionId, productId, draftId } = input;
-  const product = await requireProduct(actor, productId);
+  const product = onlyColors(
+    await requireProduct(actor, productId),
+    input.colors,
+  );
   const sizingTable = product.sizingTableId
     ? await getSizingTable(actor, product.sizingTableId)
     : null;
@@ -117,7 +126,8 @@ export async function startModelPublication(
       name: `${name}, Merchant Center`,
     }));
 
-  if (sizeItems.length === 0) await publishModel(productId);
+  if (sizeItems.length === 0)
+    await publishModel({ productId, colors: input.colors });
   const items: NewItem[] = [...sizeItems, ...gmcItems];
   if (items.length > 0) {
     const action = await startBackgroundAction(actor, modelPublication, {
@@ -125,12 +135,16 @@ export async function startModelPublication(
       title: `Wystawianie: ${`${product.brand ?? ""} ${product.manufacturerCode}`.trim()}`,
       items,
       groups: colors,
-      settings: { productId, ...(draftId ? { draftId } : {}) },
+      settings: {
+        productId,
+        ...(draftId ? { draftId } : {}),
+        ...(input.colors ? { colors: input.colors } : {}),
+      },
     });
     refuseEndedAction(action);
   }
   // The publication has started: a failure here only leaves an old entry on the list.
-  await resolveEarlierActions(actor, actionId, productId).catch((error) =>
+  await resolveEarlierActions(actor, input).catch((error) =>
     logError("offers.resolveReplacedAction", error, productId),
   );
 
@@ -168,8 +182,11 @@ const isSizeMissing = (
 
 async function resolveEarlierActions(
   actor: Actor,
-  actionId: string,
-  productId: string,
+  {
+    actionId,
+    productId,
+    draftId,
+  }: { actionId: string; productId: string; draftId?: string },
 ): Promise<void> {
   const by = await personOf(actor);
   for (const { id, counts, settings } of await getFailedActions(
@@ -177,6 +194,8 @@ async function resolveEarlierActions(
   )) {
     const parsed = modelPublication.settings.safeParse(settings);
     if (id === actionId || parsed.data?.productId !== productId) continue;
+    // Two drafts can add a color to one model, each with a publication of its own.
+    if (parsed.data.draftId !== draftId) continue;
     if (counts.warning + counts.needs_check > 0) continue;
     await resolveReplacedAction(id, by);
   }

@@ -21,6 +21,7 @@ import {
   startModelPublication,
 } from "@/modules/offers/server/service";
 import type { Actor } from "@/server/auth/permissions";
+import type { DataError } from "@/server/background-actions/errors";
 import {
   claimItem,
   readItems,
@@ -785,6 +786,31 @@ it("a refusal leads to the screen with the wrong field, and no answer stays unkn
       fix: { href: `/admin-panel/${href}` },
     });
   }
+
+  // A draft of the new process: its card, with the only field to correct.
+  const inCard = async (path: string, colors?: string[]) => {
+    const error = new AllegroError("Odmowa", 422, [
+      { code: "X", message: "", userMessage: "Błąd", path },
+    ]);
+    const model = { offerId: "offer-1", productId, draftId: "draft-1", colors };
+    const mapped = (await toItemError(error, model)) as DataError;
+    return mapped.fix?.href;
+  };
+  const card = "/admin-panel/drafts/draft-1";
+  expect(await inCard(`${product}.name`)).toBe(
+    `${card}?stage=titles&fix=title%3Aoffer-1`,
+  );
+  expect(await inCard(`${product}.parameters`)).toBe(
+    `${card}?stage=parameters&fix=categoryId`,
+  );
+  expect(await inCard("sellingMode.price.amount")).toBe(
+    `${card}?stage=publish&fix=all`,
+  );
+  // A draft with new colors does not own the data of the model.
+  expect(await inCard(`${product}.parameters`, [BLACK])).toBe(
+    `/admin-panel/products/parameters/${productId}`,
+  );
+
   for (const status of [401, 429]) {
     expect(await map(new AllegroError("Odmowa", status))).toMatchObject({
       name: "RetryableError",
@@ -794,6 +820,52 @@ it("a refusal leads to the screen with the wrong field, and no answer stays unkn
     const error = new AllegroError("Brak odpowiedzi", status);
     expect(await map(error)).toBe(error);
   }
+});
+
+it("a new color of a model in the shop joins it with its first Allegro offer, also after an interruption", async () => {
+  const productId = await seedModel({
+    creationStage: "done",
+    offersIds: { [BLACK]: "black" },
+    SKU: { [BLACK]: "AAAA" },
+  });
+  const offer = (colorVariantName: string, SKU: string) =>
+    buildOffer({
+      productId,
+      colorVariantName,
+      SKU,
+      title: TITLES[colorVariantName],
+      availability: stock("0", "0"),
+      sellingPrices: { AL1: "199.00", DTC: "199.00" },
+      shippingRates: { AL1: { allegroId: "shipping-1" } },
+      returnPolicy: { AL1: "returns-1" },
+      impliedWarranty: { AL1: "implied-1" },
+    });
+  const save = (id: string, data: object) =>
+    adminDB.collection("offers").doc(id).set(data);
+  await save("black", offer(BLACK, "AAAA"));
+  await save("white", offer(WHITE, "BBBB"));
+  // A second document of a color that has an offer in the shop.
+  await save("stray", offer(BLACK, "CCCC"));
+
+  for (const offerId of ["white", "stray"]) {
+    const result = await setAvailabilityAsVerified({
+      offerId,
+      availability: stock("1", "0"),
+    });
+    expect(result).toEqual({ ok: true, data: { warnings: [] } });
+  }
+  const joined = { [BLACK]: "black", [WHITE]: "white" };
+  expect((await readProduct(productId))?.offersIds).toEqual(joined);
+  expect((await readProduct(productId))?.SKU?.[WHITE]).toBe("BBBB");
+
+  // The call ended after the offer and before the product.
+  const product = adminDB.collection("products").doc(productId);
+  await product.update({ offersIds: { [BLACK]: "black" } });
+  await setAvailabilityAsVerified({
+    offerId: "white",
+    availability: stock("2", "0"),
+  });
+  expect((await readProduct(productId))?.offersIds).toEqual(joined);
 });
 
 it("a responsible producer that is not on the Allegro account is a warning", async () => {

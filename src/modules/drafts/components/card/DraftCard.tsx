@@ -1,18 +1,21 @@
 "use client";
 
 import { Pencil } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { useDraftCard } from "@/modules/drafts/hooks/useDraftCard";
 import { identityScope } from "@/modules/drafts/importRules";
+import { publicationState } from "@/modules/drafts/publicationState";
 import type { CardStage, DraftStage } from "@/modules/drafts/schemas";
 import {
   type FixScope,
   isInheritedStage,
   nextStage,
   STAGE_LABELS,
+  type StageField,
 } from "@/modules/drafts/stages";
 import type {
   AiState,
@@ -20,6 +23,9 @@ import type {
   DraftCardData,
   DraftListItem,
 } from "@/modules/drafts/types";
+import FixFooter from "../result/FixFooter";
+import { openScope } from "../result/fixScope";
+import PublicationResult from "../result/PublicationResult";
 import BasicsStage from "../stages/BasicsStage";
 import DescriptionStage from "../stages/DescriptionStage";
 import ParametersStage from "../stages/ParametersStage";
@@ -27,6 +33,7 @@ import PhotosStage from "../stages/PhotosStage";
 import PublishStage from "../stages/PublishStage";
 import TitlesStage from "../stages/TitlesStage";
 import type { StageProps } from "../stages/types";
+import { focusField } from "./focusField";
 import IdentityDialog from "./IdentityDialog";
 import OpenModels from "./OpenModels";
 import SaveState from "./SaveState";
@@ -56,7 +63,7 @@ export default function DraftCard({
   actions,
   ai,
   initialStage,
-  only = null,
+  only: fix = null,
   models,
   colors = null,
 }: {
@@ -70,16 +77,26 @@ export default function DraftCard({
   /** For "Zmień". Null when Allegro did not answer. */
   colors?: AllegroShoeColors | null;
 }) {
+  const router = useRouter();
+  const only = openScope(fix, data);
   const card = useDraftCard(data, actions, only);
   const [stage, setStage] = useState(initialStage);
   const { showToast } = useToast();
   const { draft } = card;
   const problems = card.problemsOf(stage);
   const isConflict = card.status.kind === "conflict";
-  // A correction is made exactly when offers exist or may exist. Everything else locks it as well.
+  // Offers that exist or may exist lock everything but a correction.
   const isOpenToFix =
     only !== null &&
     (card.readOnly === "published" || card.readOnly === "uncertain");
+  // After a "Wystaw" that made nothing the first change of the draft takes the failed action back, so there is nothing
+  // to repeat any more and the model is published from the stage again.
+  const { publication } = data;
+  const hasResult =
+    publication !== null &&
+    (publicationState(publication) !== null ||
+      (publication.action !== null && draft.revision === data.draft.revision));
+  const isResult = stage === "publish" && hasResult && !only;
   const isReadOnly =
     isConflict ||
     isInheritedStage(draft, stage) ||
@@ -104,7 +121,15 @@ export default function DraftCard({
     };
   }, []);
 
-  const openStage = (next: CardStage) => {
+  /** The field to show when its stage has opened. */
+  const awaited = useRef<StageField>(undefined);
+  useEffect(() => {
+    if (awaited.current) focusField(awaited.current);
+    awaited.current = undefined;
+  }, [stage]);
+
+  const openStage = (next: CardStage, field?: StageField) => {
+    awaited.current = field;
     setStage(next);
     // Keeps the stage after a refresh without reading the page again.
     const url = new URL(window.location.href);
@@ -136,6 +161,28 @@ export default function DraftCard({
     if (newestStage.current === current) openStage(nextStage(draft, current));
   };
 
+  /** Reads the model again, so nothing of the correction is left. */
+  const leaveFix = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("fix");
+    url.searchParams.set("stage", "publish");
+    router.push(`${url.pathname}${url.search}`);
+    router.refresh();
+  };
+  const saveFix = async () => {
+    const answer = await card.saveFix();
+    if (!answer) return;
+    if (!answer.ok) {
+      // A conflict has its own banner.
+      if (answer.reason !== "conflict") showToast(answer.message, "error");
+      return;
+    }
+    for (const warning of answer.data.warnings)
+      showToast(warning, "default", 12_000);
+    showToast("Zapisano poprawkę. Kliknij „Ponów”.", "success");
+    leaveFix();
+  };
+
   const thumbId = draft.colors[0]?.photoIds[0];
   const thumb = card.photos.find(({ id }) => id === thumbId);
 
@@ -158,6 +205,7 @@ export default function DraftCard({
         actions={actions}
         updatePhotos={card.updatePhotos}
         setHint={setStageHint}
+        openStage={openStage}
         disabled={isReadOnly}
         only={only}
         problems={problems}
@@ -218,16 +266,38 @@ export default function DraftCard({
           status={card.status}
           readOnly={card.readOnly}
           lock={card.lock}
-          publication={data.publication}
-          isFixing={only !== null}
+          publication={publication}
+          only={only}
+          isResult={isResult}
+          onShowResult={hasResult ? () => openStage("publish") : null}
         />
-        <fieldset
-          disabled={isReadOnly}
-          aria-label={STAGE_LABELS[stage]}
-          className="flex min-w-0 flex-col gap-4"
-        >
-          {renderStage(stage)}
-        </fieldset>
+        {isResult ? (
+          <PublicationResult
+            draft={draft}
+            publication={publication}
+            sizingTable={card.context.sizingTable}
+            isLocked={isConflict || card.readOnly === "locked"}
+            models={models}
+            run={card.run}
+            publishDraft={actions.publishDraft}
+          />
+        ) : (
+          <fieldset
+            disabled={isReadOnly}
+            aria-label={STAGE_LABELS[stage]}
+            className="flex min-w-0 flex-col gap-4"
+          >
+            {renderStage(stage)}
+          </fieldset>
+        )}
+        {only && (
+          <FixFooter
+            isReadOnly={isReadOnly}
+            problems={problems}
+            onSave={saveFix}
+            onDiscard={leaveFix}
+          />
+        )}
         {stage !== "publish" && !only && (
           <StageFooter
             key={stage}

@@ -27,6 +27,8 @@ const PublicationSettingsSchema = z.object({
   productId: z.string().min(1),
   /** The draft of the new listing process (K2). Decides where "Popraw" leads. */
   draftId: z.string().min(1).optional(),
+  /** Only these colors (variant names), new ones of a model that is in the shop. */
+  colors: z.array(z.string()).optional(),
 });
 
 /** Allegro lists a new offer with a delay: about 1–2.4 s in the sandbox, the rest is a margin. */
@@ -69,9 +71,9 @@ export const modelPublication: ModelPublication &
     },
   },
 
-  async perform(item, { actionId, settings: { productId }, signal }) {
+  async perform(item, { actionId, settings, signal }) {
     const { offerId, size } = parseItemKey(item.key);
-    if (size === null) return addColorToGmc(offerId, productId, signal);
+    if (size === null) return addColorToGmc(offerId, settings, signal);
 
     let created: Awaited<ReturnType<typeof createMissingSizeOffer>>;
     try {
@@ -80,15 +82,15 @@ export const modelPublication: ModelPublication &
         lockOwner: `${actionId}:${item.key}`,
       });
     } catch (error) {
-      throw await toItemError(error, { offerId, productId });
+      throw await toItemError(error, { offerId, ...settings });
     }
     const { allegroId, warning } = created;
     if (!allegroId) return { text: "Bez oferty, stan 0" };
-    await publishModel(productId, offerId);
+    await publishModel(settings, offerId);
     return describe(allegroId, warning);
   },
 
-  async verify(item, { settings: { productId }, signal }) {
+  async verify(item, { settings, signal }) {
     const { offerId, size } = parseItemKey(item.key);
     if (size === null) return { status: "not_done" };
     let allegroId = await findSizeOffer(offerId, size, signal);
@@ -100,7 +102,7 @@ export const modelPublication: ModelPublication &
     const { warning } = await connectSizeOffer(offerId, size, allegroId, {
       signal,
     });
-    await publishModel(productId, offerId);
+    await publishModel(settings, offerId);
     return { status: "done", result: describe(allegroId, warning) };
   },
 
@@ -111,10 +113,10 @@ export const modelPublication: ModelPublication &
       pattern: "^\\d{10,11}$",
       hint: "Bez numeru nie połączymy oferty z naszym stanem i ceną.",
     },
-    async confirm(item, number, { settings: { productId }, signal }) {
+    async confirm(item, number, { settings, signal }) {
       const { offerId, size } = parseItemKey(item.key);
       const refuse = (reason: string) =>
-        dataError(reason, "offer", { offerId, productId });
+        dataError(reason, "offer", { offerId, ...settings });
       if (size === null) {
         throw await refuse(
           "Wpis w Merchant Center nie ma numeru oferty. Wybierz „Nie wykonało się, ponów”: ponowne dodanie tylko go zastąpi.",
@@ -141,7 +143,7 @@ export const modelPublication: ModelPublication &
       const { warning } = await connectSizeOffer(offerId, size, number, {
         signal,
       });
-      await publishModel(productId, offerId);
+      await publishModel(settings, offerId);
       return describe(number, warning);
     },
   },
@@ -173,13 +175,13 @@ const describe = (allegroId: string, warning?: string): PerformResult => ({
 /** The entry leads to the page of the product, so the model has to be in the shop first. */
 async function addColorToGmc(
   offerId: string,
-  productId: string,
+  settings: z.infer<typeof PublicationSettingsSchema>,
   signal: AbortSignal,
 ): Promise<PerformResult> {
   const offer = await requireOffer(offerId);
   const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
-    productId,
+    settings.productId,
   );
   const isInShop =
     product?.creationStage === "done" &&
@@ -193,7 +195,10 @@ async function addColorToGmc(
     if (!(error instanceof AppError)) throw error;
     // Google refused or did not answer. Adding again only replaces the entry.
     if (error.code === "EXTERNAL") throw new RetryableError(error.message);
-    throw await dataError(error.message, "parameters", { offerId, productId });
+    throw await dataError(error.message, "parameters", {
+      offerId,
+      ...settings,
+    });
   }
   return GMC_RESULT;
 }

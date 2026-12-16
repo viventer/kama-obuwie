@@ -16,7 +16,8 @@ Dwa przebiegi na sandboxie przez `createMissingSizeOffer`: 13 ofert dwóch kolor
 
 - Rozmiar jest parametrem produktu, więc osobny produkt na rozmiar jest prawidłowy. Równoległość nie tworzy dodatkowych.
 - **Wniosek dla P1:** nie trzeba czekać na pierwszy rozmiar koloru. `parallelism: 4` zostaje.
-- Uwaga poza K1: Allegro potrafi podpiąć ofertę pod produkt, który już jest w katalogu. Rozmiar 43 dostał produkt z innego testu, z innym kodem producenta, a rozmiary 41 i 42 obu kolorów dostały te same produkty, choć jeden kolor powstawał po kolei. Reguły dopasowania nie znamy. Marka w testach to „bez marki”, co może mieć znaczenie (przypuszczenie).
+- Uwaga poza K1: Allegro potrafi podpiąć ofertę pod produkt, który już jest w katalogu. Rozmiar 43 dostał produkt z innego testu, z innym kodem producenta, a rozmiary 41 i 42 obu kolorów dostały te same produkty, choć jeden kolor powstawał po kolei. Reguły dopasowania nie znamy. Marka w testach to „bez marki” i to ona ma znaczenie (niżej).
+- **„Bez marki” a limit 5 ofert na produkt** (sandbox, 2026-12-16): przy tej marce Allegro podpięło ofertę pod produkt innego modelu mimo innego kodu producenta, koloru, materiału i tytułu, a potem odmówiło: `offerCounter`, „max 5 ofert do jednego produktu”. Po zmianie samej marki na „Rieker” powstał nowy produkt. Aplikacja wysyła „bez marki” także za markę „inna”. Produkcja niesprawdzona. W danych testowych podawaj zwykłą markę.
 
 ### Kiedy `external.id` znajduje świeżą ofertę
 

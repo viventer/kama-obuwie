@@ -230,7 +230,7 @@ Aktualizuje orkiestrator po każdej zmianie. Kolumna „Wątek” zawiera link.
 | 3B–3F | F1b, F2–F5 · wdrożenie | nie zaczęte. Plany czytają z `feature/F1-wystawianie`, nie z `main`: K2 poprawia tam F1b §6 i F5. Przy publikacji zdjęć AI obowiązkowo `isAiCoCreated: true` (F5 `spec.md` §9) | – | – | 3A |
 | 3G | F6 · wdrożenie | nie zaczęte. Rusza po scaleniu 4C: wspólne pliki Allegro i limit dwóch dev-stacków | – | – | 4C |
 | 4A, 4B | F8, F10 · wdrożenie | nie zaczęte | – | – | etap 3 (4A może wcześniej) |
-| 4C | F11 · wdrożenie | fala 1 scalona na gałęzi, `npm run check` zielone, trwają poprawki po review. Potem V1 na dev-stacku. TEST_SLOT 6–7 | [F11 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:168438d968506fd182ff4077dbb352880f277545c04f34d277eaec37381a4fd0) | `feature/F11-rabaty-ilosciowe` | agent |
+| 4C | F11 · wdrożenie | poprawki po review gotowe, `main` z K1 dołączony, `npm run check` zielone, trwa V1 na sandboxie (dev-stack F11). Potem odbiór. TEST_SLOT 6–7 | [F11 · wdrożenie](t3-thread://v2/57d24181-5261-46b6-bf91-e1913e330e1a/mcp:launch:168438d968506fd182ff4077dbb352880f277545c04f34d277eaec37381a4fd0) | `feature/F11-rabaty-ilosciowe` | agent |
 
 **`npm run check` na `main`** orkiestrator uruchamia w osobnym worktree `~/.t3/worktrees/kama-obuwie/orchestrator-main-check` (`git checkout --detach main`, `TEST_SLOT=15`). W głównym checkoucie lint pada, bo w `.claude/worktrees/` leży obcy worktree z własnym `biome.json` (`chore/prod-data-check`). Worktree usunęło sprzątanie 2026-12-15, trzeba go odtworzyć przed następnym użyciem (`scripts/dev-stack.sh setup`, `npm ci`).
 

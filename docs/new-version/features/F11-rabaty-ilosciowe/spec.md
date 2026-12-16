@@ -56,7 +56,7 @@ Przy rabacie spoza systemu. Po kliknięciu i potwierdzeniu rabat staje się zarz
 
 - Gdy kategoria ma kilka ręcznych rabatów, w tym na pojedyncze oferty, „Przejmij” obejmuje wszystkie naraz.
 - Rabatu obejmującego kilka kategorii nie da się przejąć. Wiersz mówi, co usunąć w Allegro.
-- „Przejmij” niczego nie zmienia na Allegro od razu.
+- „Przejmij” niczego nie zmienia na Allegro od razu. Gdy ręczny rabat już się zgadza, okno mówi, że zostanie bez zmian.
 - Od 2 kategorii do przejęcia nad tabelą jest „Przejmij wszystkie (N)” z jednym oknem i listą kategorii.
 - Serwer czyta rabaty z Allegro na nowo i przejmuje tylko te, które nadal należą do tej kategorii.
 
@@ -77,14 +77,16 @@ Zadanie porównuje stan docelowy z faktycznym i poprawia różnice. Nie śledzi 
 | Aktywna oferta jest w rabacie spoza systemu | Nic, powód w tabeli |
 | Mniej niż 2 aktywne oferty | Nic. Rabat zarządzany zostaje, Allegro samo go wstrzymuje |
 | Ponad 1000 aktywnych ofert | Błąd kategorii |
+| Brak rabatu zarządzanego, a bez ofert pominiętych (§4.2) zostają mniej niż 2 | Nic, powód w tabeli. |
 | Brak rabatu zarządzanego | Utwórz |
 | Więcej niż jeden rabat zarządzany | Przebuduj |
 | Procent inny niż w ustawieniach albo próg inny niż 2. przedmiot (po przejęciu) | Przebuduj |
 | Aktywna oferta poza rabatem i nie na liście pominiętych (§4.2) | Przebuduj |
 | W pozostałych przypadkach | Nic |
 
+   **Oferta zajęta przez inną kategorię.** Gdy stara kategoria nie może oddać przeniesionej oferty (ma też ręczny rabat albo ponad 1000 ofert), nowa kategoria działa bez tej oferty: nie wysyła jej i nie liczy do „poza rabatem” ani do wymaganych 2 ofert. Strona mówi, która kategoria ją trzyma. Ponad 1000 aktywnych ofert to błąd także przy przeniesionej ofercie, chyba że kategoria jest wykluczona.
 5. Przed każdym `DELETE` i `POST` przedłuż blokadę. Utracona blokada kończy przebieg. Po 4 minutach nie zaczynaj następnej kategorii: przebieg kończy się błędem, a następne dostarczenie robi resztę.
-6. Błąd jednej kategorii nie zatrzymuje pozostałych.
+6. Błąd jednej kategorii nie zatrzymuje pozostałych. **Bezpiecznik:** gdy kategoria straciła rabat, bo Allegro nie odpowiada albo odrzuca wszystkie żądania (5xx, 429, 401, 403), przebieg nie zaczyna kolejnych przebudów. Tworzenie i usuwanie idą dalej, a przebudowy robi następne dostarczenie.
 7. Zapisz wynik ostatniego przebiegu i zgłoś go do F9 (§4.3).
 
 ### 4.1. Przebudowa bez utraty rabatu
@@ -100,7 +102,9 @@ Rabatu nie da się zmienić ani utworzyć nowego przed usunięciem starego ([api
 |---|---|---|
 | kroku 1 | stary rabat bez nowych ofert | przebudowuje |
 | kroku 2 | kategoria bez rabatu | tworzy |
-| kroku 3, także gdy `POST` nie odpowiedział | nieznany rabat, który pasuje do zamiaru: ten sam procent, oferty zawarte w jego liście, utworzony nie wcześniej niż minutę przed zamiarem | uznaje go za zarządzany |
+| kroku 3, także gdy `POST` nie odpowiedział | nieznany rabat, który pasuje do zamiaru: ten sam procent, oferty zawarte w jego liście, utworzony nie wcześniej niż minutę przed zamiarem i nie później niż 10 minut po nim | uznaje go za zarządzany i zapisuje jego identyfikator |
+
+Po jednoznacznej odmowie `POST` zamiar jest kasowany. Bez tego ręczny rabat założony kilka dni później mógłby zostać uznany za nasz. Zamiar zapisuje się razem z bieżącymi `promotionIds`.
 
 Następny przebieg nie czeka do rana: QStash dostarcza nieudaną wiadomość ponownie po 12 s, potem 2,5 min i 30 min ([dokumentacja](https://upstash.com/docs/qstash/features/retry)). Blokada wygasa po 2 min, więc po padnięciu serwera kategoria odzyskuje rabat po ok. 3 min, a w najgorszym razie po pół godziny.
 
@@ -108,8 +112,8 @@ Następny przebieg nie czeka do rana: QStash dostarcza nieudaną wiadomość pon
 
 Stary rabat jest już wtedy usunięty, więc liczy się szybki powrót jakiegokolwiek rabatu:
 
-1. **Oferta zakończyła się w międzyczasie** (`InactiveOfferException`): pobierz aktywne oferty jeszcze raz i powtórz `POST`, najwyżej 2 razy.
-2. **Treść błędu wskazuje oferty z naszej listy:** powtórz `POST` raz bez nich i zapisz je jako **pominięte** z powodem. Pominięta oferta nie wywołuje przebudowy co noc. Próbuje wejść przy każdej następnej przebudowie kategorii. Strona pokazuje ją przy liczbie ofert.
+1. **Oferta zakończyła się w międzyczasie** (`InactiveOfferException`): odczekaj 3 s (lista aktywnych ofert spóźnia się ok. 1 s), pobierz aktywne oferty jeszcze raz i powtórz `POST`, najwyżej 2 razy.
+2. **Treść błędu wskazuje oferty z naszej listy:** powtórz `POST` raz bez nich i zapisz je jako **pominięte** z powodem. Pominięta oferta nie wywołuje przebudowy co noc. Próbuje wejść przy każdej następnej przebudowie kategorii. Strona pokazuje ją przy liczbie ofert. Odmowa, która wymienia całą wysłaną listę, nie wskazuje żadnej oferty (punkt 3).
 3. **Inna odmowa:** przywróć ostatnią przyjętą listę, tylko aktywne oferty, z procentem z ustawień. Kategoria liczy się jako nieudana.
 4. **Przywrócenie też się nie udało:** kategoria jest bez rabatu. Powód zaczyna się od „BEZ RABATU”, a następne dostarczenie próbuje od nowa.
 
@@ -119,6 +123,8 @@ Jedno zadanie automatyczne `quantity-discounts` o tytule „Rabaty ilościowe na
 
 - Błąd pobrania albo co najmniej jednej kategorii: `reportTaskFailure` i odpowiedź 500. Powód wymienia kategorie, najpierw te bez rabatu: „BEZ RABATU: Damskie › Sandały. Nieudane: Męskie › Półbuty (Allegro nie odpowiedziało)”.
 - Udany przebieg: `reportTaskSuccess` usuwa wpis. Noc przy wyłączonym automacie niczego nie zgłasza.
+- **Jedna próba na noc:** gdy wszystkie błędy to jednoznaczne odmowy listy, a poprzedni rabat udało się przywrócić, zadanie zgłasza błąd, ale odpowiada 200. Powtórka tej samej nocy dałaby ten sam wynik i znów zdjęła dobry rabat.
+- Błąd pobrania nie ukrywa kategorii bez rabatu: powód wymienia te, które poprzedni przebieg zostawił w trakcie zmiany.
 - Powód mieści się w 300 znakach: najpierw kategorie bez rabatu, a reszta jako „i 5 innych”.
 - Zajęta blokada: odpowiedź 500 bez zgłoszenia, bo inny przebieg właśnie pracuje.
 - „Ponów” w „Akcjach w tle” robi to samo co „Uruchom teraz”.
@@ -152,12 +158,12 @@ Jedno zadanie automatyczne `quantity-discounts` o tytule „Rabaty ilościowe na
 
 | Dokument | Pola |
 |---|---|
-| `quantityDiscountSettings/main` | `enabled`, `percentage`, `excludedCategoryIds`, `updatedAt`, `updatedBy`, `lastRun` (`at`, `created`, `rebuilt`, `removed`, `failed`) |
-| `quantityDiscounts/<categoryId>` | `promotionIds` (zarządzane), `acceptedOfferIds` (w kolejności; po przejęciu oferty przejętych rabatów), `skipped` (`offerId`, `reason`), `pending` (`offerIds`, `percentage`, `at`) albo brak, `updatedAt` |
+| `quantityDiscountSettings/main` | `enabled`, `percentage`, `excludedCategoryIds`, `updatedAt`, `updatedBy`, `lastRun` (`at`, `created`, `rebuilt`, `removed`, `failed`, `unchanged`, `error`: powód przerwania całego przebiegu albo brak) |
+| `quantityDiscounts/<categoryId>` | `promotionIds` (zarządzane), `takenOver` (czy to przejęte rabaty ręczne, których przebieg jeszcze nie zastąpił), `acceptedOfferIds` (w kolejności; po przejęciu oferty przejętych rabatów), `skipped` (`offerId`, `reason`), `pending` (`offerIds`, `percentage`, `at`) albo brak, `updatedAt` |
 
 Brak dokumentu ustawień = automat wyłączony, 15%, bez wykluczeń. Dokument kategorii ma najwyżej ok. 40 kB (1000 ofert w dwóch listach).
 
-**Redis:** `quantity-discounts:lock`, wartość `<runId>:queued` albo `<runId>:running`, wygasa po 2 min, przedłużana przed każdym `DELETE` i `POST`. Wartość `queued` ustawia kliknięcie, żeby strona od razu pokazała „Trwa uruchomienie”.
+**Redis:** `quantity-discounts:lock`, wartość `<runId>:queued` albo `<właściciel>:running` (każde dostarczenie ma własny identyfikator, żeby zawieszone nie uznało blokady następnego za swoją), wygasa po 2 min, przedłużana przed każdym `DELETE` i `POST`. Wartość `queued` ustawia kliknięcie, żeby strona od razu pokazała „Trwa uruchomienie”.
 
 **Zod:** `percentage` całkowite, 15–30. `offerIds` najwyżej 1000. `categoryId` z samych cyfr.
 
@@ -236,5 +242,7 @@ Brak.
 | 2026-12-15 | „Przejmij wszystkie” nad tabelą od 2 kategorii | użytkownik |
 | 2026-12-15 | Makieta A zaakceptowana | użytkownik |
 | 2026-12-15 | Ustalenia agenta z testów i przeglądu: zamiar i ostatnia przyjęta lista zamiast kopii rabatu, własna blokada w Redis, model z `external.id` bez czytania Firestore, kategorie z przeniesioną ofertą najpierw, limit 4 min na przebieg | agent, do weta |
+| 2026-12-16 | Po review kontraktu: pola `takenOver`, `unchanged` i `error`; oferta zajęta przez inną kategorię jest pomijana, a nie blokuje kategorii; zamiar ważny 10 minut; mniej niż 2 przyjmowane oferty to „nic” z powodem, bez alarmu co noc | użytkownik |
+| 2026-12-16 | Po review kodu: bezpiecznik zatrzymujący przebudowy, gdy Allegro nie przyjmuje nowych rabatów; jedna próba na noc przy trwałej odmowie; osobne zdanie w oknie „Przejmij”, gdy rabat już się zgadza. Przy ofertach wskazywanych po jednej zostaje jedna powtórka | użytkownik |
 
 Otwartych pytań brak. Niesprawdzone zachowania Allegro: [api-notes.md](api-notes.md), „Niesprawdzone”.

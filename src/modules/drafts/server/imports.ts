@@ -144,8 +144,6 @@ async function requireNoProblems(
       existing: key ? models.existing(key) : [],
       cards: saved.cards,
     }).map(({ message }) => message);
-    // Only hyphens and spaces: such a model could not be found again.
-    if (!key && messages.length === 0) messages.push("marka albo kod");
     if (messages.length === 0) return [];
     const name =
       [card.brand, card.manufacturerCode].filter(Boolean).join(" ") ||

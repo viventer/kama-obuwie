@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import ImportScreen from "@/modules/drafts/components/import/ImportScreen";
 import { getImport } from "@/modules/drafts/server/queries";
@@ -11,7 +11,8 @@ export default async function ImportPage({
 }) {
   const actor = await requirePageUser();
   const data = await getImport(actor, (await params).id);
-  if (!data) notFound();
+  // Approving the last model or deleting ends the import, also while this page is open.
+  if (!data) redirect("/admin-panel/drafts");
 
   return (
     <>

@@ -18,6 +18,8 @@ interface Mode {
   allegroCreate: "ok" | "stalled";
   /** ignored never answers a PATCH of an offer and changes nothing. */
   allegroPatch: "ok" | "ignored";
+  /** reject refuses a new sizing table; lost creates it and drops the response. */
+  allegroSizingTable: "ok" | "lost" | "reject";
   /** The offer list, searched by `external.id`. */
   allegroSearch: "ok" | "down";
   /** The order events read by the orders import. */
@@ -48,6 +50,24 @@ export type PromoFault = {
   reply: "ok" | "lost" | number;
   /** Answers only after this resolves. */
   after?: Promise<void>;
+};
+
+export type FakeDiscount = {
+  id: string;
+  percentage: number;
+  offerIds: string[];
+  createdAt: string;
+};
+export type DiscountRequest = {
+  method: "GET" | "POST" | "DELETE";
+  /** Of the list sent (POST) or of the discount (DELETE). */
+  offerIds: string[];
+};
+/** What happens to one request about a quantity discount. Without it Allegro carries it out and answers. */
+export type DiscountFault = {
+  carriedOut: boolean;
+  /** "lost" drops the connection. */
+  reply: "lost" | { status: number; code: string; userMessage?: string };
 };
 
 /** A 1 x 1 PNG. */
@@ -85,6 +105,8 @@ function initialState() {
     beforeAllegroCreate: null as (() => Promise<void>) | null,
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
+    /** Sizing tables Allegro holds, as they were sent, by their id. */
+    sizingTables: new Map<string, Record<string, unknown>>(),
     /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
     promo: {
       offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
@@ -94,6 +116,18 @@ function initialState() {
         _request: PromoRequest,
         _offerId: string,
       ): PromoFault | undefined => undefined,
+    },
+    /**
+     * Quantity discounts with the rules of the real Allegro (F11 api-notes.md): an offer in one discount only, active
+     * offers only (those in `promotions.offers`), no change of a discount.
+     */
+    quantityDiscounts: {
+      all: new Map<string, FakeDiscount>(),
+      created: 0,
+      fault: (
+        _request: DiscountRequest,
+      ): DiscountFault | undefined | Promise<DiscountFault | undefined> =>
+        undefined,
     },
     sessions: new Map<
       string,
@@ -106,6 +140,7 @@ function initialState() {
       allegro: "ok",
       allegroCreate: "ok",
       allegroPatch: "ok",
+      allegroSizingTable: "ok",
       allegroSearch: "ok",
       allegroEvents: "ok",
       allegroRefund: "ok",
@@ -428,6 +463,22 @@ async function startFakeServices(): Promise<FakeServices> {
         images: ["https://example.invalid/allegro.jpg"],
         ...fake.allegroOffers.get(url.split("/")[3]),
       });
+    if (url === "/sale/size-tables-templates")
+      return send(200, {
+        templates: [{ id: "shoes", name: "Obuwie - wkładka" }],
+      });
+    if (req.method === "GET" && url === "/sale/size-tables")
+      return send(200, {
+        tables: [...fake.sizingTables].map(([id, table]) => ({ id, ...table })),
+      });
+    if (req.method === "POST" && url === "/sale/size-tables") {
+      if (fake.mode.allegroSizingTable === "reject") return send(422, refused);
+      const id = `table-${fake.sizingTables.size + 1}`;
+      fake.sizingTables.set(id, body);
+      if (fake.mode.allegroSizingTable === "lost")
+        return void req.socket.destroy();
+      return send(201, { id });
+    }
     if (req.method === "POST" && url === "/payments/refunds") {
       if (fake.mode.allegroRefund === "reject")
         return send(422, { errors: [{ code: "ERROR", message: "refused" }] });
@@ -474,6 +525,93 @@ async function startFakeServices(): Promise<FakeServices> {
         });
       res.setHeader("content-type", "application/pdf");
       return void res.end("%PDF-1.4 fake label");
+    }
+    if (url.startsWith("/sale/loyalty/promotions")) {
+      const { quantityDiscounts: state } = fake;
+      const { pathname, searchParams } = new URL(url, fake.url);
+      const active = new Set(fake.promotions.offers.map(({ id }) => id));
+      const toAnswer = ({
+        id,
+        percentage,
+        offerIds,
+        createdAt,
+      }: FakeDiscount) => {
+        const offers = offerIds
+          .filter((o) => active.has(o))
+          .map((o) => ({ id: o }));
+        return {
+          id,
+          createdAt,
+          status: offers.length < 2 ? "SUSPENDED" : "ACTIVE",
+          benefits: [
+            {
+              specification: {
+                configuration: { percentage: String(percentage) },
+                trigger: { forEachQuantity: 2, discountedNumber: 1 },
+              },
+            },
+          ],
+          offerCriteria: [{ type: "CONTAINS_OFFERS", offers }],
+        };
+      };
+      const refuse = (status: number, code: string, message = code) =>
+        send(status, { errors: [{ code, message, userMessage: message }] });
+
+      const method = req.method ?? "";
+      if (method !== "GET" && method !== "POST" && method !== "DELETE")
+        return refuse(422, "CannotChangeBenefitOfType");
+      const id = pathname.split("/")[4] ?? "";
+      const [criterion] = (body.offerCriteria ?? []) as {
+        offers: { id: string }[];
+      }[];
+      const sent = criterion?.offers.map((offer) => offer.id) ?? [];
+      const fault = await state.fault({
+        method,
+        offerIds:
+          method === "DELETE" ? (state.all.get(id)?.offerIds ?? []) : sent,
+      });
+      let answer = () => send(204, {});
+      if (fault?.carriedOut !== false) {
+        if (method === "GET") {
+          // A discount on one offer is the other type.
+          const cross = searchParams.get("promotionType") === "CROSS_MULTIPACK";
+          const promotions = [...state.all.values()]
+            .filter(({ offerIds }) => offerIds.length > 1 === cross)
+            .map(toAnswer);
+          answer = () =>
+            send(200, { promotions, totalCount: promotions.length });
+        } else if (method === "DELETE") {
+          if (!state.all.delete(id)) answer = () => refuse(404, "NotFound");
+        } else {
+          const taken = sent.filter((offerId) =>
+            [...state.all.values()].some((d) => d.offerIds.includes(offerId)),
+          );
+          if (taken.length > 0)
+            return refuse(
+              412,
+              "MultipackAlreadyDefinedException",
+              `Offers in another discount: ${taken.join(", ")}`,
+            );
+          if (sent.some((offerId) => !active.has(offerId)))
+            return refuse(412, "InactiveOfferException");
+          const [benefit] = body.benefits as {
+            specification: { configuration: { percentage: number } };
+          }[];
+          state.created += 1;
+          const discount: FakeDiscount = {
+            id: `discount-${state.created}`,
+            percentage: benefit.specification.configuration.percentage,
+            offerIds: sent,
+            createdAt: new Date().toISOString(),
+          };
+          state.all.set(discount.id, discount);
+          answer = () => send(201, toAnswer(discount));
+        }
+      }
+      if (!fault) return answer();
+      if (fault.reply === "lost") return void req.socket.destroy();
+      const { status, code, userMessage } = fault.reply;
+      return refuse(status, code, userMessage);
     }
     // The reads of the highlights page.
     const [path, search = ""] = url.split("?");

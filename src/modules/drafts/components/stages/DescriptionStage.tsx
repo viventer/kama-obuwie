@@ -211,6 +211,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
       )}
       {isImporting && (
         <ImportDialog
+          draftId={draft.id}
           categories={lists.categories}
           replaces={replaces}
           onImport={runImport}

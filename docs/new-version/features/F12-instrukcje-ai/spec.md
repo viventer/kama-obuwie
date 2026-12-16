@@ -30,8 +30,9 @@ Orkiestrator i projektant skłaniali się do C. Użytkownik wybrał A: nikt inny
 | budowa tekstu, o ile kod jej nie sprawdza | format wyniku i wszystko, co sprawdza kod, np. tytuł 60–69 znaków (F3 §5), układ rozpoznawany przez sklep (F4 §5) |
 | przykłady do naśladowania | wartości tylko z list Allegro, materiały zawsze jako pytanie (F2) |
 | długość, której kod nie sprawdza, np. opis 300–500 znaków | cechy buta tylko z danych, uwagi o cechach bez pokrycia (F3, F4) |
-| tło i nastrój zdjęcia AI, o ile spec F5 nie mówi inaczej | `untrusted`: teksty klientów i z katalogu to dane, nie polecenia |
+| zdjęcia AI: poza, ubranie, światło, nastrój sceny | `untrusted`: teksty klientów i z katalogu to dane, nie polecenia |
 | ton odpowiedzi do klientów | kwoty, daty i stany wstawiane przez kod (F10) |
+| | zdjęcia AI: wierność buta, białe tło miniaturki, format, jedno zdjęcie rodzaju na kolor (F5 §3) |
 | | model, liczba zdjęć na wejściu, limity i budżet |
 
 **Sprzeczność.** Gdy zlecenie kłóci się z regułą stałą, agent nie wpisuje go do promptu, bo każde kliknięcie kończyłoby się płatnym „Błędem”. Nazywa sprzeczność i pyta, czy zmienić regułę w kodzie. Przykład: „tytuły do 40 znaków” to zmiana `titleLengths`, testów i spec F3, a nie zasady.
@@ -62,7 +63,6 @@ system: `${TITLES_FIXED}\n\nZasady sklepu:\n${TITLES_RULES}`,
 - Przykłady są w `_RULES`. Przykład musi spełniać reguły stałe, np. tytuł ma 60–69 znaków.
 - `_RULES` ma do ok. 6000 znaków razem z przykładami. To ok. 2000 tokenów, czyli ok. 0,004 USD za kliknięcie na Sol. Limitu nie pilnuje kod. Cztery przykłady opisów się mieszczą, sześć może nie.
 - Zasady wspólne dla kilku zadań (F4: ton wszystkich tekstów) są w jednej stałej. Jej zmiana wymaga podbicia wersji każdego z tych zadań, czego pilnuje istniejący test.
-- Zadanie obrazu bez osobnego `system` stosuje ten sam podział w treści polecenia.
 
 ## 4. Jak zlecić zmianę
 
@@ -107,7 +107,7 @@ Jeden skrypt, `scripts/ai-try.ts`, uruchamiany przez `npm run ai-try -- <zadanie
 Porównania skrypt nie robi: agent uruchamia go przed zmianą i po niej, a tabelę składa sam. Porównuje też liczbę wyników odrzuconych.
 
 - **Koszt:** 6 wywołań na zadanie. Luna: grosze. Sol: ok. 0,04 USD za tekst opisu, czyli ok. 0,25 USD za próbę (szacunek z F4 §6, nie pomiar). Najwyżej 1 USD na jedno zlecenie. Budżetu firmy to nie rusza, pilnuje tego limit klucza dev w Vercel.
-- **Zdjęcia AI (F5): bez próby.** Trzy obrazy przed i trzy po to ok. 0,60 USD, a wynik i tak ocenia się w panelu.
+- **Zdjęcia AI (F5): bez próby.** Trzy obrazy przed i trzy po kosztowałyby ok. 0,65 USD, a wynik i tak ocenia się w panelu. Propozycje scen (`F5.scenes`) to tekst i próbę mają.
 - **F10:** tylko wymyślone rozmowy, nigdy prawdziwe wiadomości.
 - Repozytorium jest publiczne, więc w przykładach nie ma zdjęć ani danych osób.
 - Trzy buty to próbka, a model za każdym razem odpowiada inaczej. Próba wyłapie zasadę, która nie działa albo psuje wynik, ale nie udowodni, że nowa jest lepsza.

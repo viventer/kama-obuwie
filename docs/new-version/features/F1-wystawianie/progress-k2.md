@@ -9,7 +9,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
-| F1b | – | może wyjść z tej gałęzi (ekran po fali 1) |
+| F1b | własna, scala koordynator K2 | w toku od 2026-12-16. Testy całości czekają na S1, ekran na C1: dać znać po scaleniu fali 1 (wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`) |
 | F2–F5 | – | czekają: F2 i F3 na falę 1 |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Otwartych pytań do użytkownika nie ma.
@@ -17,6 +17,11 @@ Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 
 ## Potwierdzenie ustaleń
 
 **F1b §6 „Od F1 K2”:** punkty 1–4 przyjęte bez zmian. Punkt 5 przyjęty ze zmianą wpisaną w tej tabeli: dokument usuniętego zdjęcia zostaje do końca wersji roboczej, więc o usunięciu decyduje `isPhotoInUse`.
+
+Uzupełnienia F1b z 2026-12-16, przyjęte:
+- Pierwsza próba obróbki idzie zawsze, gdy dokument zdjęcia istnieje, bo tuż po `confirmUploads` zdjęcie nie jest jeszcze w kolorze ani grupie. `isPhotoInUse` decyduje przy powtórce i przy zamykaniu błędu.
+- Po fali 1 F1b sam dopisuje na swojej gałęzi wywołania `settleCutout` (w `confirmReplacement`, `saveDraftStage` etapu Zdjęcia i `saveImport`, po udanym zapisie, nigdy nie rzuca) oraz `prepareReplacement` w `replacePhoto`. S1 i I1 niczego nie dopisują.
+- F1b dodaje `addActionItems` w `src/server/background-actions`. Przy scaleniu sprawdzić, że publikacja działa bez zmian.
 
 **F5 §9:** wszystkie punkty „F1 K2” robi K2.
 

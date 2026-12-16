@@ -10,5 +10,25 @@
   "F3.titles": {
     "version": 1,
     "sha256": "77998f220a21d0c675f2233c3d119b39c0943cc9b136a22318c330db65086439"
+  },
+  "F4.sales": {
+    "version": 2,
+    "sha256": "661d97ebf70cc3408de38a606e07eb307198869105f83cd7f22b4404fe7f9d67"
+  },
+  "F4.advantages": {
+    "version": 2,
+    "sha256": "3d017c3a592f565c6bde48438dd9f8d7bdf80e876abb4c929469a8adcc86667a"
+  },
+  "F4.own": {
+    "version": 2,
+    "sha256": "bc7e5d90eb143d1bfae640ba5db54bcbd83bc82039e8ca363f98742274077a15"
+  },
+  "F4.rewrite": {
+    "version": 2,
+    "sha256": "70eae44abdbdd44a8472991e042feb01c582f177d6c065473f3416f00bf430e8"
+  },
+  "F4.specification": {
+    "version": 1,
+    "sha256": "e3ec85c9e0d36a5eec4289133ddca3c237828455aeaa7548fa413568ba217466"
   }
 }

@@ -44,6 +44,21 @@ export const AI_MODELS = {
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
   },
+  // F4, accepted by the owner on 2026-12-16. Both models cost the same.
+  descriptions: {
+    kind: "text",
+    model: "openai/gpt-6.2-sol",
+    fallbacks: ["anthropic/claude-sonnet-5.5"],
+    inputPerMTok: 2,
+    outputPerMTok: 10,
+  },
+  specification: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
 } as const satisfies Record<string, AiModelConfig>;
 
 export type AiModelKey = keyof typeof AI_MODELS;

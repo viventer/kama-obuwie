@@ -6,6 +6,14 @@ export {
   restoreCutout,
   retryCutout,
 } from "./cutout";
+export { acceptDescriptions, generateDescription } from "./descriptionAi";
+export {
+  advantagesTask,
+  ownTask,
+  rewriteTask,
+  salesTask,
+  specificationTask,
+} from "./descriptionTasks";
 export {
   changeIdentity,
   deleteDraft,

@@ -1,16 +1,26 @@
 "use client";
 
-import { Check, ChevronDown, ChevronUp, Lock, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { useRef } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
+import { cn } from "@/lib/utils";
 import { sectionName, sectionText } from "@/modules/drafts/description";
 import type { DraftSection } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
 import type { StageProps } from "../types";
 import LayoutPicker from "./LayoutPicker";
-import SectionAi from "./SectionAi";
+import type { ReportSection } from "./proposalAccept";
+import SectionAi, { AcceptButton } from "./SectionAi";
 import SectionImage from "./SectionImage";
 import SizeGuide from "./SizeGuide";
 import {
@@ -21,6 +31,7 @@ import {
   updateSection,
 } from "./sections";
 import TextBlock from "./TextBlock";
+import { useSectionProposal } from "./useSectionProposal";
 
 export default function SectionCard({
   section,
@@ -29,6 +40,7 @@ export default function SectionCard({
   onMove,
   onRemove,
   onPickImage,
+  onReport,
   ...props
 }: StageProps<"description"> & {
   section: DraftSection;
@@ -37,6 +49,7 @@ export default function SectionCard({
   onMove(by: -1 | 1): void;
   onRemove(): void;
   onPickImage(element: number): void;
+  onReport: ReportSection;
 }) {
   const { draft, photos, context, save } = props;
   const { showToast } = useToast();
@@ -47,6 +60,8 @@ export default function SectionCard({
   const layout = section.row.elementsTypes.join(".");
   // What an earlier layout had no place for, until the stage is left.
   const spare = useRef<ReturnType<typeof changeLayout>["spare"]>([]);
+  const ai = useSectionProposal(props, section, onReport);
+  const proposed = ai.shown?.place === "field" ? ai.shown : null;
 
   const update = (change: (section: DraftSection) => DraftSection) =>
     void save((current) => ({
@@ -86,13 +101,32 @@ export default function SectionCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-medium">{name}</h2>
-            {state === "written" && (
+            {proposed && (
+              <>
+                <Badge variant="outline" className="gap-1">
+                  <Sparkles aria-hidden className="size-3" />
+                  Propozycja
+                </Badge>
+                <AcceptButton
+                  data-accept={section.id}
+                  aria-label={`Akceptuj: ${name}`}
+                  aria-describedby={
+                    proposed.warnings.length > 0 ? ai.warningsId : undefined
+                  }
+                  off={!ai.canAccept || ai.isBusy}
+                  onClick={() => void ai.accept()}
+                >
+                  Akceptuj
+                </AcceptButton>
+              </>
+            )}
+            {!proposed && state === "written" && (
               <span className="flex items-center gap-1 text-sm">
                 <Check aria-hidden className="size-4" />
                 Tekst gotowy
               </span>
             )}
-            {state === "start" && (
+            {!proposed && state === "start" && (
               <span className="text-sm text-muted-foreground">
                 Wpisane: rozmiar, długość wkładki i kolor
               </span>
@@ -190,28 +224,51 @@ export default function SectionCard({
                     disabled={isClosed}
                   />
                 ) : (
-                  <TextBlock
+                  // biome-ignore lint/a11y/useSemanticElements: not a fieldset of a form, only a name for what the editor shows
+                  <div
                     key={key}
-                    section={section}
-                    content={element.content ?? ""}
-                    colors={draft.colors}
-                    parameterNames={parameterNames}
-                    onChange={(content) =>
-                      update((current) => setElement(current, at, { content }))
+                    className={cn(
+                      "min-w-0",
+                      proposed && ai.isBusy && "opacity-50",
+                    )}
+                    role="group"
+                    aria-label={`${proposed ? "Propozycja" : "Tekst"}: ${name}`}
+                    aria-describedby={
+                      proposed && proposed.warnings.length > 0
+                        ? ai.warningsId
+                        : undefined
                     }
-                    onChecked={() =>
-                      update(
-                        ({ foreignSpecificationOf: _, ...current }) => current,
-                      )
-                    }
-                    disabled={isClosed}
-                  />
+                    // An old proposal cannot be changed, and so accepted, while a new one is made.
+                    inert={proposed !== null && ai.isBusy}
+                  >
+                    <TextBlock
+                      section={section}
+                      content={ai.fieldHtml ?? element.content ?? ""}
+                      // The warnings of the proposal name the color themselves.
+                      colors={proposed ? [] : draft.colors}
+                      parameterNames={parameterNames}
+                      onChange={(content) =>
+                        ai.fieldHtml === null
+                          ? update((current) =>
+                              setElement(current, at, { content }),
+                            )
+                          : ai.edit(content)
+                      }
+                      onChecked={() =>
+                        update(
+                          ({ foreignSpecificationOf: _, ...current }) =>
+                            current,
+                        )
+                      }
+                      disabled={isClosed}
+                    />
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
-        {section.kind === "text" && <SectionAi {...props} section={section} />}
+        {ai.isOn && <SectionAi section={ai} label={name} />}
       </CardContent>
     </Card>
   );

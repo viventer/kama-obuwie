@@ -1,3 +1,4 @@
+import { descriptionSubjectKey } from "./descriptionProposal";
 import { parametersSubjectKey } from "./parametersProposal";
 import type { ProductDraftWithId } from "./schemas";
 import { inheritsModel } from "./stages";
@@ -14,6 +15,13 @@ const SOURCES: Array<(draft: ProductDraftWithId) => string[]> = [
       ? [parametersSubjectKey(draft.id, draft.categoryId)]
       : [],
   ({ id, colors }) => colors.map((color) => titleSubjectKey(id, color.id)),
+  // F4. A new color of a published model has no AI in Opis.
+  (draft) =>
+    inheritsModel(draft)
+      ? []
+      : draft.description
+          .filter(({ kind }) => kind === "text")
+          .map((section) => descriptionSubjectKey(draft.id, section.id)),
 ];
 
 export const proposalKeysOf = (draft: ProductDraftWithId): string[] =>

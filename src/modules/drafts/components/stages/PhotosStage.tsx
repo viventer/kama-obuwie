@@ -287,6 +287,12 @@ export default function PhotosStage(props: StageProps<"photos">) {
         upload.state.kind !== "done",
     );
 
+  /** A new file of the photo is on its way. */
+  const isArriving = (photoId: string) => {
+    const kind = replacing(photoId)?.state.kind;
+    return kind !== undefined && kind !== "failed";
+  };
+
   const withAiThumb = draft.colors.filter((color) =>
     color.photoIds.some((id) => photos[id]?.ai?.kind === "thumb"),
   );
@@ -366,6 +372,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
           targets={draft.colors
             .filter(({ id }) => id !== shown.colorId && !isLocked(id))
             .map(({ id }) => ({ id, name: nameOf(id) }))}
+          disabled={isLocked(shown.colorId) || isArriving(shown.photoId)}
           onClose={() => setOpenId(undefined)}
           onStep={(by) =>
             setOpenId(flat[(at + by + flat.length) % flat.length].photoId)

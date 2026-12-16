@@ -12,6 +12,7 @@ import type {
   DraftCardActions,
   DraftCardData,
 } from "@/modules/drafts/types";
+import { CutoutDemoContext } from "../cutout/CutoutProvider";
 import { type CardServices, CardServicesContext } from "./cardServices";
 import DraftCard from "./DraftCard";
 
@@ -41,7 +42,9 @@ export default function DemoDraftCard({
   const [actions] = useState(() => demoActions(data));
   return (
     <CardServicesContext value={SERVICES}>
-      <DraftCard {...props} data={data} ai={ai} actions={actions} />
+      <CutoutDemoContext value>
+        <DraftCard {...props} data={data} ai={ai} actions={actions} />
+      </CutoutDemoContext>
     </CardServicesContext>
   );
 }

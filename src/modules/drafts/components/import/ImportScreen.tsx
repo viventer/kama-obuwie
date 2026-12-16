@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import SaveState from "@/modules/drafts/components/card/SaveState";
+import { useCutoutPageOpen } from "@/modules/drafts/components/cutout/CutoutProvider";
+import { cutoutActionId } from "@/modules/drafts/cutoutState";
 import {
   moveColors,
   movePhotos,
@@ -47,6 +49,7 @@ type Target = { kind: "model" | "group"; id: string } | { kind: "new" };
 /** The import of a session: uploading, arranging photos into colors and models, approving. */
 export default function ImportScreen({ data }: { data: ImportData }) {
   const state = useImport(data);
+  useCutoutPageOpen([cutoutActionId({ importId: data.import.id })]);
   const [tile, setTile] = useState<keyof typeof TILE_SIZES>("m");
   const [selection, setSelection] = useState<string[]>([]);
   const [picks, setPicks] = useState<string[]>([]);

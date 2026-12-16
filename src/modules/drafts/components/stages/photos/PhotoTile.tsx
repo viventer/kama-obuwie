@@ -49,7 +49,7 @@ export function Picture({
 
 /** What happens to a file, over its tile. */
 export function UploadOverlay({
-  upload: { state, file },
+  upload: { state, file, replaces },
   onRetry,
   onDrop,
 }: {
@@ -83,11 +83,13 @@ export function UploadOverlay({
         <>
           <LoaderCircle aria-hidden className="size-4 animate-spin" />
           <span>
-            {state.kind === "sending"
-              ? `Wysyłam ${Math.round(state.progress * 100)}%`
-              : state.kind === "waiting"
-                ? "Czeka"
-                : "Zapisuję"}
+            {replaces
+              ? "Wgrywam plik"
+              : state.kind === "sending"
+                ? `Wysyłam ${Math.round(state.progress * 100)}%`
+                : state.kind === "waiting"
+                  ? "Czeka"
+                  : "Zapisuję"}
           </span>
           <span className="w-full truncate text-muted-foreground">
             {file.name}
@@ -140,12 +142,20 @@ export default function PhotoTile({
       className={`group ${TILE} ${isDragging ? "z-30 opacity-70" : ""}`}
     >
       {locked ? (
+        // A link and not a button: the buttons of a read-only card are disabled, and its photos still open.
         <a
           href={photo.url ?? undefined}
           target="_blank"
           rel="noreferrer"
           aria-label={`Zobacz ${name}`}
           className="block size-full"
+          data-stays
+          onClick={(event) => {
+            // With a modifier it still opens the file in a new tab.
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            onOpen();
+          }}
         >
           {picture}
         </a>
@@ -154,12 +164,20 @@ export default function PhotoTile({
           type="button"
           aria-label={`Otwórz ${name}`}
           className="block size-full cursor-pointer"
+          data-stays
           onClick={onOpen}
         >
           {picture}
         </button>
       )}
-      <PhotoProcessing photo={photo} place="tile" disabled={locked} />
+      {!overlay && (
+        <PhotoProcessing
+          photo={photo}
+          name={name}
+          place="tile"
+          disabled={locked}
+        />
+      )}
       <span className="pointer-events-none absolute bottom-1 left-1 flex gap-1">
         {number === 1 && <Badge>Miniatura</Badge>}
         {isReplaced(photo) && <Badge variant="secondary">Podmienione</Badge>}

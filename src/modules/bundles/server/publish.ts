@@ -1,6 +1,7 @@
 import "server-only";
 
 import { setTimeout as sleep } from "node:timers/promises";
+import type { z } from "zod";
 import { fetchOffersById } from "@/integrations/allegro/bundle-offers";
 import { AllegroError } from "@/integrations/allegro/client";
 import {
@@ -31,6 +32,7 @@ import {
   parsePartItemKey,
   proposalHref,
 } from "../schemas";
+import { refusalOfAccount, statusOf } from "./allegro-refusals";
 import {
   type BundlesOfPart,
   findBundleRefusal,
@@ -87,7 +89,7 @@ export const publishOperation: BackgroundOperation<
     const isFirst = attempt === 1 && !item.retriedBy;
     const job = await loadJob(settings.checkId, item.key);
     if (!job)
-      throw proposalGone(item.key, isFirst ? NOTHING_CHANGED : MAYBE_DELETED);
+      throw proposalGone(item.key, whatMayBeLeft(item.key, isFirst, settings));
     const run: Run = { job, bundles: null, unanswered: null };
     const { key, version } = job.proposal;
     if (isFirst && settings.versions[key] !== version)
@@ -186,8 +188,10 @@ async function publishPart(
   const existing = bundles.all.find((bundle) => isSentBundle(job, bundle));
   if (existing) return finish(job, existing, signal);
 
-  const refusal = offerRefusal ?? findBundleRefusal(job, bundles);
-  if (refusal) throw dataError(run, refusal);
+  if (offerRefusal) throw dataError(run, offerRefusal);
+  const bundleRefusal = findBundleRefusal(job, bundles);
+  // Only a new check helps, there is nothing to correct in the row.
+  if (bundleRefusal) throw dataError(run, bundleRefusal, OPEN_PROPOSALS);
 
   const slots = content.slots.map((slot) => slot.offerIds);
   const sentOfferIds = slots[0];
@@ -453,9 +457,6 @@ async function explain(
     : `Oferty ${names} zakończyły się w trakcie publikacji.`;
 }
 
-const statusOf = (error: unknown): number | null =>
-  error instanceof AllegroError ? error.status : null;
-
 /** Allegro read the request and will refuse it again. Nothing was changed. */
 function isDataRefusal(error: unknown): boolean {
   const status = statusOf(error);
@@ -467,31 +468,14 @@ function isDataRefusal(error: unknown): boolean {
   );
 }
 
-/**
- * Allegro surely did nothing, and the proposal is not to blame, so the engine tries again: 429, the connection of the
- * account (after 401 the client takes a new token) and a token that could not be refreshed, with which nothing is sent.
- */
-function refusalOfAccount(error: unknown): string | null {
-  if (error instanceof AppError && !(error instanceof AllegroError))
-    return error.message;
-  switch (statusOf(error)) {
-    case 429:
-      return "Allegro ogranicza teraz liczbę zapytań.";
-    case 401:
-      return "Allegro odrzuciło logowanie panelu. Sprawdź połączenie z Allegro.";
-    case 403:
-      return "Panel nie ma dostępu do zestawów na Allegro. Sprawdź połączenie z Allegro.";
-    default:
-      return null;
-  }
-}
-
 const messageOf = (error: unknown): string =>
   error instanceof AllegroError
     ? error.allegroErrors
         .map(({ userMessage, message }) => userMessage || message)
         .join(" ") || `kod ${error.status}`
     : "";
+
+const OPEN_PROPOSALS = "Otwórz propozycje";
 
 const fixOf = (key: string, label = "Popraw propozycję") => ({
   key,
@@ -502,18 +486,27 @@ const fixOf = (key: string, label = "Popraw propozycję") => ({
 const dataError = (
   { job, bundles, unanswered }: Run,
   reason: string,
+  fixLabel?: string,
 ): DataError =>
   new DataError(
     reasonWith(reason, whatIsLeft(job, bundles, unanswered)),
-    fixOf(job.proposal.key),
+    fixOf(job.proposal.key, fixLabel),
   );
 
 const retryableError = ({ job, bundles, unanswered }: Run, reason: string) =>
   new RetryableError(reasonWith(reason, whatIsLeft(job, bundles, unanswered)));
 
 /** What an earlier attempt deleted was saved with the proposal that is gone. */
-const MAYBE_DELETED =
-  "Wcześniejsza próba mogła usunąć automatyczny zestaw Allegro, więc model może nie mieć teraz żadnego zestawu.";
+function whatMayBeLeft(
+  itemKey: string,
+  isFirst: boolean,
+  { withAutomatic }: z.output<typeof PublishSettingsSchema>,
+): string {
+  if (isFirst) return NOTHING_CHANGED;
+  return withAutomatic.includes(parsePartItemKey(itemKey).key)
+    ? "Wcześniejsza próba mogła usunąć automatyczny zestaw Allegro, więc model może nie mieć teraz żadnego zestawu."
+    : "W tej próbie niczego nie zmieniliśmy.";
+}
 
 const proposalGone = (itemKey: string, last: string): DataError =>
   new DataError(
@@ -521,7 +514,7 @@ const proposalGone = (itemKey: string, last: string): DataError =>
       "Tej propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Wybierz model z aktualnej listy.",
       last,
     ),
-    fixOf(parsePartItemKey(itemKey).key, "Otwórz propozycje"),
+    fixOf(parsePartItemKey(itemKey).key, OPEN_PROPOSALS),
   );
 
 /** When this attempt has to end by itself, see the top of the file. `deadline` is the end of the claim. */

@@ -825,7 +825,11 @@ describe("when the outcome of a request is unknown", () => {
       const context = {
         actionId: "action",
         author: { id: "anna", name: "Anna" },
-        settings: { checkId, versions: { [proposal.key]: 1 } },
+        settings: {
+          checkId,
+          versions: { [proposal.key]: 1 },
+          withAutomatic: [proposal.key],
+        },
         signal: controller.signal,
         attempt: 1,
       };
@@ -862,7 +866,11 @@ describe("when the outcome of a request is unknown", () => {
         {
           actionId: "action",
           author: { id: "anna", name: "Anna" },
-          settings: { checkId, versions: { [proposal.key]: 1 } },
+          settings: {
+            checkId,
+            versions: { [proposal.key]: 1 },
+            withAutomatic: [proposal.key],
+          },
           signal: new AbortController().signal,
           attempt: 1,
         },
@@ -929,8 +937,23 @@ it("publishes the corrected proposal with „Ponów”, refuses it after a new c
   await retryItems(anna, { actionId: id, keys: [other.key] });
   const stale = await deliver(id, domisia);
   expect(stale.state).toBe("data_error");
-  // An earlier attempt could have deleted something, and nobody remembers it any more.
   expect(stale.reason).toMatch(
+    /^Tej propozycji już nie ma.* W tej próbie niczego nie zmieniliśmy\.$/,
+  );
+  // With an automatic bundle an earlier attempt could have deleted it, and nobody remembers it any more.
+  await expect(
+    publishOperation.perform(refused, {
+      actionId: id,
+      author: { id: "anna", name: "Anna" },
+      settings: {
+        checkId,
+        versions: { [proposal.key]: 1 },
+        withAutomatic: [proposal.key],
+      },
+      signal: new AbortController().signal,
+      attempt: 2,
+    }),
+  ).rejects.toThrow(
     /^Tej propozycji już nie ma.* Wcześniejsza próba mogła usunąć automatyczny zestaw Allegro, więc model może nie mieć teraz żadnego zestawu\.$/,
   );
   expect(sent("POST")).toHaveLength(posts);

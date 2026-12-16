@@ -36,6 +36,7 @@ import {
   type CheckSummary,
   PUBLISH_OPERATION_TYPE,
 } from "../schemas";
+import { refusalOfAccount } from "./allegro-refusals";
 import { readBundles, replaceBundles } from "./store";
 
 const PARALLEL_DETAILS = 10;
@@ -82,7 +83,8 @@ async function fromAllegro<T>(read: Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof AllegroError || error instanceof z.ZodError) {
       logError("bundles.check", error);
-      throw new RetryableError(FETCH_FAILED);
+      // Not a fault of the download: the account has to be connected again.
+      throw new RetryableError(refusalOfAccount(error) ?? FETCH_FAILED);
     }
     // E.g. the Allegro account is not connected.
     if (error instanceof AppError) throw new RetryableError(error.message);

@@ -229,6 +229,23 @@ it("saves the proposals of a whole read and keeps them when the next read is inc
   expect(afterOffers.item).toMatchObject(failed);
   expect(afterOffers.view).toEqual(unchanged([edited, ...rest]));
 
+  // A refused login is named: "Spróbuj ponownie" alone would not help.
+  fake.promotions.offersTotalExtra = 0;
+  fake.bundles.fault = () => ({
+    carriedOut: false,
+    reply: { status: 401, code: "E" },
+  });
+  const fourth = randomUUID();
+  await startCheck(anna, {
+    id: fourth,
+    season: "zima",
+    discardedEdits: [{ key: own.key, version: edited.version }],
+  });
+  expect((await deliverFailingCheck(fourth)).item.reason).toBe(
+    "Allegro odrzuciło logowanie panelu. Sprawdź połączenie z Allegro.",
+  );
+  fake.bundles.fault = () => undefined;
+
   // While the model is being published, neither it nor the whole list can change.
   await startPublish(anna, {
     id: randomUUID(),

@@ -75,6 +75,9 @@ export async function startPublish(
       versions: Object.fromEntries(
         chosen.map(({ key, version }) => [key, version]),
       ),
+      withAutomatic: chosen
+        .map(({ key }) => key)
+        .filter((key) => stored.proposals.get(key)?.automaticBundles.length),
     },
   });
 }

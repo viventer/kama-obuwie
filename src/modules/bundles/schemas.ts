@@ -268,6 +268,8 @@ export const PublishSettingsSchema = z.object({
    * same moment is not published unseen.
    */
   versions: z.record(ModelKeySchema, z.number().int().min(1)),
+  /** Keys of the proposals with automatic bundles to delete: still known when the proposals are gone. */
+  withAutomatic: z.array(ModelKeySchema),
 });
 
 /** The key of an item of `bundle-publish`: one part of one proposal. */

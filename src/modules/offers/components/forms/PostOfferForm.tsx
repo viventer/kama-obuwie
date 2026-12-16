@@ -83,7 +83,7 @@ export default function PostOfferForm({
   });
 
   const { showToast } = useToast();
-  const runAction = useSaveAction();
+  const runAction = useSaveAction({ loading: false });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -146,20 +146,17 @@ export default function PostOfferForm({
     });
   };
 
-  if (isPosting) {
-    return <MiniLoader />;
-  }
-
   return (
     <Form {...form}>
-      <div className="flex flex-col gap-6">
+      {isPosting && <MiniLoader />}
+      <div className={isPosting ? "hidden" : "flex flex-col gap-6"}>
         <TitlesField colorVariants={colorVariants} />
         <MerchantCenterField colorVariants={colorVariants} />
         <SellingPricesField />
         <OfferOptionsFields options={options} />
         <AvailabilityField sizes={sizes} />
       </div>
-      <div className="flex mt-8 gap-4">
+      <div className={isPosting ? "hidden" : "flex mt-8 gap-4"}>
         <Button onClick={handleSubmit} className="w-fit">
           Wystaw
         </Button>

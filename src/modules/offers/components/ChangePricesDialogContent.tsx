@@ -27,7 +27,8 @@ export default function ChangePricesDialogContent({
       DTC: offerData.sellingPrices.DTC,
       AL1: offerData.sellingPrices.AL1,
       POS: offerData.sellingPrices.POS,
-      allegroIndividualPrices: offerData.allegroIndividualPrices,
+      // Without an object here the form builds an array out of the numeric sizes, and the action refuses it.
+      allegroIndividualPrices: offerData.allegroIndividualPrices ?? {},
     },
   });
 

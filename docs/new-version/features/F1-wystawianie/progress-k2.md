@@ -7,8 +7,10 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Część | Gałąź | Stan |
 |---|---|---|
 | Warunki §1 K2 | – | spełnione 2026-12-16 na `bcbf2b2e`: typy, lint, 110 unit, 154 int, build. W nowym worktree najpierw `scripts/dev-stack.sh setup`, bez `.env.local` build pada |
-| Fala 0: A1 | `feature/F1-wystawianie-a1` | review R1 zrobione, A1 poprawia 17 uwag i dopisuje decyzje z 2026-12-16. TEST_SLOT 11 |
-| F1b, F2–F5 | – | czekają (F1b na falę 0, F2 i F3 na falę 1) |
+| Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
+| Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | w toku. TEST_SLOT: S1 11, I1 12, C1 13, C2 bez testów int. Scalanie: S1, C1, C2, I1 |
+| F1b | – | może wyjść z tej gałęzi (ekran po fali 1) |
+| F2–F5 | – | czekają: F2 i F3 na falę 1 |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Otwartych pytań do użytkownika nie ma.
 
@@ -43,3 +45,12 @@ Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 
 - „Zmień” (marka, kod, kolory): kontrakt A1, usługa S1, okno C1.
 - Blokada należy do osoby, ale zwalnia ją tylko okno, które ostatnio jej używało.
 - Sprawdzenie dostępu do `ai-proposals/` przed produkcją (F5 §8) zostaje: decyzja o publicznym odczycie dotyczyła zdjęć wersji roboczych.
+- `hooks/useDraftCard.ts` i pliki wspólne modułu (`schemas`, `action-schemas`, `types`, `stages`, `transitions`, `saveQueue`, `revision`) w fali 1 zmienia tylko koordynator.
+- `drafts/server` zwraca produkt i wszystkie wersje robocze istniejącego modelu (`ExistingModel`).
+
+## Do potwierdzenia przez właściciela
+
+- „Zmień” pozwala tylko na osobny model, dołączenie do istniejącego idzie przez import.
+- Zmiana marki, kodu albo koloru cofa „Gotowe” w Tytule.
+- Słowo „krem” w tekście daje uwagę o kolorze „kremowy”.
+- Próg 3 minut w grupowaniu zdjęć do dostrojenia przy odbiorze.

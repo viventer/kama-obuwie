@@ -1,7 +1,9 @@
 import "server-only";
 
+import type { Description } from "@/modules/catalog/schemas";
 import {
   getCategory,
+  getProduct,
   getShoeColors,
   listAllegroParameters,
   listCategories,
@@ -14,12 +16,15 @@ import {
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { personOf } from "@/server/background-actions/service";
 import { logError } from "@/server/errors";
+import { variantName } from "../colors";
+import { sectionText } from "../description";
 import type {
   PhotoImport,
   PhotoImportWithId,
   ProductDraft,
   ProductDraftWithId,
 } from "../schemas";
+import { inheritsModel } from "../stages";
 import type {
   CategoryParameters,
   DraftCardData,
@@ -31,6 +36,7 @@ import { readLocks } from "./lock";
 import { readPublication } from "./publish";
 import { withUrls } from "./storage";
 import {
+  draftOf,
   drafts,
   photoImports,
   readDraft,
@@ -112,6 +118,67 @@ export async function getDraftList(actor: Actor): Promise<DraftListData> {
       })),
     ),
   };
+}
+
+/** A draft whose description can be taken into another one. */
+export type DraftDescription = {
+  id: string;
+  brand: string;
+  manufacturerCode: string;
+  categoryId?: string;
+  thumbUrl: string | null;
+  rows: Description;
+};
+
+/**
+ * The other drafts with a text in their description, newest change first. Without those whose description is in the
+ * list of models already: a color of a model has a copy of it, and a draft with an offer is a model.
+ */
+export async function getDraftDescriptions(
+  actor: Actor,
+  { draftId }: { draftId: string },
+): Promise<DraftDescription[]> {
+  authorize(actor, "panel.access");
+  const { docs } = await drafts().orderBy("updatedAt", "desc").get();
+  const written = docs
+    .map(draftOf)
+    .filter(
+      (draft) =>
+        draft.id !== draftId &&
+        !inheritsModel(draft) &&
+        draft.description.some((section) => sectionText(section) === "written"),
+    );
+  const offered = await Promise.all(
+    written.map((draft) => hasOffer(actor, draft)),
+  );
+  const listed = written.filter((_, index) => !offered[index]);
+  const photos = await readPhotos(
+    listed.flatMap(({ colors }) => colors[0]?.photoIds.slice(0, 1) ?? []),
+  );
+
+  return Promise.all(
+    listed.map(async (draft) => {
+      const photo = photos.get(draft.colors[0]?.photoIds[0] ?? "");
+      return {
+        id: draft.id,
+        brand: draft.brand,
+        manufacturerCode: draft.manufacturerCode,
+        categoryId: draft.categoryId,
+        thumbUrl: photo ? (await withUrls(photo)).thumbUrl : null,
+        rows: draft.description.map(({ row }) => row),
+      };
+    }),
+  );
+}
+
+/** A publication makes the product first. The draft is a model only once one of its colors has an offer. */
+async function hasOffer(
+  actor: Actor,
+  { publication, colors }: ProductDraftWithId,
+): Promise<boolean> {
+  if (!publication) return false;
+  const product = await getProduct(actor, publication.productId);
+  return colors.some((color) => product?.offersIds?.[variantName(color)]);
 }
 
 /** Null when the import does not exist. Photos of approved models are left out. */

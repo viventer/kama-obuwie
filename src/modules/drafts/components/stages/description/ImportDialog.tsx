@@ -17,6 +17,7 @@ import { getImageUrl } from "@/lib/image-url";
 import { normalizeForSearch } from "@/lib/text";
 import { listProductsForDescriptionImportAction } from "@/modules/catalog/actions";
 import type { Description } from "@/modules/catalog/schemas";
+import { getDraftDescriptionsAction } from "@/modules/drafts/actions";
 
 /** More than this is narrowed by searching. */
 const SHOWN = 30;
@@ -28,67 +29,132 @@ export type ImportSource = {
 };
 
 type Model = ImportSource & {
-  id: string;
-  category: string;
-  photo?: string;
+  key: string;
+  /** The kind of shoe and where the model is. */
+  details: string;
+  photo: string | null;
   search: string;
 };
 
-/** The models with a description: those already listed. A draft of another model is not among them. */
+/** Null while it loads. */
+type Loaded = Model[] | "failed" | null;
+
+function modelOf(
+  key: string,
+  categories: Array<{ id?: string; name: string }>,
+  state: string,
+  {
+    brand,
+    manufacturerCode,
+    categoryId,
+    photo,
+    rows,
+  }: {
+    brand?: string;
+    manufacturerCode: string;
+    categoryId?: string;
+    photo: string | null;
+    rows: Description;
+  },
+): Model {
+  const name = `${brand ?? ""} ${manufacturerCode}`.trim();
+  const category = categories.find(({ id }) => id === categoryId)?.name;
+  return {
+    key,
+    name,
+    rows,
+    photo,
+    details: [category, state].filter(Boolean).join(", "),
+    search: normalizeForSearch(`${name} ${category ?? ""}`),
+  };
+}
+
+/**
+ * The models with a description: the drafts in work and those already listed. Each of the two is read on its own, so
+ * one that fails leaves the other.
+ */
 export default function ImportDialog({
+  draftId,
   categories,
   replaces,
   onImport,
   onClose,
 }: {
+  /** The current one, which is not offered. */
+  draftId: string;
   categories: Array<{ id?: string; name: string }>;
   /** There is something in the current description. */
   replaces: boolean;
   onImport(source: ImportSource): void;
   onClose(): void;
 }) {
-  // Null: loading. "failed": no answer.
-  const [models, setModels] = useState<Model[] | "failed" | null>(null);
+  const [inWork, setInWork] = useState<Loaded>(null);
+  const [listed, setListed] = useState<Loaded>(null);
   const [query, setQuery] = useState("");
-  const [chosenId, setChosenId] = useState<string>();
+  const [chosenKey, setChosenKey] = useState<string>();
 
-  const load = useCallback(async () => {
-    setModels(null);
+  const loadInWork = useCallback(async () => {
+    setInWork(null);
+    const result = await getDraftDescriptionsAction({ draftId }).catch(
+      () => null,
+    );
+    if (!result?.ok) return setInWork("failed");
+    setInWork(
+      result.data.map((draft) =>
+        modelOf(`draft:${draft.id}`, categories, "wersja robocza", {
+          ...draft,
+          photo: draft.thumbUrl,
+        }),
+      ),
+    );
+  }, [draftId, categories]);
+
+  const loadListed = useCallback(async () => {
+    setListed(null);
     const result = await listProductsForDescriptionImportAction({
       type: "obuwie",
     }).catch(() => null);
-    if (!result?.ok) return setModels("failed");
-    setModels(
-      result.data.flatMap((product) => {
-        if (!product.description?.length) return [];
-        const name =
-          `${product.brand ?? ""} ${product.manufacturerCode}`.trim();
-        const category =
-          categories.find(({ id }) => id === product.categoryId)?.name ?? "";
-        return [
-          {
-            id: product.id,
-            name,
-            category,
-            photo: product.samplePhoto,
-            rows: product.description,
-            search: normalizeForSearch(`${name} ${category}`),
-          },
-        ];
-      }),
+    if (!result?.ok) return setListed("failed");
+    setListed(
+      result.data.flatMap((product) =>
+        product.description?.length
+          ? [
+              modelOf(`product:${product.id}`, categories, "wystawiony", {
+                ...product,
+                photo: product.samplePhoto
+                  ? getImageUrl(product.samplePhoto)
+                  : null,
+                rows: product.description,
+              }),
+            ]
+          : [],
+      ),
     );
   }, [categories]);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
+  useEffect(() => {
+    void loadInWork();
+    void loadListed();
+  }, [loadInWork, loadListed]);
+
+  const isLoading = inWork === null || listed === null;
+  const failures = [
+    {
+      isFailed: inWork === "failed",
+      message: "Nie udało się pobrać wersji roboczych.",
+      retry: loadInWork,
+    },
+    {
+      isFailed: listed === "failed",
+      message: "Nie udało się pobrać wystawionych modeli.",
+      retry: loadListed,
+    },
+  ].filter(({ isFailed }) => isFailed);
   const words = normalizeForSearch(query).split(/\s+/).filter(Boolean);
-  const found = Array.isArray(models)
-    ? models.filter((model) =>
-        words.every((word) => model.search.includes(word)),
-      )
-    : [];
-  const chosen = found.find(({ id }) => id === chosenId);
+  const found = [inWork, listed]
+    .flatMap((models) => (Array.isArray(models) ? models : []))
+    .filter((model) => words.every((word) => model.search.includes(word)));
+  const chosen = found.find(({ key }) => key === chosenKey);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -105,42 +171,47 @@ export default function ImportDialog({
           className="max-w-none"
         />
         <div className="scrollbar min-h-0 flex-1 overflow-y-auto">
-          {models === null && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Pobieram modele…
-            </p>
-          )}
-          {models === "failed" && (
-            <Alert variant="destructive" role="alert" className="flex-wrap">
-              <span className="grow">Nie udało się pobrać modeli.</span>
+          {failures.map(({ message, retry }) => (
+            <Alert
+              key={message}
+              variant="destructive"
+              role="alert"
+              className="mb-2 flex-wrap"
+            >
+              <span className="grow">{message}</span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => void load()}
+                onClick={() => void retry()}
               >
                 Spróbuj ponownie
               </Button>
             </Alert>
+          ))}
+          {isLoading && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Pobieram modele…
+            </p>
           )}
-          {Array.isArray(models) && found.length === 0 && (
+          {!isLoading && failures.length === 0 && found.length === 0 && (
             <p className="text-sm text-muted-foreground">
               Nie ma takiego modelu.
             </p>
           )}
           <ul className="flex flex-col gap-1">
             {found.slice(0, SHOWN).map((model) => (
-              <li key={model.id}>
+              <li key={model.key}>
                 <button
                   type="button"
-                  aria-pressed={model.id === chosenId}
-                  onClick={() => setChosenId(model.id)}
+                  aria-pressed={model.key === chosenKey}
+                  onClick={() => setChosenKey(model.key)}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-xs p-2 text-left outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-foreground/15"
                 >
                   <span className="relative block size-12 shrink-0 overflow-hidden rounded-xs bg-muted">
                     {model.photo && (
                       <Image
-                        src={getImageUrl(model.photo)}
+                        src={model.photo}
                         alt=""
                         fill
                         unoptimized
@@ -151,10 +222,10 @@ export default function ImportDialog({
                   <span className="min-w-0 grow">
                     <b className="block">{model.name}</b>
                     <span className="text-sm text-muted-foreground">
-                      {model.category}
+                      {model.details}
                     </span>
                   </span>
-                  {model.id === chosenId && <Check aria-hidden />}
+                  {model.key === chosenKey && <Check aria-hidden />}
                 </button>
               </li>
             ))}

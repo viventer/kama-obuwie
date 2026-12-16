@@ -15,6 +15,7 @@ import {
 } from "@/integrations/allegro/bundle-offers";
 import {
   type AllegroBundle,
+  type AllegroBundleSummary,
   fetchBundle,
   fetchBundles,
 } from "@/integrations/allegro/flexible-bundles";
@@ -37,6 +38,8 @@ const CONCURRENCY = 10;
 export const PAUSE_MS = 1000;
 /** A bundle deleted a moment ago may still be displayed: up to 1 s on the sandbox (api-notes.md, rule 3). */
 const RELEASE_READS = 5;
+/** The date of a bundle comes from the clock of Allegro, the date of the check from ours. */
+const CLOCK_TOLERANCE_MS = 5 * 60_000;
 
 /** One part of a proposal, read again in every attempt. */
 export type Job = {
@@ -81,6 +84,8 @@ const offerNames = ({ name, colours }: BundleModel): [string, string][] =>
 
 type Slot = { category: BundleCategory; offerIds: string[] };
 type Content = {
+  /** Offers that Allegro does not know. They are not sold out: something is wrong with the proposal. */
+  unknown: string[];
   /** The new model first. Only the offers that can be sent: active and with pairs. */
   slots: Slot[];
   offers: Map<string, AllegroOfferState>;
@@ -96,10 +101,8 @@ export async function readContent(
     { category: proposal.model.category, offerIds: part.offerIds },
     ...proposal.slots,
   ];
-  const offers = await fetchOffersById(
-    all.flatMap((slot) => slot.offerIds),
-    signal,
-  );
+  const wanted = [...new Set(all.flatMap((slot) => slot.offerIds))];
+  const offers = await fetchOffersById(wanted, signal);
   const slots = all.map(({ category, offerIds }) => ({
     category,
     offerIds: offerIds.filter((id) => isAvailable(offers.get(id))),
@@ -115,7 +118,12 @@ export async function readContent(
       ],
     ),
   );
-  return { slots, offers, products };
+  return {
+    unknown: wanted.filter((id) => !offers.has(id)),
+    slots,
+    offers,
+    products,
+  };
 }
 
 export const isAvailable = (offer: AllegroOfferState | undefined): boolean =>
@@ -211,18 +219,19 @@ export const isConfirmed = (
     (bundle) => bundle.id === id && !bundle.deleted,
   );
 
-/**
- * The bundle that an earlier attempt sent. One of ours from before the check can have the same offers and not be
- * displayed, so the date decides too.
- */
-export const isSentBundle = (
-  { part, checkedAt }: Job,
-  { createdBy, createdAt, slots }: AllegroBundle,
-): boolean => {
-  if (!part.sentOfferIds || createdBy !== "USER") return false;
-  if (Date.parse(createdAt) < checkedAt) return false;
+/** One of ours from before the check can have the same offers as a sent one and not be displayed. */
+export const isAfterCheck = (
+  { checkedAt }: Job,
+  { createdAt }: AllegroBundleSummary,
+): boolean => Date.parse(createdAt) >= checkedAt - CLOCK_TOLERANCE_MS;
+
+/** The bundle that an earlier attempt sent. */
+export const isSentBundle = (job: Job, bundle: AllegroBundle): boolean => {
+  const { part } = job;
+  if (!part.sentOfferIds || bundle.createdBy !== "USER") return false;
+  if (!isAfterCheck(job, bundle)) return false;
   const sent = new Set(part.sentOfferIds);
-  const entry = slots
+  const entry = bundle.slots
     .filter((slot) => slot.entryPoint)
     .flatMap((slot) => slot.offers);
   return entry.length === sent.size && entry.every(({ id }) => sent.has(id));
@@ -230,21 +239,29 @@ export const isSentBundle = (
 
 // ---------- Refusals ----------
 
-/** Why this bundle cannot be published, in Polish. Null: everything that can be checked is right. */
-export function findRefusal(
+/** Why this bundle cannot be published because of what is displayed in its offers, in Polish. Null: nothing. */
+export function findBundleRefusal(
   job: Job,
-  { slots, offers, products }: Content,
   { displayed }: BundlesOfPart,
 ): string | null {
-  const nameOf = (id: string) =>
-    job.names.get(id) ?? offers.get(id)?.name ?? `oferta ${id}`;
-
   const shown = [...displayed.values()];
   if (shown.some((bundle) => bundle.createdBy === "USER"))
     return "W ofertach tego modelu wyświetla się już Wasz zestaw. Przygotuj propozycje od nowa.";
   if (shown.some((bundle) => !isConfirmed(job, bundle)))
     return "W ofertach tego modelu wyświetla się automatyczny zestaw Allegro, którego nie było w potwierdzeniu. Przygotuj propozycje od nowa.";
+  return null;
+}
 
+/** Why this bundle cannot be published because of its offers, in Polish. Null: they are right. */
+export function findOfferRefusal(
+  job: Job,
+  { unknown, slots, offers, products }: Content,
+): string | null {
+  const nameOf = (id: string) =>
+    job.names.get(id) ?? offers.get(id)?.name ?? `oferta ${id}`;
+
+  if (unknown.length > 0)
+    return `Allegro nie zna ${unknown.length > 1 ? "ofert" : "oferty"} ${list(unknown.map(nameOf))}. Przygotuj propozycje od nowa.`;
   const [model, ...chosen] = slots;
   if (model.offerIds.length === 0)
     return `Wszystkie rozmiary „${job.proposal.model.name}” z tego zestawu są wyprzedane albo zakończone.`;
@@ -307,13 +324,22 @@ export const joinPolish = (items: string[]): string => polishList.format(items);
 
 // ---------- What is left on Allegro after a failure ----------
 
-const NOTHING_CHANGED = "Niczego nie zmieniliśmy.";
+export const NOTHING_CHANGED = "Niczego nie zmieniliśmy.";
+
+/** A change that Allegro did not answer. It may still be carried out after a read that does not show it. */
+export type Unanswered =
+  | { change: "delete"; bundleId: string }
+  | { change: "create" };
 
 /**
- * The last sentence of every failure. Null bundles: Allegro could not be read in this attempt, so only what earlier
- * attempts saved is known.
+ * The last sentence of every failure. Null bundles: Allegro was not read in this attempt, so only what earlier attempts
+ * saved is known. With an unanswered change the bundles were read after it, and can only confirm it.
  */
-export function whatIsLeft(job: Job, bundles: BundlesOfPart | null): string {
+export function whatIsLeft(
+  job: Job,
+  bundles: BundlesOfPart | null,
+  unanswered: Unanswered | null,
+): string {
   const { proposal, part } = job;
   // Another part, or other sizes of the model, may have a bundle.
   const whole =
@@ -321,7 +347,16 @@ export function whatIsLeft(job: Job, bundles: BundlesOfPart | null): string {
   const model = whole ? "model" : "te oferty";
   const none = `Automatyczny zestaw Allegro jest już usunięty, więc ${model} nie ${whole ? "ma" : "mają"} teraz żadnego zestawu.`;
 
+  const maybeNone = `${model} ${whole ? "może" : "mogą"} nie mieć teraz żadnego zestawu.`;
+  const maybeCreated = `Automatyczny zestaw Allegro jest już usunięty, a nowego nie udało się potwierdzić, więc ${maybeNone}`;
+  const maybeDeleted = `Nie wiadomo, czy automatyczny zestaw Allegro jest już usunięty, więc ${maybeNone}`;
+  const unknownCreated = "Nie wiadomo, czy zestaw powstał.";
+
   if (bundles) {
+    if (unanswered?.change === "create")
+      return bundles.removed ? maybeCreated : unknownCreated;
+    if (unanswered && bundles.displayed.has(unanswered.bundleId))
+      return maybeDeleted;
     if (!bundles.removed) return NOTHING_CHANGED;
     return bundles.displayed.size > 0
       ? "Część automatycznych zestawów Allegro jest już usunięta."
@@ -332,12 +367,8 @@ export function whatIsLeft(job: Job, bundles: BundlesOfPart | null): string {
   const removed = confirmed.some((bundle) => bundle.deleted);
   // The offers are saved before the first change on Allegro.
   if (!part.sentOfferIds) return removed ? none : NOTHING_CHANGED;
-  const maybeNone = `${model} ${whole ? "może" : "mogą"} nie mieć teraz żadnego zestawu.`;
-  if (removed)
-    return `Automatyczny zestaw Allegro jest już usunięty, a nowego nie udało się potwierdzić, więc ${maybeNone}`;
-  return confirmed.length > 0
-    ? `Nie wiadomo, czy automatyczny zestaw Allegro jest już usunięty, więc ${maybeNone}`
-    : "Nie wiadomo, czy zestaw powstał.";
+  if (removed) return maybeCreated;
+  return confirmed.length > 0 ? maybeDeleted : unknownCreated;
 }
 
 /** The limit of F9 (`sanitizeReason`), which would cut the end: the sentence that matters most. */

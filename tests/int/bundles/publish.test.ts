@@ -40,6 +40,8 @@ import { flushRedis, testRedis } from "../../support/redis";
 
 const MINUTE = 60_000;
 const NOTHING = "Niczego nie zmieniliśmy.";
+const MAYBE_DELETED =
+  "Nie wiadomo, czy automatyczny zestaw Allegro jest już usunięty, więc model może nie mieć teraz żadnego zestawu.";
 const NONE_LEFT =
   "Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu.";
 const MAYBE_NONE_LEFT =
@@ -116,6 +118,11 @@ const sellOut = (...ids: string[]) => {
 };
 const end = (id: string) => {
   offer(id).publication = { status: "ENDED" };
+};
+const forget = (...ids: string[]) => {
+  fake.promotions.offers = fake.promotions.offers.filter(
+    ({ id }) => !ids.includes(String(id)),
+  );
 };
 const sameProduct = (...ids: string[]) => {
   for (const id of ids)
@@ -322,7 +329,32 @@ describe("before anything is deleted", () => {
       {
         name: "another check before the attempt",
         break: ({ checkId, proposal }) => newCheck([proposal], checkId),
-        reason: /Tej propozycji już nie ma.* W tej próbie niczego nie/,
+        reason: /Tej propozycji już nie ma/,
+      },
+      {
+        name: "a correction saved after the confirmation",
+        break: ({ checkId, proposal }) => saveProposal(checkId, 1, proposal),
+        reason: /Ktoś zmienił tę propozycję/,
+      },
+      {
+        name: "Allegro does not know any offer of the new model",
+        break: () => {
+          forget(...norvik.parts[0].offerIds);
+          fake.bundles.fault = () => refuse(400);
+        },
+        reason: /Allegro nie zna ofert „Norvik 415 czarny 41”/,
+      },
+      {
+        name: "Allegro does not know one chosen offer",
+        break: () => forget(slippers[1]),
+        reason: /Allegro nie zna oferty „Domisia 340 czarny 42”/,
+      },
+      {
+        name: "Allegro refuses to read the bundles",
+        break: () => {
+          fake.bundles.fault = () => refuse(400);
+        },
+        reason: /Allegro odmówiło odczytu/,
       },
       {
         name: "another check between the reads and the delete",
@@ -335,7 +367,7 @@ describe("before anything is deleted", () => {
             return undefined;
           };
         },
-        reason: /Tej propozycji już nie ma.* W tej próbie niczego nie/,
+        reason: /Tej propozycji już nie ma/,
       },
     ];
 
@@ -357,13 +389,34 @@ describe("before anything is deleted", () => {
       });
       expect(item.reason, name).toMatch(reason);
       // With `deleted` saved, an earlier attempt did change something.
-      if (!/W tej próbie/.test(String(reason)) && !/deleted/.test(name))
+      if (!/deleted/.test(name))
         expect(item.reason?.endsWith(NOTHING), name).toBe(true);
       expect(sent("DELETE"), name).toEqual([]);
       expect(sent("POST"), name).toEqual([]);
       expect(fake.bundles.all.size, name).toBe(count);
     }
   }, 60_000);
+
+  it("repeats when Allegro gives only some of the offers, and waits while a deleted bundle is still shown", async () => {
+    seedOffers();
+    const { proposal, bundle } = withAutomatic(norvik);
+    const checkId = await newCheck([proposal, domisia]);
+    const id = await start(checkId, proposal, domisia);
+    forget(domisia.parts[0].offerIds[0]);
+    fake.promotions.offersTotalExtra = 1;
+    expect((await deliver(id, domisia)).state).toBe("retrying");
+    expect(sent("GET")).toEqual([]);
+    fake.promotions.offersTotalExtra = 0;
+
+    // Another part or model deleted it a moment ago.
+    await markAutomaticBundleDeleted(checkId, proposal.key, bundle.id);
+    setTimeout(() => {
+      fake.bundles.all.delete(bundle.id);
+      fake.bundles.displayed.clear();
+    }, 1_500);
+    expect((await deliver(id, proposal)).state).toBe("succeeded");
+    expect(sent("DELETE")).toEqual([]);
+  });
 
   it("creates nothing when Allegro refuses the delete, and repeats only what is not a refusal of the data", async () => {
     const cases = [
@@ -413,10 +466,15 @@ it("replaces the confirmed automatic bundle, waits until Allegro frees the offer
   // Allegro does not show it at once in one size: saving it again helps.
   fake.bundles.hiddenOnce.add(newModel[0]);
 
-  const item = await deliver(id, proposal);
+  // The message comes twice at once: Allegro would create two bundles (rule 5), only the lock of F9 prevents it.
+  await Promise.all([deliver(id, proposal), deliver(id, proposal)]);
+  const [item] = await readItems(id);
   expect(item).toMatchObject({
     state: "succeeded",
-    result: { href: `${fake.url}/oferta/${newModel[0]}` },
+    result: {
+      text: "Zestaw utworzony",
+      href: `${fake.url}/oferta/${newModel[0]}`,
+    },
   });
 
   expect(sent("DELETE").map(({ url }) => url)).toEqual([
@@ -435,6 +493,7 @@ it("replaces the confirmed automatic bundle, waits until Allegro frees the offer
     boots.filter((_, index) => index !== 2),
     ...rest,
   ]);
+  expect(created.discount).toBeNull();
   expect(created.slots.map((slot) => slot.entryPoint)).toEqual([
     true,
     ...norvik.slots.map(() => false),
@@ -494,6 +553,8 @@ describe("after the automatic bundle is deleted", () => {
     seedOffers();
     const [, boots] = contentOf(norvik);
     const deleted = async () => {
+      // Or the token of Allegro expires after many attempts.
+      clockOffset = 0;
       await flushRedis();
       fake.reset();
       seedOffers();
@@ -547,11 +608,30 @@ describe("after the automatic bundle is deleted", () => {
         moveClock(6 * MINUTE);
       }
       expect(item.reason).toBe(
-        readable
-          ? `Allegro nie odpowiada. ${NONE_LEFT}`
-          : `Allegro nie odpowiada. ${MAYBE_NONE_LEFT}`,
+        // The last request may still create it, so also a read that does not show it proves nothing.
+        `Allegro nie odpowiada. ${MAYBE_NONE_LEFT}`,
       );
       expect(sent("DELETE")).toHaveLength(1);
+    }
+
+    // The last DELETE without an answer: a read can confirm it, but not that nothing will happen.
+    for (const carriedOut of [true, false]) {
+      ({ proposal, id } = await deleted());
+      const lost: BundleFault = { carriedOut: false, reply: "lost" };
+      fake.bundles.fault = breakRequests([
+        ["DELETE", lost],
+        ["DELETE", lost],
+        ["DELETE", { ...lost, carriedOut }],
+      ]);
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        item = await deliver(id, proposal);
+        moveClock(6 * MINUTE);
+      }
+      expect(item.state).toBe("transient_error");
+      expect(item.reason).toBe(
+        `Allegro nie odpowiada. ${carriedOut ? NONE_LEFT : MAYBE_DELETED}`,
+      );
+      expect(sent("POST")).toEqual([]);
     }
 
     // Deleted only in the last attempt, then the proposal expires and Allegro cannot be read.
@@ -684,8 +764,14 @@ describe("when the outcome of a request is unknown", () => {
       fake.bundles.fault = breakRequests(faults);
       for (const state of states) {
         expect((await deliver(id, proposal)).state, name).toBe(state);
-        if (posts === 1 && faults[0][0] === "POST")
+        if (posts === 1 && faults[0][0] === "POST") {
           offer(newModel[0]).stock = { available: 2 };
+          // The clock of Allegro is 4 minutes behind ours.
+          ours()[0].createdAt = new Date(
+            Date.parse((await readBundles())?.check.finishedAt ?? "") -
+              4 * MINUTE,
+          ).toISOString();
+        }
         moveClock(6 * MINUTE);
       }
       expect(ours(), name).toHaveLength(1);
@@ -694,6 +780,95 @@ describe("when the outcome of a request is unknown", () => {
       expect(sent("DELETE"), name).toHaveLength(1);
       expect((await stored(norvik))?.parts[0].published, name).toBe(true);
     }
+  }, 60_000);
+
+  it("says that the bundle is without a correction saved after it was sent", async () => {
+    seedOffers();
+    const checkId = await newCheck([domisia]);
+    const id = await start(checkId, domisia);
+    fake.bundles.fault = breakRequests([["POST", LOST_AFTER]]);
+    await deliver(id, domisia);
+    const corrected = { ...domisia, slots: domisia.slots.slice(1) };
+    await saveProposal(checkId, 1, corrected);
+    expect(await deliver(id, domisia)).toMatchObject({ state: "retrying" });
+    moveClock(MINUTE);
+    expect(await deliver(id, domisia)).toMatchObject({
+      state: "succeeded",
+      result: { text: "Zestaw utworzony w wersji sprzed ostatniej poprawki" },
+    });
+    expect(ours().map(idsOf)).toEqual([contentOf(domisia)]);
+  });
+
+  it("stops at the abort or at its own limit, and sends no other change", async () => {
+    const cases = [
+      { method: "DELETE", from: withAutomatic, minutes: 5, abort: true },
+      { method: "POST", from: withAutomatic, minutes: 5, abort: true },
+      // Its own limit, 100 s before the end of the claim, passes in a moment.
+      { method: "POST", from: null, minutes: 102 / 60, abort: false },
+    ] as const;
+    for (const { method, from, minutes, abort } of cases) {
+      await flushRedis();
+      fake.reset();
+      seedOffers();
+      const proposal = from ? from(norvik).proposal : domisia;
+      const checkId = await newCheck([proposal]);
+      const [item] = await readItems(await start(checkId, proposal));
+      let wake = () => {};
+      const asleep = new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+      fake.bundles.releaseMs = 0;
+      fake.bundles.fault = breakRequests([
+        [method, { carriedOut: true, reply: "lost", after: asleep }],
+      ]);
+      const controller = new AbortController();
+      const context = {
+        actionId: "action",
+        author: { id: "anna", name: "Anna" },
+        settings: { checkId, versions: { [proposal.key]: 1 } },
+        signal: controller.signal,
+        attempt: 1,
+      };
+      const ended = publishOperation
+        .perform({ ...item, deadline: Date.now() + minutes * MINUTE }, context)
+        .then(
+          () => "done",
+          () => "stopped",
+        );
+      await vi.waitFor(() => expect(sent(method).length).toBe(1), 5_000);
+      if (abort) controller.abort();
+      const late = new Promise((resolve) =>
+        setTimeout(() => resolve("still waits"), 4_000),
+      );
+      expect(await Promise.race([ended, late]), method).toBe("stopped");
+      const changes = () =>
+        fake.requests.filter((request) => request.method !== "GET").length;
+      const before = changes();
+      wake();
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      expect(changes(), method).toBe(before);
+    }
+
+    // Too little time to create the new bundle: the old one stays.
+    await flushRedis();
+    fake.reset();
+    seedOffers();
+    const { proposal, bundle } = withAutomatic(norvik);
+    const checkId = await newCheck([proposal]);
+    const [item] = await readItems(await start(checkId, proposal));
+    await expect(
+      publishOperation.perform(
+        { ...item, deadline: Date.now() + 170_000 },
+        {
+          actionId: "action",
+          author: { id: "anna", name: "Anna" },
+          settings: { checkId, versions: { [proposal.key]: 1 } },
+          signal: new AbortController().signal,
+          attempt: 1,
+        },
+      ),
+    ).rejects.toThrow(`Allegro odpowiadało zbyt wolno. ${NOTHING}`);
+    expect(fake.bundles.all.has(bundle.id)).toBe(true);
   }, 60_000);
 
   it("goes on after a worker that stopped right after the delete", async () => {
@@ -754,7 +929,10 @@ it("publishes the corrected proposal with „Ponów”, refuses it after a new c
   await retryItems(anna, { actionId: id, keys: [other.key] });
   const stale = await deliver(id, domisia);
   expect(stale.state).toBe("data_error");
-  expect(stale.reason).toMatch(/Tej propozycji już nie ma/);
+  // An earlier attempt could have deleted something, and nobody remembers it any more.
+  expect(stale.reason).toMatch(
+    /^Tej propozycji już nie ma.* Wcześniejsza próba mogła usunąć automatyczny zestaw Allegro, więc model może nie mieć teraz żadnego zestawu\.$/,
+  );
   expect(sent("POST")).toHaveLength(posts);
 }, 30_000);
 

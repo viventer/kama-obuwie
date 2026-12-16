@@ -33,7 +33,9 @@ import {
 } from "../schemas";
 import {
   type BundlesOfPart,
-  findRefusal,
+  findBundleRefusal,
+  findOfferRefusal,
+  isAfterCheck,
   isAvailable,
   isConfirmed,
   isSentBundle,
@@ -41,10 +43,12 @@ import {
   joinPolish,
   list,
   loadJob,
+  NOTHING_CHANGED,
   PAUSE_MS,
   readBundlesOfPart,
   readContent,
   reasonWith,
+  type Unanswered,
   whatIsLeft,
 } from "./publish-checks";
 import { markAutomaticBundleDeleted, savePartProgress } from "./store";
@@ -79,9 +83,18 @@ export const publishOperation: BackgroundOperation<
   parallelism: 3,
 
   async perform(item, { settings, signal, attempt }) {
+    // "Ponów" publishes what was corrected after the confirmation, the first attempt only what the person saw.
+    const isFirst = attempt === 1 && !item.retriedBy;
     const job = await loadJob(settings.checkId, item.key);
-    if (!job) throw proposalGone(item.key);
-    const run: Run = { job, bundles: null };
+    if (!job)
+      throw proposalGone(item.key, isFirst ? NOTHING_CHANGED : MAYBE_DELETED);
+    const run: Run = { job, bundles: null, unanswered: null };
+    const { key, version } = job.proposal;
+    if (isFirst && settings.versions[key] !== version)
+      throw dataError(
+        run,
+        "Ktoś zmienił tę propozycję. Sprawdź ją i spróbuj ponownie.",
+      );
     const timeLeft = Math.max(0, workEndsAt(item) - Date.now());
     const work = AbortSignal.any([signal, AbortSignal.timeout(timeLeft)]);
     try {
@@ -91,6 +104,12 @@ export const publishOperation: BackgroundOperation<
         throw error;
       const refusal = refusalOfAccount(error);
       if (refusal) throw retryableError(run, refusal);
+      // Only a read gets here: the changes turn such a refusal into a reason of their own.
+      if (isDataRefusal(error))
+        throw dataError(
+          run,
+          `Allegro odmówiło odczytu danych: ${messageOf(error)}`,
+        );
       // Unknown outcome: the next attempt starts with `verify`.
       if (attempt < MAX_ATTEMPTS) throw error;
       logError("bundles.publish", error, item.key);
@@ -137,6 +156,7 @@ type Run = {
   job: Job;
   /** As read in this attempt and changed by it. Null: not read yet. */
   bundles: BundlesOfPart | null;
+  unanswered: Unanswered | null;
 };
 
 async function publishPart(
@@ -152,15 +172,21 @@ async function publishPart(
     );
 
   const content = await readContent(job, signal);
+  const offerRefusal = findOfferRefusal(job, content);
+  // Nothing was sent, so nothing has to be looked up, and Allegro may refuse a question about an unknown offer.
+  if (offerRefusal && !job.part.sentOfferIds)
+    throw dataError(run, offerRefusal);
   // Last, so it is as fresh as possible when something is deleted.
-  const bundles = await readBundlesOfPart(job, signal);
+  const bundles = await readBundlesOfPart(job, signal).catch((error) => {
+    throw offerRefusal ? dataError(run, offerRefusal) : error;
+  });
   run.bundles = bundles;
 
   // An earlier attempt created it, and `verify` could not read Allegro.
   const existing = bundles.all.find((bundle) => isSentBundle(job, bundle));
   if (existing) return finish(job, existing, signal);
 
-  const refusal = findRefusal(job, content, bundles);
+  const refusal = offerRefusal ?? findBundleRefusal(job, bundles);
   if (refusal) throw dataError(run, refusal);
 
   const slots = content.slots.map((slot) => slot.offerIds);
@@ -168,7 +194,7 @@ async function publishPart(
   // False: a new check has replaced the proposal.
   const sent = { sentOfferIds, sentVersion: job.proposal.version };
   if (!(await saveProgress(job, { ...sent, published: false })))
-    throw proposalGone(item.key);
+    throw proposalGone(item.key, whatIsLeft(job, bundles, null));
   run.job = { ...job, part: { ...job.part, ...sent } };
 
   await deleteConfirmed(item, run, bundles, signal);
@@ -192,7 +218,9 @@ async function deleteConfirmed(
     throw retryableError(run, "Allegro odpowiadało zbyt wolno.");
   for (const { id } of confirmed) {
     try {
-      await deleteBundle(id, signal);
+      await change(run, { change: "delete", bundleId: id }, () =>
+        deleteBundle(id, signal),
+      );
     } catch (error) {
       const reason = `Allegro odmówiło usunięcia automatycznego zestawu: ${messageOf(error)}`;
       if (isDataRefusal(error)) throw dataError(run, reason);
@@ -210,6 +238,23 @@ async function deleteConfirmed(
   }
 }
 
+/** Remembers a change until Allegro answers it. An answer that surely changed nothing is an answer too. */
+async function change<T>(
+  run: Run,
+  sent: Unanswered,
+  send: () => Promise<T>,
+): Promise<T> {
+  run.unanswered = sent;
+  try {
+    const answer = await send();
+    run.unanswered = null;
+    return answer;
+  } catch (error) {
+    if (isDataRefusal(error) || refusalOfAccount(error)) run.unanswered = null;
+    throw error;
+  }
+}
+
 async function create(
   run: Run,
   slots: string[][],
@@ -217,7 +262,9 @@ async function create(
 ): Promise<AllegroBundle> {
   const until = performance.now() + WAIT_MS;
   for (;;) {
-    const saved = await createBundle(slots, signal).catch((error: unknown) => {
+    const saved = await change(run, { change: "create" }, () =>
+      createBundle(slots, signal),
+    ).catch((error: unknown) => {
       if (!isDataRefusal(error)) throw error;
       throw dataError(run, `Allegro nie przyjęło zestawu: ${messageOf(error)}`);
     });
@@ -276,7 +323,10 @@ async function finish(
     (error) => logError("bundles.savePublished", error, job.proposal.key),
   );
   return {
-    text: "Zestaw utworzony",
+    text:
+      sentVersion < job.proposal.version
+        ? "Zestaw utworzony w wersji sprzed ostatniej poprawki"
+        : "Zestaw utworzony",
     href: allegroOfferUrl(sentOfferIds[0]),
     ...(hidden.length > 0 && {
       warning: {
@@ -352,8 +402,7 @@ async function findSentBundle(
   signal: AbortSignal,
 ): Promise<AllegroBundle | null> {
   for (const summary of await fetchBundles(signal, firstOfferId)) {
-    if (summary.createdBy !== "USER") continue;
-    if (Date.parse(summary.createdAt) < job.checkedAt) continue;
+    if (summary.createdBy !== "USER" || !isAfterCheck(job, summary)) continue;
     const bundle = await fetchBundle(summary.id, signal);
     if (bundle && isSentBundle(job, bundle)) return bundle;
   }
@@ -450,19 +499,28 @@ const fixOf = (key: string, label = "Popraw propozycję") => ({
   href: proposalHref(key),
 });
 
-const dataError = ({ job, bundles }: Run, reason: string): DataError =>
+const dataError = (
+  { job, bundles, unanswered }: Run,
+  reason: string,
+): DataError =>
   new DataError(
-    reasonWith(reason, whatIsLeft(job, bundles)),
+    reasonWith(reason, whatIsLeft(job, bundles, unanswered)),
     fixOf(job.proposal.key),
   );
 
-const retryableError = ({ job, bundles }: Run, reason: string) =>
-  new RetryableError(reasonWith(reason, whatIsLeft(job, bundles)));
+const retryableError = ({ job, bundles, unanswered }: Run, reason: string) =>
+  new RetryableError(reasonWith(reason, whatIsLeft(job, bundles, unanswered)));
 
-/** Only of this attempt: what an earlier one deleted was saved with the proposal that is gone. */
-const proposalGone = (itemKey: string): DataError =>
+/** What an earlier attempt deleted was saved with the proposal that is gone. */
+const MAYBE_DELETED =
+  "Wcześniejsza próba mogła usunąć automatyczny zestaw Allegro, więc model może nie mieć teraz żadnego zestawu.";
+
+const proposalGone = (itemKey: string, last: string): DataError =>
   new DataError(
-    "Tej propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Wybierz model z aktualnej listy. W tej próbie niczego nie zmieniliśmy.",
+    reasonWith(
+      "Tej propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Wybierz model z aktualnej listy.",
+      last,
+    ),
     fixOf(parsePartItemKey(itemKey).key, "Otwórz propozycje"),
   );
 

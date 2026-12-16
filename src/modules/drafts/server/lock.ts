@@ -27,7 +27,8 @@ redis.call("SET", KEYS[1], ARGV[1] .. "|" .. (window or ""), "PX", ARGV[3])
 return ARGV[1]
 `;
 const RELEASE = `
-if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) end
+local holder = redis.call("GET", KEYS[1])
+if holder == ARGV[1] .. "|" .. ARGV[2] or holder == ARGV[1] .. "|" then return redis.call("DEL", KEYS[1]) end
 return 0
 `;
 
@@ -60,13 +61,16 @@ export async function lockDraft(
     : { kind: "other", person: await personById(holder) };
 }
 
-/** Leaving the card. Does nothing when somebody else or another window of this person used the lock last. */
+/**
+ * Leaving the card. Does nothing when somebody else or another window of this person used the lock last. A lock without
+ * a window, taken by an operation after the former one ended (e.g. by AI titles), is released by any window of the person.
+ */
 export async function unlockDraft(
   actor: Actor,
   { id, windowId }: Lock,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await redis.eval(RELEASE, [keyOf(id)], [`${userIdOf(actor)}|${windowId}`]);
+  await redis.eval(RELEASE, [keyOf(id)], [userIdOf(actor), windowId]);
 }
 
 /**

@@ -126,6 +126,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             </DialogWindowProvider>
           </FullPageLoaderProvider>
           <Toaster
+            // At the bottom "Cofnij" would cover "Gotowe" in the footer of a draft card.
+            position="top-center"
+            offset={8}
             toastOptions={{
               unstyled: true,
               className:

@@ -100,6 +100,14 @@ describe("the lock of a draft", () => {
     expect(await readLocks(anna, [id])).toEqual([null]);
   });
 
+  it("taken by an operation without a window is released by any window of that person", async () => {
+    await requireLock(anna, id);
+    await unlockDraft(kasia, inWindow("a"));
+    expect(await readLocks(anna, [id])).toEqual([{ kind: "own" }]);
+    await unlockDraft(anna, inWindow("a"));
+    expect(await readLocks(anna, [id])).toEqual([null]);
+  });
+
   it("goes to one of two people who open the model at the same moment", async () => {
     const answers = await Promise.all(
       [anna, kasia].map((actor) => lockDraft(actor, { id })),

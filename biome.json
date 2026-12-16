@@ -54,7 +54,21 @@
       },
       "style": {
         "useImportType": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+            },
+            "patterns": [
+              {
+                "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+              }
+            ]
+          }
+        }
       },
       "suspicious": {
         "noFocusedTests": "error",
@@ -115,6 +129,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -129,9 +146,20 @@
                       "!@/modules/background-actions/hooks/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "!@/modules/ai/components/**",
+                      "!@/modules/ai/hooks/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
-                    "message": "Import only the public files of a module. Background actions: only their components and hooks, and the engine through its service."
+                    "message": "Import only the public files of a module. Background actions and AI: only their components and hooks. Their engines: only through the service."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -148,6 +176,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -156,9 +187,56 @@
                       "!@/modules/*/server/queries",
                       "../../**",
                       "../*/server/**",
-                      "@/app/**"
+                      "@/app/**",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/ai/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog"
+                    ],
+                    "message": "Import only the public files of a module."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -178,6 +256,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -198,9 +279,18 @@
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -220,6 +310,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -239,9 +332,18 @@
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -261,6 +363,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -278,9 +383,18 @@
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -300,6 +414,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -318,9 +435,18 @@
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -348,6 +474,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -361,9 +490,18 @@
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
                     "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -380,6 +518,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -388,9 +529,17 @@
                       "!@/modules/*/server/queries",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
-                      "@/server/background-actions/watchdog"
+                      "@/server/background-actions/watchdog",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
                     ],
-                    "message": "A page or route may use only the service and queries of a module, and of the background action engine only its service."
+                    "message": "A page or route may use only the service and queries of a module, and of the engines (background actions, AI) only the service."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }
@@ -401,6 +550,44 @@
     },
     {
       "includes": ["src/integrations/**", "src/server/**", "src/hooks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/**",
+                      "@/app/**",
+                      "../**/modules/**",
+                      "../**/app/**",
+                      "@/modules/ai/**",
+                      "**/ai/store",
+                      "**/ai/job",
+                      "**/ai/limits",
+                      "**/ai/usage",
+                      "**/ai/client"
+                    ],
+                    "message": "Integrations, server and hooks must not import modules, app or the private files of the AI engine."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/integrations/ai/**", "src/server/ai/**"],
       "linter": {
         "rules": {
           "style": {
@@ -432,6 +619,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
                 "patterns": [
                   {
                     "group": [
@@ -441,6 +631,10 @@
                       "../**/modules/**"
                     ],
                     "message": "lib must not import server code or modules."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
                   }
                 ]
               }

@@ -152,6 +152,11 @@ env:
     availability:
       - RUNTIME
 
+  - variable: AI_GATEWAY_API_KEY
+    secret: AI_GATEWAY_API_KEY
+    availability:
+      - RUNTIME
+
   - variable: UPSTASH_REDIS_TOKEN
     secret: UPSTASH_REDIS_TOKEN
     availability:

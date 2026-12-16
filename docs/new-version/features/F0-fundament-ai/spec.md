@@ -1,6 +1,6 @@
 # F0. Fundament AI
 
-Status: **gotowa do implementacji (DoR)**. Spec zaakceptowana 2026-12-14. Instrukcja dla agentów: [implementation.md](implementation.md). Implementacja w etapie 2, po F9 w `main`.
+Status: **wdrożona**, odebrana i w `main` 2026-12-16. Spec zaakceptowana 2026-12-14. Instrukcja dla agentów: [implementation.md](implementation.md).
 Makieta: brak (D6). Wzór wyglądu: pasek AI z makiety D F1 (`../F1-wystawianie/mockup/wystawianie-d.html`), stany i teksty w §4.
 
 ## 1. Cel i problem
@@ -91,12 +91,12 @@ F0 nie ma ekranu. Daje **pasek AI** przy polu i hook ze stanem. Treść propozyc
 | Stan | Kiedy | Pasek pokazuje | Treść funkcji |
 |---|---|---|---|
 | Brak | brak wersji i nic się nie generuje | przycisk akcji z ikoną `sparkles`, tekst od funkcji („Zaproponuj tytuły”, „Uzupełnij z AI”, „Generuj tekst”) | pole puste albo wpisane ręcznie, edycja działa |
-| Generowanie | pierwsza wersja albo „Generuj ponownie” w toku | `loader-circle` i „Przygotowuję propozycję. Możesz w tym czasie zająć się czymś innym.” Przyciski AI nieaktywne | poprzednia wersja, jeśli była, wyszarzona |
+| Generowanie | pierwsza wersja albo „Generuj ponownie” w toku | `loader-circle` i „Przygotowuję propozycję. Możesz w tym czasie zająć się czymś innym.” Przyciski AI niewidoczne, jak w `aiBar` | poprzednia wersja, jeśli była, wyszarzona |
 | Poprawka | generowanie z poleceniem „Co poprawić?” w toku | „Poprawiam według polecenia: „krócej, bez słowa damskie”.” | jak wyżej |
 | Propozycja | ostatnia pokazana wersja nie jest zaakceptowana | pole „Co poprawić?” (do 500 znaków) z „Popraw”, „Generuj ponownie”, a przy 2+ wersjach przełącznik „‹ Wersja 2 z 3 ›”. Przy wersji z poprawki podpowiedź z treścią polecenia | propozycja i przycisk akceptacji funkcji |
 | Zaakceptowane | pokazana wersja jest zaakceptowana | `check` i „Zaakceptowano 14:02, Anna”, „Generuj ponownie” i przełącznik wersji | wartość w polu jest zwykłą treścią, edycja działa |
 | Błąd | ostatnie generowanie się nie udało albo „generowanie” trwa dłużej niż limit czasu zadania i 60 s | „Nie udało się wygenerować propozycji. Spróbuj ponownie.” z „Spróbuj ponownie”. Przełącznik wersji, jeśli były | poprzednia wersja, jeśli była |
-| Limit osoby | dzienny limit osoby (D3) | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.” Przyciski AI nieaktywne do odnowienia | edycja ręczna działa, wcześniejsze wersje dostępne |
+| Limit osoby | dzienny limit osoby (D3) | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.” Przyciski AI niewidoczne, jak w `aiBar` do odnowienia | edycja ręczna działa, wcześniejsze wersje dostępne |
 | Limit firmy | budżet miesięczny (D4) | „Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia, możesz wpisać treść ręcznie.” (miesiąc odmieniony) | jak wyżej |
 
 - **Budżet blisko końca:** gdy wydano co najmniej 80% (40 USD), pasek w stanach Brak, Propozycja, Zaakceptowane i Błąd ma dopisek „Budżet AI na grudzień: zostało 9,80 USD.”
@@ -132,6 +132,7 @@ const AiProposal = z.object({
   feature: z.enum(["F2", "F3", "F4", "F5", "F10", "DEMO"]),
   generating: z.object({
     jobId: z.string(), startedAt: z.string(), by: z.string(),
+    expiresAt: z.string(),                     // startedAt + limit czasu zadania + 60 s, potem „Błąd” (D14)
     instruction: z.string().max(500).nullable(), basedOn: z.number().int().nullable(),
   }).nullable(),
   error: z.object({ reason: z.enum(["FAILED", "INVALID_OUTPUT", "TIMEOUT"]), at: z.string() }).nullable(),
@@ -145,7 +146,7 @@ const AiProposal = z.object({
 - Najwyżej 10 wersji. Przy jedenastej znika najstarsza niezaakceptowana. Zaakceptowana zostaje zawsze.
 - `edited` przy akceptacji: funkcja mówi, czy człowiek zmienił treść przed akceptacją (ocena promptów, D10 #12).
 - Zapis zmian stanu w transakcji: rozpoczęcie generowania sprawdza `generating`, zapis wyniku sprawdza `jobId`. Spóźniony wynik starego zlecenia nie nadpisuje nowszego.
-- Obrazy: `ai-proposals/{subjectKey}/{n}.png` w Storage, bez publicznego adresu. Funkcja przy akceptacji kopiuje obraz do swoich zdjęć (F5). Worker usuwa plik razem z wersją. Pliki po dokumentach usuniętych przez TTL sprząta reguła cyklu życia Storage: 40 dni na tym przedrostku.
+- Obrazy: `ai-proposals/{subjectKey}/{n}-{jobId}.png` w Storage, bez publicznego adresu. Funkcja przy akceptacji kopiuje obraz do swoich zdjęć (F5). Worker usuwa plik razem z wersją. Pliki po dokumentach usuniętych przez TTL sprząta reguła cyklu życia Storage: 40 dni na tym przedrostku.
 
 ### 5.2. Firestore `aiUsage/{id}`
 
@@ -180,7 +181,7 @@ Bez treści promptów, odpowiedzi i danych osobowych. Kilka tysięcy wpisów mie
 
 - **Rezerwacja** w jednym skrypcie Lua: rozliczone + rezerwacje w toku + nowa rezerwacja ≤ limit, dla osoby i firmy naraz. Po wywołaniu skrypt usuwa rezerwację i dodaje prawdziwy koszt. Rezerwacja po terminie liczy się jak wydana w całości (ostrożnie: wywołanie mogło się odbyć).
 - **Najwyższy możliwy koszt:** tekst: szacowane tokeny wejścia (znaki / 3 plus stała na obraz wejściowy) × cena wejścia + `maxOutputTokens` × cena wyjścia; obraz: cena za obraz × liczba obrazów. Ceny w konfiguracji modelu (§9). Prawdziwy koszt: `providerMetadata.gateway.cost`, a gdy go brak, szacunek z tokenów i `costSource: "ESTIMATE"`.
-- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, skrypt odtwarza go sumą z `aiUsage` (agregacja `sum` w Firestore) i zapisuje warunkowo (NX). Usuwanie kluczy (eviction) w Redis sklepu ma być wyłączone, użytkownik potwierdza to w panelu Upstash przy uruchomieniu F9 (F9 `implementation.md` §8), więc to zabezpieczenie na awarię.
+- **Utrata licznika:** gdy klucza miesiąca albo dnia osoby nie ma, serwer odtwarza go sumą `costUsd` z `aiUsage` (odczyt samych kwot i sumowanie w kodzie, D13) i zapisuje warunkowo (NX). Usuwanie kluczy (eviction) w Redis sklepu ma być wyłączone, użytkownik potwierdza to w panelu Upstash przy uruchomieniu F9 (F9 `implementation.md` §8), więc to zabezpieczenie na awarię.
 - Czas polski: dzień i miesiąc liczone w `Europe/Warsaw`.
 
 ### 5.4. Wejścia akcji i odczyt
@@ -202,7 +203,7 @@ const ProposalKeys = z.array(z.string().regex(/^[A-Za-z0-9_-]{1,200}$/)).min(1).
 | Firestore, Storage | `aiProposals`, `aiUsage`, obrazy propozycji | pomijalny |
 
 - **Limit czasu:** tekst 60 s, obraz 3 min (D10 #5), w granicy 4 min na wiadomość z F9. `AbortSignal` przerywa wywołanie.
-- **Ponowienia:** AI SDK `maxRetries: 1`. Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
+- **Ponowienia:** AI SDK `maxRetries: 1` dla tekstu z rezerwacją na obie próby (D20), `0` dla obrazów (D17). Zapasowy model z konfiguracji przez `providerOptions.gateway.models`. Odpowiedź 402 z Gateway (budżet klucza) to błąd z logiem `ai budget exceeded at gateway`: znaczy, że nasz licznik się rozjechał.
 - **Druga blokada:** budżet na kluczu w panelu Vercel (prod 50 USD, dev 15 USD, D1) i kredyty bez automatycznego doładowania.
 
 ## 7. AI
@@ -236,7 +237,7 @@ defineAiTask({
 - **Poprawka:** model dostaje poprzednią wersję i polecenie, oprócz zwykłego wejścia.
 - **Prompty w kodzie**, w pliku zadania w module funkcji. Wersja zapisuje się w każdej wersji propozycji i w dzienniku.
 - **Testy promptów (D8), darmowe, w `npm run check`:** dla każdego zadania stałe wejście z `tests/fixtures/ai/`, z którego test buduje wiadomość i porównuje ją z zapisanym wzorem, oraz kilka zapisanych odpowiedzi (poprawna, niezgodna ze schematem, odrzucona przez `check`). Plik `prompts.lock.json` trzyma wersję i skrót treści każdego promptu: zmiana treści bez podbicia wersji zatrzymuje test.
-- **Kontekst z podobnych ofert** (D10 #7): `findSimilarProducts({ categoryId, brand })` w `catalog/server/queries.ts`. 5 najnowszych produktów tej samej kategorii i marki, gdy mniej niż 3, dopełnione tą samą kategorią. Zwraca tytuł i teksty opisu bez HTML, bez cen, stanów i identyfikatorów Allegro. Zapytanie po `categoryId`, filtr marki w pamięci (476 produktów, bez nowego indeksu). Funkcja sama decyduje, czy go użyć (F3, F4).
+- **Kontekst z podobnych ofert** (D10 #7): `findSimilarProducts(actor, { categoryId, brand })` w `offers/server/queries.ts` (D18). 5 najnowszych produktów tej samej kategorii i marki, gdy mniej niż 3, dopełnione tą samą kategorią. Zwraca tytuł i teksty opisu bez HTML, bez cen, stanów i identyfikatorów Allegro. Zapytanie po `categoryId`, filtr marki w pamięci (476 produktów, bez nowego indeksu). Funkcja sama decyduje, czy go użyć (F3, F4).
 - **Modele** wybierają F2–F5 i F10 w swoich spec, z akceptacją kosztu przez użytkownika (D10 #8). Model obrazów najwyżej ok. 0,10 USD za obraz (§2).
 
 ## 8. Kryteria akceptacji
@@ -304,3 +305,11 @@ Dwa miejsca w kodzie, jak w F9, bo moduły zależą od siebie w jedną stronę:
 | 2026-12-14 | P5. Konfiguracja na start (użytkownik, §8 implementation.md): polityki TTL Firestore dla `aiProposals.expireAt` i `aiUsage.expireAt`, reguła cyklu życia Storage `ai-proposals/` 40 dni. Bez nich dane się tylko gromadzą, nic nie psują | projektant, zaakceptowane przez użytkownika |
 | 2026-12-15 | D11. Doręczenie jak w F9: `retries: 3`, a przed drugim płatnym wywołaniem chroni zajęcie zlecenia (`GETDEL`). Zastępuje `retries: 0`. Nieudane wywołanie modelu nadal nie wraca do kolejki | użytkownik |
 | 2026-12-15 | D12. Treść rozmowy z F10 może leżeć w `ai:job:{jobId}` do 10 minut, zwykle kilka sekund. To jedyny wyjątek od zakazu F10: nadal nie trafia do Firestore, logów, dziennika ani treści wiadomości QStash. Zapis w dokumentach F10 trzeba do tego dostosować | użytkownik |
+| 2026-12-15 | D13. Liczniki odtwarza suma w kodzie z samych kwot `costUsd`, bez agregacji `sum`: w Firestore wymaga ona dwóch indeksów w każdej bazie | użytkownik |
+| 2026-12-15 | D14. Nowe pole `generating.expiresAt` w `aiProposals`: termin, po którym wiszące generowanie jest pokazywane jako „Błąd” | użytkownik |
+| 2026-12-15 | D15. Na razie tylko darmowe kredyty Vercel (5 USD miesięcznie), bez zakupu 20 USD. Zmienia D1 w części o kredytach i budżecie klucza dev (budżet 5 USD, jego ustawienie niepotwierdzone). Skutki: tylko modele z darmowego poziomu, niższe limity zapytań (429), ZDR raczej niedostępne, modele obrazów niedostępne (403, sprawdzone) | użytkownik (przekazane przez wątek przygotowujący klucz) |
+| 2026-12-15 | D16. Dwa dodatki w kontrakcie dla funkcji: `getProposalVersion(actor, subjectKey, n)` (serwerowy odczyt zapisanej wersji, np. kopiowanie obrazu w F5 i ustalenie `edited`) oraz `message` z `check` w wyniku błędu dla `onResult`. `message` nigdy nie trafia do logów ani dziennika | użytkownik |
+| 2026-12-15 | D17. Obrazy bez automatycznego ponowienia (najwyżej jedna opłata na kliknięcie). Plik obrazu nazywa się `{n}-{jobId}.png`, żeby spóźnione zlecenie nie nadpisało nowszej wersji | użytkownik |
+| 2026-12-15 | D18. `findSimilarProducts` w module `offers`, nie `catalog`: produkt nie ma tytułu, a tytuł jest w ofercie. Wiek produktu to czas utworzenia dokumentu w Firestore | użytkownik |
+| 2026-12-15 | D19. QStash dopisany do usług zastępowanych w testach int przez `tests/drivers/fakeServices.ts` (nieudana i niepewna wysyłka zlecenia) | użytkownik |
+| 2026-12-15 | D20. Tekst ma jedno ponowienie, a rezerwacja obejmuje koszt obu prób | użytkownik |

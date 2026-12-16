@@ -37,6 +37,8 @@ Object.assign(process.env, emulatorEnv("int-dummy-api-key"), {
   INTERNAL_BASE_URL: DEAD,
   NEXT_PUBLIC_P24_BASE_URL: DEAD,
   RESEND_API_KEY: "re_test_dummy",
+  AI_GATEWAY_API_KEY: "int-dummy",
+  AI_GATEWAY_BASE_URL: DEAD,
 });
 
 assertIntEnv();

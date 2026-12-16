@@ -113,7 +113,10 @@ function fixOf({ draftId, importId }: DraftPhotoWithId): ItemFix {
   };
 }
 
-/** Saves why the service refused the photo, unless somebody replaced the file in the meantime. */
+/**
+ * Saves why the service refused the photo, unless somebody replaced the file in the meantime. A photo that was removed
+ * meanwhile is nobody's error.
+ */
 async function reject(photoId: string, reason: string): Promise<PerformResult> {
   const ref = draftPhotos().doc(photoId);
   const photo = await adminDB.runTransaction(async (transaction) => {
@@ -130,6 +133,7 @@ async function reject(photoId: string, reason: string): Promise<PerformResult> {
   });
   if (!photo) return REMOVED;
   if (photo.state === "ready") return REPLACED;
+  if (!(await isPhotoInUse(photo))) return REMOVED;
   throw new DataError(reason, fixOf(photo));
 }
 
@@ -362,18 +366,30 @@ export async function restoreCutout(
 /**
  * After a photo with an error was replaced or removed: runs its item again, which ends without the service, so the error
  * leaves "Akcje w tle". Never throws, the change of the photo is saved already. Also for a running action, because an
- * import is often still running when somebody fixes its first photo.
+ * import is often still running when somebody fixes its first photo. A photo whose document the caller has deleted
+ * comes as it was, not as an id.
  */
 export async function settleCutout(
   actor: Actor,
-  photoIds: string[],
+  photos: Array<string | DraftPhotoWithId>,
 ): Promise<void> {
   try {
     authorize(actor, "panel.access");
-    const photos = [...(await readPhotos(photoIds)).values()].filter(
-      (photo) => !photo.ai && !hasCutout(photo),
+    const read = await readPhotos(
+      photos.filter((photo) => typeof photo === "string"),
     );
-    for (const [actionId, group] of byAction(photos)) {
+    // Only these can have an error: not finished, or finished by hand.
+    const unsettled = [
+      ...read.values(),
+      ...photos.filter((photo) => typeof photo !== "string"),
+    ].filter(
+      (photo) =>
+        !photo.ai &&
+        !hasCutout(photo) &&
+        photo.state !== "uploading" &&
+        (photo.state !== "ready" || isReplaced(photo)),
+    );
+    for (const [actionId, group] of byAction(unsettled)) {
       const action = await getAction(actionId);
       if (
         !action ||

@@ -11,7 +11,7 @@ import type {
 } from "../action-schemas";
 import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView, PhotoUpload, UploadTarget } from "../types";
-import { requestCutout } from "./cutout";
+import { requestCutout, settleCutout } from "./cutout";
 import { requireLock } from "./lock";
 import { addPhotoVersion, createAiPhoto } from "./photos";
 import {
@@ -244,7 +244,10 @@ export async function confirmReplacement(
   authorize(actor, "panel.access");
   const photo = await replaceable(actor, photoId);
   // Added already. Adding it again would choose it again, also after "Przywróć".
-  if (photo.versions.some(({ id }) => id === versionId)) return withUrls(photo);
+  if (photo.versions.some(({ id }) => id === versionId)) {
+    await settleCutout(actor, [photoId]);
+    return withUrls(photo);
+  }
   const path = versionPathOf(photoId, versionId, contentType);
   if (!(await fileExists(path)))
     throw new AppError("INVALID", "Plik nie dotarł. Spróbuj ponownie.");
@@ -258,5 +261,6 @@ export async function confirmReplacement(
     await deletePhotoFiles(photoId);
     throw new AppError("NOT_FOUND", "Tego zdjęcia już nie ma.");
   }
+  await settleCutout(actor, [photoId]);
   return withUrls(current);
 }

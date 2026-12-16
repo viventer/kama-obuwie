@@ -6,11 +6,11 @@ Dla koordynatora i wątku, który przejmie pracę. Znika przy scaleniu.
 |---|---|---|---|
 | Warunki 1–4 | – | 0 | 1, 2 i 4 spełnione 2026-12-16 (projekt dev `kama-obuwie-ap`, płatności włączone). 3: `check` zielone na `b9698c9a` (251 unit, 159 int, build) |
 | A1 | `feature/F1b-a1` | 0 | scalona 2026-12-16 (`37eaf50f`), review R1 bez uwag blokujących |
-| U1 | `feature/F1b-u1` | 1 | w toku |
-| P1 | `feature/F1b-p1` | 2 | w toku (fala 1). Fala 1 K2 dołączona 2026-12-16 (`83c18ce2`), więc ekran może iść zaraz po niej |
+| U1 | `feature/F1b-u1` | 1 | scalona 2026-12-16. Usługa działa w dev, po pomiarze 4 vCPU i 8 GiB (pierwsze zdjęcie 44 s, kolejne 26–36 s) |
+| P1 | `feature/F1b-p1` | 2 | fala 1 scalona, fala 2 (ekran i wpięcia) w toku |
 | R1, V1 | – | – | czekają |
 
-Wdrożone w projekcie dev: nic.
+Wdrożone w projekcie dev: usługa `cutout` (europe-west4), konta `cutout-run` i `cutout-build`, repozytorium obrazów `cutout`, zasobniki `kama-obuwie-ap_cloudbuild` i `kama-obuwie-ap-cutout-model`. Adres usługi jest w `.env.dev` głównego checkoutu.
 
 ## Ustalenia
 
@@ -24,3 +24,10 @@ Wdrożone w projekcie dev: nic.
 ## Otwarte pytania
 
 Brak.
+
+## Do przekazania użytkownikowi
+
+- Spec §7, QStash nie działa przy zlecaniu: silnik F9 zapisuje akcję, a wiadomość dosyła pilnowanie, więc zdjęcie ma „Usuwam tło”, a nie od razu „Ponów”. Poprawiamy opis, nie silnik.
+- Kopia modelu jest w osobnym prywatnym zasobniku, a nie w folderze zasobnika aplikacji.
+- Skrypt `cutout-setup.sh` bierze konto aplikacji jako drugi argument.
+- 4 vCPU i 8 GiB zamiast 2 i 6 (§7 „Gdy pomiar wyjdzie źle”).

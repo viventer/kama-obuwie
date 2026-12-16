@@ -88,3 +88,10 @@ Sprawdzone na lokalnym serwerze z biblioteką `googleapis`:
 - sam `signal` i domyślny `node-fetch`: ten sam przypadek kończy **cały proces** nieobsłużonym błędem.
 
 Dlatego `insertGmcProduct` łączy oba sygnały i podaje wbudowany `fetch`. Prawdziwego Merchant Center z `signal` nie sprawdzano.
+
+## Stan K1 (przyjęte 2026-12-16)
+
+- Silnik F9 dostał odczyty `resolveReplacedAction`, `getFailedActions` i `getAction`, bo Biome nie wpuszcza modułu do magazynu akcji.
+- Niesprawdzone na żywo: odpowiedzi 429 i 401 z Allegro, błąd po stronie Google, ręczne podanie numeru oferty i „Wyślij ponownie” przy „Wymaga sprawdzenia”.
+- Znane luki: parametry zmienione w trakcie publikacji nie trafią do ofert, które już powstały. Trzecia próba Merchant Center (ok. 6 min) może wyprzedzić trzecią próbę rozmiaru.
+- Nazwa oferty na Allegro może pochodzić z produktu w katalogu. Właściciel: poza F1, to osobna funkcja (edycja oferty po wystawieniu).

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import CreateProductsPhotosForm from "@/modules/catalog/components/create-products/CreateProductsPhotosForm";
+import PhotosDownloadButton from "@/modules/catalog/components/products/PhotosDownloadButton";
 import SamplePhoto from "@/modules/catalog/components/SamplePhoto";
 import { getProduct, getSizingTable } from "@/modules/catalog/server/queries";
 import { requirePageUser } from "@/server/auth/guards";
@@ -35,7 +36,13 @@ export default async function ProductEditPage(props: Props) {
   return (
     <FormWrapper headingText="Edytuj zdjęcia produktu">
       <SamplePhoto product={data} />
-      <CreateProductsPhotosForm productData={data} creationStage="done" />
+      <PhotosDownloadButton
+        productType={data.productType}
+        manufacturerCode={data.manufacturerCode}
+        productId={data.id}
+        imagesType="raw"
+      />
+      <CreateProductsPhotosForm productData={data} />
     </FormWrapper>
   );
 }

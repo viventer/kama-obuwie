@@ -319,7 +319,7 @@ export type OfferOptions = Record<
   OfferOption[]
 >;
 
-/** The "Wystaw ofertę" form: one offer per color variant, the same prices and stock for all of them. */
+/** What one publication needs beside the product: one offer per color variant, the same prices for all of them. */
 export type PostOfferFormValues = z.infer<typeof PostOfferFormSchema>;
 
 export type Availability = z.infer<typeof AvailabilitySchema>;

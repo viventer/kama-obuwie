@@ -30,6 +30,7 @@ import {
   confirmReplacement,
   confirmUploads,
   createImport,
+  createRawPhotosArchive,
   deleteDraft,
   deleteImport,
   findExistingModels,
@@ -125,6 +126,13 @@ export const confirmReplacementAction = createAction(
   "drafts.confirmReplacement",
   ConfirmReplacementSchema,
   confirmReplacement,
+);
+
+/** Only reads the draft. The ZIP stays in a temporary folder for an hour. */
+export const createRawPhotosArchiveAction = createAction(
+  "drafts.rawPhotosArchive",
+  DraftRefSchema,
+  createRawPhotosArchive,
 );
 
 // ---------- Draft ----------

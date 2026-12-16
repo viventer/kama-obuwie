@@ -7,39 +7,24 @@ import { Button } from "@/components/ui/button";
 import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
-import type {
-  EditedPhoto,
-  ProductCreationStage,
-  ProductWithId,
-  RawPhoto,
-} from "@/modules/catalog/schemas";
+import type { EditedPhoto, ProductWithId } from "@/modules/catalog/schemas";
 import { saveProductPhotosAction } from "@/modules/offers/actions";
 import ProductImagesUploader from "../ProductImagesUploader";
 import { useProductTypeContext } from "../ProductsTypeContext";
 
 export default function CreateProductsPhotosForm({
   productData,
-  creationStage,
 }: {
   productData: ProductWithId;
-  creationStage: ProductCreationStage;
 }) {
-  const { id, colorVariants, rawPhotos, editedPhotos } = productData;
+  const { id, colorVariants, editedPhotos } = productData;
 
   const { productType, setProductType } = useProductTypeContext();
 
-  const storageEndpoint =
-    creationStage === "photos" ? "raw-photos" : "edited-photos";
-  const urlEndpoint = creationStage === "photos" ? "photos" : "photos-edit";
+  const folderPath = `products/edited-photos/${productType}/${id}`;
 
-  const folderPath = `products/${storageEndpoint}/${productType}/${id}`;
+  const oldPhotosNum = editedPhotos?.length || 0;
 
-  const oldPhotosNum =
-    creationStage === "photos"
-      ? rawPhotos?.length || 0
-      : editedPhotos?.length || 0;
-
-  const [newRawPhotos, setNewRawPhotos] = useState<RawPhoto[]>(rawPhotos || []);
   const [newEditedPhotos, setNewEditedPhotos] = useState<EditedPhoto[]>(
     editedPhotos || [],
   );
@@ -67,7 +52,7 @@ export default function CreateProductsPhotosForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (creationStage === "done" && newEditedPhotos.length < oldPhotosNum) {
+    if (newEditedPhotos.length < oldPhotosNum) {
       showToast(
         "Nowa liczba zdjęć nie może być mniejsza niż poprzednia",
         "error",
@@ -76,33 +61,24 @@ export default function CreateProductsPhotosForm({
     }
 
     const saved = await runAction(
-      saveProductPhotosAction(
-        creationStage === "photos"
-          ? { productId: id, kind: "raw-photos", photos: newRawPhotos }
-          : { productId: id, kind: "edited-photos", photos: newEditedPhotos },
-      ),
+      saveProductPhotosAction({
+        productId: id,
+        kind: "edited-photos",
+        photos: newEditedPhotos,
+      }),
     );
     if (!saved) return;
     if (!saved.hasWarnings) {
       showToast("Zdjęcia zostały dodane do produktu", "success");
     }
-    router.push(
-      creationStage === "done"
-        ? "/admin-panel/products"
-        : `/admin-panel/create-products/${urlEndpoint}`,
-    );
+    router.push("/admin-panel/products");
   };
 
   const handleReject = (e: FormEvent) => {
     e.preventDefault();
-    router.push(`/admin-panel/create-products/${urlEndpoint}`);
+    router.push("/admin-panel/products");
     showToast("Zmiany zostały odrzucone", "default");
   };
-
-  const setNewPhotos =
-    creationStage === "photos" ? setNewRawPhotos : setNewEditedPhotos;
-
-  const oldPhotos = creationStage === "photos" ? rawPhotos : editedPhotos;
 
   return (
     <div>
@@ -114,23 +90,23 @@ export default function CreateProductsPhotosForm({
             </h2>
             <ProductImagesUploader
               variant={variant}
-              oldPhotos={oldPhotos || []}
+              oldPhotos={editedPhotos || []}
               folderPath={`${folderPath}/${getColorVariantName(variant)}`}
-              setNewPhotos={setNewPhotos}
+              setNewPhotos={setNewEditedPhotos}
               setIsUploading={(isStarting) => handleUploadChange(isStarting)}
-              showAiToggle={creationStage !== "photos"}
-              lockAiTogglesForExistingPhotos={creationStage === "done"}
+              showAiToggle
+              lockAiTogglesForExistingPhotos
             />
           </Fragment>
         ))
       ) : (
         <ProductImagesUploader
-          oldPhotos={oldPhotos || []}
-          setNewPhotos={setNewPhotos}
+          oldPhotos={editedPhotos || []}
+          setNewPhotos={setNewEditedPhotos}
           folderPath={folderPath}
           setIsUploading={(isStarting) => handleUploadChange(isStarting)}
-          showAiToggle={creationStage !== "photos"}
-          lockAiTogglesForExistingPhotos={creationStage === "done"}
+          showAiToggle
+          lockAiTogglesForExistingPhotos
         />
       )}
 

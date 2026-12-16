@@ -29,6 +29,7 @@ import {
 } from "./photos/order";
 import PhotoDialog from "./photos/PhotoDialog";
 import PhotoTile, { TILE, UploadOverlay } from "./photos/PhotoTile";
+import RawPhotosButton from "./photos/RawPhotosButton";
 import {
   dropUpload,
   send,
@@ -298,6 +299,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
         Przeciągnij, żeby zmienić kolejność
         {draft.colors.length > 1 ? " albo kolor" : ""}.
       </p>
+      <RawPhotosButton draftId={draft.id} />
       {withAiThumb.length > 0 && withAiThumb.length < draft.colors.length && (
         <Alert>
           <TriangleAlert aria-hidden />

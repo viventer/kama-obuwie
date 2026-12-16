@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import SubpageHeading from "@/components/admin/SubpageHeading";
 import {
+  DraftCountSkeleton,
   OrdersStatusSkeleton,
-  ProductStagesSkeleton,
   ReturnsSkeleton,
   SalesStatsSkeleton,
   SalesValueChartSkeleton,
 } from "@/modules/stats/components/dashboard/DashboardSkeletons";
+import DraftCountSection from "@/modules/stats/components/dashboard/DraftCountSection";
 import OrdersStatusSection from "@/modules/stats/components/dashboard/OrdersStatusSection";
-import ProductStagesSection from "@/modules/stats/components/dashboard/ProductStagesSection";
 import QuickLinksWidget from "@/modules/stats/components/dashboard/QuickLinksWidget";
 import ReturnsSection from "@/modules/stats/components/dashboard/ReturnsSection";
 import SalesStatsSection from "@/modules/stats/components/dashboard/SalesStatsSection";
@@ -39,8 +39,8 @@ export default async function AdminDashboardPage() {
           <Suspense fallback={<ReturnsSkeleton />}>
             <ReturnsSection actor={actor} />
           </Suspense>
-          <Suspense fallback={<ProductStagesSkeleton />}>
-            <ProductStagesSection actor={actor} />
+          <Suspense fallback={<DraftCountSkeleton />}>
+            <DraftCountSection actor={actor} />
           </Suspense>
           <QuickLinksWidget className="h-full" />
         </div>

@@ -32,11 +32,9 @@ export interface DescriptionFormValues {
 export const EditProductDescriptionForm = ({
   oldDescription,
   oldPhotos,
-  isDone,
 }: {
   oldDescription: Description | undefined;
   oldPhotos: EditedPhotoWithUrl[];
-  isDone?: boolean;
 }) => {
   const form = useForm<DescriptionFormValues>({
     resolver: zodResolver(
@@ -110,11 +108,7 @@ export const EditProductDescriptionForm = ({
     if (!saved.hasWarnings) {
       showToast("Opis został pomyślnie edytowany.", "success");
     }
-    router.push(
-      isDone
-        ? "/admin-panel/products"
-        : "/admin-panel/create-products/description",
-    );
+    router.push("/admin-panel/products");
   };
 
   const updateDescriptionRows = (description: Description) => {

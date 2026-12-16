@@ -5,6 +5,17 @@ import type { Availability, Offer } from "./schemas";
 export const isSizeAvailable = (stock: Availability): boolean =>
   Boolean(stock.value) && stock.value !== "0";
 
+/** Sizes in stock without an Allegro offer: "Brak oferty Allegro" on the offer list. */
+export const sizesWithoutOffer = (
+  offer: Pick<Offer, "availability" | "allegroOffersIds">,
+): string[] =>
+  Object.entries(offer.availability ?? {})
+    .filter(
+      ([size, { value }]) =>
+        Number(value) > 0 && !offer.allegroOffersIds?.AL1?.[size],
+    )
+    .map(([size]) => size);
+
 export const orderByProductAvailability = (
   productA: ProductListingData,
   productB: ProductListingData,

@@ -94,14 +94,6 @@ export default function AppSidebar({
               </LinkText>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <LinkText
-                href="/admin-panel/create-products/new"
-                onClick={handleLinkClick}
-              >
-                Tworzenie produktów
-              </LinkText>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
               <LinkText href="/admin-panel/products" onClick={handleLinkClick}>
                 Wystawione produkty
               </LinkText>

@@ -28,6 +28,7 @@ import CutoutProvider from "../cutout/CutoutProvider";
 import FixFooter from "../result/FixFooter";
 import { openScope } from "../result/fixScope";
 import PublicationResult from "../result/PublicationResult";
+import { useFollowPublication } from "../result/useFollowPublication";
 import BasicsStage from "../stages/BasicsStage";
 import DescriptionStage from "../stages/DescriptionStage";
 import ParametersStage from "../stages/ParametersStage";
@@ -99,6 +100,7 @@ export default function DraftCard({
   // After a "Wystaw" that made nothing the first change of the draft takes the failed action back, so there is nothing
   // to repeat any more and the model is published from the stage again.
   const { publication } = data;
+  useFollowPublication(publication);
   const hasResult =
     publication !== null &&
     (publicationState(publication) !== null ||
@@ -283,15 +285,17 @@ export default function DraftCard({
                 </Button>
               )}
           </div>
-          {/* Outside of the fieldset: it only reads, so it works in a read-only card too. */}
-          {stage === "photos" && <RawPhotosButton draftId={draft.id} />}
-          {!only && (
-            <SaveState
-              status={card.status}
-              isReadOnly={card.readOnly !== null}
-              onRetry={card.retry}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-4">
+            {!only && (
+              <SaveState
+                status={card.status}
+                isReadOnly={card.readOnly !== null}
+                onRetry={card.retry}
+              />
+            )}
+            {/* Outside of the fieldset: it only reads, so it works in a read-only card too. */}
+            {stage === "photos" && <RawPhotosButton draftId={draft.id} />}
+          </div>
         </div>
         <StageBanners
           draft={draft}

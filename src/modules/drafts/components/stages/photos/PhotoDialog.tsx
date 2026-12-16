@@ -99,7 +99,7 @@ export default function PhotoDialog({
               <figcaption className="text-sm text-muted-foreground">
                 Surowe
               </figcaption>
-              <div className="aspect-[8/7] rounded-xs border">
+              <div className="aspect-[8/7] overflow-hidden rounded-xs border">
                 <Picture url={photo.thumbUrl} alt={`Surowe: ${title}`} />
               </div>
             </figure>
@@ -108,7 +108,7 @@ export default function PhotoDialog({
             <figcaption className="text-sm text-muted-foreground">
               Po obróbce
             </figcaption>
-            <div className="relative aspect-[8/7] rounded-xs border">
+            <div className="relative aspect-[8/7] overflow-hidden rounded-xs border">
               {hasResult && (
                 <Picture url={photo.url ?? pictureOf(photo)} alt={title} />
               )}

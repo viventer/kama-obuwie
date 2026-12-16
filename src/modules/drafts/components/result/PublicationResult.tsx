@@ -2,7 +2,6 @@
 
 import { LoaderCircle, Play } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ACTIONS_PAGE } from "@/modules/background-actions/components/indicator/logic";
@@ -28,10 +27,8 @@ import { colorName, sizesWithoutOffer } from "../stages/publish/offerPlan";
 import NextModel from "./NextModel";
 import PublishedModel from "./PublishedModel";
 import ResultHeading from "./ResultHeading";
-import { rememberAction, usePublish } from "./usePublish";
-
-/** The draft goes in the same job that ends the action. Later than this, closing it has failed. */
-const CLOSING_MS = 60_000;
+import { CLOSING_MS } from "./useFollowPublication";
+import { usePublish } from "./usePublish";
 
 /** "Wynik": the action of F9 in the card, or "Wznów publikację" when F9 does not keep it any more. */
 export default function PublicationResult({
@@ -52,7 +49,6 @@ export default function PublicationResult({
   run: RunOperation;
   publishDraft: DraftCardActions["publishDraft"];
 }) {
-  const router = useRouter();
   const { data, error, refresh } = useBackgroundActions();
   const actionId = publication.action?.id;
   useActionsPageOpen({ shows: ({ id }) => id === actionId });
@@ -67,21 +63,6 @@ export default function PublicationResult({
       ? polled
       : publication.items;
 
-  // The offers that exist, and so what can be changed, are read with the page.
-  const isOlder = Boolean(
-    live && publication.action && live.state !== publication.action.state,
-  );
-  useEffect(() => {
-    if (isOlder) router.refresh();
-  }, [isOlder, live?.state, router]);
-  useEffect(() => {
-    if (!actionId) return;
-    // Next starts to follow `replaceState` in an effect that runs after this one, and forgets an earlier change of the
-    // address at the next refresh.
-    const timer = setTimeout(() => rememberAction(actionId));
-    return () => clearTimeout(timer);
-  }, [actionId]);
-
   const isDone = action?.state === "succeeded";
   const finishedAt = action?.finishedAt ?? 0;
   const [isLate, setIsLate] = useState(false);
@@ -89,12 +70,9 @@ export default function PublicationResult({
     setIsLate(false);
     if (!isDone) return;
     const left = Math.max(0, finishedAt + CLOSING_MS - Date.now());
-    const timer = setTimeout(() => {
-      setIsLate(true);
-      router.refresh();
-    }, left);
+    const timer = setTimeout(() => setIsLate(true), left);
     return () => clearTimeout(timer);
-  }, [isDone, finishedAt, router]);
+  }, [isDone, finishedAt]);
 
   const next = <NextModel models={models} currentId={draft.id} />;
   const resume = (count: number) => (

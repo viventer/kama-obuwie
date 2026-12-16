@@ -36,6 +36,8 @@ Prowadzi koordynator. Nowy wątek zaczyna od tego pliku. Znika przy scaleniu do 
 
 - Zamówienia starej oferty po ponownym wystawieniu: dopasowane też po sygnaturze, tylko w pamięci.
 
+**Po scaleniu `main` z F0 (2026-12-16, `e6804dc7`):** pełny `npm run check` zielony, e2e na nowym kodzie jeszcze nie. Stack stoi, uruchomić dopiero po sygnale orkiestratora: `scripts/dev-stack.sh up --own-db`, potem `allegro-token` (12 h). Skrypty do odbioru (dane z makiety, rola, sesja): `~/.cache/kama-f7-odbior/d.sh`, `/tmp/f7-v1` już nie istnieje.
+
 **Dev-stack:** `kama-obuwie-f7-wyroznienia`, https://f7-wyroznienia-dev.kama-obuwie.pl (lokalnie http://localhost:21170), baza `e2e-f7-wyroznienia`.
 
 ## Na odbiór

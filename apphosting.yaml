@@ -157,6 +157,11 @@ env:
     availability:
       - RUNTIME
 
+  - variable: CUTOUT_SERVICE_URL
+    secret: CUTOUT_SERVICE_URL
+    availability:
+      - RUNTIME
+
   - variable: UPSTASH_REDIS_TOKEN
     secret: UPSTASH_REDIS_TOKEN
     availability:

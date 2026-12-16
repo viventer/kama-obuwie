@@ -160,6 +160,10 @@ export const CreateAiPhotoSchema = z.object({
 });
 export type CreateAiPhoto = z.infer<typeof CreateAiPhotoSchema>;
 
+/** "Ponów" and "Przywróć automatyczne wycięcie" of one photo (F1b). */
+export const CutoutPhotoSchema = z.object({ photoId: DraftIdSchema });
+export type CutoutPhoto = z.infer<typeof CutoutPhotoSchema>;
+
 // ---------- Publication ----------
 
 export const PublishDraftSchema = SaveBasisSchema.extend({

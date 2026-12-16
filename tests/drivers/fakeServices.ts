@@ -2,8 +2,8 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 
 /**
- * Local stand-in for P24, Resend, InPost shipments, AI Gateway, QStash and the Allegro orders, offers and refunds, the one
- * approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
+ * Local stand-in for P24, Resend, InPost shipments, AI Gateway, the cutout service, QStash and the Allegro orders, offers
+ * and refunds, the one approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
  * RESEND_BASE_URL when its module loads) and resets it before every test.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
@@ -27,6 +27,11 @@ interface Mode {
   /** ok refunds; lost refunds and drops the response; reject refuses. */
   allegroRefund: "ok" | "lost" | "reject";
   inpostLabel: "ok" | "down";
+  /**
+   * ok saves the result under `target`; lost saves it and drops the response; busy answers 429; no_subject refuses
+   * the photo.
+   */
+  cutout: "ok" | "lost" | "busy" | "no_subject";
   /** down answers 500, which the AI SDK repeats once after 2 s. budget answers 402, which it does not repeat. */
   ai: "ok" | "down" | "budget";
   /**
@@ -145,6 +150,7 @@ function initialState() {
       allegroEvents: "ok",
       allegroRefund: "ok",
       inpostLabel: "ok",
+      cutout: "ok",
       ai: "ok",
       qstash: "down",
     } as Mode,
@@ -153,6 +159,11 @@ function initialState() {
     /** Bodies of the single messages QStash accepted (`publishJSON`), in order. A repeated send is there once. */
     qstashMessages: [] as Record<string, unknown>[],
     qstashIds: new Set<string>(),
+    /** Messages of the batches it accepted (`batchJSON`), in order, also repeated ones. */
+    qstashBatched: [] as {
+      deduplicationId: string;
+      body: Record<string, unknown>;
+    }[],
     /** For `lost`: hands a message to the worker. The fake does not know the app, which starts after it. */
     deliverQstash: null as
       | ((body: Record<string, unknown>) => Promise<unknown>)
@@ -169,6 +180,8 @@ function initialState() {
     }[],
     /** When set, AI Gateway answers only after the gate resolves, e.g. never for a timeout. */
     aiGate: null as Promise<void> | null,
+    /** Runs when a photo arrives at the cutout service, before the result is saved. */
+    beforeCutout: null as (() => Promise<void>) | null,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
     /** Highlights: the reads of the page. */
@@ -206,7 +219,7 @@ async function readJson(
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
   // The OAuth token request is a form.
-  return text.startsWith("{")
+  return text.startsWith("{") || text.startsWith("[")
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
@@ -239,6 +252,21 @@ async function startFakeServices(): Promise<FakeServices> {
     if (url.startsWith("/v2/")) {
       const { qstash } = fake.mode;
       if (qstash === "down") return void req.socket.destroy();
+      if (url === "/v2/batch") {
+        const batch = body as unknown as {
+          headers: Record<string, string>;
+          body: string;
+        }[];
+        for (const message of batch)
+          fake.qstashBatched.push({
+            deduplicationId: message.headers["upstash-deduplication-id"],
+            body: JSON.parse(message.body) as Record<string, unknown>,
+          });
+        return send(
+          200,
+          batch.map((_, index) => ({ messageId: `batch-${index}` })),
+        );
+      }
       const id = String(req.headers["upstash-deduplication-id"] ?? "");
       if (!id || !fake.qstashIds.has(id)) {
         fake.qstashIds.add(id);
@@ -296,6 +324,31 @@ async function startFakeServices(): Promise<FakeServices> {
         providerMetadata,
         warnings: [],
       });
+    }
+
+    if (req.method === "POST" && url === "/cutout") {
+      await fake.beforeCutout?.();
+      if (fake.mode.cutout === "busy") return send(429, {});
+      if (fake.mode.cutout === "no_subject")
+        return send(422, { status: "rejected", reason: "no_subject" });
+      const photo = await fetch(String(body.source));
+      if (!photo.ok) return send(500, {});
+      // The Storage emulator refuses a PUT on a signed address (501), so the result goes in through its upload API,
+      // under the bucket and the path of `target`.
+      const { origin, pathname } = new URL(String(body.target));
+      const [, bucket, ...path] = pathname.split("/");
+      const name = encodeURIComponent(decodeURIComponent(path.join("/")));
+      const saved = await fetch(
+        `${origin}/upload/storage/v1/b/${bucket}/o?uploadType=media&name=${name}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "image/jpeg" },
+          body: await photo.arrayBuffer(),
+        },
+      );
+      if (!saved.ok) return send(500, {});
+      if (fake.mode.cutout === "lost") return void req.socket.destroy();
+      return send(200, { status: "done" });
     }
 
     if (req.method === "PUT" && url === "/transaction/verify") {
@@ -706,6 +759,7 @@ async function startFakeServices(): Promise<FakeServices> {
   process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID = "1";
   process.env.QSTASH_URL = fake.url;
   process.env.AI_GATEWAY_BASE_URL = `${fake.url}/v4/ai`;
+  process.env.CUTOUT_SERVICE_URL = fake.url;
   process.env.INPOST_API_SHIPX = "fixture-inpost-token";
   process.env.INPOST_GEOWIDGET = "fixture-geowidget";
   return fake;

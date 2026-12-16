@@ -23,6 +23,7 @@ import type {
   DraftCardData,
   DraftListItem,
 } from "@/modules/drafts/types";
+import CutoutProvider from "../cutout/CutoutProvider";
 import FixFooter from "../result/FixFooter";
 import { openScope } from "../result/fixScope";
 import PublicationResult from "../result/PublicationResult";
@@ -287,7 +288,17 @@ export default function DraftCard({
             aria-label={STAGE_LABELS[stage]}
             className="flex min-w-0 flex-col gap-4"
           >
-            {renderStage(stage)}
+            <CutoutProvider
+              draftId={draft.id}
+              photos={card.photos}
+              updatePhotos={(photos) => {
+                card.updatePhotos(photos);
+                // A correction after a publication sends the stages that changed.
+                if (only) void card.save("photos", (current) => current);
+              }}
+            >
+              {renderStage(stage)}
+            </CutoutProvider>
           </fieldset>
         )}
         {only && (

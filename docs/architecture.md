@@ -7,7 +7,7 @@ Obowiązuje dla każdej zmiany w `src/`. Gdy kod i ten plik się różnią, popr
 ```
 src/app/            # trasy: strony, layouty, route handlery. Bez logiki biznesowej
 src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, quantity-discounts, drafts, background-actions, ai
-src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai. Nie znają modułów
+src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai, cutout. Nie znają modułów
 src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle, silnik AI
 src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
 src/hooks, src/lib  # wspólne hooki i czyste funkcje, bez wiedzy o modułach
@@ -60,6 +60,7 @@ Dwa miejsca, bo zależności idą w jedną stronę:
 7. Opcjonalnie: `confirmManually` (pole numeru i `confirm`, które sprawdza numer w usłudze), `resolveWarning` (przycisk ostrzeżenia), `onFinished` (krok po udanym końcu całości, bezpieczny przy powtórzeniu). Silnik zajmuje element przed `confirm` i `resolveWarning`, więc drugie kliknięcie dostaje odmowę, a usługa jest wołana raz.
 8. Zleca przez `startBackgroundAction(actor, operation, { id, title, items, settings })` z własnej akcji serwera; `id` nadaje przeglądarka. Trwały ślad (np. numer przesyłki, kto wybrał „Nie wykonało się, ponów”, `context.decidedBy`) zapisuje u siebie w Firestore, bo Redis usuwa akcje po 7 dniach.
 9. Strona funkcji pokazuje swoje akcje komponentem `ActionBlock` (`components/list/ActionBlock.tsx`) i odpytuje częściej przez `useActionsPageOpen` (`hooks/useBackgroundActions.ts`) z modułu `background-actions`. Elementy w toku sprawdza przez `getActiveItems(type)`.
+10. Gdy elementy dochodzą po trochu (zdjęcia jednego importu), woła `addActionItems` z tymi samymi argumentami: zakłada akcję, dopisuje nowe elementy i uruchamia od nowa nieudane, którym nie trzeba decyzji. Tytuł zostaje z pierwszego wywołania. Pominiętych przez „Zatrzymaj” i „Wymaga sprawdzenia” nie rusza.
 
 Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
@@ -81,11 +82,17 @@ Praca w toku nad modelem: import zdjęć (`photoImports`), wersja robocza (`prod
 - **Blokada** należy do osoby, ale pamięta okno, które ostatnio jej używało, i tylko ono ją zwalnia.
 - **Pliki z przeglądarki** wysyła tylko `client/uploads.ts`, w imporcie i w karcie.
 - **Wersję zdjęcia zapisuje tylko `addPhotoVersion`.** Każdy zapis `draftPhotos` ustawia `updatedAt`, bo otwarta karta pokazuje nowszy z dwóch stanów zdjęcia. Pliki leżą w `drafts/{photoId}/`, zawsze bez `makePublic`. Adresy daje `server/storage.ts`.
+- **Usuwanie tła (F1b)** to akcja F9 `drafts.cutout` w `server/cutout.ts`: jedna na import albo model, jeden element na zdjęcie. Zleca ją `confirmUploads` przez `requestCutout`, zdjęcia AI ją omijają. Zdjęcie zmienione albo usunięte po błędzie przekaż do `settleCutout`, inaczej błąd zostanie w „Akcjach w tle”.
+- **Zanim zdjęcie dostanie inny plik** poza zapisem etapu, zawołaj `preparePhotoChange` (`server/documents.ts`): po „Wystaw”, które nic nie utworzyło, usuwa stare dokumenty, a w trakcie publikacji odmawia.
 - **Pole AI** dopisuje swoje klucze do `proposalKeys.ts`, a strona karty podaje etapom stan w propsie `ai`.
 - **„Wystaw”** (`server/publish.ts`) najpierw zapisuje w `publication` identyfikatory i SKU, potem kopiuje zdjęcia, tworzy `products` i `offers`, a na końcu uruchamia akcję w tle. Każdy krok można powtórzyć, więc ponowny klik kończy przerwaną próbę. Nadane raz identyfikatory zostają, bo z SKU powstaje `external.id`. Po sukcesie `closeDraft` (`onFinished` akcji) usuwa wersję roboczą i pliki, dopiero gdy istnieją kopie.
 - **Po „Wystaw” decyduje `publicationState`.** Gdy nic nie powstało, `products` i `offers` robi się od nowa z wersji roboczej: po „Popraw” od razu (`saveFix`), a zwykła zmiana w karcie usuwa je i unieważnia nieudaną akcję, żeby „Ponów” nie wystawiło starych danych. Od pierwszej oferty wersja robocza jest tylko zapisem: żywe oferty zmieniają wyłącznie usługi `offers`, których używa też panel.
 - **„Popraw”** prowadzi na `?stage=…&fix=…`. `offers` nie zna wersji roboczych, więc podaje identyfikator oferty, a strona karty zamienia go na kolor (`fixScopeOf`).
 - Stany z makiety na stałych danych: `/admin-panel/dev/drafts`, poza produkcją.
+
+### Usługa `cutout` (F1b)
+
+`services/cutout` to osobna usługa Cloud Run z modelem BEN3: własny `package.json`, obraz i wdrożenie, poza buildem sklepu. Sklep woła ją tylko przez `src/integrations/cutout/client.ts`, z tokenem tożsamości konta aplikacji. Usługa nie ma dostępu do Storage ani Firestore: dostaje dwa podpisane adresy na 15 minut, z jednego czyta zdjęcie, pod drugi zapisuje wynik. Nie zna wersji roboczych ani akcji. Konfiguracja, wdrożenie i cofnięcie: `services/cutout/README.md`. Pomiary: `tech-notes.md` F1b.
 
 ### AI (F0)
 

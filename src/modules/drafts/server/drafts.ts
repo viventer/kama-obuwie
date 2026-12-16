@@ -1,7 +1,6 @@
 import "server-only";
 
 import { getSizingTable } from "@/modules/catalog/server/queries";
-import { getOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -31,13 +30,21 @@ import {
 } from "../stages";
 import { changeStage, hasSameColors, markStage } from "../transitions";
 import type { SavedDraft } from "../types";
-import { discardDocuments } from "./documents";
+import { settleCutout } from "./cutout";
+import { discardDocuments, forgetFailedPublication } from "./documents";
 import { readOpenModels } from "./existingModels";
 import { readLocks, requireLock } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
 import { getCategoryParameters } from "./queries";
 import { deleteFilesOfPhotos } from "./storage";
-import { draftOf, draftPhotos, drafts, readDraft, readPhotos } from "./store";
+import {
+  draftOf,
+  draftPhotos,
+  drafts,
+  photoOf,
+  readDraft,
+  readPhotos,
+} from "./store";
 import { isRepeated, savedOf, setDraft, written } from "./writes";
 
 /*
@@ -178,14 +185,16 @@ export async function saveDraftStage(
   authorize(actor, "panel.access");
   const { draftId, change } = input;
   await requireLock(actor, draftId, input.windowId);
-  await forgetFailedPublication(actor, input);
+  await prepareSave(actor, input);
   const contextOf = await prepareContext(
     actor,
     draftId,
     change.stage,
     (draft) => changeStage(draft, change, () => NO_CONTEXT),
   );
-  return changeDraft(actor, input, async (draft) => {
+  /** Photos that this save takes out of the draft. */
+  let removed: string[] = [];
+  const saved = await changeDraft(actor, input, async (draft) => {
     requireOwnData(draft, change);
     if (!hasSameColors(draft, change))
       throw new AppError(
@@ -194,27 +203,26 @@ export async function saveDraftStage(
       );
     await requireOwnPhotos(draft, change);
     const context = await contextOf(draft);
-    return changeStage(draft, change, () => context);
+    const next = changeStage(draft, change, () => context);
+    const kept = new Set(next.colors.flatMap(({ photoIds }) => photoIds));
+    removed = draft.colors
+      .flatMap(({ photoIds }) => photoIds)
+      .filter((id) => !kept.has(id));
+    return next;
   });
+  await settleCutout(actor, removed);
+  return saved;
 }
 
-/**
- * A change after a "Wystaw" that made nothing. The product and the offers still have the old data, and the action can be
- * repeated from "Akcje w tle", so both go. The next "Wystaw" makes them again with the same ids.
- */
-async function forgetFailedPublication(
+async function prepareSave(
   actor: Actor,
   input: SaveBasis & { draftId: string },
 ): Promise<void> {
   const draft = await readDraft(input.draftId);
   if (!draft?.publication || isRepeated(draft, input, "model")) return;
+  const { publication } = draft;
   await requireNotPublished(draft);
-  const offers = await Promise.all(
-    Object.values(draft.publication.offers).map(({ offerId }) =>
-      getOffer(actor, offerId),
-    ),
-  );
-  if (offers.some(Boolean)) await discardDocuments(actor, draft);
+  await forgetFailedPublication(actor, { ...draft, publication });
 }
 
 /** "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything. */
@@ -465,7 +473,7 @@ export async function deleteDraft(
     requireNobodyWaits(await waitingFor.get());
     await discardDocuments(actor, draft);
   }
-  const photoIds = await adminDB.runTransaction(async (transaction) => {
+  const deleted = await adminDB.runTransaction(async (transaction) => {
     const ref = drafts().doc(draftId);
     const [doc, waiting, photos] = await Promise.all([
       transaction.get(ref),
@@ -477,7 +485,8 @@ export async function deleteDraft(
     requireNobodyWaits(waiting);
     for (const photo of photos.docs) transaction.delete(photo.ref);
     transaction.delete(ref);
-    return photos.docs.map(({ id }) => id);
+    return photos.docs.map(photoOf);
   });
-  await deleteFilesOfPhotos(photoIds);
+  await settleCutout(actor, deleted);
+  await deleteFilesOfPhotos(deleted.map(({ id }) => id));
 }

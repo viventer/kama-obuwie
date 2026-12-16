@@ -59,7 +59,6 @@ Uzupełnienia F1b z 2026-12-16, przyjęte:
 
 - Wersja robocza po pierwszej ofercie zmienia się tylko przez `saveFix`, który idzie usługami edycji wystawionego modelu. Przed pierwszą ofertą produkt i oferty powstają od nowa z karty.
 - Zmiana karty po „Wystaw”, które nic nie utworzyło, usuwa produkt i oferty (`forgetFailedPublication`), żeby „Ponów” w Akcjach w tle nie wystawiło starych danych.
-- Do zrobienia w F1b: „Podmień plikiem” (`uploads.ts`) tego nie robi, bo nie zmienia dokumentu wersji roboczej. Po takiej podmianie „Ponów” wystawi stare zdjęcie.
 
 ## Wczesne przejście ręcznej ścieżki, bez AI (2026-12-16, `8ec19b49` + `47426581`)
 

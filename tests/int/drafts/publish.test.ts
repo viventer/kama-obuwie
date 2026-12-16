@@ -5,9 +5,11 @@ import { variantName } from "@/modules/drafts/colors";
 import type { ProductDraft } from "@/modules/drafts/schemas";
 import {
   closeDraft,
+  confirmReplacement,
   deleteDraft,
   postponeColor,
   publishDraft,
+  restoreCutout,
   saveDraftStage,
 } from "@/modules/drafts/server/service";
 import { readDraft, readPhotosOf } from "@/modules/drafts/server/store";
@@ -386,6 +388,44 @@ describe("after a publication", () => {
         ]),
       ),
     );
+  });
+
+  it("that made nothing, a replaced or restored photo does the same, so 'Ponów' cannot publish the old file", async () => {
+    const { colors } = await completeDraft();
+    const [photoId] = colors[0].photoIds;
+    const file = (versionId: string) =>
+      `drafts/${photoId}/versions/${versionId}.jpg`;
+    for (const name of ["cutout", "by-hand"])
+      await adminStorage.bucket().file(file(name)).save(name);
+    await savedPhoto(photoId, {
+      draftId,
+      versions: [{ id: "cutout", path: file("cutout"), kind: "cutout" }],
+      versionId: "cutout",
+    });
+    for (const { title } of colors) fake.refusedOffers.add(`${title} 38`);
+    const click = input();
+    await publishDraft(anna, click);
+
+    const replacement = {
+      photoId,
+      versionId: "by-hand",
+      contentType: "image/jpeg" as const,
+    };
+    await expect(confirmReplacement(anna, replacement)).rejects.toEqual(
+      refused("CONFLICT", "jest publikowany"),
+    );
+    await runPublication(click.actionId);
+
+    await confirmReplacement(anna, replacement);
+    expect(await all("offers")).toEqual([]);
+    expect((await readSummary(click.actionId))?.state).toBe("resolved");
+
+    const second = await publishAgain();
+    await runPublication(second);
+    expect(await all("offers")).not.toEqual([]);
+    await restoreCutout(anna, { photoId });
+    expect(await all("offers")).toEqual([]);
+    expect((await readSummary(second))?.state).toBe("resolved");
   });
 
   it("that made nothing, deleting the draft deletes its product, offers and copies", async () => {

@@ -8,6 +8,7 @@ import {
   removeProductColors,
   saveUnpublishedProduct,
 } from "@/modules/catalog/server/service";
+import { getOffer } from "@/modules/offers/server/queries";
 import {
   discardModelOffers,
   prepareModelOffers,
@@ -20,6 +21,7 @@ import {
 import { AppError, logError } from "@/server/errors";
 import { adminStorage } from "@/server/firebase";
 import { variantName } from "../colors";
+import { PUBLICATION_REFUSALS, publicationState } from "../publicationState";
 import type {
   DraftColor,
   DraftPhotoWithId,
@@ -27,8 +29,9 @@ import type {
   ProductDraftWithId,
 } from "../schemas";
 import { draftPrices, merchantTitleOf, stockOf } from "../stages";
+import { readPublication } from "./publicationView";
 import { usedPathOf } from "./storage";
-import { readPhotos } from "./store";
+import { readDraft, readPhotos } from "./store";
 
 /*
  * The documents of a draft in `products` and `offers` and the copies of its photos, under the ids in `publication`.
@@ -256,4 +259,38 @@ export async function discardDocuments(
     logError("drafts.deleteOtherCopies", error, productId),
   );
   await resolveReplacedAction(actionId, await personOf(actor));
+}
+
+/**
+ * For a change after a "Wystaw" that made nothing. The product and the offers still have the old data, and the action
+ * can be repeated from "Akcje w tle", so both go. The next "Wystaw" makes them again with the same ids.
+ */
+export async function forgetFailedPublication(
+  actor: Actor,
+  draft: PublishedDraft,
+): Promise<void> {
+  const offers = await Promise.all(
+    Object.values(draft.publication.offers).map(({ offerId }) =>
+      getOffer(actor, offerId),
+    ),
+  );
+  if (offers.some(Boolean)) await discardDocuments(actor, draft);
+}
+
+/**
+ * Before another file of a photo is chosen, which is not a save of the draft. After the first offer the shop gets the
+ * file with "Zapisz poprawkę", so nothing goes here.
+ */
+export async function preparePhotoChange(
+  actor: Actor,
+  { draftId }: Pick<DraftPhotoWithId, "draftId">,
+): Promise<void> {
+  const draft = draftId ? await readDraft(draftId) : null;
+  if (!draft?.publication) return;
+  const { publication } = draft;
+  const state = publicationState(await readPublication(draft));
+  if (state === "publishing")
+    throw new AppError("CONFLICT", PUBLICATION_REFUSALS.publishing);
+  if (state === null)
+    await forgetFailedPublication(actor, { ...draft, publication });
 }

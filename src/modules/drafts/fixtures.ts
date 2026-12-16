@@ -545,6 +545,20 @@ export const cardFixtures: CardFixture[] = [
           }),
         }),
       ],
+      [
+        "Podmienione",
+        card(reached("photos"), {
+          photos: statePhotos({
+            "c-black-2": {
+              versions: [
+                { id: "cutout", path: "cutout.jpg", kind: "cutout" },
+                { id: "by-hand", path: "by-hand.jpg", kind: "replaced" },
+              ],
+              versionId: "by-hand",
+            },
+          }),
+        }),
+      ],
       ["Dołączony kolor", card(joined())],
       ["Gotowy etap", card(markStage(reached("photos"), "photos", true))],
       [

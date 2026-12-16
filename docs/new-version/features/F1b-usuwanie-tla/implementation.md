@@ -197,7 +197,7 @@ W commicie scalenia: status spec „wdrożona na gałęzi wystawiania”, opis u
 Kolejność ma znaczenie: bez kroków 1–3 nowa wersja sklepu nie wystartuje i zostanie poprzednia.
 
 1. **Połącz GitHuba z Cloud Build** (raz, w przeglądarce): konsola Google Cloud, projekt `kama-obuwie-prod`, Cloud Build → Repositories → 2nd gen → Create host connection → GitHub, region taki jak sklep. Zezwól tylko na repozytorium sklepu, potem „Link repository”.
-2. **Uruchom raz `scripts/cutout-setup.sh prod`** na swoim koncie Google. Skrypt pokaże listę zmian i poprosi o potwierdzenie. Na końcu poda adres usługi. Agent może to zrobić tylko za Twoją osobną zgodą.
+2. **Uruchom raz `scripts/cutout-setup.sh prod <konto aplikacji>`** (wartość `FIREBASE_CLIENT_EMAIL` z produkcji; `REGION=…`, gdy sklep nie jest w `europe-west4`) na swoim koncie Google. Skrypt pokaże listę zmian i poprosi o potwierdzenie. Na końcu poda adres usługi. Agent może to zrobić tylko za Twoją osobną zgodą.
 3. **Sprawdź sekret:** skrypt ma napisać, że `CUTOUT_SERVICE_URL` istnieje, a App Hosting ma do niego dostęp.
 4. **Push na `production`** razem z całym wystawianiem. Od teraz usługa wdraża się sama, gdy zmienią się jej pliki.
 5. **Sprawdź jeden import:** kilka zdjęć zwykłego buta, potem białe buty, każde zdjęcie osobno.

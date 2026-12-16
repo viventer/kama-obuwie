@@ -1,0 +1,17 @@
+# Upload of `gcloud builds submit` from the repository root, used through
+# --ignore-file. Everything is left out except the files of the image, so no
+# .env file, node_modules or .git can leave the machine.
+/*
+!/services
+/services/*
+!/services/cutout
+/services/cutout/*
+!/services/cutout/Dockerfile
+!/services/cutout/package.json
+!/services/cutout/package-lock.json
+!/services/cutout/*.ts
+!/src
+/src/*
+!/src/lib
+/src/lib/*
+!/src/lib/photoFormat.ts

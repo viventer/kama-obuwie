@@ -28,6 +28,22 @@ interface Mode {
   qstash: "ok" | "down" | "lost";
 }
 
+type PromoPackage = {
+  id: string;
+  validFrom: string;
+  validTo: string | null;
+  nextCycleDate: string | null;
+};
+export type PromoRequest = "CHANGE" | "REMOVE_WITH_END_OF_CYCLE" | "GET";
+/** What happens to one request about the highlight of an offer. Without it Allegro carries it out and answers. */
+export type PromoFault = {
+  carriedOut: boolean;
+  /** "ok" answers with the state at the arrival, "lost" drops the connection, a number refuses. */
+  reply: "ok" | "lost" | number;
+  /** Answers only after this resolves. */
+  after?: Promise<void>;
+};
+
 /** A 1 x 1 PNG. */
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -61,6 +77,16 @@ function initialState() {
     refusedOffers: new Set<string>(),
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
+    /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
+    promo: {
+      offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
+      /** Offer ids, one for every paid cycle. */
+      charges: [] as string[],
+      fault: (
+        _request: PromoRequest,
+        _offerId: string,
+      ): PromoFault | undefined => undefined,
+    },
     sessions: new Map<
       string,
       { status: 0 | 1 | 2; amount: number; orderId: number }
@@ -97,6 +123,25 @@ function initialState() {
     aiGate: null as Promise<void> | null,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
+    /** Highlights: the reads of the page. */
+    promotions: {
+      /** `GET /sale/offers` (every offer here is ACTIVE), as Allegro answers it. */
+      offers: [] as Record<string, unknown>[],
+      /** `GET /sale/offers/promo-options`. */
+      promoOptions: [] as Record<string, unknown>[],
+      /** `GET /order/checkout-forms`: the buyer is in them, as at Allegro. */
+      checkoutForms: [] as Record<string, unknown>[],
+      /** `GET /billing/billing-entries`. */
+      billingEntries: [] as Record<string, unknown>[],
+      /** The billing answers 403, as for an account without the permission. */
+      billingDenied: false,
+      /** Added to `totalCount` of `/sale/offers`: a list that does not add up. */
+      offersTotalExtra: 0,
+      /** Paths (without the query) that answer 500. */
+      failPaths: new Set<string>(),
+      /** A request to the path waits for the promise first. */
+      gates: new Map<string, Promise<void>>(),
+    },
   };
 }
 
@@ -117,6 +162,13 @@ async function readJson(
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
+
+const promoOptionsOf = (id: string) => ({
+  offerId: id,
+  marketplaceId: "allegro-pl",
+  basePackage: fake.promo.offers.get(id)?.base ?? null,
+  pendingChanges: null,
+});
 
 async function startFakeServices(): Promise<FakeServices> {
   const fake: FakeServices = {
@@ -266,6 +318,54 @@ async function startFakeServices(): Promise<FakeServices> {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
     }
+    if (url.startsWith("/sale/offers?offer.id="))
+      return send(200, {
+        offers: new URL(url, fake.url).searchParams
+          .getAll("offer.id")
+          .filter((id) => fake.promo.offers.get(id)?.active)
+          .map((id) => ({ id })),
+      });
+    // One offer: `promo-options` and `promo-options-modification`. The lists are in the reads of the highlights page.
+    if (/^\/sale\/offers\/\d+\/promo-options/.test(url)) {
+      const { offers, charges, fault } = fake.promo;
+      const { pathname } = new URL(url, fake.url);
+      const id = pathname.split("/")[3];
+      const [change] = (body.modifications ?? []) as {
+        modificationType: PromoRequest;
+        packageId: string;
+      }[];
+      const planned = fault(change?.modificationType ?? "GET", id);
+      const offer = offers.get(id);
+      if (change && offer && planned?.carriedOut !== false) {
+        const day = 24 * 60 * 60_000;
+        if (change.modificationType === "CHANGE") {
+          // Like the sandbox: a repeated CHANGE starts no cycle, but brings the paid renewal back.
+          if (!offer.base) charges.push(id);
+          const from = offer.base?.validFrom ?? new Date().toISOString();
+          const next = new Date(Date.parse(from) + 10 * day).toISOString();
+          offer.base = {
+            id: change.packageId,
+            validFrom: from,
+            validTo: null,
+            nextCycleDate: next,
+          };
+        } else if (offer.base?.nextCycleDate) {
+          offer.base = {
+            ...offer.base,
+            validTo: offer.base.nextCycleDate,
+            nextCycleDate: null,
+          };
+        }
+      }
+      const answer = promoOptionsOf(id);
+      await planned?.after;
+      if (planned?.reply === "lost") return void req.socket.destroy();
+      if (typeof planned?.reply === "number")
+        return send(planned.reply, {
+          errors: [{ code: "E", message: "e", userMessage: "Odmowa" }],
+        });
+      return send(200, answer);
+    }
     const refused = {
       errors: [{ code: "REFUSED", message: "refused", userMessage: "Odmowa" }],
     };
@@ -341,6 +441,81 @@ async function startFakeServices(): Promise<FakeServices> {
       res.setHeader("content-type", "application/pdf");
       return void res.end("%PDF-1.4 fake label");
     }
+    // The reads of the highlights page.
+    const [path, search = ""] = url.split("?");
+    const promo = fake.promotions;
+    const promoPaths = [
+      "/sale/offers",
+      "/sale/offers/promo-options",
+      "/order/checkout-forms",
+      "/billing/billing-entries",
+    ];
+    if (req.method === "GET" && promoPaths.includes(path)) {
+      await promo.gates.get(path);
+      if (promo.failPaths.has(path))
+        return send(500, { errors: [{ message: "down" }] });
+      const query = new URLSearchParams(search);
+      const limit = Number(query.get("limit") ?? 100);
+      const offset = Number(query.get("offset") ?? 0);
+      const page = (items: Record<string, unknown>[]) =>
+        items.slice(offset, offset + limit);
+      const within = (time: unknown, from: string | null, to: string | null) =>
+        (!from || String(time) >= from) && (!to || String(time) <= to);
+      if (path === "/sale/offers") {
+        const offers = page(promo.offers);
+        return send(200, {
+          offers,
+          count: offers.length,
+          totalCount: promo.offers.length + promo.offersTotalExtra,
+        });
+      }
+      if (path === "/sale/offers/promo-options") {
+        const all = [
+          ...promo.promoOptions,
+          ...[...fake.promo.offers.keys()].map(promoOptionsOf),
+        ];
+        const promoOptions = page(all);
+        return send(200, {
+          promoOptions,
+          count: promoOptions.length,
+          totalCount: all.length,
+        });
+      }
+      if (path === "/order/checkout-forms") {
+        const [from, to] = [
+          query.get("lineItems.boughtAt.gte"),
+          query.get("lineItems.boughtAt.lte"),
+        ];
+        // The filter matches an order when any of its lines was bought in the window.
+        const matching = promo.checkoutForms.filter((order) =>
+          (order.lineItems as { boughtAt: string }[]).some((line) =>
+            within(line.boughtAt, from, to),
+          ),
+        );
+        const checkoutForms = page(matching);
+        return send(200, {
+          checkoutForms,
+          count: checkoutForms.length,
+          totalCount: matching.length,
+        });
+      }
+      if (promo.billingDenied)
+        return send(403, {
+          errors: [{ code: "AccessDenied", message: "Access denied" }],
+        });
+      const types = (query.get("type.id") ?? "").split(",");
+      const matching = promo.billingEntries.filter(
+        (entry) =>
+          types.includes((entry.type as { id: string }).id) &&
+          within(
+            entry.occurredAt,
+            query.get("occurredAt.gte"),
+            query.get("occurredAt.lte"),
+          ),
+      );
+      return send(200, { billingEntries: page(matching) });
+    }
+
     return send(404, {});
   });
 

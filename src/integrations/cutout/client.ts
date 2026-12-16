@@ -1,6 +1,10 @@
 import "server-only";
 
+import { google } from "googleapis";
 import { z } from "zod";
+import { RetryableError } from "@/server/background-actions/errors";
+import { getCutoutServiceUrl, getFirebaseEnv } from "@/server/env";
+import { logError } from "@/server/errors";
 
 /**
  * The cutout service (`services/cutout`, Cloud Run): removes the background of one photo. It knows only the photo, not
@@ -53,8 +57,50 @@ export type CutoutResult = z.infer<typeof CutoutResultSchema>;
  * `signal` must reach the request. The service is called with an identity token of the Firebase service account whose
  * audience is the address of the service, and without a token when that address is `http://` (tests).
  */
-export async function callCutoutService(
-  _call: CutoutRequest & { signal: AbortSignal },
-): Promise<CutoutResult> {
-  throw new Error("The cutout service has no client yet");
+export async function callCutoutService({
+  source,
+  target,
+  signal,
+}: CutoutRequest & { signal: AbortSignal }): Promise<CutoutResult> {
+  const service = getCutoutServiceUrl()?.replace(/\/+$/, "");
+  if (!service) throw new Error("CUTOUT_SERVICE_URL is not set");
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (!service.startsWith("http://"))
+    headers.Authorization = `Bearer ${await identityToken(service)}`;
+
+  const response = await fetch(`${service}/cutout`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ source, target }),
+    signal,
+  });
+  if (response.status === 200 || response.status === 422)
+    return CutoutResultSchema.parse(await response.json());
+  if (response.status === 401 || response.status === 403)
+    logError(
+      "cutout.access",
+      new Error(
+        `The cutout service refused the call with ${response.status}: check run.invoker of the service account`,
+      ),
+    );
+  if ([401, 403, 429].includes(response.status)) throw new RetryableError(BUSY);
+  throw new Error(`The cutout service answered ${response.status}`);
+}
+
+const BUSY = "Usługa usuwania tła jest zajęta.";
+
+/** Without a token nothing was sent, so the photo surely was not done. */
+async function identityToken(audience: string): Promise<string> {
+  const { FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = getFirebaseEnv();
+  try {
+    return await new google.auth.JWT({
+      email: FIREBASE_CLIENT_EMAIL,
+      key: FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+    }).fetchIdToken(audience);
+  } catch (error) {
+    logError("cutout.identityToken", error);
+    throw new RetryableError(BUSY);
+  }
 }

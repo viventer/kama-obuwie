@@ -8,6 +8,7 @@ import {
   ChangeIdentitySchema,
   ConfirmReplacementSchema,
   ConfirmUploadsSchema,
+  CutoutPhotoSchema,
   DraftRefSchema,
   FindExistingModelsSchema,
   ImportRefSchema,
@@ -34,6 +35,8 @@ import {
   lockDraft,
   postponeColor,
   publishDraft,
+  restoreCutout,
+  retryCutout,
   saveDraftStage,
   saveFix,
   saveImport,
@@ -122,6 +125,18 @@ export const confirmReplacementAction = createAction(
   "drafts.confirmReplacement",
   ConfirmReplacementSchema,
   confirmReplacement,
+);
+
+export const retryCutoutAction = createAction(
+  "drafts.retryCutout",
+  CutoutPhotoSchema,
+  retryCutout,
+);
+
+export const restoreCutoutAction = createAction(
+  "drafts.restoreCutout",
+  CutoutPhotoSchema,
+  restoreCutout,
 );
 
 // ---------- Draft ----------

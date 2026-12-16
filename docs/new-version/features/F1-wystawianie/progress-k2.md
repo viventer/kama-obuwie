@@ -10,9 +10,9 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | Fala 0: A1 | `feature/F1-wystawianie-a1` | scalona 2026-12-16 (`b047fc0a`), 17 uwag R1 poprawionych. Pełne `npm run check`: 251 unit, 159 int, build. W przeglądarce niesprawdzona, `useDraftCard.ts` nie ma testu |
 | Fala 1: S1, I1, C1, C2 | `feature/F1-wystawianie-{s1,i1,c1,c2}` | scalona 2026-12-16, razem z `main` z F11 (`e67a5ca8`). Pełne `npm run check`: 265 unit, 189 int, build. W przeglądarce niesprawdzona |
 | Fala 2: W1, P1 | `feature/F1-wystawianie-{w1,p1}` (`34b19425`, `20b02dd8`) | przejrzane i scalone 2026-12-16. Pełne `npm run check` na `8ec19b49`: 272 unit, 213 int, build. W przeglądarce niesprawdzone, oprócz części ekranów W1 na stałych danych |
-| F1b | własna, scala koordynator K2 | w toku. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`, wie o końcu fali 1 |
+| F1b | `feature/F1b-usuwanie-tla` (`ea152a1c`) | scalona 2026-12-16 (`30f211d4`). Pełne `npm run check`: WYNIK. Wątek `mcp:launch:a9a9a1769c73cacd073e98a91eb1a2740e3895e876d46a277522fce07851c95c`. Usługa działa w projekcie dev, baza `e2e-f1b-v1` została |
 | F2 | `feature/F2-parametry-ai` (`9166acdf`) | scalona 2026-12-16. K18 z F2 po W1 sprawdzone w kodzie (pasek ukryty, `generateParameters` odmawia), na ekranie sprawdzi V1. Czeka na właściciela: pomiar trafności, „Rozmiar US”, „Rozmiar UK” i „Tęgość” bez AI, `requiredIf` dla EAN. Wątek `mcp:launch:a9452652ad97aaac575a11fb030a304bda8bcb6bb7abe32b42743017e59d5404` |
-| F3, F4, F5 | własne, scala koordynator K2 | F3 w toku. F4 czeka na `scripts/ai-try.ts` z F3, F5 na F1b |
+| F3, F4, F5 | własne, scala koordynator K2 | F3 w toku. F4 czeka na `scripts/ai-try.ts` z F3, F5 może ruszyć, F1b jest scalone |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -77,6 +77,7 @@ Zostaje wszystko poniżej poza punktami z przejścia wyżej.
 
 - Import: ok. 200 zdjęć (płynność, pamięć, postęp, ostrzeżenie przy zamykaniu), przeciąganie w Chrome i Firefoxie, shift-klik, podgląd z klawiatury, zerwana sieć i „Ponów”, odświeżenie w trakcie, druga osoba przy blokadzie, zatwierdzenie części i całości.
 - Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
+- F1b na sandboxie: publikacja ze zdjęciem wyciętym, podmienionym i przywróconym, razem z „Zapisz poprawkę” i „Ponów”; zdjęcie dodane w poprawce, gdy usługa jest zajęta (429).
 - Sandbox, publikacja: nowy model w 2 kolorach z jednym rozmiarem 0 (liczba ofert, zdjęcia, opis, `isAiCoCreated`, surowe pliki); nowy kolor wystawionego modelu, stare oferty bez zmian; odłożony kolor dostaje tabelę, parametry i opis modelu; odrzucony tytuł: „Popraw”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; poprawka opisu, parametrów, tabeli i zdjęcia, gdy część ofert działa; „Oznacz jako załatwione”, potem „Wznów publikację” tworzy tylko brakujące; usunięcie wersji po nieudanym „Wystaw”.
 - Wynik publikacji: „Wystaw” → postęp → „Model wystawiony” bez 404, także po odświeżeniu; zerwana sieć i ponowny klik; dwa okna i dwie osoby; „Popraw” → „Odrzuć zmianę”; zwykła zmiana po publikacji bez ofert; brak paska AI w Parametrach po „Wystaw” (K18 z F2).
 - P1: „Ponów” na liście ofert, domyślny kolor w sklepie, oba archiwa ZIP, licznik, menu, edycja produktów i akcesoriów.
@@ -99,8 +100,12 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 - Błąd parametru otwiera do poprawy kategorię i wszystkie parametry, nie jedno pole.
 - Gdy oferta ma stan „Wymaga sprawdzenia”, nie można zmienić tytułu, ceny, warunków ani stanu tego koloru.
 - Poprawka tytułu, ceny, warunków albo stanu od razu tworzy brakujące oferty koloru, a „Ponów” tylko je podłącza.
-- W Akcjach w tle nie ma napisu „Poprawione, kliknij „Ponów””, mówi to komunikat po zapisie poprawki.
+- W Akcjach w tle nie ma napisu „Poprawione, kliknij „Ponów””. Po zapisie poprawki karta mówi: „Teraz dokończ wystawianie”.
 - „Model wystawiony” po odświeżeniu widać przez 7 dni, tak długo Akcje w tle trzymają akcję.
+- F1b: gdy QStash nie przyjmie zlecenia, zdjęcie ma „Usuwam tło”, a nie od razu „Ponów” (inaczej niż spec §7), wiadomość dosyła silnik.
+- F1b: zdjęcie pominięte przez „Zatrzymaj” kafelek opisuje „Brak odpowiedzi po 3 próbach”, choć prób nie było, a „Ponów” odsyła do Akcji w tle.
+- F1b: zdjęcie usunięte w pierwszej minucie i zaraz potem odrzucone zostawia błąd w Akcjach w tle.
+- F1b: usługa ma 4 vCPU i 8 GiB zamiast 2 i 6. Pierwsze zdjęcie 44 s, kolejne 26–36 s.
 - „Zmień” pozwala tylko na osobny model, dołączenie do istniejącego idzie przez import.
 - Zmiana marki, kodu albo koloru cofa „Gotowe” w Tytule.
 - Słowo „krem” w tekście daje uwagę o kolorze „kremowy”.

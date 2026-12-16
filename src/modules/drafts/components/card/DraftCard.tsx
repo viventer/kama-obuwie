@@ -180,7 +180,7 @@ export default function DraftCard({
     }
     for (const warning of answer.data.warnings)
       showToast(warning, "default", 12_000);
-    showToast("Zapisano poprawkę. Kliknij „Ponów”.", "success");
+    showToast("Zapisano poprawkę. Teraz dokończ wystawianie.", "success");
     leaveFix();
   };
 

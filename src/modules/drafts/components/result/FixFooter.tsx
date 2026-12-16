@@ -28,7 +28,7 @@ export default function FixFooter({
     <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-md">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         {problems.length === 0
-          ? "Po zapisaniu wrócisz do wyniku i klikniesz „Ponów”."
+          ? "Po zapisaniu wrócisz do wystawiania, żeby je dokończyć."
           : "Brakuje:"}
         {problems.map(({ field, message }) => (
           <button

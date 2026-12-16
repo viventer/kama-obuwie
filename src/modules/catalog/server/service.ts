@@ -25,7 +25,7 @@ import {
 } from "./allegroSizingTables";
 
 export { getAllegroSizingTable } from "./allegroSizingTables";
-export { deleteUnusedPhotos } from "./files";
+export { archiveFiles, deleteUnusedPhotos } from "./files";
 export { generateUniqueSKU } from "./skuInternal";
 
 /** For callers other than the actions, e.g. the offer sync: `createAction` has already parsed what it passes. */

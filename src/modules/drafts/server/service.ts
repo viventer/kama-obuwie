@@ -19,6 +19,7 @@ export {
 export { lockDraft, unlockDraft } from "./lock";
 export { createAiPhoto } from "./photos";
 export { closeDraft, publishDraft } from "./publish";
+export { createRawPhotosArchive } from "./rawArchive";
 export {
   confirmReplacement,
   confirmUploads,

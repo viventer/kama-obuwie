@@ -32,11 +32,30 @@ type SingleSearchSelectProps = {
 
 export default function SingleSearchSelect({
   label,
+  ...props
+}: SingleSearchSelectProps) {
+  return (
+    <FormItem>
+      <FormLabel>{label}</FormLabel>
+      <SingleSearchBox {...props} />
+    </FormItem>
+  );
+}
+
+/** The control without the label of a react-hook-form field. */
+export function SingleSearchBox({
   value,
   options,
   onChange,
   placeholder = "Wybierz",
-}: SingleSearchSelectProps) {
+  id,
+  disabled,
+  clearTitle,
+}: Omit<SingleSearchSelectProps, "label"> & {
+  id?: string;
+  disabled?: boolean;
+  clearTitle?: string;
+}) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
 
@@ -47,61 +66,62 @@ export default function SingleSearchSelect({
   const selectedLabel = options.find((opt) => opt.value === value)?.label;
 
   return (
-    <FormItem>
-      <FormLabel>{label}</FormLabel>
-      <div className="flex items-center gap-2">
-        <div className="flex-1">
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                className="justify-between w-full text-base bg-transparent border-primary focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
-              >
-                <span>{selectedLabel || placeholder}</span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              disablePortal
-              className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden z-[100000]"
+    <div className="flex items-center gap-2">
+      <div className="flex-1">
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              id={id}
+              variant="outline"
+              role="combobox"
+              disabled={disabled}
+              className="justify-between w-full text-base bg-transparent border-primary focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
             >
-              <Command className="max-h-60">
-                <CommandInput
-                  placeholder="Szukaj…"
-                  value={query}
-                  onValueChange={setQuery}
-                />
-                <CommandList className="scrollbar overflow-auto">
-                  {filtered.length === 0 && (
-                    <CommandEmpty>Brak wyników wyszukiwania.</CommandEmpty>
-                  )}
-                  <CommandGroup>
-                    {filtered.map((opt) => (
-                      <CommandItem
-                        key={opt.value}
-                        onSelect={() => {
-                          onChange(opt.value);
-                          setQuery("");
-                          setOpen(false);
-                        }}
-                      >
-                        {opt.label}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-        </div>
-        <IconButton
-          onClick={() => onChange("")}
-          className="text-primary flex-shrink-0"
-        >
-          <XIcon className="size-6" />
-        </IconButton>
+              <span>{selectedLabel || placeholder}</span>
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            disablePortal
+            className="w-[var(--radix-popover-trigger-width)] max-h-60 p-0 overflow-hidden z-[100000]"
+          >
+            <Command className="max-h-60">
+              <CommandInput
+                placeholder="Szukaj…"
+                value={query}
+                onValueChange={setQuery}
+              />
+              <CommandList className="scrollbar overflow-auto">
+                {filtered.length === 0 && (
+                  <CommandEmpty>Brak wyników wyszukiwania.</CommandEmpty>
+                )}
+                <CommandGroup>
+                  {filtered.map((opt) => (
+                    <CommandItem
+                      key={opt.value}
+                      onSelect={() => {
+                        onChange(opt.value);
+                        setQuery("");
+                        setOpen(false);
+                      }}
+                    >
+                      {opt.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
       </div>
-    </FormItem>
+      <IconButton
+        onClick={() => onChange("")}
+        title={clearTitle}
+        disabled={disabled}
+        className="text-primary flex-shrink-0"
+      >
+        <XIcon className="size-6" />
+      </IconButton>
+    </div>
   );
 }

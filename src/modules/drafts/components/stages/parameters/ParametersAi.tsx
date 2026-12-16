@@ -55,6 +55,11 @@ const NOTHING: ParametersProposal = {
   questions: [],
 };
 
+/** Fields generated in this tab: the state from the page read is older than they are. */
+const generatedHere = new Set<string>();
+/** Then the button works also without an answer. */
+const FIRST_READ_MS = 5_000;
+
 /** A proposal that the person is changing. It stays in its place until "Przyjmij". */
 type Editing = { proposed: ParameterProposal["value"]; isChanged: boolean };
 
@@ -82,24 +87,30 @@ export default function ParametersAi(
       limits: ai?.limits ?? NO_LIMITS,
     },
     // The server reads the draft itself, so what waits for the autosave is saved first.
-    generate: async (fix) =>
-      (await flush())
+    generate: async (fix) => {
+      generatedHere.add(subjectKey);
+      return (await flush())
         ? generateParametersAction({ draftId: draft.id, categoryId, fix })
-        : { ok: false, error: { code: "INVALID", message: NOT_SAVED } },
+        : { ok: false, error: { code: "INVALID", message: NOT_SAVED } };
+    },
   });
+
+  // Until the first read arrives the bar may show "Uzupełnij z AI" over proposals that exist, and a click would pay
+  // for another generation. Every read brings a new list of versions.
+  const [beforeRead, setBeforeRead] = useState(() =>
+    known && !generatedHere.has(subjectKey) ? null : proposal.versions,
+  );
+  const isReading = beforeRead === proposal.versions;
   const readFirst = useEffectEvent(() => {
-    if (!known) proposal.refresh();
+    if (beforeRead) proposal.refresh();
   });
-  useEffect(() => readFirst(), []);
+  useEffect(() => {
+    readFirst();
+    const timer = setTimeout(() => setBeforeRead(null), FIRST_READ_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const version = proposal.selected;
-  const reading = version
-    ? readParametersProposal({
-        output: version.output,
-        parameters: definitions,
-        draft,
-      })
-    : NOTHING;
   const values = valuesOf(draft.parameters);
 
   /** Answered here: it stays with its mark until the person leaves the stage. */
@@ -121,12 +132,23 @@ export default function ParametersAi(
     }));
   /**
    * Changed in the card below while this version was shown. A required one that is cleared there does not jump to the
-   * questions from under the hand.
+   * questions from under the hand, and the proposal of a cleared one comes back with the next change of another field.
    */
   const [kept, setKept] = useState<{ n?: number; names: string[] }>({
     names: [],
   });
   const keptNames = kept.n === version?.n ? kept.names : [];
+  const all = version
+    ? readParametersProposal({
+        output: version.output,
+        parameters: definitions,
+        draft,
+      })
+    : NOTHING;
+  const reading = {
+    ...all,
+    proposals: all.proposals.filter(({ name }) => name !== keptNames.at(-1)),
+  };
 
   const rows: ProposalRow[] = definitions.flatMap((parameter) => {
     const { name } = parameter;
@@ -402,7 +424,10 @@ export default function ParametersAi(
       {disabled ? (
         proposals
       ) : (
-        <AiProposalBar proposal={proposal} label="Uzupełnij z AI">
+        <AiProposalBar
+          proposal={isReading ? { ...proposal, pending: true } : proposal}
+          label="Uzupełnij z AI"
+        >
           {() => proposals}
         </AiProposalBar>
       )}

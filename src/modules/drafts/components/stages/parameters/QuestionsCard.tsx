@@ -172,7 +172,11 @@ function Question({
               </div>
             )}
             {showsList && (
-              <div className="max-w-lg">
+              <div
+                className={
+                  parameter.type === "dictionary" ? "max-w-lg" : "w-40"
+                }
+              >
                 <ParameterControl
                   id={id}
                   parameter={parameter}

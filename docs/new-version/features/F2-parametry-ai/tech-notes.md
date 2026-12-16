@@ -5,9 +5,18 @@
 - **`openai/gpt-6-luna` i `anthropic/claude-haiku-5.5` na kluczu dev: 403** bez wywołania modelu, koszt 0. Tak odpowiada konto na darmowych kredytach (F0 tech-notes §2, F0 D15). Niesprawdzone do czasu zakupu kredytów: czy dostawcy przyjmują schemat z 25 polami i 900 wartościami, czy 6000 tokenów wystarcza razem z rozumowaniem, czas i koszt.
 - OpenAI liczy do limitu 1000 także trzy wartości `status` w każdym polu i pięć cech. Dlatego pole kosztuje w limicie 900 tyle, ile ma wartości, plus 3. Limit jest jedną stałą.
 
-## Parametry Allegro
+## Parametry Allegro (sandbox, 54 kategorie obuwia, odczyt 2026-12-16)
 
-Nazwy, długości list, `requiredIf`, `displayedIf` i `range` w naszych kategoriach: sprawdza V1 na stacku. W typach aplikacji `requiredIf` i `displayedIf` są dziś `null`, a `range` nie ma.
+| Kategoria | Parametry | Bez pomijanych | Wymagane | Pola / wartości dla AI |
+|---|---|---|---|---|
+| Damskie Sportowe 257903 | 23 | 16 | Płeć, Marka, Materiał zewnętrzny, Model | 11 / 156 |
+| Damskie Botki 55202 | 28 | 21 | Marka, Materiał zewnętrzny, Wysokość obcasa/platformy, Zapięcie | 12 / 173 |
+| Dziecięce Dla niemowląt 25954 | 16 | 9 | Marka | 5 / 39 |
+| wszystkie 54 | – | 8–22 | – | 4–13 / 26–194 |
+
+- Listy: Marka 2193 (dorośli) i 2820 (dzieci), Bohater / Bajka 301, potem najwyżej 33 wartości. Limit 900 nie zadziałał w żadnej kategorii.
+- **`requiredIf` występuje**, zawsze zależnie od marki: „EAN (GTIN)” w 53 z 54 kategorii (347 marek, formularz pomija to pole) i „Model” w 257903 i 257929 (337 marek, i tak `required`). Typ w `catalog/schemas.ts` mówi `null`. `displayedIf`: tylko pomijany Odcień. `range`: nigdzie.
+- „Rozmiar US”, „Rozmiar UK” i „Tęgość” nie są na liście pomijanych, więc trafiają do AI i do formularza.
 
 ## Zapis etapu
 

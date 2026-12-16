@@ -16,7 +16,8 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | F4 | `feature/F4-opisy-ai` (`99aeae06`) | scalona 2026-12-16 (`a0dbd5a1`). Pełne `npm run check` na tym scaleniu: 290 unit, 242 int, build. Wątek `mcp:launch:dd3fa27e5dcba8352200f219ac3315503907f39f94271cdc34126141605db94d`. Poprawka Ctrl+Z w `QuillField.tsx` czeka na odpowiedź użytkownika w wątku F4 (opis: F4 `tech-notes.md`, „Otwarte”): nie robić jej wcześniej. Gdy się zgodzi, wchodzi przed V1 |
 | F5 | własna, scala koordynator K2 | nie wystartowało: czeka na zgodę użytkownika i kredyty (orkiestrator, 2026-12-16) |
 | R1 (serwer) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 1 drobne, bez blokujących. S1–S4 poprawione, z testami: stan tylko zmienionych rozmiarów, stare formularze nie gubią nowego koloru, dwa nowe kolory naraz, „Ponów” w trakcie zapisu poprawki. S5 zostaje (niżej) |
-| R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 5 drobnych, bez blokujących. U1–U9 poprawione, pełne `npm run check`: 290 unit, 247 int, build. W przeglądarce niesprawdzone (lista V1 niżej). Dwa ograniczenia zostają (niżej). Po F5: osobne review jego zmian i miejsc styku |
+| R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 5 drobnych, bez blokujących. U1–U9 poprawione, pełne `npm run check`: 290 unit, 247 int, build. W przeglądarce sprawdzone w V1 (niżej). Dwa ograniczenia zostają (niżej). Po F5: osobne review jego zmian i miejsc styku |
+| V1 | `feature/F1-wystawianie` (`a913287c`) | zrobione 2026-12-16 bez F5, wyniki niżej. Pełne `npm run check` z kodem 0, E2E 7 z 7 |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 
@@ -82,30 +83,21 @@ Dev-stack z własną bazą, sandbox Allegro, Chromium 1440 px, jasny motyw. E2E:
 
 **Uwaga do danych testowych:** w kategorii 5542 sandbox nie zna koloru dodatkowego „brak”, więc w imporcie trzeba wybrać kolor dodatkowy. „Dodaj do Merchant Center” jest domyślnie włączone, także dla nowego koloru, i wysyła wpisy na konto testowe Google: wyłącz je albo usuń wpisy po teście.
 
-## Do sprawdzenia w przeglądarce (V1)
+## Sprawdzenie w przeglądarce (V1, 2026-12-16)
 
-Zostaje wszystko poniżej poza punktami z przejścia wyżej.
+Dev-stack z własną bazą, sandbox Allegro, Chromium 1440 px, bez F5 i bez płatnego AI.
 
+**Działa:**
+- Import: 200 zdjęć (154 MB, 65 s, bez usługi usuwania tła), podział po czasie, łączenie, przeciąganie plików i zdjęć, shift-klik, podgląd z klawiatury, „Cofnij”, pytanie przy odświeżeniu, zatwierdzenie części, rozpoznanie modelu i blokada zajętego koloru.
+- Karta: usuwanie tła na prawdziwych zdjęciach, podmiana i przywrócenie, kolejność przeciąganiem, wolna sieć z wyjściem i powrotem, cudza blokada i „Odśwież”, ZIP, ciemny motyw, 1280 px.
+- Publikacja: nowy model w 2 kolorach, dwa nowe kolory wystawionego modelu, odrzucony tytuł i poprawka, podmiana zdjęcia w poprawce (zapis, odrzucenie, F5), „Oznacz jako załatwione”, usunięcie wersji po nieudanym „Wystaw” (znika też oferta i zdjęcia w produkcie), zerwana odpowiedź i drugi klik bez drugiej oferty.
+- Stare miejsca: „Ponów” na liście ofert, domyślny kolor w sklepie, oba ZIP, menu, licznik, zapis parametrów i opisu wystawionego modelu, koszyk na telefonie.
 
-- Import: ok. 200 zdjęć (płynność, pamięć, postęp, ostrzeżenie przy zamykaniu), przeciąganie w Chrome i Firefoxie, shift-klik, podgląd z klawiatury, zerwana sieć i „Ponów”, odświeżenie w trakcie, druga osoba przy blokadzie, zatwierdzenie części i całości.
-- Opis i Parametry: import z prawdziwych modeli (czy ostrzeżenie trafia), długie słowniki, numery zdjęć spoza modelu, brak producenta, fokus po kliknięciu w „Brakuje”, ciemny motyw.
-- F1b na sandboxie: publikacja ze zdjęciem wyciętym, podmienionym i przywróconym, razem z „Zapisz poprawkę” i „Ponów”; zdjęcie dodane w poprawce, gdy usługa jest zajęta (429).
-- Sandbox, publikacja: nowy model w 2 kolorach z jednym rozmiarem 0 (liczba ofert, zdjęcia, opis, `isAiCoCreated`, surowe pliki); nowy kolor wystawionego modelu, stare oferty bez zmian; odłożony kolor dostaje tabelę, parametry i opis modelu; odrzucony tytuł: „Popraw”, „Zapisz poprawkę”, „Ponów” bez drugiej oferty; poprawka opisu, parametrów, tabeli i zdjęcia, gdy część ofert działa; „Oznacz jako załatwione”, potem „Wznów publikację” tworzy tylko brakujące; usunięcie wersji po nieudanym „Wystaw”.
-- Wynik publikacji: „Wystaw” → postęp → „Model wystawiony” bez 404, także po odświeżeniu; zerwana sieć i ponowny klik; dwa okna i dwie osoby; „Popraw” → „Odrzuć zmianę”; zwykła zmiana po publikacji bez ofert; brak paska AI w Parametrach po „Wystaw” (K18 z F2).
-- F3: w poprawce naprawdę wystawionego modelu nie ma paska AI w Tytule, a nowy kolor wystawionego modelu go ma (K17 z F3). Powiadomienia są na górze, pośrodku, i nie zasłaniają przycisków, także w sklepie (koszyk, menu na telefonie).
-- F4: kliknięcie „Gotowe” w Opisie z przyjętymi i nieprzyjętymi propozycjami, podgląd oferty dla dwóch kolorów i rozmiarów, jednostki w specyfikacji na prawdziwych parametrach Allegro, „Cofnij” po przestawieniu sekcji, a po poprawce edytora także Ctrl+Z po podmianie tekstu.
-- P1: „Ponów” na liście ofert, domyślny kolor w sklepie, oba archiwa ZIP, licznik, menu, edycja produktów i akcesoriów.
-- Karta: tabela rozmiarów na sandboxie, szyna etapów przy węższym oknie, przeciąganie zdjęć, okno „Zmień”.
-- Po R2:
-  - 20 zdjęć na „Slow 4G”: przejść do innego etapu, wyjść z karty i wrócić. Komunikat przy wyjściu, pytanie przy odświeżeniu, wszystkie zdjęcia w kolorze.
-  - Poprawka z niezapisaną zmianą: klik w inny model i w menu (pytanie), „Wstecz” (komunikat), F5 (pytanie).
-  - Poprawka zdjęcia: „Podmień plikiem” → „Odrzuć zmianę” → „Ponów”, i to samo z F5 zamiast odrzucenia. Przyciski czekają na wgranie.
-  - „Cofnij” po usunięciu zdjęć w imporcie, gdy w 4 s coś jeszcze zmieniono. „Cofnij” układu sekcji po dopisaniu tekstu.
-  - „Odśwież” przy cudzej blokadzie na dwóch kontach, ZIP w karcie tylko do odczytu, fokus po usunięciu i przesunięciu z klawiatury.
-  - Tytuł: po zleceniu generowania zmienić etap, wrócić i szybko kliknąć „Zaproponuj tytuły”. Nie może zlecić drugiego płatnego generowania.
-  - Baner „jest publikowany” znika po zakończeniu, gdy otwarty jest inny etap.
-  - 1280 px i ciemny motyw.
-- Stare ekrany edycji parametrów i opisu: C2 wydzielił z nich pola wyboru i edytor.
+**Poprawione przy V1:** baner publikacji nie znikał na innym etapie; drugi klik po zerwanej odpowiedzi zostawiał starą kartę; „Oznacz jako załatwione” odświeżało kartę po kilkunastu sekundach; stary formularz parametrów wymagał cech, które w karcie są nieobowiązkowe; powiadomienia na telefonie zasłaniały koszyk i wyszukiwarkę sklepu; fokus po podglądzie w imporcie; tytuł nie zleci drugiego płatnego generowania, zanim doczyta stan.
+
+**Niesprawdzone, do odbioru:** Firefox; prawdziwe propozycje AI (F2–F4) na ekranie; dwie osoby naprawdę naraz (cudzą blokadę ustawiono w Redisie); edycja akcesoriów (w bazie testowej ich nie ma); import opisu z prawdziwych, starych modeli; zdjęcie dodane w poprawce przy zajętej usłudze (429); „Wznów publikację” po „załatwione” z częścią ofert (tylko test int); aktywacja ofert (sandbox zostawia je `INACTIVE`, `docs/NOTES.md`).
+
+**Zauważone poza F1, bez zmian:** ikona Akcji w tle (F9) zasłania pozycję „Akcje w tle” w otwartym menu; tabele list mają błąd hydratacji (`div` w `tr`).
 
 Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego braku, a import nie liczy gotowych modeli (wymagałyby dodatkowych odczytów). przy producencie nie ma podpisu „Podpowiedziany z ostatnio wystawionego modelu”.
 

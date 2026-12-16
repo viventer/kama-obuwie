@@ -8,6 +8,7 @@ import {
   type AiProposalControls,
   useAiProposal,
 } from "@/modules/ai/hooks/useAiProposal";
+import { useFirstRead } from "@/modules/ai/hooks/useFirstRead";
 import {
   acceptDescriptionsAction,
   generateDescriptionAction,
@@ -60,8 +61,6 @@ const NO_LIMITS: AiLimits = {
 
 /** Fields generated or accepted in this tab: the state from the page read is older than they are. */
 const changedHere = new Set<string>();
-/** Then the field works also without an answer. */
-const FIRST_READ_MS = 5_000;
 
 export type ProposalPlace = "field" | "below";
 
@@ -126,15 +125,7 @@ export function useSectionProposal(
     },
   });
 
-  // Opened again, e.g. after another stage: until the first read the bar could offer a second paid generation.
-  const [beforeRead, setBeforeRead] = useState(() =>
-    changedHere.has(subjectKey) ? proposal.versions : null,
-  );
-  const isReading = beforeRead === proposal.versions;
-  useEffect(() => {
-    const timer = setTimeout(() => setBeforeRead(null), FIRST_READ_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const isReading = useFirstRead(proposal, () => changedHere.has(subjectKey));
 
   const parsed = DescriptionVersionSchema.safeParse(proposal.selected?.output);
   const version = isOn && !isReading && parsed.success ? parsed.data : null;

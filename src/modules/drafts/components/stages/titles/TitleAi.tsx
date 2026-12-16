@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
 import AiProposalBar from "@/modules/ai/components/AiProposalBar";
 import { useAiProposal } from "@/modules/ai/hooks/useAiProposal";
+import { useFirstRead } from "@/modules/ai/hooks/useFirstRead";
 import {
   acceptTitleAction,
   generateTitlesAction,
@@ -19,6 +20,9 @@ import {
 } from "@/modules/drafts/titlesProposal";
 import type { AiState } from "@/modules/drafts/types";
 import type { StageProps } from "../types";
+
+/** Colors with titles generated or accepted in this tab: the state from the page read is older than they are. */
+const changedHere = new Set<string>();
 
 type Props = StageProps<"titles"> & { color: DraftColor };
 
@@ -67,6 +71,7 @@ function TitleProposals({
     },
     // The server builds the input from the saved draft.
     async generate(fix) {
+      changedHere.add(subjectKey);
       if (!(await flush()))
         return {
           ok: false,
@@ -83,6 +88,7 @@ function TitleProposals({
       });
     },
   });
+  const isReading = useFirstRead(proposal, () => changedHere.has(subjectKey));
   const newestTitle = useRef(color.title);
   newestTitle.current = color.title;
   const isShown = useRef(true);
@@ -128,6 +134,7 @@ function TitleProposals({
       const accepted = await run(
         acceptTitleAction({ draftId: draft.id, colorId: color.id, n }),
       );
+      changedHere.add(subjectKey);
       if (accepted) proposal.refresh();
     }
     choosing.current = false;
@@ -136,7 +143,10 @@ function TitleProposals({
 
   return (
     <div className="flex flex-col gap-2">
-      <AiProposalBar proposal={proposal} label="Zaproponuj tytuły">
+      <AiProposalBar
+        proposal={isReading ? { ...proposal, pending: true } : proposal}
+        label="Zaproponuj tytuły"
+      >
         {(version) => {
           const parsed = TitlesVersionSchema.safeParse(version.output);
           if (!parsed.success) return null;

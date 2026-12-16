@@ -38,6 +38,8 @@ export function usePublish({
   const publish = async () => {
     if (isSending || isReading) return;
     setIsSending(true);
+    // Before the answer: it can get lost, or come when the draft is already gone.
+    rememberAction(actionId);
     const answer = await run(`publish:${actionId}`, (basis) =>
       publishDraft({ ...basis, draftId, actionId }),
     ).finally(() => setIsSending(false));
@@ -49,7 +51,6 @@ export function usePublish({
     }
     for (const warning of answer.data.warnings)
       showToast(warning, "default", 12_000);
-    rememberAction(actionId);
     setActionId(crypto.randomUUID());
     refresh({ now: true });
     startReading(() => router.refresh());

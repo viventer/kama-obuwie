@@ -57,7 +57,16 @@ export async function publishDraft(
   const { draftId, actionId } = input;
   await requireLock(actor, draftId, input.windowId);
   const saved = await readDraft(draftId);
-  if (!saved) throw draftIsGone();
+  if (!saved) {
+    // This very click made everything and closed the draft, and only its answer got lost.
+    if (!(await getAction(actionId))) throw draftIsGone();
+    return {
+      revision: input.revision + 1,
+      doneStages: [],
+      colorsToCheck: {},
+      warnings: [],
+    };
+  }
   const started =
     saved.publication?.actionId === actionId ? await getAction(actionId) : null;
   if (started) {

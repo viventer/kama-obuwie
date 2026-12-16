@@ -247,6 +247,21 @@ describe("an interrupted 'Wystaw'", () => {
     },
   );
 
+  it("a click repeated after everything is made and the draft is gone makes nothing more", async () => {
+    const { colors } = await completeDraft();
+    const click = input();
+    await publishDraft(anna, click);
+    await runPublication(click.actionId);
+    expect(await readDraft(draftId)).toBeNull();
+
+    await publishDraft(anna, click);
+    expect(await readSummaries()).toHaveLength(1);
+    expect(await all("offers")).toHaveLength(colors.length);
+    await expect(publishDraft(anna, input())).rejects.toEqual(
+      refused("NOT_FOUND"),
+    );
+  });
+
   it("two clicks at once start one action, and another window is refused", async () => {
     const { colors } = await completeDraft();
     const click = input();

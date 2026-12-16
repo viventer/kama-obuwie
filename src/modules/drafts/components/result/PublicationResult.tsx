@@ -184,7 +184,7 @@ export default function PublicationResult({
           headingLevel="h3"
           expanded={expanded}
           onExpandedChange={setExpanded}
-          onChanged={refresh}
+          onChanged={() => refresh({ now: true })}
         />
       </ul>
       {footnote}

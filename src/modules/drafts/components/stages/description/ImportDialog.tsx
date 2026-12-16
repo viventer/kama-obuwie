@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -236,11 +237,11 @@ export default function ImportDialog({
             </p>
           )}
         </div>
-        <p className="text-sm text-muted-foreground">
+        <DialogDescription>
           Przejdą teksty, układ sekcji i numery zdjęć. Specyfikacja zostanie z
           tego modelu.
           {replaces && " Zastąpią obecny opis, ale da się to cofnąć."}
-        </p>
+        </DialogDescription>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Anuluj

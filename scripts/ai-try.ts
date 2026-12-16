@@ -28,9 +28,9 @@ function refuseProduction(): void {
   if (publicEnv.nodeEnv === "production" || process.env.K_SERVICE)
     throw new Error("Refusing: ai-try works only locally, with the dev key.");
   // A key of the shell wins over the file.
-  const file: Record<string, string | undefined> = parseEnv(
-    readFileSync(".env.local", "utf8"),
-  );
+  const file = z
+    .object({ AI_GATEWAY_API_KEY: z.string() })
+    .parse(parseEnv(readFileSync(".env.local", "utf8")));
   if (process.env.AI_GATEWAY_API_KEY !== file.AI_GATEWAY_API_KEY)
     throw new Error("Refusing: the key is not the one of .env.local.");
 }

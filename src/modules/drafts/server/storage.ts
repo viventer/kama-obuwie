@@ -1,5 +1,6 @@
 import "server-only";
 
+import { logError } from "@/server/errors";
 import { adminStorage } from "@/server/firebase";
 import { MAX_PHOTO_BYTES, type PhotoType } from "../action-schemas";
 import type { DraftPhotoWithId } from "../schemas";
@@ -97,4 +98,22 @@ export async function fileExists(path: string): Promise<boolean> {
 /** Every file of the photo. Safe to repeat. */
 export async function deletePhotoFiles(photoId: string): Promise<void> {
   await bucket().deleteFiles({ prefix: folderOf(photoId) });
+}
+
+/**
+ * After the documents are gone. A failure leaves only files that nothing points to, so it is logged and does not fail
+ * the operation.
+ */
+export async function deleteFilesOfPhotos(photoIds: string[]): Promise<void> {
+  const AT_ONCE = 20;
+  for (let start = 0; start < photoIds.length; start += AT_ONCE)
+    await Promise.all(
+      photoIds
+        .slice(start, start + AT_ONCE)
+        .map((id) =>
+          deletePhotoFiles(id).catch((error: unknown) =>
+            logError("drafts.deletePhotoFiles", error, id),
+          ),
+        ),
+    );
 }

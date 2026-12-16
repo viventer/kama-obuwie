@@ -19,7 +19,7 @@ import {
   type UpdateProposalInput,
 } from "../schemas";
 import { checkOperation } from "./check";
-import { readBundles, saveProposal } from "./store";
+import { readBundles, readCheckId, saveProposal } from "./store";
 
 export { checkOperation } from "./check";
 export { publishOperation } from "./publish";
@@ -54,7 +54,6 @@ export async function startCheck(
       "Propozycje są już przygotowywane. Poczekaj na koniec.",
     );
 
-  const previousCheckId = (await readBundles())?.check.id ?? null;
   return startBackgroundAction(actor, checkOperation, {
     id,
     title: "Propozycje zestawów",
@@ -65,7 +64,7 @@ export async function startCheck(
         href: "/admin-panel/offers/bundles",
       },
     ],
-    settings: { season, previousCheckId },
+    settings: { season, previousCheckId: await readCheckId() },
   });
 }
 

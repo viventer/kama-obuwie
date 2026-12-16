@@ -7,7 +7,7 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 | Część | Gałąź | Stan |
 |---|---|---|
 | A1 podstawy | `feature/F6-A1` | scalone, review kontraktu R1 zrobione, uwagi poprawione |
-| S1 sprawdzanie i reguły | `feature/F6-S1` | w toku |
+| S1 sprawdzanie i reguły | `feature/F6-S1` | scalone |
 | S2 publikacja | `feature/F6-S2` | w toku |
 | U1 ekrany | `feature/F6-U1` | w toku |
 
@@ -33,6 +33,8 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 13. **Nazwy ofert spoza panelu** (akcesoria, oferty zakończone): `fetchOffersById` z `src/integrations/allegro/bundle-offers.ts`. Gdy Allegro oferty nie zna: „oferta <id>”.
 14. **Powód ostatniej publikacji w wierszu:** tylko z akcji z `startedAt` późniejszym niż `check.finishedAt`. Klucz elementu jest ten sam po każdym sprawdzeniu.
 15. **Atrapa zestawów** jest gotowa: `tests/drivers/fakeBundles.ts` (`addBundle`, reguły 1–5 i opóźnienie po usunięciu). Właścicielem atrapy jest S2. Kategorie i stan ofert: `fake.promotions.offers` (`tests/drivers/promotions.ts`), produkt z katalogu dla `GET /sale/product-offers/{id}`: `fake.allegroOffers`, dla odmowy `POST`: `fake.bundles.products`.
+16. **Dobór (S1):** próg 5 rozmiarów dla drugiego modelu dotyczy tylko automatu, ręcznie można go dodać zawsze (tak pokazuje makieta). Gdy pasuje więcej niż 4 kategorie, wygrywają te z najlepszym modelem. Podział ponad 30 ofert wypełnia zestawy po kolei (np. 5 kolorów i 1). Kolor z ponad 30 ofertami wypada.
+17. **Okno wyboru (U1)** filtruje kandydatów po kategorii głównej i `allegroCategoryId`, bo `candidates` zawiera wszystkie modele, także nowy.
 
 ## Zasady dla każdego agenta F6
 

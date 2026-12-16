@@ -123,6 +123,17 @@ export async function readBundles(): Promise<StoredBundles | null> {
   }
 }
 
+/**
+ * The id of the saved check, also of one that `readBundles` cannot read any more after a change of the schemas: the next
+ * check has to replace it.
+ */
+export async function readCheckId(): Promise<string | null> {
+  const check = CheckSummarySchema.pick({ id: true }).safeParse(
+    await redis.get<unknown>(CHECK_KEY),
+  );
+  return check.success ? check.data.id : null;
+}
+
 // KEYS: check, proposals, candidates.
 // ARGV: seconds, check, candidates, check id, id of the previous check, then field and value of every proposal.
 const REPLACE_SCRIPT = `

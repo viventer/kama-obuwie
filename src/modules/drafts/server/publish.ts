@@ -95,6 +95,9 @@ export async function publishDraft(
       productId: publication.productId,
       draftId,
       ...(draft.addsColorTo ? { colors: draft.colors.map(variantName) } : {}),
+      // The card goes on to the next model, so the message at the end leads back here. After a full success the
+      // draft is gone and the same address shows "Model wystawiony" from the action.
+      resultHref: `/admin-panel/drafts/${draftId}?stage=publish&action=${publication.actionId}`,
     });
     // No new action, because nothing is missing. An earlier one may have ended before it closed the draft.
     if (!(await getAction(publication.actionId))) await closeDraft({ draftId });

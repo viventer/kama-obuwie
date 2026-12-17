@@ -197,7 +197,8 @@ function ModelHead({
           </div>
         ) : (
           <Link
-            href={draftHref(draft.id)}
+            // After "Wystaw" the card goes on to the next model, so a publication is seen here (spec §2, point 12).
+            href={draftHref(draft.id, publication ? "publish" : undefined)}
             className="flex min-w-0 flex-1 items-center gap-2 text-sm hover:underline"
           >
             {label}

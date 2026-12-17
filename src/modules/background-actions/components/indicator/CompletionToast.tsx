@@ -69,7 +69,7 @@ function CompletionToast({
       </p>
       {failed ? (
         <Button asChild className="shrink-0">
-          <Link href={actionHref(action.id)} onClick={close}>
+          <Link href={action.href ?? actionHref(action.id)} onClick={close}>
             Zobacz nieudane
           </Link>
         </Button>
@@ -79,6 +79,12 @@ function CompletionToast({
             <Download />
             {resultButtonLabel(action.result, succeeded)}
           </a>
+        </Button>
+      ) : action.href ? (
+        <Button asChild className="shrink-0">
+          <Link href={action.href} onClick={close}>
+            Zobacz wynik
+          </Link>
         </Button>
       ) : null}
       <Button

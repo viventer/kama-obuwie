@@ -49,6 +49,11 @@ export type StageProps<S extends CardStage> = {
   setHint(text: string | null): void;
   /** Opens another stage, with `field` at that field. */
   openStage(stage: CardStage, field?: StageField): void;
+  /**
+   * After "Wystaw" started the publication: the address of the next open model, once everything of this window is
+   * saved, or null when the card stays to show the result.
+   */
+  nextPage(): Promise<string | null>;
   /** The whole stage is read only. */
   disabled: boolean;
   /** The correction after a publication: what can be changed. Ask `isFieldDisabled`, which knows `disabled` too. */

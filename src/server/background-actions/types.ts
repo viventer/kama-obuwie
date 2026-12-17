@@ -65,6 +65,8 @@ export type ActionSummary = {
   /** Group order, e.g. colours of a model. Items without a group come last. */
   groups?: string[];
   result?: ResultButton;
+  /** The page that shows the result of this action, e.g. the card of a model. The end-of-action message leads there. */
+  href?: string;
   /** Set by "Zatrzymaj". While items still run, the action is `running` ("Zatrzymywanie"). Cleared by "Uruchom pominięte". */
   stopped?: { by: Person; at: number };
   /** Set by "Oznacz jako załatwione", cleared by any retry. */
@@ -167,6 +169,7 @@ export type StartActionInput<Settings> = {
   settings: Settings;
   groups?: string[];
   result?: ResultButton;
+  href?: string;
 };
 
 /** What an operation gets with every call. */

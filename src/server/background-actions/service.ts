@@ -64,6 +64,7 @@ export async function startBackgroundAction<S extends z.ZodType>(
       author: await personOf(actor),
       groups: input.groups,
       result: input.result,
+      href: input.href,
     },
     items: input.items,
     settings,

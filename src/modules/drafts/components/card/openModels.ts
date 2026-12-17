@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { publicationState } from "@/modules/drafts/publicationState";
+import type { DraftListItem } from "@/modules/drafts/types";
 
 /**
  * The models open in the column next to the card (spec §2, step 4), in the order they were opened. Kept in the browser:
@@ -67,3 +69,25 @@ export const openModel = (id: string) =>
 
 export const closeModels = (...closed: string[]) =>
   updateOpenModels((ids) => ids.filter((id) => !closed.includes(id)));
+
+/**
+ * The first open model after `currentId` that somebody can work on: not locked by another person, not waiting for
+ * another draft, without a publication. "Następny" and the card after "Wystaw" go there.
+ */
+export function nextOpenModel(
+  openIds: string[],
+  models: DraftListItem[] | undefined,
+  currentId: string,
+): DraftListItem | null {
+  return (
+    openIds
+      .filter((id) => id !== currentId)
+      .flatMap((id) => models?.find(({ draft }) => draft.id === id) ?? [])
+      .find(
+        ({ draft, lock, publication }) =>
+          lock?.kind !== "other" &&
+          !draft.waitsForDraft &&
+          publicationState(publication) === null,
+      ) ?? null
+  );
+}

@@ -151,6 +151,47 @@ export const DescriptionQuestionsVersionSchema = z.object({
   questions: z.array(DescriptionQuestionSchema).max(MAX_DESCRIPTION_QUESTIONS),
 });
 
+const MAX_OPTIONS = 5;
+
+/**
+ * The answer of `F4.questions`, cut to what the card can show and save: a topic and an option fit `AnsweredFactSchema`,
+ * one question for a topic, and a choice has at least two options, else it is an open question.
+ */
+export const questionsOutput = z
+  .object({ questions: z.array(DescriptionQuestionSchema) })
+  .transform(
+    ({ questions }): z.output<typeof DescriptionQuestionsVersionSchema> => {
+      const topics = new Set<string>();
+      return {
+        questions: questions
+          .flatMap(({ topic, text, kind, options }) => {
+            const short = topic.trim().slice(0, 60).trim();
+            const question = text.trim();
+            if (!short || !question || topics.has(short.toLowerCase()))
+              return [];
+            topics.add(short.toLowerCase());
+            const choices = [
+              ...new Set(
+                options
+                  .map((option) => option.trim().slice(0, 300))
+                  .filter(Boolean),
+              ),
+            ].slice(0, MAX_OPTIONS);
+            const isChoice = kind === "CHOICE" && choices.length >= 2;
+            return [
+              {
+                topic: short,
+                text: question,
+                kind: kind === "CHOICE" && !isChoice ? "OPEN" : kind,
+                options: isChoice ? choices : [],
+              },
+            ];
+          })
+          .slice(0, MAX_DESCRIPTION_QUESTIONS),
+      };
+    },
+  );
+
 const sameTopic = (a: string, b: string): boolean =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -189,6 +230,8 @@ export type TextInput = {
   brand: string;
   /** Filled in parameters and features, one value each. */
   facts: DescriptionFact[];
+  /** "Ustalenia do opisu". */
+  answered: AnsweredFact[];
   /** Only of "rewrite". Null also for a correction when the section has no text any more. */
   currentText: string | null;
   /** Accepted texts of the other sections, without the specification. */
@@ -197,6 +240,11 @@ export type TextInput = {
   /** Storage paths of previews. */
   images: string[];
 };
+
+export type QuestionsInput = Pick<
+  TextInput,
+  "category" | "brand" | "facts" | "answered" | "images"
+>;
 
 export type SpecificationInput = {
   category: string;
@@ -537,7 +585,8 @@ function withoutDataRows(
 
 /**
  * What a person should check before accepting, from the data the draft has now (K5). `requests`: the own instruction and
- * every correction of the saved versions. `currentText`: the text a "rewrite" started from, else null.
+ * every correction of the saved versions. An answered fact of the draft covers a word like a request, "nie wiem" and
+ * "nie" do not (K22). `currentText`: the text a "rewrite" started from, else null.
  */
 export function descriptionWarnings(
   html: string,
@@ -546,19 +595,26 @@ export function descriptionWarnings(
     requests,
     currentText,
   }: {
-    draft: DraftData & Pick<ProductDraft, "brand" | "colors">;
+    draft: DraftData &
+      Pick<ProductDraft, "brand" | "colors" | "descriptionFacts">;
     requests: string[];
     currentText: string | null;
   },
 ): DescriptionWarning[] {
   const text = withoutDataRows(plainTextOf(html), draft);
   const facts = [...parameterFacts(draft, null), ...featureFacts(draft)];
+  const asked = [
+    ...requests,
+    ...(draft.descriptionFacts ?? []).flatMap(({ topic, answer }) =>
+      answer && !NEGATIVE.test(answer) ? [`${topic}: ${answer}`] : [],
+    ),
+  ].map(askedIn);
   // "Ocieplenie: brak" is not a warm shoe.
   const sources = [
     ...facts
       .filter(({ value }) => !NEGATIVE.test(value.trim()))
       .flatMap(({ name, value }) => [name, value]),
-    ...requests.map(askedIn),
+    ...asked,
     plainTextOf(currentText ?? ""),
     draft.brand,
   ].join("\n");
@@ -572,7 +628,7 @@ export function descriptionWarnings(
   const values = facts.map(({ value }) => value);
   if (
     callsFakeLeatherReal(text, values) &&
-    !callsFakeLeatherReal(requests.map(askedIn).join("\n"), values)
+    !callsFakeLeatherReal(asked.join("\n"), values)
   )
     found.push({
       word: REAL_LEATHER.exec(text)?.[0] ?? "skóra",

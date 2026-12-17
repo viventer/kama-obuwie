@@ -14,6 +14,7 @@ export {
 export {
   advantagesTask,
   ownTask,
+  questionsTask,
   rewriteTask,
   salesTask,
   specificationTask,

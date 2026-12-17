@@ -207,6 +207,7 @@ export default function DescriptionStage(props: StageProps<"description">) {
         <Button
           type="button"
           variant="outline"
+          className="w-full"
           disabled={isClosed}
           onClick={() =>
             void insert(sections.length, newSection(crypto.randomUUID()))

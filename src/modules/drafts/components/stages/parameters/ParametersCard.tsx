@@ -35,7 +35,7 @@ export default function ParametersCard({
           <h2>{title}</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-x-8 lg:grid-cols-2">
+      <CardContent className="flex flex-col gap-4">
         {definitions.map((parameter) => {
           const field = `parameter:${parameter.name}` as const;
           const controlId = `${id}-${parameter.id}`;

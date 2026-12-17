@@ -53,7 +53,7 @@ export default function AllegroConnectForm({
           onClick={() =>
             window.location.assign("/api/auth/allegro?account=AL1")
           }
-          className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-md hover:border-accent hover:cursor-pointer text-text"
+          className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-xs hover:border-accent hover:cursor-pointer text-text"
         >
           Podłącz konto AL1
         </button>

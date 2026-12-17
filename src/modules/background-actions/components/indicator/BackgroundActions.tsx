@@ -157,7 +157,7 @@ export default function BackgroundActions() {
             aria-label={`Akcje w tle, ${description}`}
             title={`Akcje w tle, ${description}`}
             aria-haspopup="dialog"
-            className="flex min-h-11 w-12 flex-col items-center justify-center gap-1.5 rounded-md border bg-background px-1 py-2 text-sm font-medium tabular-nums outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:bg-card"
+            className="flex min-h-11 w-12 flex-col items-center justify-center gap-1.5 rounded-xs border bg-background px-1 py-2 text-sm font-medium tabular-nums outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:bg-card"
           >
             {error ? (
               <CloudOff aria-hidden className="size-5" />

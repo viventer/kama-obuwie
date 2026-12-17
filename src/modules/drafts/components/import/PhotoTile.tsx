@@ -107,7 +107,7 @@ function PhotoTile({
           onClick={() => actions.onRemove(id)}
           aria-label={`Usuń zdjęcie ${name}`}
           title="Usuń zdjęcie"
-          className="absolute top-1 left-1 flex size-6 cursor-pointer items-center justify-center rounded-md bg-black/65 text-white opacity-0 group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100"
+          className="absolute top-1 left-1 flex size-6 cursor-pointer items-center justify-center rounded-xs bg-black/65 text-white opacity-0 group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100"
         >
           <Trash2 aria-hidden className="size-3.5" />
         </button>
@@ -118,7 +118,7 @@ function PhotoTile({
           onClick={() => actions.onZoom(id)}
           aria-label={`Powiększ zdjęcie ${name}`}
           title="Powiększ (spacja)"
-          className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-md bg-black/65 text-white opacity-0 group-hover:opacity-100 hover:bg-primary focus-visible:opacity-100"
+          className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-xs bg-black/65 text-white opacity-0 group-hover:opacity-100 hover:bg-primary focus-visible:opacity-100"
         >
           <Search aria-hidden className="size-3.5" />
         </button>

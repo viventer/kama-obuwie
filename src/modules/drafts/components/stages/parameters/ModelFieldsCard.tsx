@@ -46,11 +46,8 @@ export default function ModelFieldsCard({
           <h2>Pozostałe dane</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <div
-          data-field="responsibleProducer"
-          className="flex max-w-lg flex-col gap-2"
-        >
+      <CardContent className="flex flex-col gap-6">
+        <div data-field="responsibleProducer" className="flex flex-col gap-2">
           <Label htmlFor={`${id}-producer`}>Producent odpowiedzialny</Label>
           <SingleSearchBox
             id={`${id}-producer`}
@@ -123,7 +120,7 @@ export default function ModelFieldsCard({
           </ToggleGroup>
         </div>
 
-        <div className="flex max-w-lg flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-other`}>Inne informacje</Label>
           <Textarea
             id={`${id}-other`}

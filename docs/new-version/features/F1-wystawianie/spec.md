@@ -38,14 +38,12 @@ Zakres:
 2. **Import.** Użytkownik wrzuca naraz surowe zdjęcia z całej sesji. Usuwanie tła startuje od razu po wgraniu każdego zdjęcia, niezależnie od dalszych kroków.
    Import zapisuje się sam (zdjęcia, grupy, wpisane dane), więc można go przerwać i dokończyć później. Niedokończony import jest widoczny na ekranie „Wystawianie”.
 3. **Sprawdzenie grup.** System dzieli zdjęcia po czasie wykonania: nowa grupa zaczyna się po przerwie dłuższej niż 3 minuty (stała w kodzie). Zdjęcie bez czasu wykonania w pliku ma czas modyfikacji pliku. Użytkownik scala, dzieli i przenosi zdjęcia, aż jedna grupa odpowiada jednemu kolorowi. Pracuje na surowych zdjęciach. Każde surowe zdjęcie jest powiązane ze swoją wersją po obróbce.
-4. **Łączenie w modele.** Użytkownik łączy grupy w modele i podaje:
-   - dla modelu, wspólnie dla wszystkich kolorów: markę i kod producenta. Jeśli taki model już istnieje, system proponuje dołączenie do niego (§3),
-   - dla każdej grupy: wariant kolorystyczny z wartości Allegro, w kolejności: kolor, odcień, kolor dodatkowy. Dwa kolory modelu nie mogą mieć tej samej nazwy (§7, luka 5): „beżowy, kremowy” i „biały, kremowy” to dla ofert ten sam „kremowy”. Import pokazuje błąd przy obu kolorach i nie pozwala zatwierdzić modelu.
+4. **Łączenie w modele.** Użytkownik łączy grupy w modele i podaje dla każdej grupy wariant kolorystyczny z wartości Allegro, w kolejności: kolor, odcień, kolor dodatkowy. Marki i kodu producenta osoba od zdjęć nie podaje, bo często ich nie zna: wpisuje je osoba wystawiająca w Danych podstawowych (krok 7). Import nie szuka też istniejącego modelu i niczego nie dołącza (§3). Dwa kolory modelu nie mogą mieć tej samej nazwy (§7, luka 5): „beżowy, kremowy” i „biały, kremowy” to dla ofert ten sam „kremowy”. Import pokazuje błąd przy obu kolorach i nie pozwala zatwierdzić modelu.
    Model łączy się przez przeciągnięcie karty koloru na kartę innego koloru. Gdy system rozbił jeden kolor na dwie grupy, użytkownik zaznacza obie i klika „To ten sam kolor”.
    Kroki 2–4 odbywają się w jednym wspólnym oknie dla wszystkich modeli z importu.
-5. **Zatwierdzenie.** Osoba od zdjęć kończy pracę, a modele rozdzielają się na osobne karty. Powstają wersje robocze. Zatwierdzić można też tylko modele z kompletem danych, reszta zostaje w imporcie. Od tej chwili w karcie modelu widać zdjęcia po obróbce. Zdjęcia jeszcze nieobrobione są oznaczone.
+5. **Zatwierdzenie.** Osoba od zdjęć kończy pracę, a modele rozdzielają się na osobne karty. Powstają wersje robocze. Każda zatwierdzona karta modelu daje nową wersję roboczą. Zatwierdzić można też tylko modele z kompletem danych (kolor każdej grupy, zdjęcia), reszta zostaje w imporcie. Niedokończony import sprzed tej zmiany, w którym ktoś już wpisał markę i kod, przekazuje je do wersji roboczej. Od tej chwili w karcie modelu widać zdjęcia po obróbce. Zdjęcia jeszcze nieobrobione są oznaczone.
 
-   **Poprawka po zatwierdzeniu.** Do pierwszego kliknięcia „Wystaw” markę, kod i kolory można zmienić w karcie modelu: „Zmień” przy nazwie otwiera okno z tymi polami i tymi samymi sprawdzeniami co import. Potem już nie, bo z nich powstają numery ofert na Allegro. W wersji roboczej z samym nowym albo odłożonym kolorem zmienia się tylko kolor.
+   **Poprawka po zatwierdzeniu.** Do pierwszego kliknięcia „Wystaw” kolory można zmienić w karcie modelu: „Zmień” przy nazwie otwiera okno z kolorami i tymi samymi sprawdzeniami co import. Marka i kod mają własne pola w Danych podstawowych (niżej) i też są do zmiany tylko do pierwszego „Wystaw”. Potem żadne z nich nie, bo z marki, kodu i kolorów powstają numery ofert na Allegro. W wersji roboczej z samym nowym albo odłożonym kolorem marka i kod są tylko do odczytu, a „Zmień” zmienia tylko kolor.
 
 ### Część B: uzupełnianie modelu (osoba wystawiająca)
 
@@ -55,11 +53,20 @@ Zakres:
 | # | Etap | Co robi użytkownik | Poziom |
 |---|---|---|---|
 | 1 | Zdjęcia | sprawdza wycięcia, podmienia złe, dodaje i usuwa zdjęcia, przenosi je między kolorami, ustala kolejność i miniaturę, opcjonalnie dodaje zdjęcia AI | kolor |
-| 2 | Dane podstawowe | cena zakupu, cena w sklepie stacjonarnym (POS), tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
+| 2 | Dane podstawowe | marka i kod producenta (na górze), cena zakupu, cena w sklepie stacjonarnym (POS), tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
 | 3 | Parametry | kategoria i parametry Allegro z pomocą AI, producent odpowiedzialny, cechy produktu, inne informacje. Kolor i kod producenta są już znane, nie podaje się ich ponownie | model |
 | 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje pierwszy tytuł do innych kolorów, w razie potrzeby poprawia każdy osobno, sprawdza tytuły Merchant Center | kolor |
 | 5 | Opis | układa sekcje, generuje i akceptuje teksty, wybiera zdjęcia albo importuje opis z innego modelu (niżej) | model |
 | 6 | Wystawienie | ceny, dostawa, zwroty, reklamacje, gwarancja, podsumowanie i publikacja | model |
+
+**Marka i kod producenta** są na górze Danych podstawowych i zapisują się razem z etapem:
+
+- Kod jest wymagany. Pusty kod blokuje „Gotowe” w Danych podstawowych, więc także publikację. Do czasu wpisania kodu model nazywa się „Model #” i pierwsze 6 znaków id wersji roboczej (lista, nagłówek karty, akcja usuwania tła, komunikat blokady), nigdy kolorami.
+- Marka jest nieobowiązkowa, bo część produktów jej nie ma. Pusta marka niczego nie blokuje. Przełącznik „Bez marki” tylko ukrywa pole i czyści markę, nie zapisuje żadnego tekstu. Klucz modelu (`modelKey`) bez marki powstaje z samego kodu, z tą samą normalizacją. Pustej marki nie ma w tytule, podpisie oferty, `{marka}` ani w poleceniach AI (wiersz „Marka:” jest pomijany). Marka naszego produktu i parametr Allegro „Marka” są niezależne: parametr wybiera się tylko w Parametrach.
+- Producent odpowiedzialny jest ustawiany tylko wtedy, gdy jest pusty: po „Bez marki” na domyślnego („Wolka24Hurt.eu”), po wpisaniu marki na producenta ostatniego modelu tej marki.
+- Marka i kod są do zmiany do pierwszego „Wystaw”. W wersji roboczej z nowym kolorem wystawionego modelu i przy kolorze odłożonym są tylko do odczytu. Zmiana marki albo kodu nie cofa żadnego „Gotowe” i przechodzi na kolory odłożone z tego modelu.
+- Odłożenie koloru do osobnej wersji roboczej jest odrzucane, dopóki model nie ma kodu.
+- Po wpisaniu kodu karta szuka istniejącego modelu i może go zaproponować (§3).
 
 8. **„Gotowe”.** Etapy 1–5 kończy się przyciskiem „Gotowe”, dostępnym dopiero po wypełnieniu wymaganych pól. Późniejsza zmiana nie cofa „Gotowe”, dopóki wymagane pola są wypełnione. Wyjątki: zmiana parametru po napisaniu opisu cofa „Gotowe” w Opisie (niżej), a dołączenie koloru w Zdjęciach i Tytule oraz w Danych podstawowych (§3).
 
@@ -158,30 +165,35 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 
 ### Wykrywanie istniejącego modelu
 
-Po wpisaniu marki i kodu producenta system szuka modelu o tej samej marce i kodzie. Porównuje zapis znormalizowany (bez spacji, myślników i wielkości liter), bo `AB-123` i `ab 123` to ten sam kod. Nigdy nie łączy sam, tylko proponuje:
+Wykrywa karta modelu, a nie import: po wpisaniu kodu (i marki, jeśli jest) w Danych podstawowych system szuka modeli z tym samym kluczem `modelKey` w wystawionych produktach, w innych wersjach roboczych i w `legacyProducts`. Porównuje zapis znormalizowany (bez spacji, myślników i wielkości liter), bo `AB-123` i `ab 123` to ten sam kod. Nigdy nie łączy sam, tylko proponuje. Przy znalezionym modelu Dane podstawowe pokazują podpowiedź ze zdjęciem modelu i przyciskiem „Dołącz jako nowy kolor”. Praca w pozostałych etapach trwa bez przeszkód.
 
-| Co znaleziono | Propozycja |
+| Co znaleziono | Co proponuje karta |
 |---|---|
-| wersja robocza | dołącz kolor do tej wersji roboczej |
-| wystawiony model | osobna wersja robocza tylko z nowym kolorem |
-| ten sam kolor w wersji roboczej | dołącz zdjęcia do tego koloru |
-| ten sam kolor w wystawionym modelu | komunikat, że kolor już istnieje. Nie da się go utworzyć drugi raz |
-| stary produkt z importu (`legacyProducts`) | ostrzeżenie i nowy, pełny model. Stare oferty zostają bez zmian |
+| wystawiony model | „Dołącz jako nowy kolor”: ta wersja robocza zmienia się na miejscu w wersję z samym nowym kolorem tego modelu |
+| inna wersja robocza | „Dołącz jako nowy kolor”: kolory i zdjęcia przechodzą do tamtej wersji, a ta zostaje usunięta |
+| ten sam kolor w innej wersji roboczej | dołącz zdjęcia do tego koloru (to samo „Dołącz”) |
+| ten sam kolor w wystawionym modelu | odmowa: kolor już istnieje i nie da się go utworzyć drugi raz |
+| stary produkt z importu (`legacyProducts`) | tylko ostrzeżenie. Bez blokady i bez dołączania, powstaje nowy, pełny model. Stare oferty zostają bez zmian |
 
-Użytkownik może odrzucić propozycję i utworzyć osobny model. Nie dotyczy to koloru, który wystawiony model o tej samej marce i kodzie już ma: takiego nie da się zatwierdzić także jako osobnego modelu.
+Bez decyzji „Gotowe” w Danych podstawowych jest zablokowane (poza samym `legacyProducts`): „model o tym kodzie już istnieje: dołącz, zmień kod albo potwierdź osobny model”. „To osobny model” zapisuje potwierdzenie w wersji roboczej, ważne tylko dla bieżącego klucza (technicznie `separateModelKey`): zmiana marki albo kodu je kończy. Nie dotyczy to koloru, który wystawiony model o tej samej marce i kodzie już ma: takiego nie da się zatwierdzić także jako osobnego modelu.
 
-Dołączenie koloru do wersji roboczej cofa „Gotowe” w etapach Zdjęcia, Dane podstawowe i Tytuł, bo nikt jeszcze nie sprawdził ich dla nowego koloru. Przy wspólnym stanie nowy kolor przejmuje liczby par, więc trzeba je potwierdzić.
+**Dołączenie do wystawionego modelu.** Kolory i zdjęcia zostają. Z produktu przychodzą tabela rozmiarów, ceny, parametry, opis i ustawienia oferty. Parametry i Opis są od razu gotowe (przejęte). Stan magazynowy jest zerowany, bo nowy kolor ma własny. Okno potwierdzenia mówi o tym wprost. Odmowa, gdy kolor jest już w produkcie.
+
+**Dołączenie do innej wersji roboczej.** Kolory i zdjęcia przechodzą do niej, a bieżąca wersja jest usuwana w tej samej transakcji. Karta otwiera tamtą wersję. Odmowa, gdy tamtą edytuje ktoś inny albo została już wysłana do publikacji. Dołączenie cofa w niej „Gotowe” w etapach Zdjęcia, Dane podstawowe i Tytuł, bo nikt jeszcze nie sprawdził ich dla nowego koloru. Przy wspólnym stanie nowy kolor przejmuje liczby par, więc trzeba je potwierdzić.
+
+Dołączenie jest odmawiane, dopóki na bieżącą wersję czeka kolor odłożony z innej.
 
 ### Wersja robocza z samym nowym kolorem
 
 - Przejęte z modelu i zablokowane: marka, kod, tabela rozmiarów, parametry, opis.
 - Do uzupełnienia: zdjęcia, tytuł, dostępność, ceny. Ceny są podpowiedziane z pierwszego wystawienia modelu i można je zmienić.
 - Tak samo działa kolor odłożony z wersji roboczej. Można go wystawić dopiero po wystawieniu modelu.
+- Wersja z nowym kolorem powstaje albo przez dołączenie z karty (wyżej), albo przez odłożenie koloru.
 
 ### Jak to działa
 
-- Import czyta raz listę modeli: marka, kod i kolory z `products`, `legacyProducts` i `productDrafts` (tylko te pola). Porównanie znormalizowanego kodu i marki odbywa się na tej liście, więc `products` nie dostaje nowego pola i nie trzeba uzupełniać bazy.
-- Drugie sprawdzenie jest przy zatwierdzaniu, na świeżych danych. Dwie osoby nie utworzą jednocześnie dwóch wersji roboczych tego samego modelu: zatwierdzenie szuka tej samej marki i kodu w `productDrafts` wewnątrz transakcji (§9). Druga osoba dostaje propozycję dołączenia.
+- Karta czyta raz listę modeli: marka, kod i kolory z `products`, `legacyProducts` i `productDrafts` (tylko te pola). Porównanie znormalizowanego klucza odbywa się na tej liście, więc `products` nie dostaje nowego pola i nie trzeba uzupełniać bazy. Wyszukiwanie rusza po zmianie kodu albo marki.
+- Drugie sprawdzenie jest przy samym dołączeniu (jedna akcja `joinModel`), na świeżych danych i w transakcji (§9). Dwie osoby nie dołączą jednocześnie do tej samej wersji roboczej bez odmowy, a „Wystaw” nadal odmawia koloru, który wystawiony model już ma.
 - Wyników może być kilka, bo w bazie mogą już istnieć duplikaty. Wtedy użytkownik wybiera z listy ze zdjęciem.
 
 ## 4. Rozmiar ze stanem 0
@@ -313,7 +325,10 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-16 | Marka, kod i kolory do zmiany w karcie („Zmień”) tylko do pierwszego „Wystaw” | użytkownik |
 | 2026-12-16 | Kolor, który wystawiony model o tej samej marce i kodzie już ma, zablokowany także jako osobny model | użytkownik |
 | 2026-12-16 | Zdjęcia wersji roboczych w Storage mogą być publicznie czytelne | użytkownik |
-| 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie | użytkownik (odbiór) |
+| 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie. Zapis tekstu zastąpiony niżej | użytkownik (odbiór) |
+| 2026-12-17 | Marka i kod producenta przechodzą z importu do etapu Dane podstawowe (pola na górze, autozapis, do pierwszego „Wystaw”, tylko do odczytu w wersji z nowym albo odłożonym kolorem), bo osoba od zdjęć ich nie zna. Import zostaje przy kolorach i zdjęciach. Kod jest wymagany (blokuje „Gotowe” i publikację), marka nie (ok. 107 z 483 produktów jej nie ma). Do czasu kodu model nazywa się „Model #” i 6 znaków id wersji roboczej. Marka naszego produktu i parametr Allegro „Marka” są niezależne. Zmiana marki albo kodu nie cofa „Gotowe”. „Zmień” zmienia tylko kolory. Odłożenie koloru bez kodu odmowa. Zastępuje decyzje z 2026-12-10 (dane identyfikujące podaje osoba od zdjęć) i z 2026-12-16 („Zmień” zmienia markę i kod) | użytkownik |
+| 2026-12-17 | Wykrywanie istniejącego modelu przechodzi z importu do karty: po wpisaniu kodu podpowiedź ze zdjęciem i „Dołącz jako nowy kolor” (do wystawionego modelu: zmiana wersji na miejscu w wersję z nowym kolorem, do innej wersji roboczej: przeniesienie kolorów i zdjęć, bieżąca usuwana). Bez decyzji „Gotowe” w Danych podstawowych zablokowane, „To osobny model” zapisuje potwierdzenie ważne dla bieżącego klucza. Sam `legacyProducts` to ostrzeżenie. Import niczego nie łączy. Zastępuje decyzję z 2026-12-10 o podpowiedzi dołączenia przy imporcie | użytkownik |
+| 2026-12-17 | „Bez marki” tylko ukrywa pole i czyści markę, nie zapisuje tekstu „bez marki”. Pusta marka: klucz modelu z samego kodu, bez wiersza „Marka:” w poleceniach AI. Producent odpowiedzialny ustawia się tylko, gdy jest pusty (po „Bez marki” domyślny „Wolka24Hurt.eu”, po wpisaniu marki producent ostatniego modelu tej marki). Zastępuje decyzję z 2026-12-17 o zapisie marki „bez marki” (usuwa błąd, który wpisywał ten tekst do marki produktu, podpisu oferty, `{marka}`, poleceń AI i statystyk) | użytkownik |
 | 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
 | 2026-12-17 | Cena sugerowana w Danych podstawowych to „Cena w sklepie stacjonarnym” (POS), wpisywana ręcznie. Ceny sklepu i Allegro w Wystawieniu wpisują się same jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr), dopóki nikt ich nie zmienił ręcznie. Pola POS w Wystawieniu nie ma. „Podgląd oferty” usunięty. Zastępuje wcześniejszą decyzję z tego dnia o automatycznej cenie sugerowanej i decyzję z 2026-12-10 „Cena sugerowana wpisuje się tylko do ceny POS” | użytkownik (odbiór) |
 | 2026-12-17 | W całym panelu przyciski, pola, selecty, comboboksy i przełączniki mają jedną wysokość 32 px (`sm` z shadcn) i tekst 14 px (na wąskim ekranie 16 px, żeby iPhone nie przybliżał). Panel bierze je z `src/components/admin/ui`, sklep zostaje bez zmian | użytkownik (odbiór) |
@@ -356,7 +371,8 @@ Pełny przegląd z numerami linii: [przeglad-logiki.md](przeglad-logiki.md). Sta
 
 | Dziś | W nowym przepływie |
 |---|---|
-| marka, kod producenta, kolory | import |
+| kolory | import |
+| marka, kod producenta | Dane podstawowe (§2) |
 | ceny, tabela rozmiarów, dostępność | Dane podstawowe, Wystawienie |
 | kategoria główna | wynika z wybranej kategorii (`categories.rootCategory`). Jest potrzebna do parametrów Allegro |
 | zdjęcie poglądowe (`samplePhoto`) | pierwsze zdjęcie pierwszego koloru. Używają go listy w panelu |
@@ -403,9 +419,9 @@ Wszystkie są w makiecie D pod przełącznikiem „Stan”, chyba że napisano i
 | Miejsce | Stany |
 |---|---|
 | Wystawianie | pusta lista, wersje robocze, niedokończony import, model edytowany przez kogoś innego, model w trakcie publikacji, nieudane oferty, usuwanie |
-| Import | wgrywanie, błąd pliku (ponów albo usuń), po podziale, komplet danych, znaleziony istniejący model (§3), dwa kolory o tej samej nazwie |
+| Import | wgrywanie, błąd pliku (ponów albo usuń), po podziale, komplet danych, dwa kolory o tej samej nazwie |
 | Zdjęcia | usuwanie tła, błąd obróbki, zdjęcie AI w trakcie i do akceptacji, nowe zdjęcia po dołączeniu koloru, brak zdjęcia używanego w opisie |
-| Dane podstawowe | brak tabeli rozmiarów, puste pole, same zera, stany rozdzielone na kolory, dołączony kolor do potwierdzenia |
+| Dane podstawowe | brak kodu, „Bez marki”, znaleziony istniejący model z „Dołącz” i „To osobny model” (§3), model tylko do odczytu, brak tabeli rozmiarów, puste pole, same zera, stany rozdzielone na kolory, dołączony kolor do potwierdzenia |
 | Parametry, Tytuł, Opis | wzorzec AI z F0: brak, generowanie, propozycja, zaakceptowane, błąd, limit. Parametry także: brak producenta, lista producentów niedostępna. Tytuł także: nazwa innego koloru, za długi. Opis także: zmieniony parametr, brak zdjęcia o numerze, opis z innego modelu |
 | Wystawienie | braki z odnośnikami, gotowe, kolor z samymi zerami, model z samymi zerami, kolor czeka na model, tabela bez odpowiednika na Allegro, zamiana producenta |
 | Wynik | w toku, częściowa porażka, wymaga sprawdzenia, nic się nie udało, zatrzymana, oznaczona jako załatwiona, sukces. Poprawka w etapie jest pod Tytułem i Danymi podstawowymi („Poprawka po publikacji”). Wygląd i teksty akcji z [makiety F9](../F9-akcje-w-tle/mockup/akcje-d.html) |
@@ -420,7 +436,7 @@ Uprawnienia jak dziś: `panel.access`, role ADMIN i VERIFIED. Panel bez połącz
 
 | Gdzie | Co | Kiedy znika |
 |---|---|---|
-| Firestore `photoImports/{id}` | import: osoba, grupy zdjęć z kolorem, karty z marką i kodem, decyzja o dołączeniu | po zatwierdzeniu wszystkich modeli albo usunięciu |
+| Firestore `photoImports/{id}` | import: osoba, grupy zdjęć z kolorem, karty modeli z kolorami i zdjęciami (starsze karty mogą mieć markę i kod, które przechodzą do wersji roboczej) | po zatwierdzeniu wszystkich modeli albo usunięciu |
 | Firestore `productDrafts/{id}` | wersja robocza modelu bez samych zdjęć | po pełnym sukcesie publikacji albo usunięciu |
 | Firestore `draftPhotos/{id}` | jedno zdjęcie: pliki, stan obróbki, źródło. Zapisują je import, karta, F1b i F5, każde osobno | razem z wersją roboczą |
 | Firestore `products`, `offers` | jak dziś. Powstają przy kliknięciu „Wystaw”. Do pierwszej udanej oferty produkt nie ma `offersIds` i nie jest `done`, więc sklep go nie widzi | — |
@@ -457,8 +473,9 @@ const DraftSection = z.object({
 });
 const ProductDraft = z.object({
   revision: z.number().int(),                                // zapis ze starszą wersją jest odrzucany
-  brand: z.string().max(32), manufacturerCode: z.string().max(32),
-  modelKey: z.string(),                                      // znormalizowana marka i kod (§3)
+  brand: z.string().max(32), manufacturerCode: z.string().max(32), // marka może być pusta, kod wpisuje się w Danych podstawowych
+  modelKey: z.string(),                                      // znormalizowana marka i kod, bez marki sam kod (§3)
+  separateModelKey: z.string().optional(),                   // klucz, dla którego potwierdzono „To osobny model”
   addsColorTo: z.string().optional(),                        // id produktu: wersja robocza tylko z nowym kolorem
   waitsForDraft: z.string().optional(),                      // kolor odłożony z innej wersji roboczej
   colors: z.array(DraftColor), basics: DraftBasics,          // ceny zakupu i sugerowana, tabela, wspólny stan
@@ -527,16 +544,17 @@ W nawiasie część wdrożenia (§13), która za kryterium odpowiada. „Częś�
 - [ ] K1. Upuszczenie wielu zdjęć dzieli je na grupy po czasie wykonania. Każde wgrane zdjęcie od razu idzie do obróbki (bez F1b: jest od razu gotowe).
 - [ ] K2. Po odświeżeniu strony import ma te same zdjęcia, grupy i wpisane dane.
 - [ ] K3. Przeciągnięcie koloru na inny łączy je w model. „To ten sam kolor” scala grupy w jedną, w kolejności zdjęć. Obie czynności da się cofnąć i wykonać bez przeciągania.
-- [ ] K4. Zatwierdzić można tylko modele z marką, kodem, kolorem każdej grupy i wgranymi zdjęciami. Reszta zostaje w imporcie.
-- [ ] K5. Kod „TR-90” i „tr 90” tej samej marki jest rozpoznany jako ten sam model, niezależnie od wielkości liter w marce. Każdy wiersz tabeli z §3 ma test.
-- [ ] K6. Dwie osoby zatwierdzające jednocześnie ten sam model nie tworzą dwóch wersji roboczych bez świadomej decyzji.
+- [ ] K4. Zatwierdzić można tylko modele z kolorem każdej grupy i wgranymi zdjęciami, bez marki i kodu. Reszta zostaje w imporcie. Każda zatwierdzona karta daje nową wersję roboczą, import niczego nie dołącza. Marka i kod wpisane w niedokończonym starym imporcie przechodzą do wersji roboczej.
 
 **Karta modelu** (część K2)
 - [ ] K7. „Gotowe” jest nieaktywne, dopóki brakuje wymaganego pola. Lista braków prowadzi do pola.
 - [ ] K8. Zmiana zapisuje się sama. Błąd zapisu jest widoczny i nie kasuje wpisanych danych.
 - [ ] K9. Druga osoba widzi model tylko do odczytu i nie może nadpisać zmian, także wysyłając zapis bezpośrednio na serwer. Zapis ze starszego okna tej samej osoby też jest odrzucany.
-- [ ] K38. „Zmień” poprawia markę, kod i kolor do pierwszego „Wystaw”, ze sprawdzeniami z importu. Potem serwer odmawia.
+- [ ] K38. Marka i kod w Danych podstawowych i kolory w „Zmień” są do poprawy do pierwszego „Wystaw”, ze sprawdzeniami z importu. Potem, a także w wersji z nowym kolorem albo odłożonym, serwer odmawia zmiany marki i kodu. Zmiana marki albo kodu nie cofa „Gotowe” i przechodzi na kolory odłożone z modelu.
+- [ ] K5. Kod „TR-90” i „tr 90” jest rozpoznany jako ten sam model (z tą samą marką, bez marki i z inną wielkością liter w marce). Każdy wiersz tabeli z §3 ma test. Znaleziony model pokazuje podpowiedź w Danych podstawowych, a „Gotowe” jest zablokowane do decyzji („Dołącz”, zmiana kodu albo „To osobny model”). Potwierdzenie przestaje obowiązywać po zmianie marki albo kodu. Samo `legacyProducts` to ostrzeżenie bez blokady.
+- [ ] K6. Dołączenie do wystawionego modelu zmienia wersję na miejscu w wersję z nowym kolorem (dane modelu z produktu, Parametry i Opis gotowe, stan zerowany, odmowa dla koloru, który już jest). Dołączenie do innej wersji roboczej przenosi kolory i zdjęcia i usuwa bieżącą w jednej transakcji, z odmową dla edytowanej przez kogoś innego i wysłanej do publikacji. Dwie osoby dołączające jednocześnie nie tworzą dwóch wersji roboczych tego samego modelu bez świadomej decyzji.
 - [ ] K10. Dołączenie koloru cofa „Gotowe” w Zdjęciach, Danych podstawowych i Tytule.
+- [ ] K39. Pusty kod blokuje „Gotowe” w Danych podstawowych, a pusta marka niczego nie blokuje. „Bez marki” nie zapisuje tekstu. Model bez kodu nazywa się „Model #” z 6 znakami id. Polecenia AI pomijają wiersz „Marka:” przy pustej marce. Odłożenie koloru bez kodu jest odrzucane.
 
 **Zdjęcia i dane podstawowe** (część K2)
 - [ ] K11. Zdjęcie można dodać, usunąć, przenieść do innego koloru i ustawić w kolejności. Usunięcie i przeniesienie da się cofnąć.
@@ -581,8 +599,8 @@ Podział na agentów, pliki i prompty: [implementation.md](implementation.md).
 |---|---|---|
 | 1 | Publikacja przez F9 bez nowego interfejsu: jedna oferta na wywołanie, identyfikator zapisany od razu, SKU raz, sprawdzenie na serwerze, wspólne tworzenie brakującej oferty. Obecny formularz korzysta z nowej publikacji | **K1** |
 | 2 | Moduł `drafts`: schematy, zapis, braki etapów, blokada, pliki | **K2** |
-| 3 | Import: wgrywanie, podział po czasie, łączenie w modele, wykrywanie istniejącego modelu | **K2** |
-| 4 | Lista wersji roboczych i karta z etapami bez AI | **K2** |
+| 3 | Import: wgrywanie, podział po czasie, łączenie w modele. Wykrywanie istniejącego modelu i „Dołącz” są w karcie (krok 4) | **K2** |
+| 4 | Lista wersji roboczych i karta z etapami bez AI, z marką i kodem w Danych podstawowych i wykrywaniem istniejącego modelu | **K2** |
 | 5 | Wystawienie i wynik na publikacji z K1, poprawki w karcie | **K2** |
 | 6 | Nowy kolor, odłożony kolor, lista ofert z „Ponów”, sklep, usunięcie starych ekranów | **K2** |
 

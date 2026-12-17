@@ -110,7 +110,7 @@ Status: **potwierdzona**, **zmieniona** (jest, ale wygląda inaczej niż w spec)
 ### Luka 8. Porównanie marki — nieaktualna jako luka kodu
 
 - **Dziś.** Kod nie ma żadnego wykrywania istniejącego modelu. Jedyne porównanie to synchronizacja: `where("manufacturerCode", "==", …)` (`sync/matchingProducts.ts:29`, `sizeOffers.ts:190`), czyli dokładny kod, z wielkością liter, bez marki.
-- **Dla F1.** To opis nowego zachowania (§3 spec), nie błąd do poprawy. Zostaje uwaga: literówki w marce dadzą osobny model, a pole `manufacturerCodeNormalized` wymaga jednorazowego uzupełnienia na wspólnej bazie (operacja masowa, tylko za zgodą).
+- **Dla F1.** To opis nowego zachowania (§3 spec: wykrywanie w karcie, od 2026-12-17 nie w imporcie), nie błąd do poprawy. Zostaje uwaga: literówki w marce dadzą osobny model, a pole `manufacturerCodeNormalized` wymaga jednorazowego uzupełnienia na wspólnej bazie (operacja masowa, tylko za zgodą).
 
 ### Luka 9. Zdjęcie o zbyt wysokim numerze — potwierdzona
 

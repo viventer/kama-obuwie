@@ -240,7 +240,7 @@ function ProposalTile({
         type="button"
         className="block size-full cursor-pointer"
         data-ai-tile={`${colorId} ${kind}`}
-        aria-label={`${text}: ${label}, ${colorName}`}
+        aria-label={`${isMaking ? text : `${text}: ${label}`}, ${colorName}`}
         onClick={onOpen}
       >
         {selected && <Picture url={selected.imageUrl} alt="" />}

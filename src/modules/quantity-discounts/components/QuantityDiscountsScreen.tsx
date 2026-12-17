@@ -75,7 +75,7 @@ function settle<T extends Click>(
 function Placeholder({ children, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className="flex flex-col items-center gap-1 rounded-lg border px-4 py-16 text-center text-sm"
+      className="flex flex-col items-center gap-1 rounded-xs border px-4 py-16 text-center text-sm"
       {...props}
     >
       {children}
@@ -440,7 +440,7 @@ export default function QuantityDiscountsScreen({
         id={CONTENT_ID}
         aria-label="Kategorie"
         tabIndex={-1}
-        className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="rounded-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {content}
       </section>

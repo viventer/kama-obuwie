@@ -64,7 +64,7 @@ export default function SettingsBar({
   };
 
   return (
-    <div className="flex flex-wrap items-start gap-x-10 gap-y-5 rounded-lg border bg-card px-5 py-4 text-sm">
+    <div className="flex flex-wrap items-start gap-x-10 gap-y-5 rounded-xs border bg-card px-5 py-4 text-sm">
       <div className="flex flex-col gap-2">
         <span id="automation-label" className="font-medium leading-none">
           Automat

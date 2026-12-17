@@ -131,7 +131,7 @@ function ProposalDraft({
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3">
+    <div className="flex flex-col gap-2 rounded-xs border p-3">
       <Textarea
         value={draft}
         maxLength={300}

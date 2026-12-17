@@ -250,7 +250,7 @@ export function DataTable<T extends { id: string }>({
       </div>
 
       <div
-        className={`rounded-md border max-h-[45svh] overflow-y-auto scrollbar ${
+        className={`rounded-xs border max-h-[45svh] overflow-y-auto scrollbar ${
           hasImages ? "overflow-x-hidden" : "overflow-x-auto"
         }`}
       >

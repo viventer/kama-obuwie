@@ -109,7 +109,7 @@ export default function OrdersDataTable({
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border max-h-[60svh] overflow-auto scrollbar">
+      <div className="rounded-xs border max-h-[60svh] overflow-auto scrollbar">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

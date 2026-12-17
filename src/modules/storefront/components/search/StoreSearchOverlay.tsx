@@ -78,7 +78,7 @@ export default function StoreSearchOverlay() {
               left: panelBox.left,
               width: panelBox.width,
             }}
-            className="fixed z-[120] hidden max-h-[min(70vh,32rem)] flex-col overflow-hidden rounded-md border border-border bg-background shadow-lg sm:flex"
+            className="fixed z-[120] hidden max-h-[min(70vh,32rem)] flex-col overflow-hidden rounded-xs border border-border bg-background shadow-lg sm:flex"
           >
             <SearchResultsPanel />
           </div>

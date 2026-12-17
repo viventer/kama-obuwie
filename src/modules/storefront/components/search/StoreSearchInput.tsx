@@ -49,7 +49,7 @@ export default function StoreSearchInput({
     <form
       onSubmit={handleSubmit}
       className={cn(
-        "relative flex items-center w-full bg-foreground/10 rounded-md border border-transparent focus-within:border-primary",
+        "relative flex items-center w-full bg-foreground/10 rounded-xs border border-transparent focus-within:border-primary",
         className,
       )}
     >

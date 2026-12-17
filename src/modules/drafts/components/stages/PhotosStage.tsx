@@ -39,6 +39,7 @@ import {
 import { usePhotoChanges } from "./photos/usePhotoChanges";
 import { UNDO_MS } from "./photos/usePlaceUploads";
 import PhotoAi from "./photos-ai/PhotoAi";
+import { useAiPhotos } from "./photos-ai/useAiPhotos";
 import type { StageProps } from "./types";
 
 /** A photo under the pointer wins over its color, so it can be dropped between two photos. */
@@ -77,11 +78,6 @@ export default function PhotosStage(props: StageProps<"photos">) {
       window.removeEventListener("drop", keep);
     };
   }, []);
-
-  const sending = uploads.filter(isOnItsWay).length;
-  useEffect(() => {
-    setHint(sending ? `Wgrywam zdjęcia: ${sending}.` : null);
-  }, [sending, setHint]);
 
   const add = (colorId: string, files: File[], ai?: Pick<AiPhoto, "kind">) => {
     const batch = files.map(() => crypto.randomUUID());
@@ -126,6 +122,14 @@ export default function PhotosStage(props: StageProps<"photos">) {
       ? " Sprawdź opis, bo numery zdjęć się przesunęły."
       : "";
   };
+
+  const aiPhotos = useAiPhotos(props, noteAbout);
+
+  const sending = uploads.filter(isOnItsWay).length;
+  // The hint of the stage has one place: the uploads come before the AI proposals.
+  useEffect(() => {
+    setHint(sending ? `Wgrywam zdjęcia: ${sending}.` : aiPhotos.hint);
+  }, [sending, aiPhotos.hint, setHint]);
 
   const drop = (colorId: string, photoId: string, to?: string) => {
     const color = draft.colors.find(({ id }) => id === colorId);
@@ -261,7 +265,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
               locked={locked}
               onAdd={(files) => add(color.id, files)}
               onAddReady={(file, kind) => add(color.id, [file], { kind })}
-              aiSlot={<PhotoAi {...props} color={color} />}
+              aiSlot={<PhotoAi {...props} color={color} shared={aiPhotos} />}
             >
               {color.photoIds.map((id, index) =>
                 photos[id] ? (
@@ -272,7 +276,10 @@ export default function PhotosStage(props: StageProps<"photos">) {
                     number={index + 1}
                     isLast={index === color.photoIds.length - 1}
                     locked={locked}
-                    onOpen={() => setOpenId(id)}
+                    onOpen={() => {
+                      // An accepted proposal opens its window of F5.
+                      if (!aiPhotos.openPhoto(color.id, id)) setOpenId(id);
+                    }}
                     onRemove={() => drop(color.id, id)}
                     onShift={(by) => reorder(color.id, id, index + by)}
                     overlay={overlayOf(replacing(id))}

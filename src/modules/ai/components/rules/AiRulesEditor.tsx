@@ -33,6 +33,12 @@ import {
   lengthMessage,
   viewSignature,
 } from "./rulesDraft";
+import {
+  isRulesBackGuard,
+  RULES_BACK_GUARD,
+  shouldBlockRouterTraverse,
+  shouldConfirmRulesBack,
+} from "./rulesGuard";
 import { RULES_PATH, type RulesHistoryMode, rulesHref } from "./rulesHref";
 import {
   areaVersionLabel,
@@ -58,7 +64,13 @@ import {
 } from "./rulesText";
 
 const TEXTAREA =
-  "field-sizing-fixed min-h-28 resize-y font-mono text-[0.8125rem] leading-5 md:text-[0.8125rem] aria-invalid:border-input aria-invalid:ring-ring/50 dark:aria-invalid:ring-ring/50";
+  "field-sizing-fixed min-h-28 resize-y text-[0.8125rem] leading-5 md:text-[0.8125rem] aria-invalid:border-input aria-invalid:ring-ring/50 dark:aria-invalid:ring-ring/50";
+
+/**
+ * `* { font-family: "Ubuntu" }` in globals.css sits outside every layer, so it
+ * beats Tailwind `font-mono`. An inline family wins over that rule.
+ */
+const MONO_FONT = "var(--font-ubuntu-mono), ui-monospace, monospace";
 
 function freshDraft(view: AiRulesPageView): Draft {
   return {
@@ -187,6 +199,7 @@ function FieldCard({
         aria-invalid={row.over || undefined}
         aria-describedby={`c-${row.key}`}
         className={TEXTAREA}
+        style={{ fontFamily: MONO_FONT }}
         onChange={(event) => onChange(row.key, event.target.value)}
       />
       <div className="flex justify-between gap-4 text-xs text-muted-foreground">
@@ -315,11 +328,33 @@ export function AiRulesEditor({
     setCompareVersion(
       historyMode === "compare" ? (history?.compare?.version ?? null) : null,
     );
+    // Back closed the sheet. A restore dialog portaled into it goes with it.
+    if (historyMode === "closed") setRestoreVersion(null);
   }
 
   const state = fieldRows(view, draft.values);
   const unsavedRef = useRef(state.unsaved);
   unsavedRef.current = state.unsaved;
+  /** Address before the latest pop, so a same-URL pop is the sentinel. */
+  const hrefRef = useRef("");
+  /** True when the sentinel is the current history entry. */
+  const guardRef = useRef(false);
+  /** Set while `history.back()` is ours (drop the sentinel, or leave for real). */
+  const skipBackRef = useRef(false);
+  /** Runs after that back, once: area `replace`, or a confirmed link. */
+  const afterBackRef = useRef<(() => void) | null>(null);
+  const withoutGuardRef = useRef<(action: () => void) => void>(() => {});
+  withoutGuardRef.current = (action) => {
+    if (!isRulesBackGuard(window.history.state)) {
+      action();
+      return;
+    }
+    afterBackRef.current = action;
+    if (!skipBackRef.current) {
+      skipBackRef.current = true;
+      window.history.back();
+    }
+  };
   const pageRef = useRef({
     area: view.area,
     name: view.name,
@@ -341,6 +376,71 @@ export function AiRulesEditor({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [fixture]);
+
+  // Client Back never fires beforeunload. Stack while the draft is dirty and
+  // the sheet is closed: […, this page, sentinel (same URL)]. Back pops the
+  // sentinel and we ask; staying pushes it again, leaving goes back once more.
+  // The sheet pushes its own entry above the sentinel, so its Back is a URL
+  // change and is left to the router. No third argument on pushState: Next
+  // would treat a URL as a navigation. Capture runs before Next's popstate.
+  useEffect(() => {
+    if (fixture) return;
+    const onPop = (event: PopStateEvent) => {
+      const previousHref = hrefRef.current;
+      const leftGuard = guardRef.current;
+      const sameUrl = window.location.href === previousHref;
+      const skipping = skipBackRef.current;
+      if (skipping) skipBackRef.current = false;
+      const confirm = shouldConfirmRulesBack({
+        dirty: unsavedRef.current,
+        leftGuard,
+        skipping,
+      });
+      if (shouldBlockRouterTraverse({ sameUrl, confirm, skipping })) {
+        event.stopImmediatePropagation();
+      }
+      const finish = () => {
+        hrefRef.current = window.location.href;
+        guardRef.current = isRulesBackGuard(window.history.state);
+      };
+      if (!confirm) {
+        const after = afterBackRef.current;
+        afterBackRef.current = null;
+        after?.();
+        finish();
+        return;
+      }
+      const leave = window.confirm(LEAVE_PAGE);
+      if (!leave) {
+        window.history.pushState({ [RULES_BACK_GUARD]: true }, "");
+        finish();
+        return;
+      }
+      guardRef.current = false;
+      skipBackRef.current = true;
+      window.history.back();
+    };
+    window.addEventListener("popstate", onPop, true);
+    return () => window.removeEventListener("popstate", onPop, true);
+  }, [fixture]);
+
+  useEffect(() => {
+    if (fixture) return;
+    hrefRef.current = window.location.href;
+    guardRef.current = isRulesBackGuard(window.history.state);
+    const guarded = guardRef.current;
+    if (state.unsaved && historyMode === "closed" && !guarded) {
+      window.history.pushState({ [RULES_BACK_GUARD]: true }, "");
+      guardRef.current = true;
+      return;
+    }
+    // Saved or discarded: drop the sentinel. `back` pops it without adding one.
+    if (!state.unsaved && historyMode === "closed" && guarded) {
+      if (skipBackRef.current) return;
+      skipBackRef.current = true;
+      window.history.back();
+    }
+  }, [fixture, state.unsaved, historyMode]);
 
   useEffect(() => {
     if (fixture) return;
@@ -364,33 +464,50 @@ export function AiRulesEditor({
         : LEAVE_PAGE;
       if (!window.confirm(message)) return;
       const href = `${url.pathname}${url.search}${url.hash}`;
-      if (samePage) startTransition(() => router.replace(href));
-      else router.push(href);
+      // Replace/push the real entry. A sentinel on top would be the one replaced.
+      withoutGuardRef.current(() => {
+        if (samePage) startTransition(() => router.replace(href));
+        else router.push(href);
+      });
     };
     window.addEventListener("click", onClick, true);
     return () => window.removeEventListener("click", onClick, true);
   }, [fixture, router, startTransition]);
 
-  const fixtureToast = useRef(preview);
+  // A toast fired in this effect is lost: it runs before the root Toaster
+  // subscribes. The timeout waits until that effect has run. "zapisano",
+  // "błąd zapisu" and "skopiowano" are fixture states that only show a toast.
+  const toastedFixture = useRef(false);
   useEffect(() => {
-    const first = fixtureToast.current;
-    if (!first) return;
-    fixtureToast.current = undefined;
-    if (first.toast) showToast(first.toast, "success");
-    const error = first.error;
-    if (error && error.code !== "CONFLICT" && error.code !== "INVALID") {
-      showToast(error.message, "error");
-    }
-  }, [showToast]);
+    if (!preview || toastedFixture.current) return;
+    const pending = preview;
+    const timer = window.setTimeout(() => {
+      if (toastedFixture.current) return;
+      const error = pending.error;
+      const hasError =
+        error != null && error.code !== "CONFLICT" && error.code !== "INVALID";
+      if (pending.toast == null && !hasError) return;
+      toastedFixture.current = true;
+      if (pending.toast) showToast(pending.toast, "success");
+      if (hasError && error) showToast(error.message, "error");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [preview, showToast]);
 
   const go = (href: string) => {
     startTransition(() => router.push(href));
   };
 
-  /** Area changes replace the history entry, so Back cannot return and drop edits. */
+  /**
+   * Area changes replace the current entry, so Back does not return to the
+   * previous area. The sentinel, if it is on top, is removed first — replace
+   * would otherwise eat it and leave the old area underneath.
+   */
   const openArea = (area: string) => {
     if (fixture) return;
-    startTransition(() => router.replace(rulesHref(area)));
+    withoutGuardRef.current(() =>
+      startTransition(() => router.replace(rulesHref(area))),
+    );
   };
 
   const onChange = (key: string, value: string) => {
@@ -690,6 +807,7 @@ export function AiRulesEditor({
         pending={pending}
         compareVersion={compareVersion}
         restoreVersion={restoreVersion}
+        latestVersion={view.version}
         unsaved={state.unsaved}
         restoring={draft.saving}
         onClose={() => {

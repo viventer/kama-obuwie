@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import type { ActionResult } from "@/server/action";
-import type { SaveBasis } from "../action-schemas";
+import type { JoinModel, SaveBasis } from "../action-schemas";
 import { draftName } from "../modelKey";
 import { type PublicationState, publicationState } from "../publicationState";
 import {
@@ -28,6 +28,7 @@ import type {
   DraftPhotoView,
   SavedDraft,
 } from "../types";
+import { useExistingModels } from "./useExistingModels";
 
 /** The pause in typing that starts a save. */
 const SAVE_DELAY_MS = 600;
@@ -135,12 +136,21 @@ export function useDraftCard(
   const sources = { photos, sizingTables, parameters };
   const newestSources = useRef(sources);
   newestSources.current = sources;
+  const existing = useExistingModels(draft, actions.findExistingModels);
+  const existingModels = existing?.models ?? null;
+  const newestExisting = useRef(existing);
+  newestExisting.current = existing;
   const context = useMemo(
     () => ({
-      ...stageContextOf(draft, { photos, sizingTables, parameters }),
+      ...stageContextOf(draft, {
+        photos,
+        sizingTables,
+        parameters,
+        existingModels,
+      }),
       proposedSections,
     }),
-    [draft, photos, sizingTables, parameters, proposedSections],
+    [draft, photos, sizingTables, parameters, existingModels, proposedSections],
   );
 
   // The page read the draft again, e.g. after a color joined it or after another action. While something is being sent
@@ -232,7 +242,14 @@ export function useDraftCard(
     const change = { stage, data: stageData } as StageChange;
     show(
       changeStage(current, change, (changed) =>
-        stageContextOf(changed, newestSources.current),
+        stageContextOf(changed, {
+          ...newestSources.current,
+          // Models of the key before this change say nothing about the new one.
+          existingModels:
+            newestExisting.current?.key === changed.modelKey
+              ? newestExisting.current.models
+              : null,
+        }),
       ),
     );
     if (!fix) return queue.save(stage, change);
@@ -266,6 +283,14 @@ export function useDraftCard(
       );
       return answer && !answer.ok ? answer.message : null;
     },
+    /**
+     * "Dołącz jako nowy kolor". The answer has the draft to open: another one, or this one, read again by the page
+     * because it became new colors of a product.
+     */
+    joinModel: (target: JoinModel["target"]) =>
+      run(`join:${target.kind}:${target.id}`, (basis) =>
+        actions.joinModel({ ...basis, draftId: id, target }),
+      ),
     /** "Zapisz poprawkę": every stage changed in this window. The caller shows `warnings` too. */
     async saveFix(): Promise<FixAnswer> {
       const { colors } = newestDraft.current;

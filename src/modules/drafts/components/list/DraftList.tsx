@@ -25,6 +25,7 @@ import {
 } from "@/modules/drafts/actions";
 import { cancelUploads } from "@/modules/drafts/client/uploads";
 import { variantName } from "@/modules/drafts/colors";
+import { draftName } from "@/modules/drafts/modelKey";
 import { CARD_STAGES, type CardStage } from "@/modules/drafts/schemas";
 import {
   inheritsModel,
@@ -36,7 +37,6 @@ import { closeModels, openModel } from "../card/openModels";
 import StageMark from "../card/StageMark";
 import {
   type Mark,
-  modelName,
   plural,
   publishStatus,
   STAGE_STATUS_LABELS,
@@ -156,7 +156,7 @@ export default function DraftList({
       0,
     );
     confirmDelete(
-      `Usunąć ${modelName(draft)}?`,
+      `Usunąć ${draftName(draft)}?`,
       `Zniknie wersja robocza i ${photosText(count)}, także surowe pliki.`,
       async () => {
         cancelDraftUploads(draft.id);
@@ -362,7 +362,7 @@ function DraftRow({
   onDelete: () => void;
 }) {
   const { draft, thumbUrls, lock } = item;
-  const name = modelName(draft);
+  const name = draftName(draft);
   const href = `${BASE}/${draft.id}`;
   const next = nextStep(item);
 

@@ -11,10 +11,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
 import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { repeatedColorNames } from "@/modules/drafts/colors";
+import { draftName } from "@/modules/drafts/modelKey";
 import {
   type CardStage,
   DRAFT_STAGES,
@@ -35,7 +35,6 @@ import {
 } from "@/modules/drafts/stages";
 import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 import { focusField } from "../card/focusField";
-import { modelName } from "../card/summaries";
 import { usePublish } from "../result/usePublish";
 import PriceField from "./basics/PriceField";
 import {
@@ -193,7 +192,7 @@ function Blockers({ draft, context, openStage }: StageProps<"publish">) {
           <Clock aria-hidden />
           <span className="min-w-0 flex-1 basis-60">
             Ten kolor można wystawić dopiero po wystawieniu modelu{" "}
-            {modelName(draft)}.
+            {draftName(draft)}.
           </span>
           <Button asChild variant="outline">
             <Link href={`/admin-panel/drafts/${draft.waitsForDraft}`}>

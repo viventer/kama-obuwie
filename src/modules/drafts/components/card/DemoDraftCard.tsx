@@ -77,6 +77,8 @@ function demoActions(data: DraftCardData): DraftCardActions {
     // These change more than the card holds, e.g. they make another draft.
     postponeColor: NOT_HERE,
     changeIdentity: NOT_HERE,
+    joinModel: NOT_HERE,
+    findExistingModels: async () => ({ ok: true, data: [] }),
     publishDraft: NOT_HERE,
     setStageDone: ({ stage, done }) =>
       save((current) => markStage(current, stage, done)),

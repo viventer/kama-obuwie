@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -12,21 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
 import type { RunOperation } from "@/modules/drafts/hooks/useDraftCard";
-import {
-  type ExistingModel,
-  findIdentityProblems,
-  identityScope,
-} from "@/modules/drafts/importRules";
-import { modelKey } from "@/modules/drafts/modelKey";
+import { findIdentityProblems } from "@/modules/drafts/importRules";
+import { type ExistingModel, modelKey } from "@/modules/drafts/modelKey";
 import type { ProductDraftWithId } from "@/modules/drafts/schemas";
 import type { DraftCardActions } from "@/modules/drafts/types";
-import BrandField from "../BrandField";
 import { useCardServices } from "./cardServices";
 
 const LOOKUP_DELAY_MS = 300;
@@ -97,11 +89,6 @@ export default function IdentityDialog({
   changeIdentity: DraftCardActions["changeIdentity"];
   onClose: () => void;
 }) {
-  const scope = identityScope(draft);
-  const [brand, setBrand] = useState(draft.brand);
-  const [manufacturerCode, setManufacturerCode] = useState(
-    draft.manufacturerCode,
-  );
   const [chosen, setChosen] = useState<Color[]>(() =>
     draft.colors.map(({ id, color, shade, additionalColor }) => ({
       id,
@@ -110,52 +97,28 @@ export default function IdentityDialog({
       additionalColor,
     })),
   );
-  const [separate, setSeparate] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [refusal, setRefusal] = useState<string>();
   const { showToast } = useToast();
 
-  const typed = { brand, manufacturerCode };
-  const existingModels = useExistingModels([draft, typed]);
-  const current = existingModels.of(draft);
-  const next = keyOf(typed) ? existingModels.of(typed) : [];
-  const failed = current === null || next === null;
+  // The model has this brand and code already, so the other places of its colors are among the models. Without a code
+  // nobody else can have them.
+  const existingModels = useExistingModels([draft]);
+  const found = keyOf(draft) ? existingModels.of(draft) : [];
+  const failed = found === null;
+  const existing = found ?? null;
 
-  // Models with the new name, and the other places of this model, e.g. drafts that wait for this one.
-  const existing = (() => {
-    if (!current || !next) return null;
-    const own = current.find(({ id }) => id === draft.id)?.modelId ?? draft.id;
-    const all =
-      keyOf(typed) === keyOf(draft)
-        ? current
-        : [...next, ...current.filter(({ modelId }) => modelId === own)];
-    return [...new Map(all.map((model) => [model.id, model])).values()];
-  })();
-
-  const change = {
-    brand: brand.trim(),
-    manufacturerCode: manufacturerCode.trim(),
-    colors: chosen,
-  };
   const problems = existing
-    ? findIdentityProblems(draft, { ...change, separate }, existing)
+    ? findIdentityProblems(draft, { colors: chosen }, existing)
     : [];
-  const asksSeparate =
-    existing &&
-    findIdentityProblems(draft, { ...change, separate: false }, existing).some(
-      ({ field }) => field === "separate",
+  const isUnchanged = chosen.every((color, index) => {
+    const before = draft.colors[index];
+    return (
+      color.color === before.color &&
+      color.shade === before.shade &&
+      color.additionalColor === before.additionalColor
     );
-  const isUnchanged =
-    change.brand === draft.brand &&
-    change.manufacturerCode === draft.manufacturerCode &&
-    chosen.every((color, index) => {
-      const before = draft.colors[index];
-      return (
-        color.color === before.color &&
-        color.shade === before.shade &&
-        color.additionalColor === before.additionalColor
-      );
-    });
+  });
 
   const setColor = (id: string, patch: Partial<Color>) =>
     setChosen((before) =>
@@ -165,7 +128,7 @@ export default function IdentityDialog({
   const submit = async () => {
     setIsSaving(true);
     setRefusal(undefined);
-    const input = { ...change, separate };
+    const input = { colors: chosen };
     const answer = await run(`identity:${JSON.stringify(input)}`, (basis) =>
       changeIdentity({ ...basis, draftId: draft.id, ...input }),
     ).finally(() => setIsSaving(false));
@@ -174,7 +137,7 @@ export default function IdentityDialog({
         "Nie zapisano wcześniejszych zmian. Zamknij okno i spróbuj ponownie.",
       );
     if (!answer.ok) return setRefusal(answer.message);
-    showToast("Zmieniono nazwę modelu i kolory.", "success");
+    showToast("Zmieniono kolory.", "success");
     onClose();
   };
 
@@ -182,40 +145,12 @@ export default function IdentityDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && !isSaving && onClose()}>
       <DialogContent className="max-h-[90svh]! overflow-y-auto md:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Marka, kod i kolory</DialogTitle>
+          <DialogTitle>Kolory</DialogTitle>
           <DialogDescription>
             Można je zmienić tylko do pierwszego „Wystaw”. Po zmianie trzeba
             jeszcze raz sprawdzić tytuły.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="identity-brand">Marka</Label>
-            <BrandField
-              id="identity-brand"
-              value={brand}
-              disabled={scope !== "all"}
-              onChange={setBrand}
-              className="w-full"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="identity-code">Kod producenta</Label>
-            <Input
-              id="identity-code"
-              value={manufacturerCode}
-              maxLength={32}
-              autoComplete="off"
-              disabled={scope !== "all"}
-              onChange={(event) => setManufacturerCode(event.target.value)}
-            />
-          </div>
-        </div>
-        {scope === "colors" && (
-          <p className="text-sm text-muted-foreground">
-            Marka i kod są takie jak w modelu, do którego należy kolor.
-          </p>
-        )}
         {!colors && (
           <p className="text-sm text-destructive">
             Allegro nie podało listy kolorów. Odśwież stronę.
@@ -274,26 +209,6 @@ export default function IdentityDialog({
             </div>
           );
         })}
-        {asksSeparate && (
-          <Label className="flex items-start gap-2 text-sm font-normal">
-            <Checkbox
-              checked={separate}
-              onCheckedChange={(checked) => setSeparate(checked === true)}
-            />
-            Model o tej marce i kodzie już istnieje. Zostaw ten jako osobny.
-          </Label>
-        )}
-        {problems
-          .filter(({ colorId, field }) => !colorId && field !== "separate")
-          .map(({ field, message }) => (
-            <p key={field} className="text-sm text-destructive">
-              {field === "brand" && message === "marka"
-                ? "Wpisz markę."
-                : field === "manufacturerCode"
-                  ? "Wpisz kod producenta."
-                  : message}
-            </p>
-          ))}
         {failed && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-destructive">
             Nie udało się sprawdzić, czy taki model już istnieje.

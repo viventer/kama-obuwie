@@ -19,6 +19,7 @@ import { normalizeForSearch } from "@/lib/text";
 import { listProductsForDescriptionImportAction } from "@/modules/catalog/actions";
 import type { Description } from "@/modules/catalog/schemas";
 import { getDraftDescriptionsAction } from "@/modules/drafts/actions";
+import { draftName } from "@/modules/drafts/modelKey";
 
 /** More than this is narrowed by searching. */
 const SHOWN = 30;
@@ -45,12 +46,14 @@ function modelOf(
   categories: Array<{ id?: string; name: string }>,
   state: string,
   {
+    id,
     brand,
     manufacturerCode,
     categoryId,
     photo,
     rows,
   }: {
+    id: string;
     brand?: string;
     manufacturerCode: string;
     categoryId?: string;
@@ -58,7 +61,7 @@ function modelOf(
     rows: Description;
   },
 ): Model {
-  const name = `${brand ?? ""} ${manufacturerCode}`.trim();
+  const name = draftName({ id, brand: brand ?? "", manufacturerCode });
   const category = categories.find(({ id }) => id === categoryId)?.name;
   return {
     key,

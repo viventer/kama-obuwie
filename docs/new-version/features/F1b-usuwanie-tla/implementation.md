@@ -196,6 +196,8 @@ W commicie scalenia: status spec „wdrożona na gałęzi wystawiania”, opis u
 
 Kolejność ma znaczenie: bez kroków 1–3 nowa wersja sklepu nie wystartuje i zostanie poprzednia.
 
+**Stan 2026-12-17: kroki 1–3 są zrobione.** Usługa `cutout` działa w `europe-west4`, sekret `CUTOUT_SERVICE_URL` ma wersję 1, a wyzwalacz `cutout` buduje usługę z gałęzi `production`. Skrypt zatrzymał się na wyzwalaczu (zła nazwa repozytorium, poprawione w skrypcie), więc wyzwalacz i sekret dokończono ręcznie. Na produkcji skryptu nie uruchamiaj ponownie. Zostają kroki 4 i 5.
+
 1. **Połącz GitHuba z Cloud Build** (raz, w przeglądarce): konsola Google Cloud, projekt `kama-obuwie-prod`, Cloud Build → Repositories → 2nd gen → Create host connection → GitHub, region taki jak sklep. Zezwól tylko na repozytorium sklepu, potem „Link repository”.
 2. **Uruchom raz `scripts/cutout-setup.sh prod <konto aplikacji>`** (wartość `FIREBASE_CLIENT_EMAIL` z produkcji; `REGION=…`, gdy sklep nie jest w `europe-west4`) na swoim koncie Google. Skrypt pokaże listę zmian i poprosi o potwierdzenie. Na końcu poda adres usługi. Agent może to zrobić tylko za Twoją osobną zgodą.
 3. **Sprawdź sekret:** skrypt ma napisać, że `CUTOUT_SERVICE_URL` istnieje, a App Hosting ma do niego dostęp.

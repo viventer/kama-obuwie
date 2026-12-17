@@ -205,7 +205,8 @@ if [[ $environment == prod ]]; then
       connected=$(gc builds repositories list --connection "$connection" --region "$region" \
         --format "value(name,remoteUri)" |
         awk -v uri="https://github.com/$origin.git" 'tolower($2) == tolower(uri) { print $1; exit }')
-      [[ $connected ]] && break
+      # The list gives the short name, and the trigger needs the full one.
+      [[ $connected ]] && connected="projects/$project/locations/$region/connections/$connection/repositories/${connected##*/}" && break
     done
     if [[ ! $connected ]]; then
       echo "The repository $origin is not connected in Cloud Build, region $region." >&2

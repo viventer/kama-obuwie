@@ -21,6 +21,7 @@ import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import SaveState from "@/modules/drafts/components/card/SaveState";
 import { useCutoutPageOpen } from "@/modules/drafts/components/cutout/CutoutProvider";
 import { cutoutActionId } from "@/modules/drafts/cutoutState";
+import { useFileDragging } from "@/modules/drafts/hooks/useFileDragging";
 import {
   moveColors,
   movePhotos,
@@ -227,9 +228,17 @@ export default function ImportScreen({ data }: { data: ImportData }) {
   }, []);
 
   const chooseFiles = () => fileInput.current?.click();
+  const isFileDragging = useFileDragging();
 
   return (
     <div className="flex flex-col gap-3">
+      {isFileDragging && !state.isReadOnly && (
+        <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-xs border-2 border-dashed border-ring bg-foreground/5">
+          <p className="flex items-center gap-3 rounded-xs border bg-background px-4 py-3 shadow-sm">
+            <Upload aria-hidden /> Upuść zdjęcia, żeby dodać je do importu
+          </p>
+        </div>
+      )}
       <input
         ref={fileInput}
         type="file"

@@ -3,9 +3,10 @@
 import { useDroppable } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { Upload as UploadIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import type { AiPhoto } from "@/modules/drafts/schemas";
 import { TILE } from "./PhotoTile";
@@ -35,6 +36,7 @@ export default function ColorCard({
   onAdd,
   onAddReady,
   aiSlot,
+  isFileDragging,
   children,
 }: {
   colorId: string;
@@ -47,12 +49,18 @@ export default function ColorCard({
   onAddReady: (file: File, kind: AiPhoto["kind"]) => void;
   /** The place of F5: items of the list of photos. */
   aiSlot: React.ReactNode;
+  /** Files from the computer are over the page: the card shows that it takes them. */
+  isFileDragging: boolean;
   /** The tiles. */
   children: React.ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const readyInput = useRef<HTMLInputElement>(null);
   const readyKind = useRef<AiPhoto["kind"]>("thumb");
+  // Leaving a child fires too, so count how deep the files are.
+  const fileDepth = useRef(0);
+  const [isFileOver, setIsFileOver] = useState(false);
+  const takesFiles = isFileDragging && !locked;
   const { setNodeRef, isOver } = useDroppable({
     id: `color:${colorId}`,
     disabled: locked,
@@ -64,16 +72,46 @@ export default function ColorCard({
       aria-label={name}
       data-field={`photos:${colorId}`}
       tabIndex={-1}
-      className={`flex flex-col gap-3 rounded-xs border bg-card p-4 ${isOver ? "border-ring" : ""}`}
+      className={cn(
+        "relative flex flex-col gap-3 rounded-xs border bg-card p-4",
+        isOver && "border-ring",
+        takesFiles && "border-2 border-dashed",
+        takesFiles && isFileOver && "border-ring bg-foreground/5",
+      )}
+      onDragEnter={(event) => {
+        if (locked || !hasFiles(event)) return;
+        fileDepth.current += 1;
+        setIsFileOver(true);
+      }}
+      onDragLeave={(event) => {
+        if (locked || !hasFiles(event)) return;
+        fileDepth.current = Math.max(0, fileDepth.current - 1);
+        if (fileDepth.current === 0) setIsFileOver(false);
+      }}
       onDragOver={(event) => {
         if (!locked && hasFiles(event)) event.preventDefault();
       }}
       onDrop={(event) => {
+        fileDepth.current = 0;
+        setIsFileOver(false);
         if (locked || !hasFiles(event)) return;
         event.preventDefault();
         onAdd([...event.dataTransfer.files]);
       }}
     >
+      {takesFiles && (
+        <p
+          className={cn(
+            "pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto flex w-fit -translate-y-1/2 items-center gap-2 rounded-xs border bg-background px-3 py-2 text-sm shadow-sm",
+            !isFileOver && "text-muted-foreground",
+          )}
+        >
+          <UploadIcon aria-hidden className="size-4" />
+          {isFileOver
+            ? `Upuść, żeby dodać do koloru ${name}`
+            : `Upuść tutaj, żeby dodać do koloru ${name}`}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-medium">{name}</h2>
         {isNew && <Badge>Nowy</Badge>}

@@ -16,6 +16,7 @@ import { Alert } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { variantName } from "@/modules/drafts/colors";
 import { missingPhotoNumbers } from "@/modules/drafts/description";
+import { useFileDragging } from "@/modules/drafts/hooks/useFileDragging";
 import type { AiPhoto } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
 import { keepFocus } from "../card/focusField";
@@ -124,6 +125,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
   };
 
   const aiPhotos = useAiPhotos(props, noteAbout, setOpenId);
+  const isFileDragging = useFileDragging();
 
   const sending = uploads.filter(isOnItsWay).length;
   // The hint of the stage has one place: the uploads come before the AI proposals.
@@ -258,6 +260,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
           return (
             <ColorCard
               key={color.id}
+              isFileDragging={isFileDragging}
               colorId={color.id}
               name={name}
               photoIds={color.photoIds}

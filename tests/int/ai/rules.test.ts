@@ -190,6 +190,10 @@ describe("rules of AI in a call", () => {
       ),
       note: "",
     });
+    // Fields the stored version lacked are new in the history, also those saved with their default.
+    expect((await versionsOf("descriptions")).at(-1)?.changedFields).toEqual(
+      page.fields.map(({ key }) => key),
+    );
     expect(await generate(salesTask, "s2", TEXT)).toContain(
       "Zasady sklepu:\nSprzedaż 2\nWspólne 2",
     );

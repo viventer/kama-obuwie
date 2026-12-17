@@ -1,9 +1,14 @@
 rules_version = '2';
+// Rules apply only to the Firebase Storage endpoint (firebasestorage.googleapis.com without a download token).
+// The app reads and writes through the Admin SDK and signed links, which these rules do not affect.
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
+      allow read, write: if false;
+    }
+    // Store photos are public anyway; this keeps their Firebase download links working.
+    match /products/{photo=**} {
       allow get: if true;
-      allow list, write: if false;
     }
   }
 }

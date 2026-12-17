@@ -188,7 +188,7 @@ W commicie scalenia: status spec „wdrożona na gałęzi wystawiania”, w `doc
 Oprócz listy F0 ([implementation.md](../F0-fundament-ai/implementation.md) §8):
 
 1. **Kredyty** dla konta, z którego korzysta klucz produkcyjny. Budżet klucza 50 USD.
-2. **Pliki na zasobniku.** Reguły Storage są w repozytorium (`storage.rules`). Odczyt plików po ścieżce w `ai-proposals/` i `drafts/` jest świadomą decyzją użytkownika (spec §10, 2026-12-17). Sprawdzić zostaje, czy działa usuwanie `ai-proposals/` po 40 dniach.
+2. **Pliki na zasobniku.** Sprawdzone 2026-12-17: zasobnik nie ma ról dla `allUsers` ani `allAuthenticatedUsers`, a usuwanie `ai-proposals/` po 40 dniach działa. Reguły w `storage.rules` pozwalają pobrać bez logowania tylko zdjęcia sklepu (`products/`). Pliki w `drafts/` i `ai-proposals/` aplikacja podaje podpisanymi linkami.
 3. **Pierwsze zdjęcia:** 5 różnych butów, w tym dziecięce i z zamkiem po jednej stronie. Ok. 1–2 USD. Dopiero potem zwykła praca.
 4. Przy pierwszej ofercie sprawdzić, że Allegro pokazuje oznaczenie AI na właściwych zdjęciach.
 

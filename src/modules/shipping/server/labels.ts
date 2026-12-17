@@ -2,13 +2,15 @@ import "server-only";
 
 import { adminStorage } from "@/server/firebase";
 
-/** Stores a PDF label under `labels/` and returns its path. */
+/**
+ * Stores a PDF label under `labels/` with a random name and returns its path. The shipment number goes to the file's
+ * metadata only. Orders keep the path they got, so older labels with other names are still read by it.
+ */
 export async function saveLabel(
   pdf: Buffer,
-  name: string,
   metadata: Record<string, string>,
 ): Promise<string> {
-  const path = `labels/${name}_${Date.now()}.pdf`;
+  const path = `labels/${crypto.randomUUID()}.pdf`;
   await adminStorage
     .bucket()
     .file(path)

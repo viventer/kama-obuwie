@@ -20,9 +20,9 @@ Plany mogą się mocno zmieniać, zwłaszcza w trakcie projektowania UX. Agent p
 
 - Każdy wynik AI to propozycja. Zapis i publikacja wyłącznie po akceptacji człowieka. Żadna ścieżka w kodzie nie zapisuje ani nie publikuje wyniku AI bez tej akceptacji.
 - Tylko akcje przy polach: generuj, popraw promptem, generuj ponownie, akceptuj. Bez czatu.
-- Każde wywołanie przechodzi przez wspólny serwis AI z F0: limity per użytkownik, globalny budżet, dziennik użycia. Bezpośrednie wywołania modelu poza tym serwisem są zabronione. Jedyny wyjątek to skrypt próby `scripts/ai-try.ts`: lokalnie, tylko na kluczu dev (F12 §5).
+- Każde wywołanie przechodzi przez wspólny serwis AI z F0: limity per użytkownik, globalny budżet, dziennik użycia. Bezpośrednie wywołania modelu poza tym serwisem są zabronione. Jedyny wyjątek to skrypt próby `scripts/ai-try.ts`: lokalnie, tylko na kluczu dev (F12 §7.4).
 - Parametry Allegro: AI wybiera tylko z list Allegro. Wymusza to schemat Zod zbudowany z enumów, a nie prompt.
-- Prompty są w kodzie, wersjonowane, z testami na stałych danych wejściowych. Zasady stylu (`…_RULES`) są oddzielone od reguł stałych (`…_FIXED`). Zmiana zasad na zlecenie użytkownika: [F12](features/F12-instrukcje-ai/spec.md) §4.
+- Reguły stałe promptów (`…_FIXED`) są w kodzie, wersjonowane, z testami na stałych danych wejściowych. Zasady stylu są oddzielone od reguł stałych. Po wdrożeniu [F12](features/F12-instrukcje-ai/spec.md) zasady stylu zmienia się w panelu („Ustawienia › Zasady AI”), a w kodzie zostają tylko ich wartości początkowe (`…_DEFAULT_RULES`). Do tego czasu zmienia je agent w `…_RULES` z podbiciem wersji.
 
 ## 3. Faza projektu (makiety i spec)
 

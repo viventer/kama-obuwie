@@ -210,6 +210,14 @@ export function AiRulesHistory({
     >
       <SheetContent
         ref={setSheetNode}
+        // The sheet and the alert dialog use different copies of Radix's
+        // dismissable layer, so each thinks it is on top. The sheet sees Escape
+        // first and prevents it, and the dialog never closes. Close it here.
+        onEscapeKeyDown={(event) => {
+          if (restoreVersion == null) return;
+          event.preventDefault();
+          onCancelRestore();
+        }}
         side="right"
         className="w-[min(48rem,92vw)] gap-0 sm:max-w-none"
       >

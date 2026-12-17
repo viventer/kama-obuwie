@@ -139,7 +139,7 @@ function TitleRow({
             id={id}
             value={color.title}
             autoComplete="off"
-            className="h-12 max-w-none text-lg md:text-lg"
+            className="max-w-none"
             disabled={isFieldDisabled(props, field)}
             aria-invalid={length > limit}
             aria-describedby={`${id}-hint`}

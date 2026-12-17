@@ -73,7 +73,7 @@ export default function MerchantTitles(props: StageProps<"titles">) {
                   value={merchantTitleOf(color)}
                   maxLength={MERCHANT_TITLE_LENGTH.max}
                   autoComplete="off"
-                  className="h-12 max-w-none text-lg md:text-lg"
+                  className="max-w-none"
                   disabled={
                     !draft.offerSettings.addToMerchantCenter ||
                     isFieldDisabled(props, field)

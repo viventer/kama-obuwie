@@ -79,7 +79,7 @@ export default function SectionAi({
         >
           <SelectTrigger
             aria-label={`Polecenie dla AI: ${label}`}
-            className="h-8 w-56 text-sm"
+            className="w-56"
           >
             <SelectValue />
           </SelectTrigger>
@@ -106,7 +106,7 @@ export default function SectionAi({
                 ? `Co poprawić w tekście: ${label}`
                 : `Własne polecenie dla AI: ${label}`
             }
-            className="h-8 min-w-48 flex-1 text-sm md:text-sm"
+            className="min-w-48 flex-1"
             onChange={(event) => section.setRequest(event.target.value)}
           />
         )}

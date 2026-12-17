@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import { MultipleSearchBox } from "@/modules/catalog/components/form/MultipleSearchSelect";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
@@ -17,10 +18,12 @@ type ControlProps = {
   value: ParameterValue | undefined;
   onChange(value: ParameterValue): void;
   disabled: boolean;
+  /** Of a list or a text field, not of the chips, which wrap at the row's width. */
+  className?: string;
 };
 
 export default function ParameterControl(props: ControlProps) {
-  const { id, parameter, value, onChange, disabled } = props;
+  const { id, parameter, value, onChange, disabled, className } = props;
   if (parameter.type !== "dictionary") return <TextValue {...props} />;
 
   const chosen = (Array.isArray(value) ? value : [value])
@@ -37,25 +40,29 @@ export default function ParameterControl(props: ControlProps) {
 
   if (!parameter.restrictions?.multipleChoices)
     return (
-      <SingleSearchBox
-        id={id}
-        value={chosen[0] ?? ""}
-        options={options}
-        onChange={onChange}
-        disabled={disabled}
-        clearTitle={`Wyczyść: ${parameter.name}`}
-      />
+      <div className={className}>
+        <SingleSearchBox
+          id={id}
+          value={chosen[0] ?? ""}
+          options={options}
+          onChange={onChange}
+          disabled={disabled}
+          clearTitle={`Wyczyść: ${parameter.name}`}
+        />
+      </div>
     );
 
   if (values.length > MAX_CHIPS)
     return (
-      <MultipleSearchBox
-        id={id}
-        value={chosen}
-        options={options}
-        onChange={onChange}
-        disabled={disabled}
-      />
+      <div className={className}>
+        <MultipleSearchBox
+          id={id}
+          value={chosen}
+          options={options}
+          onChange={onChange}
+          disabled={disabled}
+        />
+      </div>
     );
 
   return (
@@ -85,7 +92,14 @@ const NUMBERS: Record<string, RegExp> = {
 };
 
 /** A text or a number. A number is kept as text, as the old form keeps it, with a dot. */
-function TextValue({ id, parameter, value, onChange, disabled }: ControlProps) {
+function TextValue({
+  id,
+  parameter,
+  value,
+  onChange,
+  disabled,
+  className,
+}: ControlProps) {
   const isNumber = parameter.type in NUMBERS;
   const stored = value === undefined ? "" : String(value);
 
@@ -94,7 +108,7 @@ function TextValue({ id, parameter, value, onChange, disabled }: ControlProps) {
   const text = typed.stored === stored ? typed.text : stored;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("flex items-center gap-2", className)}>
       <Input
         id={id}
         value={text}

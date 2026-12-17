@@ -49,6 +49,7 @@ export default function ParametersCard({
             >
               <ParameterControl
                 id={controlId}
+                className="max-w-sm"
                 parameter={parameter}
                 value={values[parameter.name]}
                 onChange={(value) => {

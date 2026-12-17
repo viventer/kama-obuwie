@@ -42,8 +42,7 @@ type PaidShipment = {
   shipmentId: string;
   parcelNumber: string;
   carrier: string | undefined;
-  /** File name stem of the stored label. */
-  labelName: string;
+  /** Custom metadata of the stored label file. */
   labelMetadata: Record<string, string>;
   isPickupOrdered: boolean;
   isPickupAvailable: boolean;
@@ -81,7 +80,6 @@ export async function createInpostShipment(
     shipmentId,
     parcelNumber: confirmed.tracking_number,
     carrier: INPOST_CARRIER,
-    labelName: shipmentId,
     labelMetadata: { shipmentId },
     isPickupOrdered: true,
     isPickupAvailable: false,
@@ -135,7 +133,6 @@ export async function createAllegroShipment(
     shipmentId,
     parcelNumber: created.packages[0].waybill,
     carrier: carrierId,
-    labelName: reference,
     labelMetadata: { orderNumber: reference, shipmentId },
     isPickupOrdered:
       carrierId === "INPOST" || order.shipment?.isPickupOrdered || false,
@@ -246,7 +243,6 @@ async function restoreLabel(actor: Actor, order: StoredOrder): Promise<string> {
 
   const labelFilePath = await saveLabel(
     await fetchLabel(shipment.carrier, shipmentId),
-    shipmentId,
     { shipmentId },
   );
   await saveShipment(actor, order.id, {
@@ -393,7 +389,7 @@ async function finishShipment(
   let labelUrl: string | null = null;
   try {
     const pdf = await fetchLabel(paid.carrier, paid.shipmentId);
-    labelPath = await saveLabel(pdf, paid.labelName, paid.labelMetadata);
+    labelPath = await saveLabel(pdf, paid.labelMetadata);
     labelUrl = await signedLabelUrl(labelPath, 24 * HOUR_MS);
     if (!labelUrl) throw new Error("The stored label is missing.");
   } catch (error) {

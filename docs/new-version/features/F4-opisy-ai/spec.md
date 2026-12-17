@@ -10,7 +10,7 @@ F4 stoi na [F0](../F0-fundament-ai/spec.md) (wywołanie modelu, limity, wersje, 
 
 Opis modelu ma trzy teksty: sprzedażowy, specyfikację i zalety. Dziś powstają poza panelem i trafiają do niego przez kopiowanie. F4 pisze je w etapie Opis na podstawie danych modelu, a człowiek przyjmuje, poprawia albo pisze sam.
 
-**Czego F4 nie robi:** nie wybiera zdjęć ani układu sekcji, nie wstawia tekstu bez kliknięcia, nie pisze osobnych tekstów dla kolorów, nie zmienia opisów wystawionych modeli, nie ma ekranu do edycji poleceń.
+**Czego F4 nie robi:** nie wybiera zdjęć ani układu sekcji, nie zapisuje tekstu bez akceptacji człowieka (propozycje automatu z §3 też czekają na akceptację), nie pisze osobnych tekstów dla kolorów, nie zmienia opisów wystawionych modeli, nie ma ekranu do edycji poleceń.
 
 ## 2. Rozpoznanie (2026-12-16)
 
@@ -96,19 +96,22 @@ Długości to cel w poleceniu dla AI, a nie powód odrzucenia.
 - **Blokada.** Generować i przyjmować może tylko osoba, która edytuje model. Inni widzą teksty bez propozycji i paska.
 - **Bez AI:** nowy kolor wystawionego modelu i poprawka po publikacji.
 
-### Pytania przed pisaniem (projekt 2026-12-17, przed wdrożeniem)
+### Automat i pytania przed pisaniem (2026-12-17)
 
-Decyzje użytkownika z 2026-12-17 (§10). Wzór: wtyczki, których używał do opisów. Jeśli brakuje istotnej cechy, a odpowiedź zmieniłaby tekst, wtyczki najpierw o nią pytały.
+Decyzje użytkownika z odbioru F1 (§10). Wzór pytań: wtyczki, których używał do opisów. Jeśli brakuje istotnej cechy, a odpowiedź zmieniłaby tekst, wtyczki najpierw o nią pytały.
 
-- **Kiedy.** „Wygeneruj teksty” najpierw robi jedno wywołanie `F4.questions` dla wszystkich sekcji, które ma pisać. Gdy nie ma pytań, od razu generuje sekcje. Gdy są, nad sekcjami pokazuje jeden formularz, a sekcje generuje dopiero po „Zapisz i generuj”. „Generuj tekst” w jednej sekcji dostaje w tym samym wywołaniu tekst albo pytania. Pytania są wtedy w karcie tej sekcji.
-- **Pytania.** Najwyżej 3 naraz, tylko o to, co zmieni tekst, i nigdy o coś, co już jest w danych lub w ustaleniach. Rodzaje:
+- **Kiedy rusza.** Po wejściu w etap Opis, gdy Parametry mają „Gotowe”, a osoba trzyma blokadę modelu. Karta zleca jedno wywołanie `F4.questions` i równolegle specyfikację (nie potrzebuje odpowiedzi). Gdy pytań nie ma, od razu powstają zalety i opis sprzedażowy. Gdy są, nad sekcjami jest formularz, a teksty powstają po „Zapisz i generuj”. Wszystko to są zwykłe propozycje: akceptacja, uwagi „Sprawdź” i „Zaakceptuj wszystkie” bez zmian.
+- **Co pomija.** Opis dziedziczony (nowy kolor wystawionego modelu), sekcję, która ma już tekst (wpisany albo zaimportowany), sekcję, która ma jakąkolwiek wersję AI albo właśnie się generuje, oraz sekcje bez polecenia specyfikacji, zalet i opisu sprzedażowego. Przy limicie albo budżecie nic nie startuje, pasek F0 sekcji pokazuje zwykły stan. Pytań nie ma, gdy zalety i opis sprzedażowy mają już tekst (np. po imporcie), bo odpowiedzi nic by nie zmieniły.
+- **Raz.** Pytania nie ruszają drugi raz, gdy ich propozycja już istnieje (klucz `draft_{draftId}_descquestions`), także po ponownym „Gotowe” w Parametrach. Teksty z automatu serwer pomija po cichu, gdy sekcja ma tekst, wersję albo generowanie, więc drugie okno, odświeżenie i przerwane zlecenie nie płacą drugi raz. Gdy automat nic nie zlecił (np. limit), spróbuje przy kolejnym wejściu. Formularz wraca po odświeżeniu, dopóki na któreś pytanie nie ma ustalenia, a sekcje nie mają wersji.
+- **Parametry bez „Gotowe”.** Automat nie rusza, bo AI pytałaby o to samo co w Parametrach. Nad sekcjami jest mocne ostrzeżenie (§4). Ręczne generowanie działa.
+- **„Wygeneruj teksty” i „Generuj tekst”** nie zadają pytań. Korzystają z ustaleń, które już są.
+- **Pytania.** Najwyżej 3 naraz, tylko o to, co zmieni tekst zalet albo opisu sprzedażowego, i nigdy o coś, co już jest w danych, w ustaleniach albo widać na zdjęciach. Rodzaje:
   - tak / nie / nie wiem;
   - wybór jednej opcji (2–5) albo „nie wiem”;
   - otwarte, gdzie puste pole znaczy „nie wiem”.
-  Przykłady: „Czy ocieplenie jest gęste, czy to cienka warstwa?”, „Zamsz jest naturalny czy syntetyczny?”.
-- **Ustalenia do opisu.** Odpowiedzi zapisują się w szkicu. Lista nad sekcjami pokazuje je jako „temat: odpowiedź”, a każdą można poprawić albo usunąć. Dostają je wszystkie sekcje i kolejne generowania, więc AI nie pyta drugi raz. „Nie wiem” też jest ustaleniem: AI o to nie pyta i tej cechy nie używa. Ustalenia zmieniają tylko opis, nie etap Parametry. Liczą się jako pokrycie przy uwagach „Sprawdź”, tak jak własne polecenie.
-- **Dane (przyjęte przez K2 2026-12-17).** Pole `descriptionFacts` w szkicu: `{ topic ≤ 60 znaków, answer ≤ 300 znaków albo null dla „nie wiem” }[]`, najwyżej 20, w `ProductDraftSchema` z `.default([])`. Jest częścią danych etapu Opis (`StageDataSchemas.description = { description, descriptionFacts }`), więc zapisuje je autozapis karty. Import opisu z innego modelu go nie zmienia (`server/imports.ts`, `fixtures.ts`). Nowy kolor wystawionego modelu go nie potrzebuje, bo nie ma tam AI (K18). Nie trafia do publikacji ani do produktu. Zmiana ustaleń nie cofa „Gotowe” i nie trafia do `findStageProblems`. W poleceniu dla AI odpowiedzi przechodzą przez `untrusted`: to dane od osoby, a nie polecenia.
-- **Kiedy wdrażamy:** osobno, po odbiorze całego wystawiania (decyzja użytkownika 2026-12-17). Commit startowy wskaże K2.
+  Przykłady: „Czy ocieplenie jest gęste, czy to cienka warstwa?”, „Zamsz jest naturalny czy syntetyczny?”. Model Luna (klucz `descriptionQuestions`), 2 zdjęcia jak przy tekstach.
+- **Ustalenia do opisu.** Odpowiedzi zapisują się w szkicu. Lista nad sekcjami pokazuje je jako „temat: odpowiedź”, a każdą można poprawić albo usunąć. Dostają je wszystkie teksty i kolejne generowania. „Nie wiem” też jest ustaleniem: tej cechy AI nie używa. Ustalenia zmieniają tylko opis, nie etap Parametry. Liczą się jako pokrycie przy uwagach „Sprawdź”, tak jak własne polecenie.
+- **Dane (przyjęte przez K2 2026-12-17).** Pole `descriptionFacts` w szkicu: `{ topic ≤ 60 znaków, answer ≤ 300 znaków albo null dla „nie wiem” }[]`, najwyżej 20, w `ProductDraftSchema` z `.default([])`. Jest częścią danych etapu Opis (`StageDataSchemas.description = { description, descriptionFacts }`), więc zapisuje je autozapis karty. Import opisu z innego modelu go nie zmienia. Nowy kolor wystawionego modelu go nie potrzebuje (K18). Nie trafia do publikacji ani do produktu. Zmiana ustaleń nie cofa „Gotowe” i nie trafia do `findStageProblems`. W poleceniu dla AI odpowiedzi przechodzą przez `untrusted`: to dane od osoby, a nie polecenia.
 - **Ekran.** Wzorem jest formularz pytań z etapu Parametry. Bez makiety: odbiór na zrzutach z aplikacji.
 
 ## 4. Stany i ekran
@@ -140,7 +143,8 @@ Karta sekcji z góry na dół: nazwa, stan i układ (F1), zdjęcie i tekst, prop
 | Propozycja z uwagami | lista uwag, każda ze słowem i powodem |
 | Zaakceptowane | „Tekst gotowy”, pasek „Zaakceptowano 14:02, Anna” i „Generuj ponownie” |
 | Błąd, limit osoby, limit firmy, budżet od 80% | pasek F0 przy tej sekcji. Wcześniejsze propozycje da się przyjąć, a tekst wpisać ręcznie |
-| Parametry bez „Gotowe” | nad sekcjami: „Parametry nie są jeszcze gotowe, teksty mogą być mniej trafne.” |
+| Parametry bez „Gotowe” | nad sekcjami ostrzeżenie: „Najpierw uzupełnij Parametry, potem bierz się za Opis.” Nie blokuje pracy ani generowania. Automat nie rusza |
+| Pytania przed pisaniem | nad sekcjami formularz pytań i „Zapisz i generuj”. Pod nim lista „Ustalenia do opisu” |
 | Bez kategorii | komunikat „Wybierz najpierw kategorię w etapie Parametry.” |
 | Specyfikacja bez parametrów | komunikat „Wypełnij najpierw parametry, z których ma powstać specyfikacja.” |
 | Allegro nie odpowiada przy specyfikacji | komunikat „Nie udało się pobrać parametrów z Allegro. Spróbuj ponownie.”, bo bez listy Allegro nie znamy jednostek. Pozostałe teksty powstają |
@@ -158,11 +162,12 @@ Karta sekcji z góry na dół: nazwa, stan i układ (F1), zdjęcie i tekst, prop
 
 ## 5. Dane
 
-Nowych kolekcji, pól, kluczy Redis ani plików nie ma.
+Nowych kolekcji, kluczy Redis ani plików nie ma. Jedyne nowe pole to `descriptionFacts` w `productDrafts` (§3, 2026-12-17).
 
 | Gdzie | Co |
 |---|---|
 | Firestore `aiProposals/draft_{draftId}_desc_{sectionId}` | wersje propozycji sekcji (F0) |
+| Firestore `aiProposals/draft_{draftId}_descquestions` | pytania przed pisaniem (F0). Jego istnienie znaczy, że automat już ruszył |
 | Firestore `productDrafts` | przyjęty tekst w `description[].row`, polecenie w `promptId`, zapisane autozapisem F1. „Popraw obecny tekst” nie zmienia `promptId` |
 | Redis `ai:job:{jobId}` | wejście zlecenia, do 10 minut (F0) |
 
@@ -247,13 +252,15 @@ Liczy je jedna czysta funkcja z obecnych danych wersji roboczej. Nic nie zapisuj
 
 **Szacunek** (nie pomiar): 8 tys. tokenów wejścia z 2 zdjęciami, 2 tys. wyjścia razem z rozumowaniem, czyli ok. **0,04 USD za tekst**. 30 modeli × (2 teksty × 2 kliknięcia + 1 własny albo poprawiony) = 150 wywołań, **ok. 5–6 USD miesięcznie**.
 
+**Automat (2026-12-17):** pytania na Lunie ok. 0,002 USD na model. Teksty automatu zastępują pierwsze kliknięcie, więc kosztują więcej tylko wtedy, gdy idą do kosza (import albo pisanie ręczne po nich): realnie ok. 0,5–1 USD miesięcznie, najwyżej 2,4 USD przy 30 modelach.
+
 **Budżet 50 USD jest ciasny.** Szacunki: F5 ok. 36, F4 5–6, F10 do 2, F2 do 1, F3 od 0,25 (Luna) do 4,60 (Sol). Razem ok. 45–50 USD. Gdy budżet się skończy, staje całe AI. Pierwsze miejsce na oszczędność to zdjęcia F5, a nie opisy.
 
 **Zdjęcia opuszczają firmę** tak jak w F2 i F3. Danych osób w wywołaniu nie ma.
 
 ## 7. AI
 
-Pięć zadań, każde z własnym promptem i wersją: `F4.sales`, `F4.advantages`, `F4.own`, `F4.rewrite` (klucz modelu `descriptions`) i `F4.specification` (klucz `specification`). `zeroDataRetention: false`, limit czasu 60 s. `maxOutputTokens`: teksty 4000, specyfikacja 2000 (modele rozumują przed odpowiedzią).
+Sześć zadań, każde z własnym promptem i wersją: `F4.sales`, `F4.advantages`, `F4.own`, `F4.rewrite` (klucz modelu `descriptions`), `F4.specification` (klucz `specification`) i `F4.questions` (klucz `descriptionQuestions`, Luna). Teksty dostają ustalenia do opisu. `zeroDataRetention: false`, limit czasu 60 s. `maxOutputTokens`: teksty 4000, specyfikacja 2000 (modele rozumują przed odpowiedzią).
 
 **Zdjęcia:** 2 pierwsze pierwszego koloru w kolejności z karty, bez zdjęć zrobionych przez AI, jako podgląd (`thumbPath`, dłuższy bok 1024 px). Brak gotowych zdjęć nie zatrzymuje generowania.
 
@@ -301,6 +308,12 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 - [ ] K17. Do modelu idą najwyżej 2 zdjęcia pierwszego koloru, bez zdjęć AI, jako podglądy. Kod producenta, ceny i kolory modelu nie są dodawane do wejścia.
 - [ ] K18. Nowy kolor wystawionego modelu i poprawka po publikacji nie mają AI w Opisie.
 
+**Automat i pytania (2026-12-17)**
+- [ ] K19. Po wejściu w Opis z gotowymi Parametrami powstają pytania i specyfikacja, a po odpowiedziach (albo od razu, gdy pytań nie ma) zalety i opis sprzedażowy, wszystko jako propozycje. Tekst w wersji roboczej się nie zmienia.
+- [ ] K20. Automat nie rusza przy niegotowych Parametrach, opisie dziedziczonym, cudzej blokadzie i limicie. Pomija sekcję z tekstem albo z wersją AI.
+- [ ] K21. Automat zleca pytania i każdy tekst najwyżej raz: ponowne wejście, odświeżenie, drugie okno ani ponowne „Gotowe” w Parametrach nie dają drugiego płatnego wywołania.
+- [ ] K22. Odpowiedzi zapisują się jako ustalenia, które można poprawić i usunąć. Trafiają do tekstów przez `untrusted` i dają pokrycie w uwagach. Przy niegotowych Parametrach Opis pokazuje ostrzeżenie i nie blokuje pracy.
+
 ## 9. Zarys implementacji
 
 | Miejsce | Co |
@@ -346,6 +359,11 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 | 2026-12-17 | Zachęta na końcu opisu sprzedażowego jest pogrubiona. Pogrubia ją kod, a nie polecenie dla AI, więc polecenie się nie zmienia. Po „Popraw obecny tekst” pogrubienie zostaje | użytkownik (odbiór F1) |
 | 2026-12-17 | AI dopytuje w formularzu przed pisaniem, gdy niepewna cecha zmieniłaby tekst: pytania tak/nie/nie wiem, z wyborem jednej opcji albo otwarte. Projekt i wdrożenie osobno | użytkownik |
 | 2026-12-17 | Ocena tekstów: subagenci piszą według tych samych reguł na butach z produkcji (odczyt za zgodą), po ustaleniu ostatecznych zasad. Bez zakupu kredytów | użytkownik |
+| 2026-12-17 | Specyfikacja, zalety i opis sprzedażowy powstają automatycznie jako propozycje, dalej do akceptacji i z uwagami „Sprawdź”. Wyjątek od decyzji F1 z 2026-12-10 | użytkownik (odbiór F1) |
+| 2026-12-17 | Pytania pokazują się po wejściu w Opis i tylko przy gotowych Parametrach. Teksty po odpowiedzi, bez pytań od razu. Specyfikacja rusza od razu, razem z pytaniami | użytkownik (odbiór F1) |
+| 2026-12-17 | Przy niegotowych Parametrach mocne ostrzeżenie w Opisie, bez blokady pracy i ręcznego generowania | użytkownik (odbiór F1) |
+| 2026-12-17 | Automat pomija opis dziedziczony, sekcję z tekstem albo wersją AI i stan bez limitu. Rusza najwyżej raz; gdy nic nie zlecił, próbuje przy kolejnym wejściu | użytkownik (odbiór F1) |
+| 2026-12-17 | Zleca karta po wejściu w Opis, nie „Gotowe” w Parametrach; serwer pilnuje, by nic nie poszło dwa razy. Pytania na Lunie. Pytania tylko w automacie: „Wygeneruj teksty” i „Generuj tekst” korzystają z ustaleń bez pytań. Opis sprzedażowy nie czeka na zalety | użytkownik (odbiór F1) |
 
 ## 11. Ryzyka
 

@@ -4,6 +4,7 @@ import { getCategoryDisplayName } from "@/modules/catalog/categories";
 import { getCategory } from "@/modules/catalog/server/queries";
 import { findSimilarProducts } from "@/modules/offers/server/queries";
 import {
+  askedProposals,
   getProposalVersion,
   markProposalAccepted,
   requestProposal,
@@ -14,14 +15,20 @@ import { AppError } from "@/server/errors";
 import { sectionText } from "../description";
 import {
   type AcceptDescriptionsInput,
+  autoSections,
   canRewrite,
+  canRunAuto,
+  type DescriptionAutoInput,
+  type DescriptionAutoResult,
   DescriptionVersionSchema,
+  descriptionQuestionsSubjectKey,
   descriptionSubjectKey,
   featureFacts,
   type GenerateDescriptionInput,
   needsRequest,
   parameterFacts,
   plainTextOf,
+  type QuestionsInput,
   rewriteTextOf,
   type SpecificationInput,
   sameText,
@@ -29,18 +36,21 @@ import {
   type TextInput,
   textContentOf,
 } from "../descriptionProposal";
+import { publicationState } from "../publicationState";
 import type { DraftSection, ProductDraftWithId } from "../schemas";
 import { inheritsModel } from "../stages";
 import { selectTitlePhotos } from "../titlesProposal";
 import {
   advantagesTask,
   ownTask,
+  questionsTask,
   rewriteTask,
   salesTask,
   specificationTask,
 } from "./descriptionTasks";
 import { requireLock } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
+import { readPublication } from "./publicationView";
 import { getCategoryParameters } from "./queries";
 import { readDraft, readPhotos } from "./store";
 
@@ -63,6 +73,24 @@ async function readLocked(
   if (!draft)
     throw new AppError("NOT_FOUND", "Tej wersji roboczej już nie ma.");
   return draft;
+}
+
+async function categoryOf(actor: Actor, { categoryId }: ProductDraftWithId) {
+  const category = categoryId ? await getCategory(actor, categoryId) : null;
+  if (!categoryId || !category)
+    throw new AppError(
+      "INVALID",
+      "Wybierz najpierw kategorię w etapie Parametry.",
+    );
+  return { categoryId, name: getCategoryDisplayName(category) };
+}
+
+/** The photos of the first color that go to the model. */
+async function previewsOf({ colors }: ProductDraftWithId): Promise<string[]> {
+  const color = colors.at(0);
+  return color
+    ? selectTitlePhotos(color, await readPhotos(color.photoIds))
+    : [];
 }
 
 /** Variables like `{kolor}` are not text about a shoe. */
@@ -90,11 +118,20 @@ const otherTextsOf = (sections: DraftSection[], sectionId: string): string[] =>
  */
 export async function generateDescription(
   actor: Actor,
-  { draftId, sectionId, fix, ...asked }: GenerateDescriptionInput,
+  { draftId, ...text }: GenerateDescriptionInput,
 ): Promise<RequestProposalResult> {
   authorize(actor, "panel.access");
   const draft = await readLocked(actor, draftId);
   await requireNotPublished(draft, "INVALID");
+  return requestSectionText(actor, draft, text);
+}
+
+/** `draft`: read under the lock, of a model that is not published or being published. */
+async function requestSectionText(
+  actor: Actor,
+  draft: ProductDraftWithId,
+  { sectionId, fix, ...asked }: Omit<GenerateDescriptionInput, "draftId">,
+): Promise<RequestProposalResult> {
   if (inheritsModel(draft))
     throw new AppError(
       "INVALID",
@@ -106,13 +143,7 @@ export async function generateDescription(
   const content = textContentOf(section);
   if (content === null)
     throw new AppError("INVALID", "Ta sekcja nie ma miejsca na tekst.");
-  const { categoryId } = draft;
-  const category = categoryId ? await getCategory(actor, categoryId) : null;
-  if (!categoryId || !category)
-    throw new AppError(
-      "INVALID",
-      "Wybierz najpierw kategorię w etapie Parametry.",
-    );
+  const { categoryId, name: categoryName } = await categoryOf(actor, draft);
 
   const subjectKey = descriptionSubjectKey(draft.id, section.id);
   const saved = fix
@@ -121,7 +152,6 @@ export async function generateDescription(
       )
     : null;
   const command = saved?.command ?? asked.command;
-  const categoryName = getCategoryDisplayName(category);
 
   if (command === "specification") {
     if (parameterFacts(draft, null).length === 0)
@@ -152,17 +182,17 @@ export async function generateDescription(
   const request =
     saved && saved.command !== "specification" ? saved.request : asked.request;
 
-  const color = draft.colors.at(0);
-  const [{ parameters }, similar, photos] = await Promise.all([
+  const [{ parameters }, similar, images] = await Promise.all([
     getCategoryParameters(actor, { categoryId }),
     findSimilarProducts(actor, { categoryId, brand: draft.brand }),
-    readPhotos(color?.photoIds ?? []),
+    command === "rewrite" ? [] : previewsOf(draft),
   ]);
   const input: TextInput = {
     request: needsRequest(command) ? request : "",
     category: categoryName,
     brand: draft.brand,
     facts: [...parameterFacts(draft, parameters), ...featureFacts(draft)],
+    answered: draft.descriptionFacts ?? [],
     // In a correction the section may have lost its text, or got variables, since the version was made.
     currentText:
       command === "rewrite" && canRewrite(section)
@@ -174,8 +204,7 @@ export async function generateDescription(
         withoutVariables(description.join("\n")).slice(0, SIMILAR_TEXT_LENGTH),
       )
       .filter(Boolean),
-    images:
-      command === "rewrite" || !color ? [] : selectTitlePhotos(color, photos),
+    images,
   };
   return requestProposal(actor, TEXT_TASKS[command], subjectKey, input, fix);
 }
@@ -201,4 +230,89 @@ export async function acceptDescriptions(
       edited: !sameText(content, sectionHtml(version, draft)),
     });
   }
+}
+
+/** The questions before writing (`F4.questions`). */
+async function requestQuestions(
+  actor: Actor,
+  draft: ProductDraftWithId,
+  subjectKey: string,
+): Promise<RequestProposalResult> {
+  const { categoryId, name } = await categoryOf(actor, draft);
+  const [{ parameters }, images] = await Promise.all([
+    getCategoryParameters(actor, { categoryId }),
+    previewsOf(draft),
+  ]);
+  const input: QuestionsInput = {
+    category: name,
+    brand: draft.brand,
+    facts: [...parameterFacts(draft, parameters), ...featureFacts(draft)],
+    answered: draft.descriptionFacts ?? [],
+    images,
+  };
+  return requestProposal(actor, questionsTask, subjectKey, input);
+}
+
+/**
+ * The automat of Opis (spec §3, K19–K21). "start": the questions and the specification; "texts": the advantages and the
+ * sales text. Starts nothing, and refuses nothing, when `canRunAuto` says no, the model is being published or
+ * everything of the phase was asked for before. Without the lock it refuses like a generation. A section that cannot be
+ * generated now is left out, and a limit stops the rest.
+ */
+export async function runDescriptionAuto(
+  actor: Actor,
+  { draftId, phase }: DescriptionAutoInput,
+): Promise<DescriptionAutoResult> {
+  authorize(actor, "panel.access");
+  const draft = await readLocked(actor, draftId);
+  const result: DescriptionAutoResult = { started: [], limit: null };
+  if (!canRunAuto(draft) || publicationState(await readPublication(draft)))
+    return result;
+
+  const questionsKey = descriptionQuestionsSubjectKey(draft.id);
+  const keysOf = (sections: Array<{ sectionId: string }>) =>
+    sections.map(({ sectionId }) => descriptionSubjectKey(draft.id, sectionId));
+  const asked = await askedProposals(actor, [
+    questionsKey,
+    ...keysOf(autoSections(draft, "start", new Set())),
+    ...keysOf(autoSections(draft, "texts", new Set())),
+  ]);
+  const generations = autoSections(draft, phase, asked).map(
+    ({ sectionId, command }) => ({
+      subjectKey: descriptionSubjectKey(draft.id, sectionId),
+      request: () =>
+        requestSectionText(actor, draft, { sectionId, command, request: "" }),
+    }),
+  );
+  // Answers that no text would use are not worth a call, e.g. after an import of the description.
+  if (
+    phase === "start" &&
+    !asked.has(questionsKey) &&
+    autoSections(draft, "texts", asked).length > 0
+  )
+    generations.unshift({
+      subjectKey: questionsKey,
+      request: () => requestQuestions(actor, draft, questionsKey),
+    });
+
+  for (const { subjectKey, request } of generations) {
+    try {
+      const outcome = await request();
+      if (outcome.status === "LIMIT") {
+        // A text never gets the limit of images.
+        const scope = outcome.scope === "USER" ? "USER" : "COMPANY";
+        result.limit = { scope, resetsAt: outcome.resetsAt };
+        break;
+      }
+      result.started.push(subjectKey);
+    } catch (error) {
+      // No category, no parameters, Allegro or the queue does not answer. The bar of the field stays as it is, and a
+      // person can generate by hand.
+      const isExpected =
+        error instanceof AppError &&
+        (error.code === "INVALID" || error.code === "EXTERNAL");
+      if (!isExpected) throw error;
+    }
+  }
+  return result;
 }

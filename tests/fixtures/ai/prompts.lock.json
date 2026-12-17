@@ -12,20 +12,20 @@
     "sha256": "77998f220a21d0c675f2233c3d119b39c0943cc9b136a22318c330db65086439"
   },
   "F4.sales": {
-    "version": 4,
-    "sha256": "413571d1cea67a861b03ac43c4a33f82112d981ff46d806d820050de3244c3e3"
+    "version": 5,
+    "sha256": "83d080fd7ab34e1392a79af98c6485477a32d13543459cbe541df4f5c2b7eac5"
   },
   "F4.advantages": {
-    "version": 4,
-    "sha256": "ebef33506d0504398a761dfdd3a9678c5afe475bae1c5b7b89df48693fa77bfd"
+    "version": 5,
+    "sha256": "2086379f9b7c8500c3f9f21f7a8ff510aae1edee9a6aa74f9f62c7368413b048"
   },
   "F4.own": {
-    "version": 4,
-    "sha256": "e58f7212bc1573f1eaa507d438d4931777233246f960bac85ecacc60f98e8cc1"
+    "version": 5,
+    "sha256": "12ee169cbdd6758866bf75f0c8ba92795f9f43dc41b6500239cd578c62b21cf6"
   },
   "F4.rewrite": {
-    "version": 4,
-    "sha256": "1e928a79cccaf036531bf47eaa2e0f828d730abc6e33529066799750079c86ec"
+    "version": 5,
+    "sha256": "17ddcbccacab355cfc39cfba327210d19b3a3102f3f168c4d9e4cfb4b1424447"
   },
   "F4.specification": {
     "version": 1,
@@ -46,5 +46,9 @@
   "F5.scenes": {
     "version": 1,
     "sha256": "ec1c73444315f1190ce6b8ab135d45408a21642adaf5765a1fb795edf8ab663c"
+  },
+  "F4.questions": {
+    "version": 1,
+    "sha256": "174269729e13e181fcb582fa1e58f8313481835485a6a855a7440b0a1d34f956"
   }
 }

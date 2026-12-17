@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { activeLimit, isGenerating } from "@/modules/ai/hooks/proposalState";
+import { touch } from "@/modules/ai/hooks/proposalsPoller";
 import {
   type AiProposalControls,
   useAiProposal,
@@ -44,7 +45,7 @@ const NOT_SAVED =
   "Ostatnia zmiana nie jest zapisana, więc nie można przygotować propozycji. Zapisz ją i spróbuj ponownie.";
 
 /** For a section added after the page was read: its state is "Brak". */
-const emptyProposal = (subjectKey: string): AiProposalView => ({
+export const emptyProposal = (subjectKey: string): AiProposalView => ({
   subjectKey,
   state: "NONE",
   versions: [],
@@ -52,7 +53,7 @@ const emptyProposal = (subjectKey: string): AiProposalView => ({
   accepted: null,
   instruction: null,
 });
-const NO_LIMITS: AiLimits = {
+export const NO_LIMITS: AiLimits = {
   user: "OK",
   company: "OK",
   remainingUsd: null,
@@ -60,7 +61,13 @@ const NO_LIMITS: AiLimits = {
 };
 
 /** Fields generated or accepted in this tab: the state from the page read is older than they are. */
-const changedHere = new Set<string>();
+export const changedHere = new Set<string>();
+
+/** A generation that the automat started: the field reads its state also when it is mounted again. */
+export function markStarted(subjectKey: string): void {
+  changedHere.add(subjectKey);
+  touch(subjectKey);
+}
 
 export type ProposalPlace = "field" | "below";
 
@@ -352,6 +359,7 @@ export function useSectionProposal(
     settle,
     restore: setRestoredN,
     focus: focusBar,
+    refresh: proposal.refresh,
   };
   const handle = useRef(newestHandle);
   handle.current = newestHandle;

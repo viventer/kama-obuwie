@@ -15,12 +15,15 @@ import type { DraftSection } from "@/modules/drafts/schemas";
 import { isFieldDisabled } from "@/modules/drafts/stages";
 import { keepFocus } from "../card/focusField";
 import DescriptionAi from "./description/DescriptionAi";
+import DescriptionFacts from "./description/DescriptionFacts";
+import DescriptionQuestions from "./description/DescriptionQuestions";
 import ImportDialog, { type ImportSource } from "./description/ImportDialog";
 import { importDescription } from "./description/importDescription";
 import PhotoNumberDialog from "./description/PhotoNumberDialog";
-import type {
-  ReportSection,
-  SectionReport,
+import {
+  hasDescriptionAi,
+  type ReportSection,
+  type SectionReport,
 } from "./description/proposalAccept";
 import SectionCard, { type OfferUndo } from "./description/SectionCard";
 import {
@@ -123,6 +126,9 @@ export default function DescriptionStage(props: StageProps<"description">) {
     setImported(undefined);
   };
 
+  // Also in a read only card, there without controls.
+  const hasAnswers = hasDescriptionAi({ ...props, disabled: false });
+
   const picked = sections.find(({ id }) => id === picking?.id);
   const replaces = sections.some(
     (section) =>
@@ -160,6 +166,13 @@ export default function DescriptionStage(props: StageProps<"description">) {
           Importuj opis z innego modelu
         </Button>
       </div>
+
+      {hasAnswers && (
+        <>
+          <DescriptionQuestions {...props} reports={reports} />
+          <DescriptionFacts {...props} />
+        </>
+      )}
 
       <div data-field="description" className="flex flex-col gap-1">
         {sections.map((section, index) => (

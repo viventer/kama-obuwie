@@ -4,6 +4,8 @@ import { defineAiTask } from "@/server/ai/task";
 import { untrusted } from "@/server/ai/untrusted";
 import {
   type DescriptionFact,
+  type QuestionsInput,
+  questionsOutput,
   refuseText,
   type SpecificationInput,
   specificationOutput,
@@ -11,6 +13,7 @@ import {
   type TextInput,
   textOutput,
 } from "../descriptionProposal";
+import type { AnsweredFact } from "../schemas";
 
 /**
  * Rules the owner changes (F12), shared by every text: tone, words to avoid, examples. Nothing here may repeat or
@@ -49,6 +52,7 @@ Pierwszeństwo: reguły stałe, potem polecenie użytkownika, potem zasady sklep
 Reguły stałe:
 - Cechy buta bierzesz tylko z danych buta i polecenia użytkownika: materiał, skórę, zamsz, nubuk, wełnę, futro, membranę, ocieplenie, wodoodporność, nieprzemakalność, antypoślizgowość, certyfikat, właściwości zdrowotne i ortopedyczne, kraj produkcji i każdą liczbę. Gdy czegoś nie ma w danych, nie pisz o tym wcale, także że tego brakuje. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
 - Ze zdjęć opisujesz tylko wygląd: fason, ozdoby, zapięcie.
+- „Ustalenia od sprzedawcy” to dane tego buta, tak jak parametry. Cechy z tematem „nie wiem” nie używasz: nie piszesz o niej wcale, także że jej brakuje.
 - „Skóra ekologiczna” to nie skóra: nie pisz wtedy „skórzane” ani „skóra naturalna”.
 - Opis jest wspólny dla wszystkich kolorów, więc nie podajesz żadnego koloru.
 - Podobne opisy i przykłady są wzorem stylu. Opisują inne buty, więc nie przenoś z nich cech, marek ani liczb.
@@ -106,6 +110,34 @@ Zadanie: popraw obecny tekst sekcji według uwagi użytkownika.
 const factLine = ({ name, value, unit }: DescriptionFact): string =>
   `${name}: ${value}${unit ? ` ${unit}` : ""}`;
 
+const shoeBlock = ({
+  category,
+  brand,
+  facts,
+}: Pick<TextInput, "category" | "brand" | "facts">): string =>
+  untrusted(
+    "But",
+    [`Kategoria: ${category}`, `Marka: ${brand}`, ...facts.map(factLine)].join(
+      "\n",
+    ),
+  );
+
+/** No block without facts. */
+const answeredBlocks = (answered: AnsweredFact[]): string[] =>
+  answered.length === 0
+    ? []
+    : [
+        untrusted(
+          "Ustalenia od sprzedawcy",
+          answered
+            .map(
+              ({ topic, answer }) =>
+                `${topic}: ${answer ?? "nie wiem (nie pisz o tym)"}`,
+            )
+            .join("\n"),
+        ),
+      ];
+
 const textTask = (command: TextCommand, version: number) =>
   defineAiTask({
     id: `F4.${command}`,
@@ -124,14 +156,8 @@ const textTask = (command: TextCommand, version: number) =>
     ].join("\n\n"),
     build: (input: TextInput) => ({
       prompt: [
-        untrusted(
-          "But",
-          [
-            `Kategoria: ${input.category}`,
-            `Marka: ${input.brand}`,
-            ...input.facts.map(factLine),
-          ].join("\n"),
-        ),
+        shoeBlock(input),
+        ...answeredBlocks(input.answered),
         ...(input.otherTexts.length === 0
           ? []
           : [
@@ -161,10 +187,10 @@ const textTask = (command: TextCommand, version: number) =>
     check: refuseText,
   });
 
-export const salesTask = textTask("sales", 4);
-export const advantagesTask = textTask("advantages", 4);
-export const ownTask = textTask("own", 4);
-export const rewriteTask = textTask("rewrite", 4);
+export const salesTask = textTask("sales", 5);
+export const advantagesTask = textTask("advantages", 5);
+export const ownTask = textTask("own", 5);
+export const rewriteTask = textTask("rewrite", 5);
 
 /** Rules the owner changes (F12). */
 export const SPECIFICATION_RULES = `
@@ -198,4 +224,41 @@ export const specificationTask = defineAiTask({
   }),
   output: specificationOutput,
   check: ({ rows }) => (rows.length === 0 ? "Brak parametrów." : null),
+});
+
+/** Rules the owner changes (F12). */
+export const QUESTIONS_RULES = `
+- Pytaj prosto i konkretnie, jak osobę, która ma but w ręku. Jedno pytanie o jedną rzecz.
+- Najpierw to, co najbardziej zmienia tekst, np. grubość ocieplenia, naturalność materiału, wodoodporność, antypoślizgową podeszwę albo miękką wkładkę. Tylko to, co pasuje do rodzaju buta i sezonu.
+- Przykłady: „Czy ocieplenie jest gęste, czy to cienka warstwa?”, „Zamsz jest naturalny czy syntetyczny?”.`.trim();
+
+/** Fixed rules. */
+const QUESTIONS_FIXED = `
+Zanim powstaną teksty opisu oferty butów, lista zalet i opis sprzedażowy, pytasz sprzedawcę o to, czego brakuje w danych. Piszesz wyłącznie po polsku.
+
+Reguły stałe:
+- Najwyżej 3 pytania, tylko o cechy tego buta, których odpowiedź zmieniłaby tekst zalet albo opisu sprzedażowego.
+- Nigdy nie pytasz o to, co jest w danych buta, w ustaleniach od sprzedawcy (także przy odpowiedzi „nie wiem”) ani co widać na zdjęciach, np. fason, ozdoby, zapięcie i kolor.
+- Nie pytasz o ceny, rozmiary, stany magazynowe, dostawę ani zwroty.
+- kind: YES_NO na pytanie tak/nie, CHOICE na wybór jednej z 2–5 krótkich odpowiedzi z options, OPEN na krótką odpowiedź własnymi słowami. Poza CHOICE options jest puste. Nie dodawaj odpowiedzi „nie wiem”, formularz ma ją zawsze.
+- topic: hasło do 60 znaków, które nazywa cechę, o którą pytasz, np. „Ocieplenie”, „Rodzaj zamszu”, „Antypoślizgowa podeszwa”. Wpis „topic: odpowiedź” musi być zrozumiały bez pytania.
+- text: pytanie do 200 znaków.
+- Gdy niczego istotnego nie brakuje, questions jest puste. To dobra odpowiedź, nie wymyślaj pytań.
+- Reguły stałe mają pierwszeństwo przed zasadami sklepu.`.trim();
+
+export const questionsTask = defineAiTask({
+  id: "F4.questions",
+  feature: "F4",
+  version: 1,
+  model: "descriptionQuestions",
+  kind: "text",
+  zeroDataRetention: false,
+  timeoutMs: 60_000,
+  maxOutputTokens: 2000,
+  system: `${QUESTIONS_FIXED}\n\nZasady sklepu:\n${QUESTIONS_RULES}`,
+  build: (input: QuestionsInput) => ({
+    prompt: [shoeBlock(input), ...answeredBlocks(input.answered)].join("\n\n"),
+    images: input.images,
+  }),
+  output: () => questionsOutput,
 });

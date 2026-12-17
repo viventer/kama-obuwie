@@ -257,6 +257,17 @@ export const DraftPublicationSchema = z.object({
 });
 export type DraftPublication = z.infer<typeof DraftPublicationSchema>;
 
+/** An answer to a question of AI before writing (F4 §3). `answer` null: "nie wiem", so AI does not use the feature. */
+export const AnsweredFactSchema = z.object({
+  topic: z.string().trim().min(1).max(60),
+  answer: z.string().trim().max(300).nullable(),
+});
+export type AnsweredFact = z.infer<typeof AnsweredFactSchema>;
+export const MAX_ANSWERED_FACTS = 20;
+export const AnsweredFactsSchema = z
+  .array(AnsweredFactSchema)
+  .max(MAX_ANSWERED_FACTS);
+
 export const DescriptionBasisSchema = ProductParametersSchema.extend({
   /** Somebody has clicked "Gotowe" in Opis. Until then a parameter that was empty here does not count as changed. */
   confirmed: z.boolean(),
@@ -283,6 +294,8 @@ export const ProductDraftSchema = z.object({
   features: z.array(z.string()),
   otherInfo: z.string().max(128).optional(),
   description: z.array(DraftSectionSchema),
+  /** "Ustalenia do opisu" (F4). Absent in drafts made before them: read as none. Only the texts of AI use them. */
+  descriptionFacts: AnsweredFactsSchema.optional(),
   /** The parameters the description was written from. The server saves them, see `transitions.ts`. */
   descriptionBasis: DescriptionBasisSchema.optional(),
   offerSettings: DraftOfferSettingsSchema,
@@ -328,7 +341,11 @@ export const StageDataSchemas = {
     ),
     addToMerchantCenter: z.boolean(),
   }),
-  description: z.object({ description: StageDescriptionSchema }),
+  /** Absent `descriptionFacts` keeps the saved ones: clearing them sends an empty list. */
+  description: z.object({
+    description: StageDescriptionSchema,
+    descriptionFacts: AnsweredFactsSchema.optional(),
+  }),
   publish: DraftOfferSettingsSchema.omit({ addToMerchantCenter: true }),
 } as const satisfies Record<CardStage, z.ZodType>;
 

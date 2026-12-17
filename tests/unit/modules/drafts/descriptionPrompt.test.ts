@@ -6,6 +6,7 @@ import type {
 import {
   advantagesTask,
   ownTask,
+  questionsTask,
   rewriteTask,
   salesTask,
   specificationTask,
@@ -24,6 +25,10 @@ const INPUT: TextInput = {
     },
     { name: "Wysokość obcasa/platformy", value: "6,5", unit: "cm" },
     { name: "Cechy", value: "ocieplane", unit: null },
+  ],
+  answered: [
+    { topic: "Antypoślizgowa podeszwa", answer: "tak" },
+    { topic: "Rodzaj zamszu", answer: null },
   ],
   currentText: null,
   otherTexts: ["Najważniejsze zalety\n✅ Zamek – zakładasz je szybko."],
@@ -51,5 +56,13 @@ describe("AI descriptions", () => {
       images: [],
     });
     expectPromptSnapshot(specificationTask, SPECIFICATION);
+    const { category, brand, facts, answered, images } = INPUT;
+    expectPromptSnapshot(questionsTask, {
+      category,
+      brand,
+      facts,
+      answered,
+      images,
+    });
   });
 });

@@ -25,6 +25,7 @@ import {
 } from "./action-schemas";
 import {
   AcceptDescriptionsSchema,
+  DescriptionAutoSchema,
   GenerateDescriptionSchema,
 } from "./descriptionProposal";
 import {
@@ -60,6 +61,7 @@ import {
   publishDraft,
   restoreCutout,
   retryCutout,
+  runDescriptionAuto,
   saveDraftStage,
   saveFix,
   saveImport,
@@ -332,6 +334,13 @@ export const generateDescriptionAction = createAction(
   "drafts.generateDescription",
   GenerateDescriptionSchema,
   generateDescription,
+);
+
+/** The automat of Opis: the questions and the texts that nobody asked for yet. Safe to repeat (spec §3). */
+export const runDescriptionAutoAction = createAction(
+  "drafts.runDescriptionAuto",
+  DescriptionAutoSchema,
+  runDescriptionAuto,
 );
 
 /** Changes only the marks of the proposals. The texts are saved by the autosave of the stage before it. */

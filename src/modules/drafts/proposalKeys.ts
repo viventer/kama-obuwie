@@ -1,4 +1,7 @@
-import { descriptionSubjectKey } from "./descriptionProposal";
+import {
+  descriptionQuestionsSubjectKey,
+  descriptionSubjectKey,
+} from "./descriptionProposal";
 import { parametersSubjectKey } from "./parametersProposal";
 import { photoSubjectKey, scenesSubjectKey } from "./photoProposal";
 import type { ProductDraftWithId } from "./schemas";
@@ -20,9 +23,12 @@ const SOURCES: Array<(draft: ProductDraftWithId) => string[]> = [
   (draft) =>
     inheritsModel(draft)
       ? []
-      : draft.description
-          .filter(({ kind }) => kind === "text")
-          .map((section) => descriptionSubjectKey(draft.id, section.id)),
+      : [
+          ...draft.description
+            .filter(({ kind }) => kind === "text")
+            .map((section) => descriptionSubjectKey(draft.id, section.id)),
+          descriptionQuestionsSubjectKey(draft.id),
+        ],
   // F5: both kinds of every color, and the scenes shared by the colors.
   ({ id, colors }) => [
     ...colors.flatMap((color) => [

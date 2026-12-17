@@ -7,6 +7,7 @@ import { findTask } from "@/modules/ai/server/tasks";
 import { findSimilarProducts } from "@/modules/offers/server/queries";
 import { AI_MODELS } from "@/server/ai/models";
 import {
+  askedProposals,
   dismissError,
   getProposalVersion,
   markProposalAccepted,
@@ -419,6 +420,8 @@ describe("AI proposals", () => {
     expect(await errorOf(askReply())).toBe("EXTERNAL");
     expect((await viewOf(anna, KEY)).state).toBe("NONE");
     expect(await money(anna)).toMatchObject({ calls: 0, reservations: 0 });
+    // No empty document stays behind: for a feature that starts a field once (F4) it would count as asked for.
+    expect(await askedProposals(anna, [KEY])).toEqual(new Set());
 
     // The message arrives, only the answer of QStash is lost.
     fake.mode.qstash = "lost";

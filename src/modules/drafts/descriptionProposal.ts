@@ -7,7 +7,14 @@ import { findOtherColorName } from "./colors";
 import { SPECIFICATION_START, sectionText } from "./description";
 import { callsFakeLeatherReal } from "./leather";
 import { hasValue } from "./parameters";
-import { DraftIdSchema, type DraftSection, type ProductDraft } from "./schemas";
+import {
+  type AnsweredFact,
+  DraftIdSchema,
+  type DraftSection,
+  MAX_ANSWERED_FACTS,
+  type ProductDraft,
+} from "./schemas";
+import { inheritsModel } from "./stages";
 import { NEGATIVE, wishesOf } from "./titlesProposal";
 
 /** The rules of AI descriptions (F4 spec §5), shared by the tasks, the server and the card. */
@@ -65,6 +72,150 @@ export const descriptionSubjectKey = (
   sectionId: string,
 ): string => `draft_${draftId}_desc_${sectionId}`;
 
+// ---------- Automatic texts and questions before writing (spec §3, 2026-12-17) ----------
+
+/** `desc_` would make it the key of a section, so no section can take it. */
+export const descriptionQuestionsSubjectKey = (draftId: string): string =>
+  `draft_${draftId}_descquestions`;
+
+/** The ready instructions the automat writes, the specification first: it needs no answers. */
+export const AUTO_COMMANDS = ["specification", "advantages", "sales"] as const;
+export type AutoCommand = (typeof AUTO_COMMANDS)[number];
+
+/**
+ * "start": the questions and the specification. "texts": the advantages and the sales text, after the answers or when
+ * there were no questions. The server repeats every check, so a call from a second window or a refresh pays nothing.
+ */
+export const DescriptionAutoSchema = z.object({
+  draftId: DraftIdSchema,
+  phase: z.enum(["start", "texts"]),
+});
+export type DescriptionAutoInput = z.output<typeof DescriptionAutoSchema>;
+
+/** `started`: subject keys of the generations started by this call, for the card to read. */
+export type DescriptionAutoResult = {
+  started: string[];
+  limit: { scope: "USER" | "COMPANY"; resetsAt: string } | null;
+};
+
+/**
+ * The automat may run for this draft at all: not inherited, Parametry "Gotowe", not published. The lock and the limits
+ * are checked by the caller.
+ */
+export const canRunAuto = (
+  draft: Pick<
+    ProductDraft,
+    "addsColorTo" | "waitsForDraft" | "doneStages" | "publication"
+  >,
+): boolean =>
+  !inheritsModel(draft) &&
+  !draft.publication &&
+  draft.doneStages.includes("parameters");
+
+/**
+ * Sections the automat writes in `phase`: a text section with a ready instruction of the phase, without a text of its
+ * own and with no proposal document yet (`asked`: subject keys that have one, in any state). A proposal document is
+ * there from the first call on, so every section is asked for at most once.
+ */
+export function autoSections(
+  draft: Pick<ProductDraft, "description"> & { id: string },
+  phase: DescriptionAutoInput["phase"],
+  asked: ReadonlySet<string>,
+): Array<{ sectionId: string; command: AutoCommand }> {
+  const commands: AutoCommand[] =
+    phase === "start" ? ["specification"] : ["advantages", "sales"];
+  return draft.description.flatMap((section) => {
+    const command = section.promptId;
+    if (!command || !commands.includes(command)) return [];
+    const text = sectionText(section);
+    const isFree =
+      text === "empty" || (text === "start" && command === "specification");
+    if (!isFree || asked.has(descriptionSubjectKey(draft.id, section.id)))
+      return [];
+    return [{ sectionId: section.id, command }];
+  });
+}
+
+/** One question of AI before writing. `options`: 2–5 of CHOICE, else empty. */
+export const DescriptionQuestionSchema = z.object({
+  topic: z.string(),
+  text: z.string(),
+  kind: z.enum(["YES_NO", "CHOICE", "OPEN"]),
+  options: z.array(z.string()),
+});
+export type DescriptionQuestion = z.output<typeof DescriptionQuestionSchema>;
+export const MAX_DESCRIPTION_QUESTIONS = 3;
+
+/** The saved version of `F4.questions`, as the card reads it. */
+export const DescriptionQuestionsVersionSchema = z.object({
+  questions: z.array(DescriptionQuestionSchema).max(MAX_DESCRIPTION_QUESTIONS),
+});
+
+const MAX_OPTIONS = 5;
+
+/**
+ * The answer of `F4.questions`, cut to what the card can show and save: a topic and an option fit `AnsweredFactSchema`,
+ * one question for a topic, and a choice has at least two options, else it is an open question.
+ */
+export const questionsOutput = z
+  .object({ questions: z.array(DescriptionQuestionSchema) })
+  .transform(
+    ({ questions }): z.output<typeof DescriptionQuestionsVersionSchema> => {
+      const topics = new Set<string>();
+      return {
+        questions: questions
+          .flatMap(({ topic, text, kind, options }) => {
+            const short = topic.trim().slice(0, 60).trim();
+            const question = text.trim();
+            if (!short || !question || topics.has(short.toLowerCase()))
+              return [];
+            topics.add(short.toLowerCase());
+            const choices = [
+              ...new Set(
+                options
+                  .map((option) => option.trim().slice(0, 300))
+                  .filter(Boolean),
+              ),
+            ].slice(0, MAX_OPTIONS);
+            const isChoice = kind === "CHOICE" && choices.length >= 2;
+            return [
+              {
+                topic: short,
+                text: question,
+                kind: kind === "CHOICE" && !isChoice ? "OPEN" : kind,
+                options: isChoice ? choices : [],
+              },
+            ];
+          })
+          .slice(0, MAX_DESCRIPTION_QUESTIONS),
+      };
+    },
+  );
+
+const sameTopic = (a: string, b: string): boolean =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Questions without a fact on their topic yet. An empty list: the texts may be written. */
+export const unansweredQuestions = (
+  questions: DescriptionQuestion[],
+  facts: AnsweredFact[],
+): DescriptionQuestion[] =>
+  questions.filter(
+    ({ topic }) => !facts.some((fact) => sameTopic(fact.topic, topic)),
+  );
+
+/** The facts after the answers: an answer replaces the fact on its topic. */
+export const withAnswers = (
+  facts: AnsweredFact[],
+  answers: AnsweredFact[],
+): AnsweredFact[] =>
+  [
+    ...facts.filter(
+      (fact) => !answers.some((answer) => sameTopic(answer.topic, fact.topic)),
+    ),
+    ...answers,
+  ].slice(-MAX_ANSWERED_FACTS);
+
 // ---------- The input of the tasks, built only on the server ----------
 
 export type DescriptionFact = {
@@ -79,6 +230,8 @@ export type TextInput = {
   brand: string;
   /** Filled in parameters and features, one value each. */
   facts: DescriptionFact[];
+  /** "Ustalenia do opisu". */
+  answered: AnsweredFact[];
   /** Only of "rewrite". Null also for a correction when the section has no text any more. */
   currentText: string | null;
   /** Accepted texts of the other sections, without the specification. */
@@ -87,6 +240,11 @@ export type TextInput = {
   /** Storage paths of previews. */
   images: string[];
 };
+
+export type QuestionsInput = Pick<
+  TextInput,
+  "category" | "brand" | "facts" | "answered" | "images"
+>;
 
 export type SpecificationInput = {
   category: string;
@@ -427,7 +585,8 @@ function withoutDataRows(
 
 /**
  * What a person should check before accepting, from the data the draft has now (K5). `requests`: the own instruction and
- * every correction of the saved versions. `currentText`: the text a "rewrite" started from, else null.
+ * every correction of the saved versions. An answered fact of the draft covers a word like a request, "nie wiem" and
+ * "nie" do not (K22). `currentText`: the text a "rewrite" started from, else null.
  */
 export function descriptionWarnings(
   html: string,
@@ -436,19 +595,26 @@ export function descriptionWarnings(
     requests,
     currentText,
   }: {
-    draft: DraftData & Pick<ProductDraft, "brand" | "colors">;
+    draft: DraftData &
+      Pick<ProductDraft, "brand" | "colors" | "descriptionFacts">;
     requests: string[];
     currentText: string | null;
   },
 ): DescriptionWarning[] {
   const text = withoutDataRows(plainTextOf(html), draft);
   const facts = [...parameterFacts(draft, null), ...featureFacts(draft)];
+  const asked = [
+    ...requests,
+    ...(draft.descriptionFacts ?? []).flatMap(({ topic, answer }) =>
+      answer && !NEGATIVE.test(answer) ? [`${topic}: ${answer}`] : [],
+    ),
+  ].map(askedIn);
   // "Ocieplenie: brak" is not a warm shoe.
   const sources = [
     ...facts
       .filter(({ value }) => !NEGATIVE.test(value.trim()))
       .flatMap(({ name, value }) => [name, value]),
-    ...requests.map(askedIn),
+    ...asked,
     plainTextOf(currentText ?? ""),
     draft.brand,
   ].join("\n");
@@ -462,7 +628,7 @@ export function descriptionWarnings(
   const values = facts.map(({ value }) => value);
   if (
     callsFakeLeatherReal(text, values) &&
-    !callsFakeLeatherReal(requests.map(askedIn).join("\n"), values)
+    !callsFakeLeatherReal(asked.join("\n"), values)
   )
     found.push({
       word: REAL_LEATHER.exec(text)?.[0] ?? "skóra",

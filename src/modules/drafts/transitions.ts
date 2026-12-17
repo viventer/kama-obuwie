@@ -45,7 +45,10 @@ const READ: { [S in CardStage]: (draft: ProductDraft) => StageData<S> } = {
     })),
     addToMerchantCenter: draft.offerSettings.addToMerchantCenter,
   }),
-  description: ({ description }) => ({ description }),
+  description: ({ description, descriptionFacts }) => ({
+    description,
+    descriptionFacts: descriptionFacts ?? [],
+  }),
   publish: ({ offerSettings }) => {
     const { addToMerchantCenter: _, ...data } = offerSettings;
     return data;
@@ -124,7 +127,11 @@ function merge<T extends ProductDraft>(
         },
       };
     case "description":
-      return { ...draft, description: data.description };
+      return {
+        ...draft,
+        description: data.description,
+        descriptionFacts: data.descriptionFacts ?? draft.descriptionFacts,
+      };
     case "publish":
       return {
         ...draft,

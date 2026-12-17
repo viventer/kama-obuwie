@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parseProductDescription } from "@/modules/catalog/productInfo";
-import { SPECIFICATION_START } from "@/modules/drafts/description";
 import {
+  initialDescription,
+  SPECIFICATION_START,
+} from "@/modules/drafts/description";
+import {
+  autoSections,
+  canRunAuto,
   type DescriptionVersion,
+  descriptionSubjectKey,
   descriptionWarnings,
   parameterFacts,
   plainTextOf,
@@ -10,7 +16,9 @@ import {
   rewriteTextOf,
   sectionHtml,
   textOutput,
+  unansweredQuestions,
 } from "@/modules/drafts/descriptionProposal";
+import type { DraftSection, ProductDraft } from "@/modules/drafts/schemas";
 
 type Draft = Parameters<typeof descriptionWarnings>[1]["draft"];
 type TextVersion = Parameters<typeof refuseText>[0];
@@ -113,6 +121,21 @@ const WARNINGS: {
     draft: draftOf({ ...ECO, Wkładka: "skóra naturalna" }),
     words: [],
   },
+  // Answered questions cover like a request: "nie wiem" and "nie" do not.
+  {
+    text: "Antypoślizgowa, wodoodporne i ocieplane.",
+    draft: draftOf(
+      {},
+      {
+        descriptionFacts: [
+          { topic: "Antypoślizgowa podeszwa", answer: "tak" },
+          { topic: "Wodoodporność", answer: "nie" },
+          { topic: "Ocieplenie", answer: null },
+        ],
+      },
+    ),
+    words: ["wodoodporne", "ocieplane"],
+  },
   // Numbers.
   { text: "Obcas 7 cm.", words: ["7"] },
   { text: "Obcas 6,5 cm.", draft: draftOf({ Obcas: 6.5 }), words: [] },
@@ -158,6 +181,73 @@ const shopReads = (html: string) =>
   ]);
 
 describe("AI descriptions", () => {
+  it("lets the automat write only what nobody has written or asked for (K20, K21)", () => {
+    let n = 0;
+    // Title, specification with the starting rows, advantages, sales, size guide.
+    const description = initialDescription(() => `s${++n}`);
+    const [, spec, advantages, sales] = description;
+    const write = (section: DraftSection): DraftSection => ({
+      ...section,
+      row: {
+        ...section.row,
+        elements: [{ image: "" }, { content: "<p>Wpisany tekst.</p>" }],
+      },
+    });
+    const own: DraftSection = { ...sales, id: "own", promptId: undefined };
+    const planned = (
+      phase: Parameters<typeof autoSections>[1],
+      sections = description,
+      asked: string[] = [],
+    ) =>
+      autoSections(
+        { id: "d", description: sections },
+        phase,
+        new Set(asked.map((id) => descriptionSubjectKey("d", id))),
+      ).map(({ command }) => command);
+
+    expect([
+      planned("start"),
+      planned("texts"),
+      planned("texts", [spec, write(advantages), sales, own]),
+      planned("start", [write(spec)]),
+      planned("start", description, [spec.id]),
+      planned("texts", description, [advantages.id]),
+    ]).toEqual([
+      ["specification"],
+      ["advantages", "sales"],
+      ["sales"],
+      [],
+      [],
+      ["sales"],
+    ]);
+
+    const ready: Parameters<typeof canRunAuto>[0] = {
+      doneStages: ["parameters"],
+    };
+    expect(
+      [
+        ready,
+        { ...ready, doneStages: [] },
+        { ...ready, addsColorTo: "product" },
+        { ...ready, waitsForDraft: "draft" },
+        { ...ready, publication: {} as ProductDraft["publication"] },
+      ].map(canRunAuto),
+    ).toEqual([true, false, false, false, false]);
+
+    const question = (topic: string) => ({
+      topic,
+      text: `${topic}?`,
+      kind: "OPEN" as const,
+      options: [],
+    });
+    expect(
+      unansweredQuestions(
+        [question("Ocieplenie"), question("Rodzaj zamszu")],
+        [{ topic: "ocieplenie ", answer: null }],
+      ).map(({ topic }) => topic),
+    ).toEqual(["Rodzaj zamszu"]);
+  });
+
   it("warns about what the data of the shoe does not say (K5)", () => {
     for (const {
       text,

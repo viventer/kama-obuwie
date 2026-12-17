@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  type DescriptionAutoInput,
   type DescriptionCommand,
   DescriptionVersionSchema,
+  descriptionQuestionsSubjectKey,
   descriptionSubjectKey,
   sectionHtml,
 } from "@/modules/drafts/descriptionProposal";
@@ -9,6 +11,8 @@ import type { DraftSection } from "@/modules/drafts/schemas";
 import {
   acceptDescriptions,
   generateDescription,
+  runDescriptionAuto,
+  unlockDraft,
 } from "@/modules/drafts/server/service";
 import { drafts, readDraft } from "@/modules/drafts/server/store";
 import type { Actor } from "@/server/auth/permissions";
@@ -18,6 +22,7 @@ import {
   deliver,
   jobOf,
   panelUser,
+  pastUsage,
   startQstash,
   viewOf,
 } from "../../drivers/ai";
@@ -156,6 +161,20 @@ async function generate(
 
 const versionsOf = async (sectionId: string) =>
   (await viewOf(anna, descriptionSubjectKey(DRAFT, sectionId))).versions;
+
+const auto = (phase: DescriptionAutoInput["phase"], actor = anna) =>
+  runDescriptionAuto(actor, { draftId: DRAFT, phase });
+
+const keyOf = (sectionId: string) => descriptionSubjectKey(DRAFT, sectionId);
+const QUESTIONS_KEY = descriptionQuestionsSubjectKey(DRAFT);
+
+/** Delivers the message number `index` with this answer of the model. Returns what the model got. */
+async function deliverMessage(index: number, output: unknown): Promise<string> {
+  fake.aiOutput = output;
+  const { jobId } = fake.qstashMessages[index] as { jobId: string };
+  expect(await deliver(jobId)).toBe(200);
+  return JSON.stringify(fake.aiRequests.at(-1)?.body);
+}
 
 const storedDraft = async () => (await drafts().doc(DRAFT).get()).data();
 
@@ -352,5 +371,121 @@ describe("AI descriptions", () => {
         (await viewOf(anna, descriptionSubjectKey(DRAFT, sectionId))).accepted,
       ).toMatchObject({ n: 1, edited });
     expect(await storedDraft()).toEqual(before);
+  });
+
+  it("asks for the questions and the specification once, and the answers reach the texts (K19, K21, K22)", async () => {
+    await describedDraft();
+
+    expect(await auto("start")).toEqual({
+      started: [QUESTIONS_KEY, keyOf("s-spec")],
+      limit: null,
+    });
+    // A refresh or a second window, while both still generate.
+    expect(await auto("start")).toEqual({ started: [], limit: null });
+
+    // What the card cannot show or save is cut off.
+    const question = (topic: string, kind: string, options: string[] = []) => ({
+      topic,
+      text: ` ${topic}? `,
+      kind,
+      options,
+    });
+    await deliverMessage(0, {
+      questions: [
+        question(" Ocieplenie ", "CHOICE", ["gęste", " ", "cienkie"]),
+        question("ocieplenie", "OPEN"),
+        question("Rodzaj zamszu", "CHOICE", ["naturalny"]),
+        question("Wkładka ".repeat(20), "YES_NO", ["tak"]),
+        question("Czwarte", "OPEN"),
+      ],
+    });
+    expect(
+      (await viewOf(anna, QUESTIONS_KEY)).versions[0].output,
+    ).toMatchObject({
+      questions: [
+        {
+          topic: "Ocieplenie",
+          text: "Ocieplenie ?",
+          kind: "CHOICE",
+          options: ["gęste", "cienkie"],
+        },
+        { topic: "Rodzaj zamszu", kind: "OPEN", options: [] },
+        {
+          topic: "Wkładka ".repeat(20).slice(0, 60).trim(),
+          kind: "YES_NO",
+          options: [],
+        },
+      ],
+    });
+    await deliverMessage(1, { names: [HEEL] });
+    expect(await auto("start")).toEqual({ started: [], limit: null });
+    expect(fake.qstashMessages).toHaveLength(2);
+
+    await drafts()
+      .doc(DRAFT)
+      .update({
+        descriptionFacts: [
+          { topic: "Ocieplenie", answer: "cienkie" },
+          { topic: "Rodzaj zamszu", answer: null },
+        ],
+      });
+    expect((await auto("texts")).started).toEqual([
+      keyOf("s-sales"),
+      keyOf("s-advantages"),
+    ]);
+    const sent = await deliverMessage(2, SALES);
+    expect(sent).toContain("Ocieplenie: cienkie");
+    expect(sent).toContain("Rodzaj zamszu: nie wiem (nie pisz o tym)");
+  });
+
+  it("writes by itself only free sections of a ready model, for the person who edits it (K20)", async () => {
+    const nothing = { started: [], limit: null };
+    await describedDraft({ addsColorTo: "product-1" });
+    expect(await auto("start")).toEqual(nothing);
+    await describedDraft({ doneStages: ["basics", "photos"] });
+    expect(await auto("start")).toEqual(nothing);
+
+    // Answers that no text would use, e.g. after an import, are not asked for.
+    await describedDraft({
+      description: [section("s-imported", "<p>Z importu.</p>", "sales")],
+    });
+    expect(await auto("start")).toEqual(nothing);
+
+    await describedDraft({
+      description: [
+        section("s-sales", "", "sales"),
+        section("s-written", "<p>Wpisany tekst.</p>", "advantages"),
+        section("s-free", "", "advantages"),
+      ],
+    });
+    expect(await refusalOf(auto("texts", kasia))).toMatchObject([
+      "CONFLICT",
+      {},
+    ]);
+    expect(fake.qstashMessages).toHaveLength(0);
+    await generate(SALES, "s-sales", "sales");
+    expect((await auto("texts")).started).toEqual([keyOf("s-free")]);
+
+    // A limit starts nothing and leaves no mark, so another entry tries again.
+    await describedDraft({
+      parameters: { required: { "Kod producenta": CODE }, optional: {} },
+      description: [
+        section("s-new-spec", "", "specification"),
+        section("s-new-sales", "", "sales"),
+      ],
+    });
+    const tired = await panelUser("Ola");
+    await pastUsage(tired, 5);
+    await unlockDraft(anna, { id: DRAFT, windowId: "" });
+    expect(await auto("start", tired)).toMatchObject({
+      started: [],
+      limit: { scope: "USER" },
+    });
+    // A specification without parameters is left out and does not stop the questions.
+    await unlockDraft(tired, { id: DRAFT, windowId: "" });
+    expect(await auto("start")).toEqual({
+      started: [QUESTIONS_KEY],
+      limit: null,
+    });
   });
 });

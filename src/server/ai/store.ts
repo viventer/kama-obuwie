@@ -66,8 +66,10 @@ async function change(
   });
 }
 
-/** What `cancelGenerating` puts back. */
-export type BeforeGenerating = Pick<AiProposal, "generating" | "error">;
+/** What `cancelGenerating` puts back. `created`: the generation made the document, so it goes again. */
+export type BeforeGenerating = Pick<AiProposal, "generating" | "error"> & {
+  created?: boolean;
+};
 
 /** Marks the field as generating, unless it already generates and has not expired. */
 export async function startGenerating(
@@ -88,8 +90,9 @@ export async function startGenerating(
       busy = running.jobId;
       return null;
     }
-    if (current)
-      before = { generating: current.generating, error: current.error };
+    before = current
+      ? { generating: current.generating, error: current.error }
+      : { generating: null, error: null, created: true };
     return {
       ...(current ?? emptyProposal(subjectKey, feature)),
       generating,
@@ -119,8 +122,20 @@ export async function cancelGenerating(
   jobId: string,
   before: BeforeGenerating,
 ): Promise<void> {
+  const { created, ...previous } = before;
+  // A document left empty would count as asked for (`askedProposals`), and a feature would never start the field again.
+  if (created) {
+    const ref = proposals().doc(subjectKey);
+    await adminDB.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      const current = snapshot.data() as AiProposal | undefined;
+      if (current?.generating?.jobId === jobId && current.versions.length === 0)
+        transaction.delete(ref);
+    });
+    return;
+  }
   await change(subjectKey, (current) =>
-    current?.generating?.jobId === jobId ? { ...current, ...before } : null,
+    current?.generating?.jobId === jobId ? { ...current, ...previous } : null,
   );
 }
 

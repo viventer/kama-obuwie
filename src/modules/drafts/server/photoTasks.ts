@@ -2,7 +2,6 @@ import "server-only";
 
 import { defineAiTask } from "@/server/ai/task";
 import type { AiMessage } from "@/server/ai/types";
-import { untrusted } from "@/server/ai/untrusted";
 import {
   PHOTO_SIZES,
   type PhotoFormat,
@@ -60,11 +59,9 @@ function imagesOf({ images, baseImage }: PhotoInput): string {
     : shoes;
 }
 
+// The shoe and the scene are instructions of the person (spec §7), so they go without `untrusted`.
 const shoeOf = (shoe: string): string =>
-  [
-    "Jakie to buty i w jakim rozmiarze (z tego dobierasz osobę):",
-    untrusted("Opis buta", shoe),
-  ].join("\n");
+  `Jakie to buty i w jakim rozmiarze (z tego dobierasz osobę): ${shoe}`;
 
 const photoTask = {
   feature: "F5",
@@ -105,10 +102,7 @@ export const inUseTask = defineAiTask({
       imagesOf(input),
       `Format: ${FORMATS[input.request.format]}`,
       shoeOf(input.request.shoe),
-      [
-        "Miejsce i poza na zdjęciu:",
-        untrusted("Scena", input.request.scene),
-      ].join("\n"),
+      `Miejsce i poza na zdjęciu: ${input.request.scene}`,
     ]),
 });
 

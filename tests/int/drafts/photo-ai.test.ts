@@ -119,6 +119,8 @@ async function acceptedBase(id: string): Promise<string> {
   await savedPhoto(id, {
     draftId: DRAFT,
     rawPath: undefined,
+    // As `acceptAiPhoto` makes it: the preview is the file itself.
+    thumbPath: path,
     versions: [{ id: "ai", path, kind: "ai" }],
     versionId: "ai",
     ai: { kind: "use", format: "portrait" },

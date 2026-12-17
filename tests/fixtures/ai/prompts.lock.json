@@ -33,18 +33,18 @@
   },
   "F5.thumbnail": {
     "version": 1,
-    "sha256": "3ce65dd4cafdaa1d845c4da3db3e256bccae2adc8a67b242a2a55a06db7f9fed"
+    "sha256": "2c93eb5c945a3e4199066cb7f9ab7564ec33e36d561e1f59ac831de0c74b5477"
   },
   "F5.inUse": {
     "version": 1,
-    "sha256": "e34501c07cb51865ba1bf94f8b904d33ccc85df76f8e79606f7c7c83a48c3da9"
+    "sha256": "2b96f651de9e0b3b332f16eefaea9a10ad9eb8d0f50121b0c69623e91f822a63"
   },
   "F5.sameShot": {
     "version": 1,
-    "sha256": "d34bf62fed06e009b5216c5ca90ea500a385e2e619699400976a86a86d0a00a1"
+    "sha256": "cda10bd765e4e93a3ec754cc2905aa5380519fca9d04a48929b95bfe01803f3a"
   },
   "F5.scenes": {
     "version": 1,
-    "sha256": "25ba2a6ba557f50bb141ef74fabd27667589b5b160ed79accd9d7cdafcd9465f"
+    "sha256": "ec1c73444315f1190ce6b8ab135d45408a21642adaf5765a1fb795edf8ab663c"
   }
 }

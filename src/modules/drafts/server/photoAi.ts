@@ -104,7 +104,8 @@ async function basePhoto(
   );
   if (!isOfAnotherColor || photo?.state !== "ready" || photo.ai?.kind !== "use")
     throw new AppError("INVALID", refusal);
-  return { path: inputPathOf(photo), format: photo.ai.format };
+  // The preview: a ready file uploaded outside the panel can be 30 MB. For a photo of F5 it is the file itself.
+  return { path: photo.thumbPath, format: photo.ai.format };
 }
 
 /** What the version that is corrected was made from. */

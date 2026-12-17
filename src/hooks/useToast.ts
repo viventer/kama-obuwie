@@ -1,8 +1,11 @@
 import { toast } from "sonner";
+import { buttonVariants } from "@/components/ui/button";
 
-/** The Toaster is unstyled, so a button of a toast has to bring its own look. */
-const ACTION_BUTTON =
-  "ml-auto shrink-0 cursor-pointer rounded-xs border-[0.1rem] border-accent px-3 py-1 text-sm hover:bg-accent";
+/**
+ * The Toaster is unstyled, so a button of a toast has to bring its own look.
+ * A plain filled button: the toast already has a border, a bordered button inside looks bad.
+ */
+const ACTION_BUTTON = buttonVariants({ size: "sm", className: "ml-auto" });
 
 export const useToast = () => {
   const showToast = (

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { cardFixtures } from "@/modules/drafts/fixtures";
 import {
-  type ExistingModel,
   findIdentityProblems,
   findImportProblems,
+  findJoinProblems,
 } from "@/modules/drafts/importRules";
+import { type ExistingModel, modelKey } from "@/modules/drafts/modelKey";
 import { publicationState } from "@/modules/drafts/publicationState";
 import {
   type DraftColor,
@@ -163,6 +164,67 @@ describe("findStageProblems", () => {
       expect(problems({ draft, context }, "basics")).toEqual(expected);
     },
   );
+
+  it("basics: needs the code, not the brand, and asks once about another model with this key", () => {
+    const key = modelKey("", "TR-90") ?? "";
+    const draft = { ...ready.draft, brand: "", manufacturerCode: "TR-90" };
+    const other = existingModel("draft", "biały");
+    const cases: Array<
+      [
+        string,
+        Partial<ProductDraftWithId>,
+        ExistingModel[] | undefined,
+        string[],
+      ]
+    > = [
+      ["no brand", { modelKey: key }, undefined, []],
+      [
+        "no code",
+        { manufacturerCode: " - ", modelKey: "" },
+        undefined,
+        ["manufacturerCode"],
+      ],
+      ["nobody checked", { modelKey: key }, undefined, []],
+      ["another model", { modelKey: key }, [other], ["existingModel"]],
+      [
+        "a separate model on purpose",
+        { modelKey: key, separateModelKey: key },
+        [other],
+        [],
+      ],
+      [
+        "the code changed after that",
+        { modelKey: key, separateModelKey: modelKey("", "TR-89") ?? "" },
+        [other],
+        ["existingModel"],
+      ],
+      [
+        "its own color put aside and an old product",
+        { modelKey: key },
+        [
+          existingModel("draft", "czarny", draft.id),
+          existingModel("draft", "czarny", "waits", draft.id),
+          existingModel("legacy", "czarny"),
+        ],
+        [],
+      ],
+      [
+        "a new color of a model",
+        { modelKey: key, addsColorTo: "p" },
+        [other],
+        [],
+      ],
+    ];
+    expect(
+      cases.map(([name, change, existingModels]) => [
+        name,
+        findStageProblems({ ...draft, ...change }, "basics", {
+          ...ready.context,
+          existingModels,
+        }).map(({ field }) => field),
+      ]),
+    ).toEqual(cases.map(([name, , , fields]) => [name, fields]));
+  });
 
   it.each([
     ["ready", ready, []],
@@ -657,36 +719,15 @@ describe("findIdentityProblems", () => {
     manufacturerCode: "TR-90",
     modelKey: "torven|tr90",
   };
-  const change = {
-    brand: "Torven",
-    manufacturerCode: "TR-90",
-    colors: [{ id: "c", color: "czarny" }],
-    separate: false,
-  };
-  const newCode = { ...change, manufacturerCode: "TR-91" };
+  const change = { colors: [{ id: "c", color: "czarny" }] };
   const added = { ...draft, addsColorTo: "p" };
 
   it.each([
     ["only a color", draft, change, [existingModel("draft", "biały", "d")], []],
-    ["a free code", draft, newCode, [], []],
     [
-      "a code of another model",
+      "a published color",
       draft,
-      newCode,
-      [existingModel("product", "biały")],
-      ["separate"],
-    ],
-    [
-      "a separate model on purpose",
-      draft,
-      { ...newCode, separate: true },
-      [existingModel("product", "biały")],
-      [],
-    ],
-    [
-      "a published color, also in a separate model",
-      draft,
-      { ...newCode, separate: true },
+      change,
       [existingModel("product", "czarny")],
       ["color"],
     ],
@@ -701,7 +742,6 @@ describe("findIdentityProblems", () => {
       "two colors with one name",
       draft,
       {
-        ...change,
         colors: [
           { id: "c", color: "beżowy", shade: "kremowy" },
           { id: "d", color: "biały", shade: "kremowy" },
@@ -710,9 +750,8 @@ describe("findIdentityProblems", () => {
       [],
       ["color", "color"],
     ],
-    ["another code of a draft with a new color", added, newCode, [], ["brand"]],
     [
-      "another color of it",
+      "another color of a draft with a new color",
       added,
       change,
       [
@@ -731,115 +770,25 @@ describe("findIdentityProblems", () => {
 describe("findImportProblems", () => {
   const card: ImportCard = {
     id: "k",
-    brand: "Torven",
-    manufacturerCode: "TR-90",
-    decision: null,
     groups: [{ id: "g", color: "czarny", photoIds: ["p"] }],
   };
   const photos = { p: { state: "ready" as const } };
-  const join = (target: "draft" | "product"): ImportCard => ({
-    ...card,
-    decision: { kind: "join", target, id: "e" },
-  });
 
   it.each([
-    ["complete", card, photos, [], []],
+    ["complete", card, photos, []],
     [
-      "nothing filled in",
-      {
-        ...card,
-        brand: "",
-        manufacturerCode: " ",
-        groups: [{ id: "g", color: "", photoIds: ["p"] }],
-      },
+      "no color",
+      { ...card, groups: [{ id: "g", color: "", photoIds: ["p"] }] },
       photos,
-      [],
-      ["brand", "manufacturerCode", "color"],
+      ["color"],
     ],
     [
       "still uploading",
       card,
       { p: { state: "uploading" as const } },
-      [],
       ["photos"],
     ],
-    [
-      "a draft exists and nobody decided",
-      card,
-      photos,
-      [existingModel("draft", "biały")],
-      ["decision"],
-    ],
-    [
-      "joins the draft",
-      join("draft"),
-      photos,
-      [existingModel("draft", "biały")],
-      [],
-    ],
-    [
-      "the same color in the draft gets the photos",
-      join("draft"),
-      photos,
-      [existingModel("draft", "czarny")],
-      [],
-    ],
-    [
-      "a new color of a published model",
-      join("product"),
-      photos,
-      [existingModel("product", "biały")],
-      [],
-    ],
-    [
-      "the same color is published",
-      join("product"),
-      photos,
-      [existingModel("product", "czarny")],
-      ["color"],
-    ],
-    [
-      "a separate model on purpose",
-      { ...card, decision: { kind: "separate" as const } },
-      photos,
-      [existingModel("product", "biały"), existingModel("draft", "czarny")],
-      [],
-    ],
-    [
-      "a published color in a separate model",
-      { ...card, decision: { kind: "separate" as const } },
-      photos,
-      [existingModel("product", "czarny")],
-      ["color"],
-    ],
-    [
-      "a published color in a draft that adds to the product",
-      join("draft"),
-      photos,
-      [
-        existingModel("draft", "biały", "e", "p"),
-        existingModel("product", "czarny", "p"),
-      ],
-      ["color"],
-    ],
-    [
-      "a color that waits in another draft of the product",
-      join("product"),
-      photos,
-      [
-        existingModel("product", "biały"),
-        existingModel("draft", "czarny", "waits", "e"),
-      ],
-      ["color"],
-    ],
-    [
-      "an old product only warns",
-      card,
-      photos,
-      [existingModel("legacy", "czarny")],
-      [],
-    ],
-    ["the chosen model is gone", join("draft"), photos, [], ["decision"]],
+    ["no groups", { ...card, groups: [] }, photos, ["photos"]],
     [
       "two colors with one name",
       {
@@ -850,55 +799,101 @@ describe("findImportProblems", () => {
         ],
       },
       photos,
-      [],
       ["color", "color"],
     ],
-  ])("%s", (_name, input, states, models, fields) => {
+  ])("%s", (_name, input, states, fields) => {
     expect(
-      findImportProblems(input, {
-        photos: states,
-        existing: models,
-        cards: [input],
-      }).map(({ field }) => field),
+      findImportProblems(input, { photos: states }).map(({ field }) => field),
     ).toEqual(fields);
   });
+});
 
-  const separate = { kind: "separate" as const };
-  const later = { ...card, id: "later", manufacturerCode: "tr 90" };
-  it.each([
-    ["the later one asks", card, later, [], [[], ["decision"]]],
-    [
-      "a separate model on purpose",
-      card,
-      { ...later, decision: separate },
-      [],
-      [[], []],
-    ],
-    [
-      "both join one draft",
-      join("draft"),
-      { ...join("draft"), id: "later" },
-      [existingModel("draft", "biały")],
-      [[], []],
-    ],
-    [
-      "both add one color to one product",
-      join("product"),
-      { ...join("product"), id: "later" },
-      [existingModel("product", "biały")],
-      [[], ["color"]],
-    ],
-  ])(
-    "two cards with one brand and code: %s",
-    (_name, first, second, existing, fields) => {
-      const cards: ImportCard[] = [first, second];
-      expect(
-        cards.map((input) =>
-          findImportProblems(input, { photos, existing, cards }).map(
-            ({ field }) => field,
-          ),
-        ),
-      ).toEqual(fields);
-    },
-  );
+describe("findJoinProblems", () => {
+  it("joins only another open model, with colors it can take", () => {
+    const black = {
+      ...ready.draft.colors[0],
+      id: "c",
+      color: "czarny",
+      shade: undefined,
+      additionalColor: undefined,
+    };
+    const draft: ProductDraftWithId = {
+      ...ready.draft,
+      id: "d",
+      colors: [black],
+    };
+    const itself = existingModel("draft", "czarny", "d");
+    const cases: Array<
+      [string, ProductDraftWithId, ExistingModel, ExistingModel[], number]
+    > = [
+      ["a new color of a draft", draft, existingModel("draft", "biały"), [], 0],
+      [
+        "the same color in the draft gets the photos",
+        draft,
+        existingModel("draft", "czarny"),
+        [],
+        0,
+      ],
+      [
+        "a new color of a published model",
+        draft,
+        existingModel("product", "biały"),
+        [],
+        0,
+      ],
+      [
+        "the same color is published",
+        draft,
+        existingModel("product", "czarny"),
+        [],
+        1,
+      ],
+      [
+        "a published color in a draft that adds to the product",
+        draft,
+        existingModel("draft", "biały", "e", "p"),
+        [existingModel("product", "czarny", "p")],
+        1,
+      ],
+      [
+        "a color that waits in another draft of the product",
+        draft,
+        existingModel("product", "biały"),
+        [existingModel("draft", "czarny", "waits", "e")],
+        1,
+      ],
+      [
+        "two colors with one name",
+        { ...draft, colors: [{ ...black, color: "beżowy", shade: "kremowy" }] },
+        {
+          ...existingModel("draft", "biały"),
+          colors: [{ color: "biały", shade: "kremowy" }],
+        },
+        [],
+        1,
+      ],
+      ["an old product", draft, existingModel("legacy", "biały"), [], 1],
+      ["the draft itself", draft, itself, [], 1],
+      [
+        "its own color put aside",
+        draft,
+        existingModel("draft", "biały", "waits", "d"),
+        [],
+        1,
+      ],
+      [
+        "a new color of a model",
+        { ...draft, addsColorTo: "p" },
+        existingModel("draft", "biały"),
+        [],
+        1,
+      ],
+    ];
+    expect(
+      cases.map(([name, current, target, others]) => [
+        name,
+        findJoinProblems(current, target, [itself, target, ...others]).length,
+      ]),
+    ).toEqual(cases.map(([name, , , , count]) => [name, count]));
+  });
 });

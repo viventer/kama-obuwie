@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import type { ActionResult } from "@/server/action";
 import type { SaveBasis } from "../action-schemas";
+import { draftName } from "../modelKey";
 import { type PublicationState, publicationState } from "../publicationState";
 import {
   answerOf,
@@ -107,13 +108,21 @@ export function useDraftCard(
       },
       onSaved: (saved, isLast) => {
         hasSaved.current = true;
-        const { revision, doneStages, colorsToCheck, descriptionBasis } = saved;
-        show({
-          ...newestDraft.current,
+        const {
           revision,
-          // Newer changes may already have taken a "Gotowe" back here.
-          ...(isLast ? { doneStages, colorsToCheck, descriptionBasis } : {}),
-        });
+          doneStages,
+          colorsToCheck,
+          descriptionBasis,
+          responsibleProducer,
+        } = saved;
+        const worked = {
+          doneStages,
+          colorsToCheck,
+          descriptionBasis,
+          responsibleProducer,
+        };
+        // Newer changes may already have taken a "Gotowe" back or changed the producer here.
+        show({ ...newestDraft.current, revision, ...(isLast ? worked : {}) });
       },
     }),
   );
@@ -167,18 +176,16 @@ export function useDraftCard(
         // Left with "Wstecz": the other ways out ask first.
         if (fixedStages.current.size > 0) {
           await actions.discardFix({ id, windowId }).catch(() => {});
-          const { brand, manufacturerCode } = newestDraft.current;
           newestToast.current(
-            `Nie zapisano poprawki w modelu ${brand} ${manufacturerCode}.`,
+            `Nie zapisano poprawki w modelu ${draftName(newestDraft.current)}.`,
             "error",
           );
         }
         // The lock stays after a failure: the person comes back to the model, or it ends by itself.
         if (isSaved) await actions.unlock({ id, windowId }).catch(() => {});
         else if (newestStatus.current === "failed") {
-          const { brand, manufacturerCode } = newestDraft.current;
           newestToast.current(
-            `Nie zapisano ostatniej zmiany w modelu ${brand} ${manufacturerCode}. Otwórz go i sprawdź dane.`,
+            `Nie zapisano ostatniej zmiany w modelu ${draftName(newestDraft.current)}. Otwórz go i sprawdź dane.`,
             "error",
           );
         }

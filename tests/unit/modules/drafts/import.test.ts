@@ -130,8 +130,6 @@ describe("arranging an import", () => {
     ]);
     const problems = findImportProblems(twice, {
       photos: { p1: { state: "ready" }, p2: { state: "ready" } },
-      existing: [],
-      cards: [twice],
     });
     expect(problems.map(({ field, groupId }) => [field, groupId])).toEqual([
       ["color", "g1"],

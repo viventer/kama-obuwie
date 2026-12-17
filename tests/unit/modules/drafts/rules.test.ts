@@ -56,11 +56,14 @@ describe("modelKey", () => {
     expect(modelKey(brandA, codeA) === modelKey(brandB, codeB)).toBe(same);
   });
 
-  it("is null until both are filled in", () => {
-    expect([modelKey("", "90"), modelKey("Torven", " - ")]).toEqual([
-      null,
-      null,
-    ]);
+  it("needs a code, but not a brand", () => {
+    const noBrand = modelKey("", "TR-90");
+    expect([
+      modelKey("Torven", ""),
+      modelKey("Torven", " - "),
+      noBrand !== null && noBrand === modelKey("", "tr 90"),
+      noBrand === modelKey("Torven", "TR-90"),
+    ]).toEqual([null, null, true, false]);
   });
 });
 

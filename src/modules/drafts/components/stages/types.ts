@@ -62,4 +62,9 @@ export type StageProps<S extends CardStage> = {
   problems: StageProblem[];
   /** The state of the AI fields when the page was read. Null when there are none (`proposalKeys.ts`). */
   ai: AiState | null;
+  /**
+   * Whether the proposal of a description section waits for "Akceptuj", so the missing text of the section says so. The
+   * card keeps the last report after the stage is left. The function stays the same between renders.
+   */
+  reportProposed(sectionId: string, isProposed: boolean): void;
 };

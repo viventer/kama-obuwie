@@ -66,6 +66,8 @@ export function useDraftCard(
   data: DraftCardData,
   actions: DraftCardActions,
   fix: FixScope | null,
+  /** See `StageContext.proposedSections`. */
+  proposedSections: ReadonlySet<string>,
 ) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -125,8 +127,11 @@ export function useDraftCard(
   const newestSources = useRef(sources);
   newestSources.current = sources;
   const context = useMemo(
-    () => stageContextOf(draft, { photos, sizingTables, parameters }),
-    [draft, photos, sizingTables, parameters],
+    () => ({
+      ...stageContextOf(draft, { photos, sizingTables, parameters }),
+      proposedSections,
+    }),
+    [draft, photos, sizingTables, parameters, proposedSections],
   );
 
   // The page read the draft again, e.g. after a color joined it or after another action. While something is being sent

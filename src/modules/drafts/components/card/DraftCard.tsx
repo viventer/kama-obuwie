@@ -2,11 +2,12 @@
 
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { useToast } from "@/hooks/useToast";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
+import { descriptionSubjectKey } from "@/modules/drafts/descriptionProposal";
 import { useDraftCard } from "@/modules/drafts/hooks/useDraftCard";
 import { identityScope } from "@/modules/drafts/importRules";
 import { publicationState } from "@/modules/drafts/publicationState";
@@ -87,7 +88,31 @@ export default function DraftCard({
 }) {
   const router = useRouter();
   const only = openScope(fix, data);
-  const card = useDraftCard(data, actions, only);
+  // Sections whose AI proposal waits for "Akceptuj": as the page read them, then as the description stage last saw them.
+  const [proposedHere, setProposedHere] = useState<Record<string, boolean>>({});
+  const reportProposed = useCallback(
+    (sectionId: string, isProposed: boolean) =>
+      setProposedHere((current) =>
+        current[sectionId] === isProposed
+          ? current
+          : { ...current, [sectionId]: isProposed },
+      ),
+    [],
+  );
+  const proposedSections = useMemo(() => {
+    // A correction shows no proposals.
+    if (!ai || only) return new Set<string>();
+    const isProposed = (id: string) =>
+      proposedHere[id] ??
+      ai.proposals[descriptionSubjectKey(data.draft.id, id)]?.state ===
+        "PROPOSAL";
+    const ids = [
+      ...data.draft.description.map(({ id }) => id),
+      ...Object.keys(proposedHere),
+    ];
+    return new Set(ids.filter(isProposed));
+  }, [ai, only, data.draft, proposedHere]);
+  const card = useDraftCard(data, actions, only, proposedSections);
   const [stage, setStage] = useState(initialStage);
   const { showToast } = useToast();
   const { showDialog } = useConfirmDialog();
@@ -260,6 +285,7 @@ export default function DraftCard({
         only={only}
         problems={problems}
         ai={ai}
+        reportProposed={reportProposed}
       />
     );
   }

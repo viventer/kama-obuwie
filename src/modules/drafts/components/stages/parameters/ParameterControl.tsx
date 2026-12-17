@@ -56,33 +56,58 @@ export default function ParameterControl(props: ControlProps) {
 
   if (values.length > MAX_CHIPS)
     return (
-      <div className={className}>
-        <MultipleSearchBox
-          id={id}
-          value={chosen}
-          options={options}
-          onChange={onChange}
-          disabled={disabled}
-        />
-      </div>
+      <Aligned>
+        <div className={cn("min-w-0 flex-1", className)}>
+          <MultipleSearchBox
+            id={id}
+            value={chosen}
+            options={options}
+            onChange={onChange}
+            disabled={disabled}
+          />
+        </div>
+      </Aligned>
     );
 
   return (
-    <ToggleGroup
-      type="multiple"
-      variant="outline"
-      value={chosen}
-      onValueChange={onChange}
-      disabled={disabled}
-      aria-label={parameter.name}
-      className={cn("flex-wrap justify-start py-1", className)}
-    >
-      {values.map((one) => (
-        <ToggleGroupItem key={one} value={one} className="px-3">
-          {one}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <Aligned>
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        value={chosen}
+        onValueChange={onChange}
+        disabled={disabled}
+        aria-label={parameter.name}
+        className={cn("min-w-0 flex-1 flex-wrap justify-start py-1", className)}
+      >
+        {values.map((one) => (
+          <ToggleGroupItem key={one} value={one} className="px-3">
+            {one}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Aligned>
+  );
+}
+
+/**
+ * The box at the right edge, with the place a list keeps for its clear button after it (a 24 px icon and the gap),
+ * so the right edges of all boxes in a column line up. A number's unit takes that place.
+ */
+function Aligned({
+  children,
+  after,
+}: {
+  children: React.ReactNode;
+  after?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {children}
+      <span className="w-6 shrink-0 whitespace-nowrap text-sm text-muted-foreground">
+        {after}
+      </span>
+    </div>
   );
 }
 
@@ -109,10 +134,10 @@ function TextValue({
   const text = typed.stored === stored ? typed.text : stored;
 
   return (
-    <div className="flex items-center gap-2">
+    <Aligned after={parameter.unit}>
       <Input
         id={id}
-        className={className}
+        className={cn("min-w-0 flex-1", className)}
         value={text}
         inputMode={
           parameter.type === "float"
@@ -134,9 +159,6 @@ function TextValue({
           onChange(kept);
         }}
       />
-      {parameter.unit && (
-        <span className="text-sm text-muted-foreground">{parameter.unit}</span>
-      )}
-    </div>
+    </Aligned>
   );
 }

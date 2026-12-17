@@ -56,7 +56,7 @@ Reguły stałe:
 - Nie używasz klamer { }, HTML, Markdown ani znaku ✅.
 - Nie powtarzasz treści z pozostałych sekcji opisu.
 
-Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta, w lead jej nazwa (1–3 słowa, wielką literą, bez myślnika i dwukropka), w text dalszy ciąg tego samego zdania: co ona daje, małą literą, bez powtarzania nazwy, z kropką na końcu.`.trim();
+Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta jako jedno zdanie. lead to jego podmiot, czyli nazwa cechy (1–3 słowa, wielką literą, bez myślnika i dwukropka). text to reszta zdania, od orzeczenia, małą literą i z kropką na końcu. Dobrze: lead „Antypoślizgowa podeszwa”, text „poprawia przyczepność na zimowych chodnikach.”. Źle: lead „Pewny krok”, text „antypoślizgowa podeszwa poprawia przyczepność.”, bo text ma własny podmiot.`.trim();
 
 /** The task of each command: what the code checks is in `fixed`, the length and the build in `rules`. */
 const COMMANDS = {
@@ -68,7 +68,7 @@ Zadanie: opis sprzedażowy, czyli do czego i dla kogo są te buty. Cechy wylicza
     rules: `
 - Nagłówek do 60 znaków. Obiecuje korzyść, która pasuje do buta, bez przesady: stonowanym botkom nie pisz „Poczuj się kobieco”.
 - Jeden akapit, 3–4 zdania, około 60–90 słów, i osobny, ostatni akapit z jednym krótkim zdaniem zachęty. Nie wydłużaj tekstu na siłę.
-- Zacznij od sytuacji albo potrzeby kupującego i prowadź jeden przekaz: dlaczego ta para na nią odpowiada. Nie zamieniaj listy zalet na zdania i nie wyliczaj cech jedna po drugiej.
+- Zacznij od sytuacji albo potrzeby kupującego i prowadź jeden przekaz: dlaczego ta para na nią odpowiada. W całym akapicie nazwij najwyżej dwie cechy buta, także te widoczne na zdjęciach. Resztę wylicza lista zalet, więc nie zamieniaj jej na zdania.
 - Zachęta pasuje do głównej korzyści, np. „Wybierz śniegowce, w których chętnie wyjdziesz na zimowy spacer!”. Nie kopiuj jej z przykładu.`,
   },
   advantages: {
@@ -161,10 +161,10 @@ const textTask = (command: TextCommand, version: number) =>
     check: refuseText,
   });
 
-export const salesTask = textTask("sales", 3);
-export const advantagesTask = textTask("advantages", 3);
-export const ownTask = textTask("own", 3);
-export const rewriteTask = textTask("rewrite", 3);
+export const salesTask = textTask("sales", 4);
+export const advantagesTask = textTask("advantages", 4);
+export const ownTask = textTask("own", 4);
+export const rewriteTask = textTask("rewrite", 4);
 
 /** Rules the owner changes (F12). */
 export const SPECIFICATION_RULES = `

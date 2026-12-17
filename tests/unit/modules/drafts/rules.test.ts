@@ -15,7 +15,8 @@ import {
 import { modelKey } from "@/modules/drafts/modelKey";
 import { changedParameters } from "@/modules/drafts/parameters";
 import { groupByTime } from "@/modules/drafts/photoGroups";
-import type { DraftSection } from "@/modules/drafts/schemas";
+import { withPurchasePrice } from "@/modules/drafts/prices";
+import type { DraftBasics, DraftSection } from "@/modules/drafts/schemas";
 import { titleLimit } from "@/modules/drafts/stages";
 
 const color = (
@@ -262,4 +263,50 @@ describe("description", () => {
     expect(missingPhotoNumbers(sections, 4)).toEqual([]);
     expect(missingPhotoNumbers(sections, 3)).toEqual(["4"]);
   });
+});
+
+describe("withPurchasePrice", () => {
+  const prices = (
+    purchasePrice: number | null,
+    suggestedPrice: number | null,
+  ): DraftBasics => ({
+    purchasePrice,
+    suggestedPrice,
+    sizingTableId: "table",
+    stockPerColor: false,
+    stock: {},
+  });
+
+  it.each([
+    ["fills an empty one", [null, null], 50, [50, 134.99]],
+    [
+      "follows one calculated from the previous price",
+      [50, 134.99],
+      60,
+      [60, 164.99],
+    ],
+    ["keeps one changed by hand", [50, 149], 60, [60, 149]],
+    [
+      "clears a calculated one with the purchase price",
+      [50, 134.99],
+      null,
+      [null, null],
+    ],
+    [
+      "keeps one changed by hand when the purchase price is cleared",
+      [50, 149],
+      null,
+      [null, 149],
+    ],
+    ["suggests nothing for a price too low", [null, null], 0, [0, null]],
+  ] as const)(
+    "%s",
+    (_, [purchase, suggested], next, [expectedPurchase, expectedSuggested]) => {
+      const result = withPurchasePrice(prices(purchase, suggested), next);
+      expect([result.purchasePrice, result.suggestedPrice]).toEqual([
+        expectedPurchase,
+        expectedSuggested,
+      ]);
+    },
+  );
 });

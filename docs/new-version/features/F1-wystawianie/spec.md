@@ -131,7 +131,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 
 ### Część C: publikacja
 
-9. **Ceny.** Jedna cena na cały model, osobno dla każdego kanału sprzedaży. Cena sugerowana wpisuje się sama tylko do ceny POS i można ją zmienić. Ceny Allegro i sklepu wpisuje się ręcznie. Formularz nie pozwala różnicować ceny według koloru ani rozmiaru. Robi się to po wystawieniu, w edycji oferty.
+9. **Ceny.** Jedna cena na cały model, osobno dla każdego kanału sprzedaży. Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa”, dopóki nikt jej nie zmienił ręcznie (decyzja z 2026-12-17 w §5), a z niej sama wpisuje się tylko cena POS. Obie można zmienić. Ceny Allegro i sklepu wpisuje się ręcznie. Formularz nie pozwala różnicować ceny według koloru ani rozmiaru. Robi się to po wystawieniu, w edycji oferty.
 10. **Podsumowanie.** Podgląd, braki z odnośnikami do etapów i liczba ofert, które powstaną (bez rozmiarów ze stanem 0). Osobno lista rozmiarów, dla których oferta nie powstanie, i ostrzeżenia: kolor z samymi zerami, zamiana producenta odpowiedzialnego. Publikacja jest możliwa, gdy etapy 1–5 są gotowe, co najmniej jeden rozmiar w modelu ma stan większy niż 0, a tabela rozmiarów istnieje na Allegro. Tabela bez odpowiednika na Allegro to brak z odnośnikiem „Popraw tabelę”.
 11. **Publikacja.** Wszystkie kolory z tej wersji roboczej i wszystkie kanały naraz. Kolor, który wstrzymuje resztę, można wcześniej odłożyć do osobnej wersji roboczej (§3). Publikacja to jedna akcja w tle ([F9](../F9-akcje-w-tle/spec.md)): grupa to kolor, element to oferta jednego rozmiaru albo wpis koloru w Merchant Center. Można zamknąć kartę i pracować dalej. Karta modelu i zakładka „Akcje w tle” pokazują tę samą akcję z tymi samymi przyciskami. Karta jest wtedy tylko do odczytu.
     - Rozmiary ze stanem 0 nie są elementami akcji. Karta wymienia je osobno: „Bez oferty, stan 0: 36, 41”.
@@ -313,6 +313,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-16 | Zdjęcia wersji roboczych w Storage mogą być publicznie czytelne | użytkownik |
 | 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie | użytkownik (odbiór) |
 | 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
+| 2026-12-17 | Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr). Zmiana ceny zakupu przelicza ją, dopóki nikt jej nie zmienił ręcznie (jest pusta albo równa wyliczeniu z poprzedniej ceny zakupu). Zmiana ceny sugerowanej nie zmienia ceny zakupu | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

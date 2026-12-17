@@ -159,7 +159,7 @@ export default function ImportDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[90svh] flex-col sm:max-w-xl">
+      <DialogContent className="flex max-h-[min(90svh,40rem)] flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Importuj opis z innego modelu</DialogTitle>
         </DialogHeader>

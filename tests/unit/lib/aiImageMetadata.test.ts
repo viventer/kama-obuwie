@@ -65,7 +65,7 @@ describe("AI image metadata", () => {
       [0xff, 0xd8],
       JFIF,
       [0xff, 0xe1, (data.length + 2) >> 8, (data.length + 2) & 0xff],
-      data,
+      [...data],
       REST,
     );
     const marked = Buffer.from(ensureAiMetadata(withXmp));

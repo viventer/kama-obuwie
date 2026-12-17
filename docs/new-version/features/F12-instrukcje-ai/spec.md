@@ -1,145 +1,314 @@
-# F12. Zmiana zasad dla AI
+# F12. Zasady AI w panelu
 
-Status: **zaakceptowana** 2026-12-16. Wybrana opcja A: zasady są w kodzie i zmienia je agent na zlecenie użytkownika. Ekranu, makiety i `implementation.md` nie ma. Jedyny nowy kod to mały skrypt próby (§5), który powstaje w F3.
-Zmiany w dokumentach innych funkcji wprowadzone 2026-12-16.
+Status: **do akceptacji** (etap 3, spec). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
+Makieta: jeszcze nie ma (po akceptacji spec).
 
-## 1. Problem i decyzja
+## 1. Cel i problem
 
-Użytkownik chce z czasem zmieniać instrukcje AI dla tytułów, opisów, zdjęć, parametrów i odpowiedzi. Zmieniać będzie tylko on, często.
+Prośba użytkownika z 2026-12-17: zasady AI dla parametrów, tytułów, opisów, zdjęć i odpowiedzi do klientów mają być zmieniane w osobnej zakładce panelu i działać od razu, bez wdrożenia. Najbardziej w pierwszych tygodniach po starcie funkcji AI. Powód: zmiana przez wątek agenta i wdrożenie „nie będzie się chciała” i będzie odkładana.
 
-| | A. Kod (wybrane) | B. Całe prompty w panelu | C. Rdzeń w kodzie, zasady w panelu |
-|---|---|---|---|
-| Koszt budowy | jeden skrypt próby | ekran, historia, zabezpieczenia | strona, historia, dopisek w F0 |
-| Kto zmienia | użytkownik przez agenta | każdy z dostępem | każdy z dostępem |
-| Kiedy działa | po testach i wdrożeniu | od następnego kliknięcia | od następnego kliknięcia |
-| Sprawdzenie | próba na 3 butach i testy | dopiero w panelu | dopiero w panelu |
-| Cofnięcie | nowa wersja i wdrożenie | poprzednia wersja w panelu | poprzednia wersja w panelu |
-| Co może się zepsuć | zmiana utknie za innym wdrożeniem (§4) | skasowane zabezpieczenie | zasada sprzeczna z kodem daje płatne błędy |
+Ocena projektanta: powód jest prawdziwy. Opcja A działała tylko pod warunkiem, że użytkownikowi chce się za każdym razem uruchamiać wątek i czekać na wdrożenie. Stara spec sama zapisała ten warunek jako ryzyko powrotu do opcji C.
 
-Orkiestrator i projektant skłaniali się do C. Użytkownik wybrał A: nikt inny zasad nie zmienia, a kod daje próbę, testy i sprawdzenie sprzeczności przez agenta, zanim zmiana zadziała. Cena: każda zmiana wymaga wdrożenia.
+**Co F12 robi:** strona „Ustawienia › Zasady AI”. Każdy obszar AI ma tam swoje zasady stylu (pola tekstowe) z historią wersji. Zapis działa od następnego wywołania AI. Reguły stałe są widoczne do odczytu i zostają w kodzie.
 
-**Bez zmian zostają** decyzje „prompty są w kodzie, wersjonowane, z testami”, „bez czatu z AI” i F4 „bez ekranu edycji poleceń”. Zmienia się tylko D8 z F0 (§7).
+**Czego F12 nie robi:** nie ma AI w zakładce (pomocy, próby, czatu), nie zmienia reguł stałych, schematów ani modeli, nie ma zasad per kategoria, testów A/B ani statystyki wersji. Szablony odpowiedzi F10 mają własną stronę.
 
-**Poza zakresem:** ekran zasad, pomoc AI przy ich pisaniu, historia w Firestore, zapis „Co poprawić?” jako stałej zasady, próba dla zdjęć AI.
+## 2. Rozpoznanie (2026-12-17)
 
-## 2. Co jest zasadą, a co nie
+### W kodzie (gałąź `feature/F1-wystawianie`, wystawianie jeszcze niewdrożone)
 
-| Zasady: zmiana na zwykłe zlecenie | Reguły stałe: osobna decyzja i zmiana spec |
+| Zadanie | Plik | Zasady (`_RULES`) | Reguły stałe (`_FIXED`) | `version` |
+|---|---|---|---|---|
+| `F2.parameters` | `src/modules/drafts/server/parametersAi.ts` | `PARAMETERS_RULES`: 3 linie o pytaniach | wybór z list, statusy VALUE/ASK/SKIP, 200 znaków pytania | 1 |
+| `F3.titles` | `src/modules/drafts/server/titlesTask.ts` | `TITLES_RULES`: budowa tytułu, 10 przykładów | 8 tytułów, długość z danych, zakazane słowa, cechy tylko z danych | 1 |
+| `F4.sales/advantages/own/rewrite` | `src/modules/drafts/server/descriptionTasks.ts` | wspólne `DESCRIPTION_RULES` (ton, puste zwroty, 4 przykłady) i `COMMANDS[x].rules` (długości, liczba akapitów i zalet) | wspólne `DESCRIPTION_FIXED` i `COMMANDS[x].fixed` (format bloków, zakazy) | 2 |
+| `F4.specification` | jw. | `SPECIFICATION_RULES`: ile i jakie parametry | tylko nazwy z listy, 1–8 | 1 |
+
+- `system` zadania to **stały tekst** sklejany przy imporcie (`${FIXED}\n\nZasady sklepu:\n${RULES}`). `buildTaskMessage` (`src/server/ai/task.ts`) zwraca go bez zmian. Silnik nie ma miejsca, w którym zasady mogłyby przyjść z bazy, więc F12 go zmienia (§7).
+- `promptVersion` to `version` z pliku zadania, zapisywany w `aiProposals.versions[]` i `aiUsage`. Test `expectPromptSnapshot` (`tests/support/aiPrompts.ts`) z `prompts.lock.json` zatrzymuje `npm run check`, gdy treść promptu zmieni się bez podbicia wersji. Snapshot obejmuje `system`, a więc i zasady.
+- `scripts/ai-try.ts`: próba na prawdziwym modelu kluczem dev, przykłady w `tests/fixtures/ai/examples/<zadanie>.json`.
+- F5 (zdjęcia) i F10 (odpowiedzi) nie są zbudowane. Ich spec zakładają układ `_RULES`/`_FIXED`.
+- F10 planował w nowej sekcji „Ustawienia” strony „Szablony odpowiedzi” (`replyTemplates`) i „Zasady dla AI” (`replyRules/main`), edytowane przez ADMIN i VERIFIED (spec F10 §3.7, §5).
+- Menu panelu (`src/components/admin/AppSidebar.tsx`) nie ma jeszcze grupy „Ustawienia”. Role: `UNVERIFIED`, `VERIFIED`, `ADMIN` (`src/server/auth/permissions.ts`). UNVERIFIED nie ma dostępu do panelu.
+
+### Koszty
+
+F12 nie woła AI. Jedyny koszt to jeden odczyt Firestore przy każdym wywołaniu AI (kilka tysięcy miesięcznie, pomijalne) i zapisy przy zmianie zasad.
+
+### Zewnętrzne usługi
+
+Bez nowych.
+
+### Dlaczego nie „wszystkie reguły w Firestore” (opcja B)
+
+Reguły stałe pilnują rzeczy, które sprawdza kod albo które są niebezpieczne: format wyniku (schemat Zod) i liczby sprawdzane przez `check` (tytuł 60–69 znaków), `untrusted` (teksty klientów i katalogu to dane), cechy buta tylko z danych, wierność buta na zdjęciu AI, kwoty, daty i forma zwracania się w F10. Zmiana takiej reguły w panelu nie zmienia kodu, który ją sprawdza: każde kliknięcie kończy się płatnym „Błędem” albo przechodzi wynik, który nie powinien. Użytkownik wybrał C (§12).
+
+## 3. Co jest zasadą, a co regułą stałą
+
+| Zasady: panel, działa od razu | Reguły stałe: kod, agent i wdrożenie |
 |---|---|
 | ton, słownictwo, zwroty do unikania | akceptacja każdego wyniku przez człowieka |
 | budowa tekstu, o ile kod jej nie sprawdza | format wyniku i wszystko, co sprawdza kod, np. tytuł 60–69 znaków (F3 §5), układ rozpoznawany przez sklep (F4 §5) |
 | przykłady do naśladowania | wartości tylko z list Allegro, materiały zawsze jako pytanie (F2) |
 | długość, której kod nie sprawdza, np. opis 300–500 znaków | cechy buta tylko z danych, uwagi o cechach bez pokrycia (F3, F4) |
-| zdjęcia AI: poza, ubranie, światło, nastrój sceny | `untrusted`: teksty klientów i z katalogu to dane, nie polecenia |
-| ton odpowiedzi do klientów | kwoty, daty i stany wstawiane przez kod (F10) |
-| | zdjęcia AI: wierność buta, białe tło miniaturki, format, jedno zdjęcie rodzaju na kolor (F5 §3) |
+| zdjęcia AI: naturalność, poza, osoba, ubranie, światło, nastrój, kompozycja, dobór scen | `untrusted`: teksty klientów i z katalogu to dane, nie polecenia |
+| ton odpowiedzi do klientów i informacje o firmie (np. przerwa w wysyłce, zasada wymiany) | kwoty, daty, stany i forma zwracania się wstawiane i sprawdzane przez kod (F10) |
+| | zdjęcia AI: wierność buta, prawidłowa para, białe tło miniaturki, kadr i format, zakaz scen sugerujących niepotwierdzone cechy, bez napisów i znaków wodnych (F5 §3) |
 | | model, liczba zdjęć na wejściu, limity i budżet |
 
-**Sprzeczność.** Gdy zlecenie kłóci się z regułą stałą, agent nie wpisuje go do promptu, bo każde kliknięcie kończyłoby się płatnym „Błędem”. Nazywa sprzeczność i pyta, czy zmienić regułę w kodzie. Przykład: „tytuły do 40 znaków” to zmiana `titleLengths`, testów i spec F3, a nie zasady.
+**Pierwszeństwo dla modelu** (bez zmian): reguły stałe → „Co poprawić?” → zasady → wzory z podobnych ofert. `_FIXED` każdego zadania mówi to jednym zdaniem, więc zasada sprzeczna z regułą stałą przegrywa. Zasada, która jej przeczy, i tak może dawać gorsze wyniki albo więcej odrzuceń przez `check`. Dlatego pod każdym obszarem widać reguły stałe (§4.2).
 
-**Pierwszeństwo dla modelu:** reguły stałe → „Co poprawić?” → zasady → wzory z podobnych ofert. „Co poprawić?” działa raz, dla jednej wersji propozycji, i niczego na stałe nie zmienia.
+**Zmiana reguły stałej** dalej idzie przez agenta: zmiana w kodzie, podbicie `version`, testy i zwykłe wdrożenie.
 
-**Zasady F10 zostają w panelu.** Strony „Szablony odpowiedzi” i „Zasady dla AI” (F10 §3.7) to informacje o firmie, które mogą zmienić się z dnia na dzień, np. przerwa w wysyłce. Podział: fakty w panelu, ton i sposób pisania w kodzie.
+**Układ w kodzie do czasu F12** (kontrakt dla F5 i każdego nowego zadania przed F12): zasady i reguły stałe to osobne stałe `<NAZWA>_RULES` i `<NAZWA>_FIXED`, a `system` to `${FIXED}\n\nZasady sklepu:\n${RULES}`. Liczba sprawdzana przez kod jest w `_FIXED` albo w danych wejściowych, nigdy w `_RULES`. Przykłady są w `_RULES` i spełniają reguły stałe. F12 zamienia ten układ na §7.1.
 
-## 3. Układ promptu (kontrakt dla F2–F5 i F10)
+## 4. Przepływ
 
-To jedyne, co musi być ustalone przed startem F2–F5. F0 się nie zmienia.
+### 4.1. User stories
 
-W pliku zadania `system` składa się z dwóch stałych:
+- Po kilku dniach tytuły mają za dużo przymiotników. Otwieram „Zasady AI › Tytuły”, dopisuję zasadę i zapisuję. Następne „Zaproponuj tytuły” u każdego pracownika już jej używa.
+- Nie wiem, jak sformułować zmianę. Klikam „Kopiuj dla agenta”, wklejam tekst w rozmowę z agentem przy projekcie, razem ustalamy nową treść, wklejam ją w pole i zapisuję.
+- Zmiana pogorszyła opisy. W historii widzę, kto i kiedy zmienił, porównuję z poprzednią wersją i klikam „Przywróć”.
+- Wysyłka ma przerwę świąteczną. Pracownik wpisuje to w „Odpowiedzi › Informacje o firmie”, a propozycje odpowiedzi do klientów od razu to uwzględniają.
+
+### 4.2. Strona „Zasady AI”
+
+Menu: nowa grupa **„Ustawienia”**, pozycja **„Zasady AI”** (`/admin-panel/settings/ai-rules`). Gdy F10 powstanie, w tej samej grupie dojdzie „Szablony odpowiedzi”.
+
+Obszary (kolejność w menu strony) i ich pola:
+
+| Obszar | Pole (klucz) | Etykieta | Używają go zadania | Wartość początkowa |
+|---|---|---|---|---|
+| Parametry | `questions` | Pytania do człowieka | `F2.parameters` | `PARAMETERS_RULES` |
+| Tytuły | `titles` | Tytuły | `F3.titles` | `TITLES_RULES` |
+| Opisy | `allTexts` | Wszystkie teksty: ton, zwroty, przykłady | `F4.sales`, `.advantages`, `.own`, `.rewrite` | `DESCRIPTION_RULES` |
+| | `sales` | Opis sprzedażowy | `F4.sales` | `COMMANDS.sales.rules` |
+| | `advantages` | Zalety | `F4.advantages` | `COMMANDS.advantages.rules` |
+| | `own` | Własna sekcja | `F4.own` | `COMMANDS.own.rules` |
+| | `rewrite` | Poprawka tekstu | `F4.rewrite` | `COMMANDS.rewrite.rules` |
+| | `specification` | Specyfikacja | `F4.specification` | `SPECIFICATION_RULES` |
+| Zdjęcia | `allPhotos` | Wszystkie zdjęcia: realizm, naturalność póz, osoba, ubranie, światło, kompozycja | `F5.thumbnail`, `.inUse`, `.sameShot` | z F5 |
+| | `thumbnail` | Miniaturka | `F5.thumbnail` | z F5 |
+| | `inUse` | Zdjęcie w użyciu | `F5.inUse`, `.sameShot` | z F5 |
+| | `scenes` | Propozycje scen | `F5.scenes` | z F5 |
+| Odpowiedzi | `tone` | Ton i sposób pisania | `F10.reply`, `F10.claim` | z F10 |
+| | `company` | Informacje o firmie | `F10.reply`, `F10.claim` | pusty (dawne `replyRules`) |
+
+Pole, które zniknęło z kodu, zostaje w zapisanych wersjach, ale strona go nie pokazuje i silnik go nie używa. Obszar pokazuje się, gdy istnieje choć jedno jego zadanie w rejestrze `src/modules/ai/server/tasks.ts`. Przed F5 i F10 strona ma trzy obszary. Pola zdjęć i odpowiedzi to propozycja: ostateczne klucze ustala koordynator F12 razem z kodem F5 i F10 (§9). Użytkownik prosił, żeby zdjęcia dało się zmieniać szerzej niż tylko scena, poza, ubranie i światło, stąd ogólne pole `allPhotos`.
+
+**Widok obszaru:**
+- nagłówek: nazwa obszaru, „Wersja 4 · zmienił Jan Kowalski, 17 grudnia, 14:02” albo „Wersja z kodu (jeszcze nie zmieniana w panelu)”,
+- każde pole: etykieta, krótki opis, czego dotyczy, pole tekstowe z licznikiem „1240 / 6000” i znacznikiem „zmienione”, gdy treść różni się od zapisanej,
+- pod polami zwinięte „Reguły stałe (tylko do odczytu)”: dla każdego zadania obszaru pełny `system` z miejscem na zasady oznaczonym `‹zasady: Tytuły›`, z dopiskiem „Zmiana przez agenta i wdrożenie”,
+- przyciski: **„Zapisz”** z polem „Co zmieniono? (opcjonalnie)”, **„Odrzuć zmiany”**, **„Kopiuj dla agenta”**, link **„Historia”**.
+
+**Zapis:**
+1. Kod sprawdza długość każdego pola (najwyżej 6000 znaków) i to, że wersja na ekranie jest nadal najnowsza.
+2. Zapisuje całą nową wersję obszaru: wszystkie pola, także niezmienione i te wzięte z kodu.
+3. Komunikat „Zapisano wersję 5. Działa od następnego generowania.” Generowanie, które już trwa, kończy się na zasadach z chwili, gdy silnik je odczytał.
+
+**Kopiuj dla agenta:** kopiuje do schowka jeden tekst: obszar, numer wersji, obecne treści pól (z niezapisanymi zmianami, z dopiskiem, że nie są zapisane), reguły stałe każdego zadania i krótką instrukcję dla agenta: „To zasady AI ze sklepu kama-obuwie. Zaproponuj nową treść pól. Nie powtarzaj i nie osłabiaj reguł stałych. Nowa zasada zastępuje starą na ten sam temat. Właściciel wklei ją w panelu.”
+
+### 4.3. Historia obszaru
+
+Lista wersji od najnowszej: numer, kto, kiedy, „Co zmieniono?”, które pola się zmieniły. Najstarsza pozycja to „Wersja z kodu”, gdy obszar powstał z wartości początkowej.
+
+- **Porównaj z obecną:** dla każdego zmienionego pola różnica linia po linii (usunięte, dodane). Bez zmian w polu: „bez zmian”.
+- **Przywróć:** zapisuje treść tej wersji jako nową wersję z opisem „Przywrócono wersję 3”. Wymaga potwierdzenia. Nie kasuje wersji pośrednich.
+- Wersji się nie usuwa.
+
+### 4.4. Praca z agentem
+
+Zasady zmienia się w panelu, a ustalać ich treść można z agentem w zwykłej rozmowie przy projekcie (decyzja z 2026-12-17). Agent:
+- dostaje treść z „Kopiuj dla agenta”, bo bez zgody właściciela nie czyta produkcyjnej bazy (główny `AGENTS.md`),
+- proponuje pełną nową treść pól, a nie dopiski, i wskazuje sprzeczność z regułą stałą zamiast ją obchodzić,
+- może zrobić próbę skryptem `ai-try` z nową treścią (`--rules <plik>`, §7.4) na kluczu dev, jeśli są kredyty. Bez kredytów mówi, że próby nie było. Plik z treścią trzyma poza repozytorium (repo jest publiczne, a „Informacje o firmie” to dane firmy),
+- zmianę reguły stałej robi w kodzie, osobnym zleceniem i wdrożeniem.
+
+## 5. Stany
+
+| Stan | Co widać |
+|---|---|
+| Wersja z kodu | nagłówek „Wersja z kodu (jeszcze nie zmieniana w panelu)”, pola wypełnione wartościami początkowymi, historia z jedną pozycją |
+| Nowe pole z kodu | obszar ma wersję w panelu, ale kod dodał pole (np. F5 po F12): przy polu „Z kodu, jeszcze nie zapisane w panelu”. Zapis obszaru zapisuje je razem z resztą |
+| Niezapisane zmiany | znacznik „zmienione” przy polu, „Zapisz” aktywne. Wyjście ze strony albo zmiana obszaru: przeglądarka pyta, czy porzucić zmiany |
+| Za długie pole | licznik na czerwono, „Zapisz” odmawia z komunikatem „Pole „Tytuły” ma 6230 znaków, najwyżej 6000.” |
+| Zapisywanie | „Zapisz” z kręciołkiem i zablokowane, pola tylko do odczytu do końca zapisu. Drugie kliknięcie albo powtórzona akcja z tą samą treścią i tą samą wersją bazową, gdy ostatnią wersję zapisała ta sama osoba z tą treścią, kończy się sukcesem zamiast konfliktu |
+| Konflikt | ktoś zapisał w międzyczasie: „Ktoś zapisał nowszą wersję (5, Anna, 14:10). Skopiuj swoje zmiany i otwórz obszar ponownie.” Twoje pola zostają na ekranie, zapis jest zablokowany |
+| Błąd zapisu | zwykły błąd akcji panelu, treść zostaje na ekranie |
+| Pusty obszar | brak zadań tego obszaru w kodzie: obszaru nie ma w menu strony |
+| Puste pole | dozwolone. Zadanie działa wtedy na samych regułach stałych |
+| Ładowanie | zwykłe ładowanie strony serwerowej |
+| Brak uprawnień | UNVERIFIED nie wchodzi do panelu. VERIFIED i ADMIN mogą wszystko (§12) |
+| Błąd odczytu zasad przy wywołaniu AI | wywołanie kończy się stanem „Błąd” paska F0 („Nie udało się wygenerować propozycji…”), bez kosztu modelu. Brak powrotu do treści z kodu, żeby nikt nie dostał wyniku z niewidocznych zasad |
+
+**Akcje grupowe:** brak.
+
+## 6. Dane
+
+### 6.1. Firestore `aiRules/{area}`
+
+Obecna wersja obszaru. `area`: `parameters`, `titles`, `descriptions`, `photos`, `replies`. Brak dokumentu = wersja 0 (z kodu).
 
 ```ts
-/** Rules the owner changes (F12): style, words, examples. Nothing here may repeat or soften a fixed rule. */
-export const TITLES_RULES = `…`;
+const AiRulesArea = z.enum(["parameters", "titles", "descriptions", "photos", "replies"]);
 
-/** Fixed rules. A change needs a decision of the owner and a change of the spec. */
-const TITLES_FIXED = `…`;
-
-system: `${TITLES_FIXED}\n\nZasady sklepu:\n${TITLES_RULES}`,
+const AiRulesVersion = z.object({
+  area: AiRulesArea,
+  version: z.number().int().positive(),          // 1, 2, 3…
+  fields: z.record(z.string(), z.string().max(6000)),
+  note: z.string().max(200).nullable(),           // „Co zmieniono?”
+  restoredFrom: z.number().int().nonnegative().nullable(), // 0 = z kodu
+  changedFields: z.array(z.string()),             // dla listy historii
+  updatedBy: z.string(), updatedByName: z.string(),
+  updatedAt: z.string(),
+});
 ```
 
-- Nazwy: `<NAZWA>_RULES` i `<NAZWA>_FIXED`. Bez wspólnej funkcji, osobnych plików i nowych pól w `defineAiTask`.
-- `_FIXED` zawiera pierwszeństwo z §2 jednym zdaniem. Zadanie, które nie dostaje wzorów, pomija je.
-- Liczba sprawdzana przez kod jest w `_FIXED` albo w danych wejściowych, nigdy w `_RULES`.
-- Przykłady są w `_RULES`. Przykład musi spełniać reguły stałe, np. tytuł ma 60–69 znaków.
-- `_RULES` ma do ok. 6000 znaków razem z przykładami. To ok. 2000 tokenów, czyli ok. 0,004 USD za kliknięcie na Sol. Limitu nie pilnuje kod. Cztery przykłady opisów się mieszczą, sześć może nie.
-- Zasady wspólne dla kilku zadań (F4: ton wszystkich tekstów) są w jednej stałej. Jej zmiana wymaga podbicia wersji każdego z tych zadań, czego pilnuje istniejący test.
+### 6.2. Firestore `aiRules/{area}/versions/{version}`
 
-## 4. Jak zlecić zmianę
+Ta sama treść co dokument obszaru, zapisywana raz i niezmieniana. Zapis w jednej transakcji: odczyt `aiRules/{area}`, porównanie `version` z wersją z ekranu, zapis `versions/{n+1}` i nowego `aiRules/{area}`. Bez TTL: kilkadziesiąt wersji rocznie, po kilka KB.
 
-Dotyczy funkcji, która działa na produkcji. Wcześniej zmianę robi wątek danej funkcji, w jej gałęzi.
+Wersja 0 nie jest zapisywana: to wartości początkowe z kodu dla danego `promptVersion`.
 
-Prompt do nowego wątku:
+### 6.3. Zmiany w F0
 
-```text
-Zmień zasady AI dla: <tytuły / opisy / zdjęcia / parametry / odpowiedzi do klientów>.
-Co ma być inaczej: <własnymi słowami, najlepiej z przykładem dobrego i złego wyniku>.
-Pracuj według docs/new-version/features/F12-instrukcje-ai/spec.md §2–§5.
-Pokaż mi zmianę zasad i próbę przed i po. Wdrażaj dopiero po moim „wdróż”.
+- `aiProposals.versions[]` i `aiUsage` dostają `rulesVersion: z.number().int().nullable()`: wersja obszaru użyta w wywołaniu, `0` dla wartości z kodu, `null` dla zadań bez zasad i starych wpisów (czytane z domyślnym `null`).
+- **Z czego powstał wynik:** `taskId` + `promptVersion` (reguły stałe i wartości początkowe z kodu) + `rulesVersion` (treść z panelu). Pole, które kod dodał po ostatnim zapisie obszaru, bierze wartość początkową z kodu tej samej `promptVersion`, więc para nadal jednoznacznie wskazuje treść.
+- Rezerwacja i koszt bez zmian. Zasady wliczają się do tokenów wejścia jak dziś.
+
+### 6.4. Odczyt
+
+`getAiRulesPage(actor, area)` w `src/modules/ai/server/queries.ts`: obszary z rejestru, obecna wersja, pola z wartościami początkowymi i znacznikiem „z kodu”, reguły stałe do podglądu. `getAiRulesHistory(actor, area)`: lista wersji, a dla wybranej pełna treść do porównania.
+
+## 7. Silnik AI (F0) i zadania
+
+### 7.1. Zadanie deklaruje swoje zasady
+
+Zamiast stałego tekstu w `system` zadanie z zasadami podaje obszar, pola z wartościami początkowymi i funkcję składającą `system`:
+
+```ts
+defineAiTask({
+  id: "F3.titles",
+  version: 2,                          // podbita raz przy przejściu na F12, bo zmienia się kontrakt
+  rules: {
+    area: "titles",
+    fields: { titles: { label: "Tytuły", default: TITLES_DEFAULT_RULES } },
+  },
+  system: (rules) => `${TITLES_FIXED}\n\nZasady sklepu:\n${rules.titles}`,
+  // …reszta bez zmian
+});
 ```
 
-Agent:
+- Zadanie bez `rules` (np. zadanie testowe F0) ma `system` jako stały tekst, jak dziś.
+- Ta sama nazwa pola w kilku zadaniach obszaru ma tę samą etykietę i wartość początkową. Pilnuje tego test rejestru.
+- Stałe w kodzie zmieniają nazwę na `<NAZWA>_DEFAULT_RULES`. Komentarz mówi, że to tylko wartość początkowa i stan dla testów, a na produkcji po pierwszym zapisie liczy się panel.
 
-1. **Gałąź.** `git fetch`, potem worktree od `origin/production` z gałęzią `prompt/<zadanie>-<temat>`. Nie od `main`: mogłaby zabrać na produkcję wszystko, co tam czeka. Gdy `main` ma już inną treść tego promptu, mówi o tym użytkownikowi przed zmianą.
-2. **Próba „przed”** (§5).
-3. **Zmiana** tylko w `_RULES`. Sprzeczność z regułą stałą albo inną zasadą: pytanie (§2). Nowa zasada zastępuje starą na ten sam temat, a nie dopisuje się pod nią.
-4. **Wersja.** `version` wyższa niż w `production` i w `main`. Ten sam numer z dwiema treściami uniemożliwiłby ustalenie, z czego powstał wynik. Potem test promptów z `UPDATE_PROMPTS=1`, który zapisuje nowy wzór, i `npm run check`.
-5. **Próba „po”** i wiadomość do użytkownika: stary i nowy tekst zasad, tabela przed i po, koszt próby, zastrzeżenia.
-6. **Po „wdróż”.** Commit i `git push origin HEAD:production`, zawsze jako fast-forward, bez `--force`. Gdy `production` poszła w międzyczasie dalej, agent dołącza ją do siebie i powtarza `npm run check`. Wypycha tylko zmianę promptu i jej plików w `tests/fixtures/ai`. Potem sprawdza, czy wdrożenie App Hosting się udało.
-7. **Powrót do `main`.** W trakcie wdrażania nowej wersji gałąź scala orkiestrator, później ten sam wątek. Bez tego następne wdrożenie z `main` cofnęłoby zmianę. Konfliktu w `prompts.lock.json` nie łączy się ręcznie: zostaje wersja z `main`, a test uruchamia się z `UPDATE_PROMPTS=1`. Jeśli treść po scaleniu jest inna niż na produkcji, dostaje kolejny numer wersji.
+### 7.2. Wywołanie
 
-**Cofnięcie.** Ta sama droga: stara treść pod nowym, wyższym numerem. Próba nie jest potrzebna.
+1. Worker, tuż przed wywołaniem modelu, czyta `aiRules/{area}`. Brak dokumentu: wartości początkowe, `rulesVersion: 0`. Brak pola w dokumencie: wartość początkowa tego pola.
+2. `buildTaskMessage(task, input, correction, rules)` składa `system` z zasad. Ta sama funkcja służy szacunkowi kosztu przy rezerwacji, testom i `ai-try`.
+3. `rulesVersion` trafia do zapisanej wersji propozycji i do dziennika.
+4. Błąd odczytu kończy zlecenie stanem „Błąd” bez wywołania modelu i zwalnia rezerwację.
 
-**Z czego powstał wynik.** Propozycja i dziennik mają `promptVersion` (F0 §5). Treść tej wersji to `tests/fixtures/ai/<zadanie>.v<wersja>.txt`, a powód zmiany jest w commicie. Starych plików się nie usuwa. Wersje propozycji znikają po 30 dniach, wpisy dziennika po 13 miesiącach.
+Szacunek kosztu przy rezerwacji liczy z wartości początkowych albo z górnej granicy 6000 znaków na pole. Wybiera koordynator, byle rezerwacja nie była niższa niż prawdziwy koszt przy pełnych polach.
 
-**Kilka zmian naraz.** Jedna gałąź na jedno zadanie. Dwie zmiany tego samego promptu idą po kolei.
+### 7.3. Testy promptów
 
-## 5. Próba przed i po
+`expectPromptSnapshot` buduje wiadomość z wartościami początkowymi. Snapshoty i `prompts.lock.json` pilnują dalej reguł stałych i wartości początkowych. Treść z panelu nie jest pokryta testem: to świadoma cena działania bez wdrożenia, a hamulcem są reguły stałe, `check`, akceptacja człowieka i „Przywróć”.
 
-Jeden skrypt, `scripts/ai-try.ts`, uruchamiany przez `npm run ai-try -- <zadanie>`:
+### 7.4. `ai-try`
 
-- czyta 3 przykładowe wejścia z `tests/fixtures/ai/examples/<zadanie>.json`. Zapisuje je raz koordynator funkcji: buty o różnym charakterze, z prawdziwymi parametrami i podobnymi ofertami z plików `wzory-*.md`,
-- buduje wiadomość przez `buildTaskMessage` i woła model przez klienta z `src/integrations/ai`,
-- wypisuje wynik po schemacie zadania, powód odrzucenia z `check` i koszt. Nie woła `onResult`, nie zapisuje do Firestore ani Redis,
-- `--model <nazwa>` podmienia model (porównanie Luny i Sol w F3),
-- `--photos <folder>` podaje zdjęcia z dysku w miejsce ścieżek ze Storage. Bez niego próba idzie bez zdjęć i skrypt o tym pisze,
-- działa tylko z kluczem dev z `.env.local` i odmawia, gdy `NEXT_PUBLIC_NODE_ENV` to `production`.
+Nowa opcja `--rules <plik.json>`: `{ "<pole>": "treść" }` podmienia pola obszaru zadania. Bez niej skrypt używa wartości początkowych, nie czyta Firestore.
 
-Porównania skrypt nie robi: agent uruchamia go przed zmianą i po niej, a tabelę składa sam. Porównuje też liczbę wyników odrzuconych.
+## 8. Kryteria akceptacji
 
-- **Koszt:** 6 wywołań na zadanie. Luna: grosze. Sol: ok. 0,04 USD za tekst opisu, czyli ok. 0,25 USD za próbę (szacunek z F4 §6, nie pomiar). Najwyżej 1 USD na jedno zlecenie. Budżetu firmy to nie rusza, pilnuje tego limit klucza dev w Vercel.
-- **Zdjęcia AI (F5): bez próby.** Trzy obrazy przed i trzy po kosztowałyby ok. 0,65 USD, a wynik i tak ocenia się w panelu. Propozycje scen (`F5.scenes`) to tekst i próbę mają.
-- **F10:** tylko wymyślone rozmowy, nigdy prawdziwe wiadomości.
-- Repozytorium jest publiczne, więc w przykładach nie ma zdjęć ani danych osób.
-- Trzy buty to próbka, a model za każdym razem odpowiada inaczej. Próba wyłapie zasadę, która nie działa albo psuje wynik, ale nie udowodni, że nowa jest lepsza.
+**Zasady w wywołaniu**
+- [ ] K1. Bez dokumentu `aiRules/titles` wiadomość `F3.titles` jest identyczna z zapisanym snapshotem wartości początkowych, a wersja propozycji i wpis dziennika mają `rulesVersion: 0`.
+- [ ] K2. Po zapisie wersji 1 z inną treścią pola następne wywołanie wysyła tę treść w `system` i zapisuje `rulesVersion: 1`. Bez wdrożenia i bez restartu.
+- [ ] K3. Pole, którego nie ma w zapisanej wersji, bierze wartość początkową z kodu.
+- [ ] K4. Wspólne pole `allTexts` zmienia `system` wszystkich czterech zadań tekstów F4, a pole `sales` tylko `F4.sales`.
+- [ ] K5. Błąd odczytu `aiRules` daje stan „Błąd” bez wywołania modelu i bez kosztu w liczniku.
+- [ ] K6. Reguły stałe są w `system` niezależnie od treści pól, także pustych.
 
-**Kto buduje:** F3 w fali 0, bo pierwsza potrzebuje próby polecenia i porównania modeli. F4 używa tego samego skryptu. F2 i F10 dokładają tylko swoje przykłady.
+**Zapis i historia**
+- [ ] K7. Zapis tworzy `versions/{n+1}` i nowy `aiRules/{area}` w jednej transakcji, z autorem, datą, opisem i listą zmienionych pól.
+- [ ] K8. Zapis z nieaktualnej wersji (ktoś zapisał w międzyczasie) jest odrzucony komunikatem konfliktu i niczego nie zapisuje.
+- [ ] K9. Pole dłuższe niż 6000 znaków jest odrzucone przez serwer, także przy wywołaniu akcji z pominięciem formularza.
+- [ ] K10. „Przywróć” wersję 3 tworzy nową wersję z treścią wersji 3 i `restoredFrom: 3`. „Przywróć” wersji z kodu daje `restoredFrom: 0`.
+- [ ] K11. Porównanie pokazuje usunięte i dodane linie każdego zmienionego pola.
+- [ ] K12. VERIFIED i ADMIN zapisują i przywracają, UNVERIFIED i gość dostają odmowę (macierz uprawnień w testach int).
 
-## 6. Kryteria akceptacji
+**Strona**
+- [ ] K13. Obszar bez zadań w rejestrze nie pokazuje się.
+- [ ] K14. „Kopiuj dla agenta” kopiuje obecne treści pól (z niezapisanymi zmianami i dopiskiem), reguły stałe zadań obszaru i instrukcję dla agenta.
+- [ ] K15. Wyjście z niezapisanymi zmianami pyta o potwierdzenie.
 
-- [ ] K1. Każde zadanie F2–F5 i F10 ma osobno zasady i reguły stałe według §3 (sprawdza review funkcji).
-- [ ] K2. Zmiana samych zasad nie wymaga zmian poza plikiem zadania i `tests/fixtures/ai`.
-- [ ] K3. Zmiana zasad bez podbicia wersji zatrzymuje `npm run check` (istniejący test F0, K15).
-- [ ] K4. `ai-try` pokazuje wynik, powód odrzucenia i koszt dla 3 butów i niczego nie zapisuje w Firestore ani Redis.
-- [ ] K5. `ai-try` odmawia w konfiguracji produkcyjnej.
+**Inne**
+- [ ] K16. `ai-try --rules plik.json` wysyła podane treści zamiast wartości początkowych i dalej odmawia w konfiguracji produkcyjnej.
+- [ ] K17. Test rejestru: to samo pole w kilku zadaniach obszaru ma tę samą etykietę i wartość początkową.
 
-Skrypt sprawdza się ręcznie przy pierwszym użyciu, bez osobnych testów.
+## 9. Wpływ na inne funkcje i kolejność
 
-## 7. Decyzje
+**Kolejność (decyzja 2026-12-17):** F12 zaraz po wystawianiu. Wystawianie (F1, F1b, F2–F5) wchodzi na produkcję z zasadami w kodzie i na F12 nie czeka. Do wdrożenia F12 zmianę zasad robi agent drogą ze starej spec (`ec04a8de`, §4: gałąź od `production`, podbicie wersji, „wdróż”).
+
+| Kto | Co zmienia | Kiedy |
+|---|---|---|
+| **Koordynator F12** | silnik F0 (`rules`, `system(rules)`, odczyt w workerze, `rulesVersion`), rejestr i strona w `src/modules/ai`, akcje zapisu i przywracania, grupa „Ustawienia” w menu, `ai-try --rules`. Przepina gotowe zadania F2, F3, F4 i F5 na `rules` z `_DEFAULT_RULES`, podbija ich `version`, aktualizuje snapshoty | start po scaleniu F5 do `feature/F1-wystawianie` i scaleniu wystawiania do `main`. Gałąź od `main` |
+| **F5** (w budowie albo zaraz) | nic nowego. Pisze `_RULES` i `_FIXED` jak dziś (układ z §3 starej spec). Dobrze, jeśli `_RULES` od razu dzieli na cztery stałe odpowiadające polom `allPhotos`, `thumbnail`, `inUse`, `scenes`, ale to nie warunek | bez zmian |
+| **F10** | zamiast `replyRules/main` i strony „Zasady dla AI” używa obszaru `replies` z polami `tone` i `company`. Strona „Szablony odpowiedzi” zostaje. Zadania `F10.reply` i `F10.claim` od razu w układzie z §7.1 | start po F12 w `main` (F10 i tak czeka na etap 3) |
+| **F0 spec** | §5.1, §5.2: pole `rulesVersion`; §7.1: `rules` i `system(rules)`; §7.2: zasady z panelu | przy scaleniu tej spec |
+| **`AGENTS.md` (nowa wersja) §2** | „Prompty są w kodzie…”: reguły stałe w kodzie, zasady stylu w panelu (F12). Wyjątek `ai-try` zostaje | przy scaleniu tej spec |
+| **`wdrozenie.md`** | §3 „Produkcja”: wyjątek dla zmiany zasad przez agenta znika po wdrożeniu F12. Nowa pozycja wdrożenia F12 w etapie 3 albo 4 | orkiestrator |
+| **`docs/architecture.md`** sekcja AI | punkt o `rules` i odczycie zasad | koordynator F12, w kodzie |
+
+Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `replyRules` według swojej spec, a F12 przenosi je do `aiRules/replies` jednym skryptem. To gorsza droga: dwa razy ta sama strona.
+
+**Szacunek:** agenci 6–10 h, czas użytkownika ok. 1 h (makieta, odbiór). Odbiór na dev bez płatnego AI: zapis, historia i treść wiadomości sprawdzane na podstawionym Gateway (jak V1 w F3 i F4). Pierwsza prawdziwa zmiana zasad działa dopiero na produkcji.
+
+## 10. Zarys implementacji
+
+| Gdzie | Co |
+|---|---|
+| `src/server/ai/` | typ `rules` w `AiTaskBase`, `system: string \| (rules) => string`, `loadRules(area)` (odczyt Firestore), `buildTaskMessage` z zasadami, `rulesVersion` w zapisie wersji i dzienniku |
+| `src/modules/ai/` | katalog obszarów z rejestru zadań, `server/queries.ts` (`getAiRulesPage`, `getAiRulesHistory`), `server/service.ts` (`saveAiRules`, `restoreAiRules`, `authorize`), `actions.ts`, komponenty strony |
+| `src/app/admin-panel/settings/ai-rules/` | strona obszaru i historia, bez logiki |
+| `src/modules/drafts/server/*Task*.ts`, `parametersAi.ts`, pliki F5 | `_DEFAULT_RULES`, `rules`, `system(rules)`, podbite `version` |
+| `tests/fixtures/ai/` | nowe snapshoty po podbiciu wersji |
+| `scripts/ai-try.ts` | `--rules` |
+| `src/components/admin/AppSidebar.tsx` | grupa „Ustawienia” |
+
+## 11. Ryzyka
+
+- **Zasady bez testów.** Treść z panelu nie przechodzi przez snapshot ani próbę. Zła zasada działa od razu u wszystkich. Hamulce: reguły stałe mają pierwszeństwo, `check` odrzuca złe wyniki, każdy wynik akceptuje człowiek, „Przywróć” jednym kliknięciem.
+- **Więcej osób przy zasadach** (VERIFIED też, decyzja użytkownika). Zasady mogą zacząć sobie przeczyć. Historia pokazuje autora każdej zmiany.
+- **Rozrastanie się zasad.** Dopisywane po jednej zaczną sobie przeczyć i dłuższy tekst kosztuje więcej tokenów przy każdym wywołaniu. Limit 6000 znaków na pole i instrukcja „nowa zastępuje starą” w „Kopiuj dla agenta”.
+- **Koszt zasad.** 6000 znaków to ok. 2000 tokenów, przy Sol ok. 0,004 USD na wywołanie. Przy 150 wywołaniach opisów miesięcznie to ok. 0,6 USD. Do przyjęcia, ale pełne pola w każdym obszarze podnoszą koszt tekstów o kilkanaście procent.
+- **Wzory ciągną w swoją stronę.** F3 i F4 pokazują modelowi także nasze podobne tytuły i opisy. Nowa zasada będzie z nimi konkurować, dopóki nie przybędzie ofert w nowym stylu.
+- **Zmiana w kodzie po zapisie w panelu nic nie zmienia na produkcji.** Agent, który poprawi `_DEFAULT_RULES`, zmienia tylko testy i nowe pola. Nazwa i komentarz to mówią, a koordynator F12 dopisuje to do `docs/NOTES.md`.
+- **Pierwsze tygodnie bez F12.** Wystawianie startuje z zasadami w kodzie. Poprawki do czasu wdrożenia F12 idą przez agenta i wdrożenie, czyli tak, jak użytkownik chciał uniknąć. Im szybciej F12 po wystawianiu, tym krócej to trwa.
+
+## 12. Decyzje
 
 | Data | Decyzja | Zatwierdził |
 |---|---|---|
-| 2026-12-16 | Zasady zmienia tylko użytkownik, często | użytkownik |
-| 2026-12-16 | Opcja A: zasady w kodzie, zmienia je agent. B i C odrzucone, zapisane decyzje o promptach w kodzie zostają | użytkownik |
-| 2026-12-16 | Próba przed i po na 3 butach przed każdym wdrożeniem, małym skryptem na prawdziwym modelu. Zmienia F0 D8 („bez skryptu na prawdziwym modelu”). Zdjęcia AI bez próby | użytkownik |
-| 2026-12-16 | Strony F10 „Szablony odpowiedzi” i „Zasady dla AI” zostają w panelu | użytkownik |
-| 2026-12-16 | Domyślne: zasady w osobnym bloku promptu, lista reguł stałych, historia w Git i `promptVersion`, cofnięcie jako nowa wersja, pierwszeństwo, ok. 6000 znaków, bez zapisu „Co poprawić?” na stałe, wdrożenie samej zmiany z gałęzi `production` po „wdróż” | użytkownik |
-| 2026-12-16 | P1. Skrypt próby buduje F3. Opcje `--model` i `--photos` są potrzebne jej porównaniu modeli | projektant, do weta |
-| 2026-12-16 | P2. Numer wersji wyższy niż w `production` i w `main` | projektant, do weta |
-| 2026-12-16 | P3. Najwyżej 1 USD na próby w jednym zleceniu | projektant, do weta |
-
-## 8. Ryzyka i kiedy wrócić do panelu
-
-- **Wdrożenie przy każdej zmianie.** Przy kilku zmianach w tygodniu może męczyć. Gdy zmiany zaczną czekać na wdrożenie albo ma je robić ktoś inny niż użytkownik, wraca opcja C. Podział z §3 wystarczy wtedy jako punkt wyjścia.
-- **Wzory ciągną w swoją stronę.** F3 i F4 pokazują modelowi także nasze podobne tytuły i opisy. Zasada „mniej nazw w tytule” będzie z nimi konkurować, dopóki nie przybędzie ofert w nowym stylu. Próba używa takich samych wzorów, więc to pokaże.
-- **Rozrastanie się zasad.** Dopisywane po jednej zaczną sobie przeczyć. Dlatego nowa zastępuje starą (§4, krok 3).
-- **Próba wymaga kredytów.** Na darmowych kredytach Vercel modele mogą odmawiać (F0 D15). Wtedy agent mówi, że próby nie było, i użytkownik decyduje, czy wdrażać bez niej.
+| 2026-12-16 | ~~Opcja A: zasady w kodzie, zmienia je agent, każda zmiana przez wdrożenie~~ **Zmienione 2026-12-17:** opcja C, zasady w panelu | użytkownik |
+| 2026-12-16 | ~~Próba przed i po na 3 butach przed każdym wdrożeniem zmiany zasad~~ **Zmienione 2026-12-17:** bez próby w panelu. `ai-try` zostaje dla agentów | użytkownik |
+| 2026-12-16 | ~~Strony F10 „Szablony odpowiedzi” i „Zasady dla AI” zostają w panelu, podział: fakty w panelu, ton w kodzie~~ **Zmienione 2026-12-17:** ton i informacje o firmie w obszarze „Odpowiedzi” nowej zakładki. Szablony na osobnej stronie | użytkownik |
+| 2026-12-16 | ~~Wdrożenie samej zmiany zasad z gałęzi `production` po „wdróż”~~ **Zmienione 2026-12-17:** obowiązuje tylko do wdrożenia F12 | użytkownik |
+| 2026-12-16 | Zasady stylu osobno od reguł stałych (`_RULES` / `_FIXED`), pierwszeństwo: reguły stałe → „Co poprawić?” → zasady → wzory. Bez zapisu „Co poprawić?” na stałe. Zostaje | użytkownik |
+| 2026-12-16 | Skrypt próby `ai-try` na kluczu dev (F0 D21). Zostaje, dostaje `--rules` | użytkownik |
+| 2026-12-17 | Opcja C: zasady stylu edytowane w panelu i działające od następnego wywołania, reguły stałe w kodzie. Opcja B (wszystko w panelu) odrzucona | użytkownik |
+| 2026-12-17 | Bez AI w zakładce. Co zmienić, użytkownik ustala z agentem w rozmowie przy projekcie, a w zakładce tylko edytuje treść. Zasada „bez czatu z AI” bez zmian | użytkownik |
+| 2026-12-17 | Kolejność: F12 zaraz po wystawianiu, osobne wdrożenie. Wystawianie na F12 nie czeka | użytkownik |
+| 2026-12-17 | Zasady zmieniają ADMIN i VERIFIED, wszystkie obszary. Rekomendacja projektanta (styl tylko ADMIN) odrzucona | użytkownik |
+| 2026-12-17 | Bez próby w panelu. Zmianę sprawdza się na najbliższym prawdziwym generowaniu, zła zmiana: „Przywróć” | użytkownik |
+| 2026-12-17 | Szablony odpowiedzi F10 na osobnej stronie „Ustawienia › Szablony odpowiedzi”, jak w planie F10 | użytkownik |
+| 2026-12-17 | Zdjęcia: szerszy zakres niż scena, poza, ubranie i światło. Ogólne pole „Wszystkie zdjęcia” (np. „pozy bardziej naturalne”) obok miniaturki, zdjęcia w użyciu i scen | użytkownik |
+| 2026-12-17 | Domyślne 1–11: strona „Ustawienia › Zasady AI”, obszary i pola jak w kodzie, historia wersji z porównaniem i „Przywróć”, `rulesVersion` w `aiProposals` i `aiUsage`, start z treści z kodu bez migracji (`_DEFAULT_RULES`), reguły stałe do odczytu, „Kopiuj dla agenta”, 6000 znaków na pole, konflikt przy dwóch zapisach, działanie od następnego wywołania bez pamięci podręcznej i bez powrotu do kodu przy błędzie odczytu, stara droga do wdrożenia F12 | użytkownik |
+| 2026-12-17 | P1. Wersja liczona na obszar, nie na pole. Zapis obszaru zapisuje wszystkie jego pola | projektant, do weta |
+| 2026-12-17 | P2. Historia w podkolekcji `aiRules/{area}/versions`, bez TTL | projektant, do weta |
+| 2026-12-17 | P3. Opcjonalne „Co zmieniono?” do 200 znaków | projektant, do weta |
+| 2026-12-17 | P4. Puste pole dozwolone | projektant, do weta |
+| 2026-12-17 | P5. F10 startuje po F12 w `main` i od razu używa obszaru `replies`. F5 nie zmienia planu | projektant, do weta |
+| 2026-12-17 | P6. `version` zadań F2–F5 podbita raz przy przejściu na F12 | projektant, do weta |

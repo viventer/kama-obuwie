@@ -17,10 +17,7 @@ export default function PropertyRow({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      data-field={field}
-      className="flex min-h-11 items-center gap-2 border-b py-1"
-    >
+    <div data-field={field} className="flex min-h-11 items-center gap-2">
       <Label
         htmlFor={id}
         className="w-36 shrink-0 flex-col items-start gap-0 text-sm font-normal text-muted-foreground"

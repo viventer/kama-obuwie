@@ -347,7 +347,7 @@ const descriptionProblems: Rule = (draft) => {
     const messages: string[] = [];
     const text = sectionText(section);
     if (text === "empty") messages.push("tekst");
-    if (text === "start") messages.push("uzupełnij");
+    if (text === "start") messages.push("dopisz parametry");
 
     const empty = sectionImages(section).filter((image) => !image).length;
     if (empty > 0) messages.push(empty > 1 ? "2 zdjęcia" : "zdjęcie");

@@ -230,7 +230,7 @@ describe("findStageProblems", () => {
       "new",
       fixture("Opis", "Brak"),
       [
-        "section:s-2 | Sekcja 1: uzupełnij",
+        "section:s-2 | Sekcja 1: dopisz parametry",
         "section:s-2 | Sekcja 1: zdjęcie",
         "section:s-3 | Sekcja 2: tekst",
         "section:s-3 | Sekcja 2: zdjęcie",

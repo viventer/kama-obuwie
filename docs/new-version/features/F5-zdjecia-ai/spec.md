@@ -286,6 +286,9 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | użytkownik |
 | 2026-12-17 | Kredytów AI Gateway nie ma: warunek 6 z `implementation.md` §1 zostaje niespełniony. Praca, testy i V1 na udawanym Gateway, bez płatnej próby z fali 0 i bez żadnego wywołania prawdziwego modelu obrazów. Zastępuje decyzję o zakupie kredytów przy starcie | użytkownik |
 | 2026-12-17 | Scalenie do `feature/F1-wystawianie` bez próby z prawdziwym modelem. Pierwszą prawdziwą próbę robi użytkownik na produkcji po wdrożeniu. Rozmiar, jakość, format i koszt ustawione według dokumentacji i cennika z zapasem 20%, niepotwierdzone wartości opisuje `tech-notes.md` §5. Kod działa także, gdy model zwróci PNG albo inny rozmiar | użytkownik |
+| 2026-12-17 | Pliki w `ai-proposals/` i `drafts/` można otworzyć po samej ścieżce (reguły Storage z `main`: `get` dla każdego, bez listy i zapisu), tak jak zdjęcia wersji roboczych. Reguł nie zawężamy | użytkownik |
+| 2026-12-17 | Nieudane wywołanie zdjęcia kosztuje w liczniku całą rezerwację (0,20 USD), jak w F0 | użytkownik |
+| 2026-12-17 | Po usunięciu przyjętego zdjęcia AI wersja wraca jako „Do akceptacji” na 30 dni, do ponownego przyjęcia bez płacenia | użytkownik |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

@@ -19,6 +19,8 @@ const limits: AiLimits = {
   user: "OK",
   company: "OK",
   remainingUsd: null,
+  images: "OK",
+  imagesRemainingUsd: null,
   resetsAt: {
     user: "2026-12-15T23:00:00.000Z",
     company: "2026-12-31T23:00:00.000Z",

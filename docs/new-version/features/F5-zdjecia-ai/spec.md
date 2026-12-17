@@ -284,6 +284,8 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-16 | „To samo ujęcie” tylko między kolorami jednej wersji roboczej | użytkownik |
 | 2026-12-16 | Pion ok. 0,13 USD, a przy przycisku jedna cena „ok. 0,11 USD” | użytkownik |
 | 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | użytkownik |
+| 2026-12-17 | Kredytów AI Gateway nie ma: warunek 6 z `implementation.md` §1 zostaje niespełniony. Praca, testy i V1 na udawanym Gateway, bez płatnej próby z fali 0 i bez żadnego wywołania prawdziwego modelu obrazów. Zastępuje decyzję o zakupie kredytów przy starcie | użytkownik |
+| 2026-12-17 | Scalenie do `feature/F1-wystawianie` bez próby z prawdziwym modelem. Pierwszą prawdziwą próbę robi użytkownik na produkcji po wdrożeniu. Rozmiar, jakość, format i koszt ustawione według dokumentacji i cennika z zapasem 20%, niepotwierdzone wartości opisuje `tech-notes.md` §5. Kod działa także, gdy model zwróci PNG albo inny rozmiar | użytkownik |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

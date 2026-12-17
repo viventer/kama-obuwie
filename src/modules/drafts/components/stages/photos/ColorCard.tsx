@@ -45,7 +45,7 @@ export default function ColorCard({
   onAdd: (files: File[]) => void;
   /** "Wgraj gotowe". */
   onAddReady: (file: File, kind: AiPhoto["kind"]) => void;
-  /** The place of F5. */
+  /** The place of F5: items of the list of photos. */
   aiSlot: React.ReactNode;
   /** The tiles. */
   children: React.ReactNode;
@@ -105,6 +105,7 @@ export default function ColorCard({
       <SortableContext items={photoIds} strategy={rectSortingStrategy}>
         <ul className="flex flex-wrap gap-2">
           {children}
+          {aiSlot}
           {!locked && (
             <li
               className={`${TILE} flex flex-col items-center justify-center gap-1 border-2 border-dashed bg-transparent p-1`}
@@ -142,7 +143,6 @@ export default function ColorCard({
           )}
         </ul>
       </SortableContext>
-      {aiSlot}
     </section>
   );
 }

@@ -15,6 +15,8 @@ import { sumActorDay, sumMonth } from "./usage";
 /** Owner decisions D3, D4 and D10. A change is a deployment. */
 export const AI_LIMITS = {
   companyMonthUsd: 50,
+  /** F5: an image task stops when the whole spending of the month, texts included, would pass this. */
+  imagesMonthUsd: 35,
   userDayUsd: 5,
   userDayCalls: 200,
   systemDayCalls: 200,
@@ -115,7 +117,7 @@ local function totals(actorId, day, month)
 end
 `;
 
-// ARGV: reservation, limit of the month, calls of the day, limit of the day, now.
+// ARGV: reservation, limit of the month, calls of the day, limit of the day, now, limit of images ("" for a text task).
 const RESERVE = `${PRELUDE}
 local r = cjson.decode(ARGV[1])
 if redis.call("HEXISTS", KEYS[1], r.jobId) == 1 then return reply({ status = "RESERVED" }) end
@@ -123,6 +125,7 @@ local lost = missing()
 if #lost > 0 then return reply({ status = "missing", keys = lost }) end
 local t = totals(r.actorId, r.day, r.month)
 if t.company + r.amountMicroUsd > tonumber(ARGV[2]) then return reply({ status = "LIMIT", scope = "COMPANY" }) end
+if ARGV[6] ~= "" and t.company + r.amountMicroUsd > tonumber(ARGV[6]) then return reply({ status = "LIMIT", scope = "IMAGES" }) end
 if t.calls + 1 > tonumber(ARGV[3]) then return reply({ status = "LIMIT", scope = "USER" }) end
 if KEYS[4] and t.user + r.amountMicroUsd > tonumber(ARGV[4]) then return reply({ status = "LIMIT", scope = "USER" }) end
 redis.call("HSET", KEYS[1], r.jobId, ARGV[1])
@@ -202,11 +205,13 @@ const callsLimit = (actorId: string): number =>
 
 /**
  * Checks the limits and takes the place in one script. A missing counter is first restored from the usage log. A job
- * that already has its place gets RESERVED again.
+ * that already has its place gets RESERVED again. An image task also stops at `imagesMonthUsd` of the whole month, with
+ * the reservations of every task (F5 spec §5): no second counter.
  */
 export async function reserve(
   reservation: AiReservation,
   now: Date,
+  kind: "text" | "image",
 ): Promise<{ status: "RESERVED" } | { status: "LIMIT"; scope: AiLimitScope }> {
   return runRestoring(RESERVE, reservation, [
     JSON.stringify(reservation),
@@ -214,6 +219,7 @@ export async function reserve(
     callsLimit(reservation.actorId),
     toMicroUsd(AI_LIMITS.userDayUsd),
     now.getTime(),
+    kind === "image" ? toMicroUsd(AI_LIMITS.imagesMonthUsd) : "",
   ]);
 }
 
@@ -249,6 +255,7 @@ export async function readLimits(actor: Actor, now: Date): Promise<AiLimits> {
   }>(READ, { actorId, day, month }, [actorId, day, month]);
 
   const companyLimit = toMicroUsd(AI_LIMITS.companyMonthUsd);
+  const imagesLimit = toMicroUsd(AI_LIMITS.imagesMonthUsd);
   const userFull =
     totals.calls >= callsLimit(actorId) ||
     totals.user >= toMicroUsd(AI_LIMITS.userDayUsd);
@@ -258,6 +265,11 @@ export async function readLimits(actor: Actor, now: Date): Promise<AiLimits> {
     remainingUsd:
       totals.company >= companyLimit * AI_LIMITS.warnShare
         ? Math.max(0, companyLimit - totals.company) / 1_000_000
+        : null,
+    images: totals.company >= imagesLimit ? "LIMIT" : "OK",
+    imagesRemainingUsd:
+      totals.company >= imagesLimit * AI_LIMITS.warnShare
+        ? Math.max(0, imagesLimit - totals.company) / 1_000_000
         : null,
     resetsAt,
   };

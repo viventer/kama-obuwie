@@ -1,4 +1,5 @@
 import { getPolandDateString } from "@/lib/datetime";
+import type { AiMedia } from "@/modules/ai/hooks/proposalState";
 import type { AiLimitScope, AiLimits, AiPerson } from "@/server/ai/types";
 
 /**
@@ -12,6 +13,12 @@ export const GENERATING_TEXT =
 export const ERROR_TEXT =
   "Nie udało się wygenerować propozycji. Spróbuj ponownie.";
 export const READY_TEXT = "Propozycja jest gotowa.";
+
+/** F5 spec §4: a photo says what failed. */
+export const errorText = (media: AiMedia = "text"): string =>
+  media === "image"
+    ? "Nie udało się wygenerować zdjęcia. Spróbuj ponownie."
+    : ERROR_TEXT;
 
 // A month alone ("na grudzień") and a month after the day ("1 stycznia").
 const MONTHS = [
@@ -83,17 +90,39 @@ export function budgetMonth(companyResetsAt: string): string {
   return MONTHS[month];
 }
 
-export function limitMessage(scope: AiLimitScope, limits: AiLimits): string {
+/** Images have their own texts (F5 spec §4): writing by hand is no way out for a photo. */
+export function limitMessage(
+  scope: AiLimitScope,
+  limits: AiLimits,
+  media: AiMedia = "text",
+): string {
+  const renewal = renewalDay(limits.resetsAt.company);
+  if (media === "image") {
+    if (scope === "USER")
+      return "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy.";
+    if (scope === "IMAGES")
+      return `Budżet na zdjęcia AI jest wykorzystany. Odnowi się ${renewal}. Teksty AI działają dalej.`;
+    return `Miesięczny budżet AI jest wykorzystany. Odnowi się ${renewal}.`;
+  }
   if (scope === "USER") {
     return "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.";
   }
-  return `Miesięczny budżet AI jest wykorzystany. Odnowi się ${renewalDay(limits.resetsAt.company)}, możesz wpisać treść ręcznie.`;
+  return `Miesięczny budżet AI jest wykorzystany. Odnowi się ${renewal}, możesz wpisać treść ręcznie.`;
 }
 
-/** Only from 80% of the budget, when the server sends the remaining amount. */
-export function budgetNote(limits: AiLimits): string | null {
+/** Only from 80% of the budget (of images, for an image), when the server sends the remaining amount. */
+export function budgetNote(
+  limits: AiLimits,
+  media: AiMedia = "text",
+): string | null {
+  const month = budgetMonth(limits.resetsAt.company);
+  if (media === "image")
+    return limits.imagesRemainingUsd === null ||
+      limits.imagesRemainingUsd === undefined
+      ? null
+      : `Budżet na zdjęcia AI na ${month}: zostało ${formatUsd(limits.imagesRemainingUsd)}.`;
   if (limits.remainingUsd === null) return null;
-  return `Budżet AI na ${budgetMonth(limits.resetsAt.company)}: zostało ${formatUsd(limits.remainingUsd)}.`;
+  return `Budżet AI na ${month}: zostało ${formatUsd(limits.remainingUsd)}.`;
 }
 
 export const fixingText = (instruction: string | null): string =>

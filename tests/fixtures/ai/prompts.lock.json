@@ -30,5 +30,21 @@
   "F4.specification": {
     "version": 1,
     "sha256": "e3ec85c9e0d36a5eec4289133ddca3c237828455aeaa7548fa413568ba217466"
+  },
+  "F5.thumbnail": {
+    "version": 1,
+    "sha256": "2c93eb5c945a3e4199066cb7f9ab7564ec33e36d561e1f59ac831de0c74b5477"
+  },
+  "F5.inUse": {
+    "version": 1,
+    "sha256": "2b96f651de9e0b3b332f16eefaea9a10ad9eb8d0f50121b0c69623e91f822a63"
+  },
+  "F5.sameShot": {
+    "version": 1,
+    "sha256": "cda10bd765e4e93a3ec754cc2905aa5380519fca9d04a48929b95bfe01803f3a"
+  },
+  "F5.scenes": {
+    "version": 1,
+    "sha256": "ec1c73444315f1190ce6b8ab135d45408a21642adaf5765a1fb795edf8ab663c"
   }
 }

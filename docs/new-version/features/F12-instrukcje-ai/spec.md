@@ -87,6 +87,7 @@ Obszary (kolejność w menu strony) i ich pola:
 | | `own` | Własna sekcja | `F4.own` | `COMMANDS.own.rules` |
 | | `rewrite` | Poprawka tekstu | `F4.rewrite` | `COMMANDS.rewrite.rules` |
 | | `specification` | Specyfikacja | `F4.specification` | `SPECIFICATION_RULES` |
+| | `questions` | Pytania do sprzedawcy | `F4.questions` | `QUESTIONS_RULES` |
 | Zdjęcia | `thumbnail` | Miniaturka: realizm, poza, osoba, światło, kadr, wszystko, czego nie pilnuje reguła stała | `F5.thumbnail` | z F5 |
 | | `inUse` | Zdjęcie w użyciu: realizm, naturalność póz, osoba, ubranie, światło, nastrój, jakie sceny lubimy | `F5.inUse`, `F5.sameShot`, `F5.scenes` | z F5 |
 | Odpowiedzi | `tone` | Ton i sposób pisania | `F10.reply`, `F10.claim` | z F10 |
@@ -319,3 +320,5 @@ Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `
 | 2026-12-17 | P8. Konflikt ma przyciski „Kopiuj moje zmiany” i „Otwórz ponownie”. Nowe pole z kodu ma też informację nad polami, bo pole może być daleko w dół strony | projektant, do weta |
 | 2026-12-17 | Plan wdrożenia zaakceptowany. Zmiana: stronę (U1) pisze Grok 4.7 zamiast Sonnet 5.5 | użytkownik |
 | 2026-12-17 | Makieta A zaakceptowana z P7 i P8. Zmiana: przy za długim polu czerwona ramka tylko na karcie, nie na polu tekstowym | użytkownik |
+| 2026-12-17 | Wdrożenie: zadanie `F4.questions` (doszło po makiecie) dostaje pole „Pytania do sprzedawcy” (`questions`) w obszarze Opisy, wartość początkowa `QUESTIONS_RULES` | użytkownik |
+| 2026-12-17 | Wdrożenie: zdjęcia dwa pola jak w planie. Miniaturka = wspólne linie `PHOTOS_RULES` + linia o miniaturce. Zdjęcie w użyciu = wspólne linie + linia o zdjęciu w użyciu + „Propozycje scen:” + `SCENES_RULES`. Wiadomości zadań F5 z wartościami początkowymi zmieniają się (wyjątek od K1 i zasady „różnica zero linii”), F5 nie wysłało nic do prawdziwego modelu | użytkownik |

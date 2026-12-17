@@ -307,7 +307,7 @@ Po każdej scalonej części `typecheck` i `test:unit`, po ostatniej pełne `npm
 - zmiana stanu z 0 na 3: jedna nowa oferta z VAT i fakturą,
 - ceny, dostępność i edycja oferty wystawionej wcześniej działają jak przedtem.
 
-Ograniczenia sandboxa: oferty zostają nieaktywne, a kolor „brak” bywa odrzucany. Synchronizacji ofert **nie uruchamiaj**, potrafi wyzerować stany (`docs/NOTES.md`).
+Ograniczenia sandboxa: oferty zostają nieaktywne. Synchronizacji ofert **nie uruchamiaj**, potrafi wyzerować stany (`docs/NOTES.md`).
 
 **Odbiór:** użytkownik wystawia model ze starego formularza i patrzy na „Akcje w tle”.
 

@@ -632,12 +632,6 @@
                   "values": [
                     "piaskowy"
                   ]
-                },
-                {
-                  "name": "Kolor dodatkowy",
-                  "values": [
-                    "brak"
-                  ]
                 }
               ]
             },
@@ -783,12 +777,6 @@
                   "name": "Odcień",
                   "values": [
                     "piaskowy"
-                  ]
-                },
-                {
-                  "name": "Kolor dodatkowy",
-                  "values": [
-                    "brak"
                   ]
                 }
               ]

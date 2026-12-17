@@ -45,7 +45,8 @@ export function mergeAllegroParameters(
 }
 
 /**
- * Dodaje brakujące parametry Allegro do listy i decyduje o ich nazwach na podstawie rootCategory
+ * Adds the parameters that come from the variant, the size and the offer; names depend on rootCategory. A parameter
+ * without a value is left out, never filled with a placeholder such as "brak": Allegro refuses values outside its list.
  */
 export function addMissingAllegroParameters(
   formattedProductParameters: AllegroOfferParameters,
@@ -58,8 +59,8 @@ export function addMissingAllegroParameters(
   const formattedManufacturerCode = `${manufacturerCode} ${getColorVariantName(
     colorVariant,
   )}`;
-  const shadeValue = colorVariant.shade ?? "";
-  const additionalColorValue = colorVariant.additionalColor ?? "brak";
+  const shadeValue = colorVariant.shade;
+  const additionalColorValue = colorVariant.additionalColor;
 
   const sizeParameterName =
     rootCategory === "obuwie dziecięce" ? "Rozmiar (new)" : "Rozmiar";

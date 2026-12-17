@@ -190,6 +190,8 @@ export type OrderStatusCount = {
   allegro: number;
 };
 
+// Only returns that still need work. Allegro gives no date of finishing or rejecting a return, so the closed ones
+// could only be counted for the whole 30-day window of the query, which buried the open ones.
 const RETURN_BUCKETS = [
   { key: "created", label: "Zgłoszone", statuses: ["CREATED"] },
   { key: "dispatched", label: "Nadane", statuses: ["DISPATCHED"] },
@@ -199,17 +201,6 @@ const RETURN_BUCKETS = [
     label: "Doręczone",
     statuses: ["DELIVERED", "WAREHOUSE_DELIVERED", "WAREHOUSE_VERIFICATION"],
   },
-  {
-    key: "finished",
-    label: "Zrealizowane",
-    statuses: [
-      "FINISHED",
-      "FINISHED_APT",
-      "COMMISSION_REFUND_CLAIMED",
-      "COMMISSION_REFUNDED",
-    ],
-  },
-  { key: "rejected", label: "Anulowane", statuses: ["REJECTED"] },
 ] as const satisfies readonly {
   key: string;
   label: string;

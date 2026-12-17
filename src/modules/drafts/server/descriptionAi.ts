@@ -270,11 +270,12 @@ export async function runDescriptionAuto(
     return result;
 
   const questionsKey = descriptionQuestionsSubjectKey(draft.id);
+  const keysOf = (sections: Array<{ sectionId: string }>) =>
+    sections.map(({ sectionId }) => descriptionSubjectKey(draft.id, sectionId));
   const asked = await askedProposals(actor, [
     questionsKey,
-    ...autoSections(draft, phase, new Set()).map(({ sectionId }) =>
-      descriptionSubjectKey(draft.id, sectionId),
-    ),
+    ...keysOf(autoSections(draft, "start", new Set())),
+    ...keysOf(autoSections(draft, "texts", new Set())),
   ]);
   const generations = autoSections(draft, phase, asked).map(
     ({ sectionId, command }) => ({
@@ -283,7 +284,12 @@ export async function runDescriptionAuto(
         requestSectionText(actor, draft, { sectionId, command, request: "" }),
     }),
   );
-  if (phase === "start" && !asked.has(questionsKey))
+  // Answers that no text would use are not worth a call, e.g. after an import of the description.
+  if (
+    phase === "start" &&
+    !asked.has(questionsKey) &&
+    autoSections(draft, "texts", asked).length > 0
+  )
     generations.unshift({
       subjectKey: questionsKey,
       request: () => requestQuestions(actor, draft, questionsKey),

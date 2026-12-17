@@ -445,6 +445,12 @@ describe("AI descriptions", () => {
     await describedDraft({ doneStages: ["basics", "photos"] });
     expect(await auto("start")).toEqual(nothing);
 
+    // Answers that no text would use, e.g. after an import, are not asked for.
+    await describedDraft({
+      description: [section("s-imported", "<p>Z importu.</p>", "sales")],
+    });
+    expect(await auto("start")).toEqual(nothing);
+
     await describedDraft({
       description: [
         section("s-sales", "", "sales"),
@@ -463,7 +469,10 @@ describe("AI descriptions", () => {
     // A limit starts nothing and leaves no mark, so another entry tries again.
     await describedDraft({
       parameters: { required: { "Kod producenta": CODE }, optional: {} },
-      description: [section("s-new-spec", "", "specification")],
+      description: [
+        section("s-new-spec", "", "specification"),
+        section("s-new-sales", "", "sales"),
+      ],
     });
     const tired = await panelUser("Ola");
     await pastUsage(tired, 5);

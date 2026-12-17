@@ -15,14 +15,19 @@ export function gapLabel(count: number): string {
   return `… ${count} ${word} bez zmian`;
 }
 
+/** An empty field is no lines. `"".split("\n")` is `[""]`, a blank "−" line. */
+function linesOf(text: string): string[] {
+  return text === "" ? [] : text.split("\n");
+}
+
 /**
  * Line diff of two rule texts (LCS). `"same"` when nothing differs.
  * One unchanged line stays on each side of a change; a longer run becomes a gap.
  */
 export function diffLines(before: string, after: string): DiffRow[] | "same" {
   if (before === after) return "same";
-  const older = before.split("\n");
-  const newer = after.split("\n");
+  const older = linesOf(before);
+  const newer = linesOf(after);
   const rows = older.length;
   const cols = newer.length;
   const score = Array.from({ length: rows + 1 }, () =>

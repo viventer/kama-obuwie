@@ -146,7 +146,12 @@ export async function findSimilarProducts(
       const data = doc.data() as Partial<ProductWithId>;
       return {
         brand: brandKey(data.brand),
-        offerId: Object.values(data.offersIds ?? {})[0] ?? "",
+        // Old products may hold something else than an id, e.g. an array under AL1 (docs/NOTES.md).
+        offerId:
+          Object.values(data.offersIds ?? {}).find(
+            (id: unknown): id is string =>
+              typeof id === "string" && id.trim() !== "",
+          ) ?? "",
         description: data.description,
         createdAt: doc.createTime.toMillis(),
       };

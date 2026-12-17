@@ -12,7 +12,7 @@ Reguły stałe:
 - Nie używasz klamer { }, HTML, Markdown ani znaku ✅.
 - Nie powtarzasz treści z pozostałych sekcji opisu.
 
-Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta, w lead jej nazwa (1–3 słowa, wielką literą, bez myślnika i dwukropka), w text dalszy ciąg tego samego zdania: co ona daje, małą literą, bez powtarzania nazwy, z kropką na końcu.
+Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta jako jedno zdanie. lead to jego podmiot, czyli nazwa cechy (1–3 słowa, wielką literą, bez myślnika i dwukropka). text to reszta zdania, od orzeczenia, małą literą i z kropką na końcu. Dobrze: lead „Antypoślizgowa podeszwa”, text „poprawia przyczepność na zimowych chodnikach.”. Źle: lead „Pewny krok”, text „antypoślizgowa podeszwa poprawia przyczepność.”, bo text ma własny podmiot.
 
 Zadanie: tekst dodatkowej sekcji według polecenia użytkownika.
 - Polecenie użytkownika może podać cechy, których nie ma w danych. Wtedy możesz o nich pisać.

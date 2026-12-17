@@ -157,9 +157,13 @@ export function useSectionProposal(
    * under the cursor, and the next letter would accept it.
    */
   const [belowN, setBelowN] = useState<number>();
+  /** Taken back with "Cofnij": a proposal again, though the server still has it as accepted. */
+  const [restoredN, setRestoredN] = useState<number>();
 
   const isTaken =
-    n !== undefined && (n === takenN || n === proposal.accepted?.n);
+    n !== undefined &&
+    n !== restoredN &&
+    (n === takenN || n === proposal.accepted?.n);
   const state = sectionText(section);
   const versionHtml = version ? sectionHtml(version, draft) : "";
 
@@ -232,6 +236,7 @@ export function useSectionProposal(
   const settle = (version: number, isAccepted: boolean) => {
     isAccepting.current = false;
     if (isAccepted) {
+      setRestoredN(undefined);
       changedHere.add(subjectKey);
       setTakenN(version);
       proposal.refresh();
@@ -249,6 +254,9 @@ export function useSectionProposal(
       run,
       showToast,
       isShown,
+      onRestored: (sectionIds) => {
+        if (sectionIds.includes(sectionId)) setRestoredN(version);
+      },
     });
     // Before the button goes, so the focus never falls on the page. Without a save it goes too, when the text is in the
     // section already and the proposal moves below it.
@@ -275,6 +283,7 @@ export function useSectionProposal(
   ) {
     const previous = textStateOf(section);
     setTakenN(version);
+    setRestoredN(undefined);
     if (place === "below") setEditing({ n: version, before: content ?? "" });
     newestContent.current = html;
     const isSaved = await write(html);
@@ -287,7 +296,10 @@ export function useSectionProposal(
       save,
       showToast,
       isShown,
-      onRestored: () => setEditing(undefined),
+      onRestored: () => {
+        setEditing(undefined);
+        setRestoredN(version);
+      },
     });
     if (isSaved) {
       const accepted = await run(
@@ -338,6 +350,7 @@ export function useSectionProposal(
     },
     hold: (version) => hold(version, "field"),
     settle,
+    restore: setRestoredN,
     focus: focusBar,
   };
   const handle = useRef(newestHandle);
@@ -393,13 +406,17 @@ export function useSectionProposal(
    * correction keeps the instruction of the shown version (K13).
    */
   const requestField = useRef<HTMLInputElement>(null);
+  const bar: AiProposalControls =
+    n !== undefined && n === restoredN && proposal.state === "ACCEPTED"
+      ? { ...proposal, state: "PROPOSAL" }
+      : proposal;
   const controls: AiProposalControls = isReading
-    ? { ...proposal, pending: true }
-    : !isBlocked || (proposal.state === "ERROR" && askedToFix.current)
-      ? proposal
-      : proposal.state === "PROPOSAL"
-        ? { ...proposal, regenerate: () => requestField.current?.focus() }
-        : { ...proposal, pending: true };
+    ? { ...bar, pending: true }
+    : !isBlocked || (bar.state === "ERROR" && askedToFix.current)
+      ? bar
+      : bar.state === "PROPOSAL"
+        ? { ...bar, regenerate: () => requestField.current?.focus() }
+        : { ...bar, pending: true };
 
   const choose = (value: DescriptionCommand) => {
     setRewriting(value === "rewrite");

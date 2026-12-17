@@ -41,6 +41,8 @@ export type SectionHandle = {
   /** The version is being accepted. */
   hold(n: number): void;
   settle(n: number, isAccepted: boolean): void;
+  /** "Cofnij" took the accepted text back, so the version is a proposal again. */
+  restore(n: number): void;
   focus(): void;
 };
 
@@ -128,12 +130,14 @@ export async function acceptProposedTexts({
   run,
   showToast,
   isShown,
+  onRestored,
 }: {
   picks: { sectionId: string; n: number; html: string }[];
   stage: StageProps<"description">;
   run: ReturnType<typeof useRunAction>;
   showToast: Toast;
   isShown: { readonly current: boolean };
+  onRestored(sectionIds: string[]): void;
 }): Promise<string[]> {
   const { draft, save, flush } = stage;
   const written: string[] = [];
@@ -167,6 +171,7 @@ export async function acceptProposedTexts({
       isShown,
       onRestored: (sectionIds) => {
         for (const id of sectionIds) undone.add(id);
+        onRestored(sectionIds);
       },
     });
 

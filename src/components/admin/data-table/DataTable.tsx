@@ -23,7 +23,8 @@ import {
   getDataTableColumns,
   TableAction,
 } from "@/components/admin/data-table/columns";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -31,7 +32,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -329,7 +329,6 @@ export function DataTable<T extends { id: string }>({
         <div className="space-x-2">
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -337,7 +336,6 @@ export function DataTable<T extends { id: string }>({
           </Button>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >

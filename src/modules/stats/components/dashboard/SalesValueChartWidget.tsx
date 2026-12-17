@@ -11,6 +11,10 @@ import {
   YAxis,
 } from "recharts";
 import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
+import {
   ChartConfig,
   ChartContainer,
   ChartLegend,
@@ -18,7 +22,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import {
   buildSalesChartSeries,
@@ -75,7 +78,6 @@ export default function SalesValueChartWidget({
         <div className="flex flex-wrap justify-end gap-2">
           <ToggleGroup
             type="single"
-            size="sm"
             variant="outline"
             value={mode}
             onValueChange={(value) => {
@@ -87,7 +89,6 @@ export default function SalesValueChartWidget({
           </ToggleGroup>
           <ToggleGroup
             type="single"
-            size="sm"
             variant="outline"
             value={String(range)}
             onValueChange={(value) => {

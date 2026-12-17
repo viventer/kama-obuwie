@@ -1,7 +1,7 @@
 "use client";
 
 import { useFullPageLoading } from "@/components/admin/FullPageLoader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { cn } from "@/lib/utils";
 import { createPhotosArchiveAction } from "@/modules/catalog/actions";

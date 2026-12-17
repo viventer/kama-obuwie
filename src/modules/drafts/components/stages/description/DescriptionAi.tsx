@@ -2,7 +2,7 @@
 
 import { CheckCheck, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { sectionText } from "@/modules/drafts/description";
@@ -111,7 +111,6 @@ export default function DescriptionAi({
       )}
       {(accepting !== null || picks.length > 0) && (
         <AcceptButton
-          size="default"
           data-accept="all"
           off={accepting !== null}
           onClick={() => void acceptAll()}

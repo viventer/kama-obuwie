@@ -9,8 +9,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRef } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { sectionName, sectionText } from "@/modules/drafts/description";
@@ -142,7 +142,7 @@ export default function SectionCard({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={`Przesuń wyżej: ${name}`}
               title={`Przesuń wyżej: ${name}`}
               disabled={isListClosed || index === 0}
@@ -154,7 +154,7 @@ export default function SectionCard({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={`Przesuń niżej: ${name}`}
               title={`Przesuń niżej: ${name}`}
               disabled={isListClosed || index === draft.description.length - 1}
@@ -165,7 +165,7 @@ export default function SectionCard({
             </Button>
             {section.kind === "size" ? (
               <span
-                className="flex size-9 items-center justify-center"
+                className="flex size-8 items-center justify-center"
                 title="Rozmiarówki nie można usunąć"
               >
                 <Lock
@@ -178,7 +178,7 @@ export default function SectionCard({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 aria-label={`Usuń sekcję: ${name}`}
                 title={`Usuń sekcję: ${name}`}
                 disabled={isListClosed}

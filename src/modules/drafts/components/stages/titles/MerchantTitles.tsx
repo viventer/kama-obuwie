@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Input } from "@/components/admin/ui/input";
 import {
   Card,
   CardContent,
@@ -9,7 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { variantName } from "@/modules/drafts/colors";
 import {

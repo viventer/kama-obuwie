@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
@@ -297,9 +297,7 @@ export default function IdentityDialog({
         {failed && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-destructive">
             Nie udało się sprawdzić, czy taki model już istnieje.
-            <Button size="sm" onClick={existingModels.retry}>
-              Spróbuj ponownie
-            </Button>
+            <Button onClick={existingModels.retry}>Spróbuj ponownie</Button>
           </p>
         )}
         {refusal && (

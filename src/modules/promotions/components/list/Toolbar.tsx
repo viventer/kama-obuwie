@@ -1,8 +1,11 @@
 import { RefreshCw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export type First = "proposed" | "chosen";
 
@@ -44,7 +47,6 @@ export default function Toolbar({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => {
               onFilter("");
               document.getElementById("minimum-orders")?.focus();
@@ -78,7 +80,7 @@ export default function Toolbar({
           </ToggleGroupItem>
         </ToggleGroup>
         {canRearrange && (
-          <Button type="button" variant="ghost" size="sm" onClick={onRearrange}>
+          <Button type="button" variant="ghost" onClick={onRearrange}>
             <RefreshCw aria-hidden="true" />
             Ułóż ponownie
           </Button>

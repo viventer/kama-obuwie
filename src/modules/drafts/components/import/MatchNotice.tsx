@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, CircleAlert, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { isSameColor, variantName } from "@/modules/drafts/colors";
 import type { ExistingModel } from "@/modules/drafts/importRules";
 import { modelKey } from "@/modules/drafts/modelKey";
@@ -82,7 +82,7 @@ export default function MatchNotice({
         <span className="flex-1">
           Nie udało się sprawdzić, czy model {modelName(card)} już istnieje.
         </span>
-        <Button size="sm" onClick={() => state.retryLookup(card)}>
+        <Button onClick={() => state.retryLookup(card)}>
           Spróbuj ponownie
         </Button>
       </Alert>
@@ -110,12 +110,7 @@ export default function MatchNotice({
     state.change((cards) => setDecision(cards, card.id, next));
   const disabled = state.isReadOnly;
   const change = (
-    <Button
-      variant="link"
-      size="sm"
-      disabled={disabled}
-      onClick={() => decide(null)}
-    >
+    <Button variant="link" disabled={disabled} onClick={() => decide(null)}>
       Zmień
     </Button>
   );
@@ -197,7 +192,6 @@ export default function MatchNotice({
           </span>
           <Button
             variant="important"
-            size="sm"
             disabled={disabled}
             onClick={() => {
               if (option.kind === "import")
@@ -222,7 +216,6 @@ export default function MatchNotice({
       ))}
       <Button
         variant="link"
-        size="sm"
         disabled={disabled}
         onClick={() => decide({ kind: "separate" })}
       >

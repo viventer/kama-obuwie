@@ -2,15 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
-import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Button } from "@/components/admin/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
+import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
 import type { Order } from "@/modules/orders/schemas";
 import { createInpostShipmentAction } from "../actions";
@@ -118,11 +118,7 @@ export default function CreateLabelForm({
                       </SelectTrigger>
                       <SelectContent>
                         {LOCKER_SIZES.map((option) => (
-                          <SelectItem
-                            className="text-base"
-                            key={option.value}
-                            value={option.value}
-                          >
+                          <SelectItem key={option.value} value={option.value}>
                             {option.label}
                           </SelectItem>
                         ))}

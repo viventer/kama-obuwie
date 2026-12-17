@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -216,7 +216,6 @@ export default function BackgroundActions() {
           <Button
             asChild
             variant="ghost"
-            size="sm"
             className="mt-1 px-2"
             onClick={() => setOpen(false)}
           >

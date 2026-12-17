@@ -2,8 +2,8 @@
 
 import { ExternalLink, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { disableRenewalAction } from "@/modules/promotions/actions";
@@ -80,7 +80,6 @@ export default function RenewalWarnings({
               {renewal.source === "panel" ? (
                 <Button
                   type="button"
-                  size="sm"
                   variant="destructive"
                   disabled={busy.has(renewal.offerId)}
                   aria-label={`Ponów wyłączenie odnowienia: ${renewal.name}`}
@@ -95,7 +94,7 @@ export default function RenewalWarnings({
                   Ponów wyłączenie odnowienia
                 </Button>
               ) : (
-                <Button asChild size="sm" variant="outline">
+                <Button asChild variant="outline">
                   <a href={SALES_CENTER} target="_blank" rel="noreferrer">
                     Otwórz Sales Center
                     <span className="sr-only">: {renewal.name}</span>

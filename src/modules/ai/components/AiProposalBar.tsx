@@ -19,8 +19,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { cn } from "@/lib/utils";
 import { activeLimit } from "@/modules/ai/hooks/proposalState";
 import type { AiProposalControls } from "@/modules/ai/hooks/useAiProposal";
@@ -258,7 +258,6 @@ function Controls({
   const regenerate = (
     <>
       <ActionButton
-        size="sm"
         variant="ghost"
         off={generateBlocked}
         onClick={proposal.regenerate}
@@ -278,11 +277,7 @@ function Controls({
           icon={<CircleAlert aria-hidden />}
           actions={
             <>
-              <ActionButton
-                size="sm"
-                off={generateBlocked}
-                onClick={proposal.generate}
-              >
+              <ActionButton off={generateBlocked} onClick={proposal.generate}>
                 <RefreshCw aria-hidden />
                 Spróbuj ponownie
               </ActionButton>
@@ -321,11 +316,7 @@ function Controls({
   } else {
     left = (
       <>
-        <ActionButton
-          size="sm"
-          off={generateBlocked}
-          onClick={proposal.generate}
-        >
+        <ActionButton off={generateBlocked} onClick={proposal.generate}>
           <Sparkles aria-hidden />
           {label}
         </ActionButton>
@@ -416,7 +407,7 @@ function FixRow({
           }
         }}
       />
-      <ActionButton size="sm" off={!canSend} onClick={send}>
+      <ActionButton off={!canSend} onClick={send}>
         <WandSparkles aria-hidden />
         Popraw
       </ActionButton>
@@ -435,7 +426,7 @@ function VersionSwitcher({ proposal }: { proposal: AiProposalControls }) {
     <div className="ml-auto inline-flex items-center gap-1">
       <ActionButton
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         className="size-8"
         aria-label="Poprzednia wersja"
         off={!previous}
@@ -448,7 +439,7 @@ function VersionSwitcher({ proposal }: { proposal: AiProposalControls }) {
       </span>
       <ActionButton
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         className="size-8"
         aria-label="Następna wersja"
         off={!next}

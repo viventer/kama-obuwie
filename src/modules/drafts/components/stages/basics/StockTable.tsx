@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/admin/ui/input";
 import type { DraftStock } from "@/modules/drafts/schemas";
 import type { StageField } from "@/modules/drafts/stages";
 

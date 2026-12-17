@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import type { CardStage, DraftStage } from "@/modules/drafts/schemas";
 import { STAGE_LABELS, type StageProblem } from "@/modules/drafts/stages";
 import { focusField } from "./focusField";
@@ -55,7 +55,6 @@ export default function StageFooter({
             <Check aria-hidden className="size-4" /> Etap gotowy
             <Button
               variant="link"
-              size="sm"
               aria-disabled={isSaving}
               onClick={() => setDone(false)}
             >

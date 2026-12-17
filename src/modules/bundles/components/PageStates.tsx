@@ -1,6 +1,6 @@
 import { CheckCheck, LoaderCircle, Package, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SPIN } from "@/modules/background-actions/components/list/status";
 
@@ -123,7 +123,7 @@ export function CheckFailedNotice({
         </span>{" "}
         {tried} Poniżej są propozycje sprawdzone {checkedAt}.
       </span>
-      <Button type="button" size="sm" onClick={onRetry}>
+      <Button type="button" onClick={onRetry}>
         Spróbuj ponownie
       </Button>
     </Alert>

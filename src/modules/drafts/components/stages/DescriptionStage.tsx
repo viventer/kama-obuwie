@@ -2,8 +2,8 @@
 
 import { Download, Plus } from "lucide-react";
 import { useCallback, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { allegroParametersToSkip } from "@/modules/catalog/constants";
 import {
@@ -140,7 +140,6 @@ export default function DescriptionStage(props: StageProps<"description">) {
           </span>
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={isClosed}
             onClick={restore}
@@ -173,7 +172,6 @@ export default function DescriptionStage(props: StageProps<"description">) {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 aria-label={
                   index === 0
                     ? "Wstaw sekcję na początku"

@@ -2,15 +2,15 @@
 
 import { Sparkles, TriangleAlert } from "lucide-react";
 import { type ComponentProps, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
 import { cn } from "@/lib/utils";
 import AiProposalBar from "@/modules/ai/components/AiProposalBar";
 import {
@@ -41,7 +41,6 @@ export function AcceptButton({
   return (
     <Button
       type="button"
-      size="sm"
       aria-disabled={off || undefined}
       className={cn(off && "pointer-events-none opacity-50", className)}
       onClick={off ? undefined : onClick}

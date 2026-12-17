@@ -2,7 +2,11 @@
 
 import { Check, Info } from "lucide-react";
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import {
   Card,
   CardContent,
@@ -11,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
 import { hasValue } from "@/modules/drafts/parameters";
 import type { ParameterQuestion } from "@/modules/drafts/parametersProposal";
@@ -161,7 +164,6 @@ function Question({
                   ))}
                 <Button
                   type="button"
-                  size="sm"
                   variant="ghost"
                   aria-expanded={showsList}
                   aria-label={`Inna wartość: ${name}`}

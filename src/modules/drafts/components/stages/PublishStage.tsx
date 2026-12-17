@@ -13,8 +13,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { repeatedColorNames } from "@/modules/drafts/colors";
 import {
   type CardStage,
@@ -134,11 +134,7 @@ export default function PublishStage(props: StageProps<"publish">) {
           {!saleTerms && (
             <Alert role="status" className="flex-wrap">
               <span>Allegro nie podało listy warunków.</span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => router.refresh()}
-              >
+              <Button variant="outline" onClick={() => router.refresh()}>
                 Spróbuj ponownie
               </Button>
             </Alert>
@@ -166,11 +162,7 @@ export default function PublishStage(props: StageProps<"publish">) {
           <h2 className="font-medium">
             {only ? "Oferty modelu" : "Co powstanie"}
           </h2>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsPreviewed(true)}
-          >
+          <Button variant="outline" onClick={() => setIsPreviewed(true)}>
             <Search aria-hidden /> Podgląd oferty
           </Button>
         </div>
@@ -213,7 +205,7 @@ function Blockers({ draft, context, openStage }: StageProps<"publish">) {
             Ten kolor można wystawić dopiero po wystawieniu modelu{" "}
             {modelName(draft)}.
           </span>
-          <Button asChild size="sm" variant="outline">
+          <Button asChild variant="outline">
             <Link href={`/admin-panel/drafts/${draft.waitsForDraft}`}>
               Otwórz model
             </Link>
@@ -461,7 +453,6 @@ function PublishButton({
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button
-        size="lg"
         variant="important"
         disabled={disabled || !isReady}
         aria-disabled={isPublishing}

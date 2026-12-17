@@ -1,8 +1,8 @@
 "use client";
 
 import { Info, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { findOtherColorName } from "@/modules/drafts/colors";
 import type { DraftColor, DraftSection } from "@/modules/drafts/schemas";
 import SectionText from "./SectionText";
@@ -66,7 +66,6 @@ export default function TextBlock({
           </div>
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={disabled}
             onClick={onChecked}

@@ -3,7 +3,7 @@
 import { LoaderCircle, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { ACTIONS_PAGE } from "@/modules/background-actions/components/indicator/logic";
 import ActionBlock from "@/modules/background-actions/components/list/ActionBlock";
 import { StaleBanner } from "@/modules/background-actions/components/list/PageStates";

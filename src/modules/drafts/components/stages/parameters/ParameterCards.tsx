@@ -2,8 +2,8 @@
 
 import { LoaderCircle } from "lucide-react";
 import { type RefObject, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { allegroParametersToSkip } from "@/modules/catalog/constants";
 import { parametersSubjectKey } from "@/modules/drafts/parametersProposal";
 import { inheritsModel } from "@/modules/drafts/stages";
@@ -83,7 +83,6 @@ function SilentAllegro({
         <span className="grow">Nie udało się pobrać parametrów z Allegro.</span>
         <Button
           type="button"
-          size="sm"
           variant="outline"
           disabled={isAsking}
           onClick={() => {

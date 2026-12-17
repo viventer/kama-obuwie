@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import LinkText from "@/components/admin/LinkText";
+import { Button } from "@/components/admin/ui/button";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { formatDate } from "@/lib/utils";
 import { Order } from "../schemas";

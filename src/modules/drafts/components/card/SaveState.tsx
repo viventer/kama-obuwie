@@ -1,5 +1,5 @@
 import { Check, CircleAlert, LoaderCircle, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import type { SaveStatus } from "@/modules/drafts/saveQueue";
 
 export default function SaveState({
@@ -20,9 +20,7 @@ export default function SaveState({
       >
         <CircleAlert aria-hidden className="size-4 shrink-0" />
         Nie zapisano ostatniej zmiany. {status.message}
-        <Button size="sm" onClick={onRetry}>
-          Spróbuj ponownie
-        </Button>
+        <Button onClick={onRetry}>Spróbuj ponownie</Button>
       </div>
     );
   const [Icon, text] =

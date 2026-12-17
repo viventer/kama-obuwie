@@ -9,7 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { onlyWarnings } from "@/modules/background-actions/components/indicator/logic";
 import {
   dayAndClock,
@@ -179,7 +179,6 @@ export function ActionBand({
           {action.result && n.succeeded > 0 && (
             <Button
               asChild
-              size="sm"
               variant={action.state === "succeeded" ? "default" : "outline"}
             >
               <a
@@ -196,7 +195,6 @@ export function ActionBand({
           {action.state === "running" && n.waiting > 0 && (
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label("Zatrzymaj")}
@@ -209,7 +207,6 @@ export function ActionBand({
           {n.skipped > 0 && action.state !== "running" && (
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label(`Uruchom pominięte (${n.skipped})`)}
@@ -222,7 +219,6 @@ export function ActionBand({
           {n.transient > 0 && n.total > 1 && action.state !== "resolved" && (
             <Button
               type="button"
-              size="sm"
               variant={n.transient > 1 ? "important" : "outline"}
               disabled={busy}
               aria-label={label(`Ponów nieudane (${n.transient})`)}
@@ -235,7 +231,6 @@ export function ActionBand({
           {action.state === "failed" && (
             <Button
               type="button"
-              size="sm"
               variant="ghost"
               disabled={busy}
               aria-label={label("Oznacz jako załatwione")}

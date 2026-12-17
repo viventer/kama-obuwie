@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import type { Season } from "@/modules/catalog/schemas";
 import {
   type Candidate,
@@ -147,7 +147,6 @@ export default function ProposalDetails({
                       id={changeButtonId(key, category, index)}
                       type="button"
                       variant="ghost"
-                      size="sm"
                       className={INERT}
                       aria-disabled={saving}
                       aria-label={`Zmień ${chosen.name} ${context}`}
@@ -166,7 +165,6 @@ export default function ProposalDetails({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
                       className={INERT}
                       aria-disabled={saving}
                       aria-label={`Usuń ${chosen.name} ${context}`}
@@ -188,7 +186,6 @@ export default function ProposalDetails({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 className={`-ml-2.5 w-fit ${INERT}`}
                 aria-disabled={saving}
                 aria-label={`Dodaj drugi model, ${categoryName}, ${context}`}
@@ -208,7 +205,6 @@ export default function ProposalDetails({
           <Button
             id={addCategoryId(key)}
             type="button"
-            size="sm"
             className={`w-fit ${INERT}`}
             aria-disabled={saving}
             aria-label={`Dodaj kategorię ${context}`}

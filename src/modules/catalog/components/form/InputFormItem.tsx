@@ -1,6 +1,6 @@
 import { ChangeEventHandler } from "react";
+import { Input } from "@/components/admin/ui/input";
 import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 
 export default function InputFormItem({
   label,

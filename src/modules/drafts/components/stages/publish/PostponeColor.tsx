@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { variantName } from "@/modules/drafts/colors";
 import { openModel } from "@/modules/drafts/components/card/openModels";
@@ -64,7 +64,6 @@ export default function PostponeColor({
     // A disabled button shows no title, so the reason is on the box around it.
     <span title={title}>
       <Button
-        size="sm"
         variant="ghost"
         aria-label={`Odłóż kolor ${name}`}
         disabled={disabled || isLast || isUploading}

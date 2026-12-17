@@ -17,8 +17,8 @@ import {
   useState,
   useTransition,
 } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
@@ -99,13 +99,7 @@ function TakeAllNotice({
         rabat założony ręcznie. Automat ich nie zmieni, dopóki go nie
         przejmiesz.
       </p>
-      <Button
-        ref={ref}
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onTakeAll}
-      >
+      <Button ref={ref} type="button" variant="outline" onClick={onTakeAll}>
         Przejmij wszystkie ({count})
       </Button>
     </Alert>
@@ -399,7 +393,6 @@ export default function QuantityDiscountsScreen({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => startRereading(() => router.refresh())}
           >
             Sprawdź ponownie
@@ -410,7 +403,7 @@ export default function QuantityDiscountsScreen({
         <Alert variant="destructive" role="alert">
           <CircleAlert aria-hidden />
           <p className="flex-1">{failure}</p>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link href={ACTIONS_PAGE}>Akcje w tle</Link>
           </Button>
         </Alert>

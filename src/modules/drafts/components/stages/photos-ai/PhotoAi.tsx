@@ -2,8 +2,8 @@
 
 import { CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import {
   type AiProposalControls,
@@ -242,7 +242,6 @@ function ColorAi(props: ColorProps) {
         {KINDS.map((kind) => (
           <Button
             key={kind}
-            size="sm"
             variant="outline"
             className="h-7 w-full px-1 text-xs"
             data-ai-add={`${color.id} ${kind}`}
@@ -317,7 +316,6 @@ function ProposalTile({
           {text}
           {!isMaking && (
             <Button
-              size="sm"
               variant="outline"
               className="pointer-events-auto h-6 px-2 text-xs aria-disabled:opacity-50"
               aria-label={`Anuluj: ${label}, ${colorName}`}

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import LinkText from "@/components/admin/LinkText";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { getImageUrl } from "@/lib/image-url";
 import { EditProductDescriptionForm } from "@/modules/catalog/components/description/EditProductDescriptionForm";
 import { getProduct } from "@/modules/catalog/server/queries";

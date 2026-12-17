@@ -1,6 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react";
 import LinkText from "@/components/admin/LinkText";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Card,
   CardContent,

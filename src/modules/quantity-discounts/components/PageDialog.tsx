@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { buttonVariants } from "@/components/admin/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 import type { CategoryPlan } from "@/modules/quantity-discounts/plan";
 import type { QuantityDiscountsTable } from "@/modules/quantity-discounts/schemas";
 import type { CategoryRow } from "./CategoryTable";
@@ -197,7 +197,9 @@ export default function PageDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{action ? "Anuluj" : "Zamknij"}</AlertDialogCancel>
+          <AlertDialogCancel className={buttonVariants({ variant: "outline" })}>
+            {action ? "Anuluj" : "Zamknij"}
+          </AlertDialogCancel>
           {action && (
             <AlertDialogAction
               className={buttonVariants({ variant: "important" })}

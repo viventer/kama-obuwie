@@ -9,7 +9,7 @@ src/app/            # trasy: strony, layouty, route handlery. Bez logiki bizneso
 src/modules/<m>/    # catalog, offers, orders, checkout, shipping, returns, stats, storefront, promotions, quantity-discounts, bundles, drafts, background-actions, ai
 src/integrations/   # klienci zewnętrznych API: allegro, p24, inpost, gmc, resend, ai, cutout. Nie znają modułów
 src/server/         # wspólny kod serwera: sesja i uprawnienia, env, Firestore, Redis, createAction, błędy, silnik akcji w tle, silnik AI
-src/components/     # ui (shadcn), części wspólne panelu i sklepu, providery
+src/components/     # ui (shadcn), admin/ui (przyciski i pola panelu, 32 px), części wspólne panelu i sklepu, providery
 src/hooks, src/lib  # wspólne hooki i czyste funkcje, bez wiedzy o modułach
 ```
 

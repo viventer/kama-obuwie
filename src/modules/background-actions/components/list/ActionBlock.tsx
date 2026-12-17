@@ -2,7 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { ITEM_FORMS } from "@/modules/background-actions/format";
 import type {
   ActionItem,
@@ -299,7 +299,6 @@ export default function ActionBlock({
         <div className="border-t px-3.5 py-1.5 pl-10">
           <Button
             type="button"
-            size="sm"
             variant="ghost"
             aria-expanded={showAll}
             onClick={() => setShowAll(!showAll)}

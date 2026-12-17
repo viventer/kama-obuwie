@@ -19,6 +19,7 @@
       "!**/*.yaml"
     ]
   },
+  "plugins": ["./biome-plugins/panel-form-controls.grit"],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

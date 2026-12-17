@@ -3,8 +3,8 @@
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { useDraftCard } from "@/modules/drafts/hooks/useDraftCard";
@@ -263,7 +263,7 @@ export default function DraftCard({
         onOpenStage={openStage}
       />
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-4">
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-medium">
               {STAGE_LABELS[stage]}{" "}
@@ -277,7 +277,6 @@ export default function DraftCard({
               identityScope(draft) !== "none" && (
                 <Button
                   variant="ghost"
-                  size="sm"
                   aria-label="Zmień markę, kod i kolory"
                   onClick={() => setIsRenaming(true)}
                 >

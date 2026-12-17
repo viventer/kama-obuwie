@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { useCutouts } from "@/modules/drafts/components/cutout/CutoutProvider";
 import type { DraftPhotoView } from "@/modules/drafts/types";
 
@@ -51,7 +51,6 @@ export default function PhotoProcessing({
           )}
           {!(isTile && disabled) && (
             <Button
-              size="sm"
               className={`pointer-events-auto aria-disabled:opacity-50 ${isTile ? "h-6 px-2 text-xs" : ""}`}
               aria-label={`Ponów usuwanie tła: ${name}`}
               aria-disabled={busy.has(photo.id)}

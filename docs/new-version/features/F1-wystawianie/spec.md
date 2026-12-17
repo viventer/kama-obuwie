@@ -314,6 +314,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie | użytkownik (odbiór) |
 | 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
 | 2026-12-17 | Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr). Zmiana ceny zakupu przelicza ją, dopóki nikt jej nie zmienił ręcznie (jest pusta albo równa wyliczeniu z poprzedniej ceny zakupu). Zmiana ceny sugerowanej nie zmienia ceny zakupu | użytkownik (odbiór) |
+| 2026-12-17 | W całym panelu przyciski, pola, selecty, comboboksy i przełączniki mają jedną wysokość 32 px (`sm` z shadcn) i tekst 14 px (na wąskim ekranie 16 px, żeby iPhone nie przybliżał). Panel bierze je z `src/components/admin/ui`, sklep zostaje bez zmian | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

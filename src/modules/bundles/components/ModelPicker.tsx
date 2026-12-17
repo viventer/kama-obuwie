@@ -2,7 +2,8 @@
 
 import { LoaderCircle } from "lucide-react";
 import { memo, useDeferredValue, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { BAD, SPIN } from "@/modules/background-actions/components/list/status";
 import type { Season } from "@/modules/catalog/schemas";
@@ -53,7 +53,6 @@ const Option = memo(function Option({
       </span>
       <Button
         type="button"
-        size="sm"
         className="aria-disabled:cursor-default aria-disabled:opacity-50"
         aria-disabled={saving}
         aria-busy={busy}

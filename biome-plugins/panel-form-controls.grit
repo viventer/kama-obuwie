@@ -1,0 +1,9 @@
+language js
+
+`import $_ from $source` where {
+  $source <: r"[\"']@/components/ui/(?:button|input|select|toggle-group)[\"']",
+  $filename <: r".*src/(?:app/admin-panel|app/admin-auth|components/admin|modules/[a-z-]+/components)/.*",
+  not $filename <: r".*src/modules/(?:storefront|checkout)/.*",
+  not $filename <: r".*src/components/admin/(?:ui/.*|ConfirmDialog\.tsx|GlobalDialogWindow\.tsx)",
+  register_diagnostic(span=$source, message="In the admin panel import buttons and form fields from @/components/admin/ui: they share one height (32 px). The store keeps @/components/ui.")
+}

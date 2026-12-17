@@ -142,6 +142,8 @@ export function useDescriptionQuestions(
     isGenerating: isGenerating(proposal.state),
     hasFailed: hasFailed && emptyTexts.length > 0,
     questions: isAwaited ? unanswered : [],
+    /** Parametry lost "Gotowe" after the questions: the answers are saved, and the texts wait for a click. */
+    writesTexts: canRunAuto(draft),
     answer,
   };
 }

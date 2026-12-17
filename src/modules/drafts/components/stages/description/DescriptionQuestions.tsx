@@ -30,7 +30,7 @@ export default function DescriptionQuestions({
 }: StageProps<"description"> & {
   reports: Record<string, SectionReport>;
 }) {
-  const { isGenerating, hasFailed, questions, answer } =
+  const { isGenerating, hasFailed, questions, writesTexts, answer } =
     useDescriptionQuestions(stage, reports);
 
   if (isGenerating)
@@ -54,6 +54,7 @@ export default function DescriptionQuestions({
     <QuestionsForm
       questions={questions}
       readOnly={stage.disabled}
+      writesTexts={writesTexts}
       onAnswer={(answers) => {
         void answer(answers);
         // The form goes with its button, and the answers show below.
@@ -66,10 +67,12 @@ export default function DescriptionQuestions({
 function QuestionsForm({
   questions,
   readOnly,
+  writesTexts,
   onAnswer,
 }: {
   questions: DescriptionQuestion[];
   readOnly: boolean;
+  writesTexts: boolean;
   onAnswer(answers: AnsweredFact[]): void;
 }) {
   /** By topic. Nothing chosen or written means "nie wiem". */
@@ -116,8 +119,8 @@ function QuestionsForm({
           </div>
           {!readOnly && (
             <Button type="submit" className="self-start">
-              <Sparkles aria-hidden />
-              Zapisz i generuj
+              {writesTexts && <Sparkles aria-hidden />}
+              {writesTexts ? "Zapisz i generuj" : "Zapisz"}
             </Button>
           )}
         </form>

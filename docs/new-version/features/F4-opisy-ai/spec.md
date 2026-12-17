@@ -108,7 +108,7 @@ Decyzje użytkownika z 2026-12-17 (§10). Wzór: wtyczki, których używał do o
   Przykłady: „Czy ocieplenie jest gęste, czy to cienka warstwa?”, „Zamsz jest naturalny czy syntetyczny?”.
 - **Ustalenia do opisu.** Odpowiedzi zapisują się w szkicu. Lista nad sekcjami pokazuje je jako „temat: odpowiedź”, a każdą można poprawić albo usunąć. Dostają je wszystkie sekcje i kolejne generowania, więc AI nie pyta drugi raz. „Nie wiem” też jest ustaleniem: AI o to nie pyta i tej cechy nie używa. Ustalenia zmieniają tylko opis, nie etap Parametry. Liczą się jako pokrycie przy uwagach „Sprawdź”, tak jak własne polecenie.
 - **Dane (przyjęte przez K2 2026-12-17).** Pole `descriptionFacts` w szkicu: `{ topic ≤ 60 znaków, answer ≤ 300 znaków albo null dla „nie wiem” }[]`, najwyżej 20, w `ProductDraftSchema` z `.default([])`. Jest częścią danych etapu Opis (`StageDataSchemas.description = { description, descriptionFacts }`), więc zapisuje je autozapis karty. Import opisu z innego modelu go nie zmienia (`server/imports.ts`, `fixtures.ts`). Nowy kolor wystawionego modelu go nie potrzebuje, bo nie ma tam AI (K18). Nie trafia do publikacji ani do produktu. Zmiana ustaleń nie cofa „Gotowe” i nie trafia do `findStageProblems`. W poleceniu dla AI odpowiedzi przechodzą przez `untrusted`: to dane od osoby, a nie polecenia.
-- **Kiedy wdrażamy:** czeka na decyzję użytkownika, czy formularz wchodzi przed odbiorem wystawiania, czy osobno po nim. Pyta K2.
+- **Kiedy wdrażamy:** osobno, po odbiorze całego wystawiania (decyzja użytkownika 2026-12-17). Commit startowy wskaże K2.
 - **Ekran.** Wzorem jest formularz pytań z etapu Parametry. Bez makiety: odbiór na zrzutach z aplikacji.
 
 ## 4. Stany i ekran

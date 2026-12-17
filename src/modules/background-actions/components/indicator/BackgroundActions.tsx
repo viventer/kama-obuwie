@@ -18,7 +18,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/admin/ui/popover";
 import { dayAndClock, itemNounOf } from "@/modules/background-actions/format";
 import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
 import type { ActionSummary } from "@/server/background-actions/types";

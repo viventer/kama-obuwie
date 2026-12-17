@@ -24,14 +24,14 @@ import {
   TableAction,
 } from "@/components/admin/data-table/columns";
 import { Button } from "@/components/admin/ui/button";
-import { Input } from "@/components/admin/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/admin/ui/dropdown-menu";
+import { Input } from "@/components/admin/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,

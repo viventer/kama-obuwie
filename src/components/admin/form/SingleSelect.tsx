@@ -46,7 +46,7 @@ export default function SingleSelect({
               <SelectValue className="z-50" placeholder={placeholder} />
             </SelectTrigger>
           </FormControl>
-          <SelectContent className="bg-card border-primary">
+          <SelectContent>
             {availableOptions.map((option) => (
               <SelectItem
                 key={option.value}

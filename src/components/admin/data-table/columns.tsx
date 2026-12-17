@@ -6,7 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/admin/ui/dropdown-menu";
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { ColorVariant } from "@/modules/catalog/schemas";
 

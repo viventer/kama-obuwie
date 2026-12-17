@@ -9,7 +9,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/admin/ui/popover";
 import { CARD_STAGES, type CardStage } from "@/modules/drafts/schemas";
 import {
   STAGE_LABELS,

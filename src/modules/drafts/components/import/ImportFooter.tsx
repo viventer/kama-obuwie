@@ -7,7 +7,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/admin/ui/popover";
 import { cn } from "@/lib/utils";
 import {
   mergeColors,

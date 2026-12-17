@@ -1,5 +1,6 @@
-import { describe, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parametersTask } from "@/modules/drafts/server/parametersAi";
+import { buildTaskMessage } from "@/server/ai/task";
 import { expectPromptSnapshot } from "../../../support/aiPrompts";
 
 // The task lives next to the server code of F2, whose imports start the Firebase SDK. It gets a project that does not
@@ -46,5 +47,20 @@ describe("the prompt of F2.parameters", () => {
       withFeatures: true,
       images: ["drafts/photo/thumb.jpg"],
     });
+  });
+
+  it("has no brand line when the brand is empty", () => {
+    const { prompt } = buildTaskMessage(parametersTask, {
+      brand: "",
+      manufacturerCode: "14452",
+      colors: ["biały"],
+      category: "Sneakersy",
+      fields: [],
+      known: [],
+      withFeatures: false,
+      images: [],
+    });
+    expect(prompt).not.toContain("Marka:");
+    expect(prompt).toContain("Kod producenta: 14452");
   });
 });

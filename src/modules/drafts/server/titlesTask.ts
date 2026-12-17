@@ -43,7 +43,7 @@ Reguły stałe:
 export const titlesTask = defineAiTask({
   id: "F3.titles",
   feature: "F3",
-  version: 1,
+  version: 2,
   model: "titles",
   kind: "text",
   zeroDataRetention: false,
@@ -64,14 +64,19 @@ export const titlesTask = defineAiTask({
         "But",
         [
           `Kategoria: ${input.category}`,
-          `Marka: ${input.brand}`,
+          ...(input.brand.trim() ? [`Marka: ${input.brand}`] : []),
           `Kolor: ${input.color}`,
           ...input.facts.map(({ name, value }) => `${name}: ${value}`),
         ].join("\n"),
       ),
-      input.mentionBrand
-        ? "Marka: możesz ją podać."
-        : "Marka: nie podawaj jej w żadnym tytule.",
+      // A product without a brand has nothing to say about it.
+      ...(input.brand.trim()
+        ? [
+            input.mentionBrand
+              ? "Marka: możesz ją podać."
+              : "Marka: nie podawaj jej w żadnym tytule.",
+          ]
+        : []),
       input.mentionColor
         ? input.instruction === null
           ? "Kolor: kupujący często go szukają, więc podaj go co najmniej w jednym tytule, w formie pasującej do nazwy buta."

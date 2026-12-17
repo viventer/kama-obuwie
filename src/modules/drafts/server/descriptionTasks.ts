@@ -117,9 +117,11 @@ const shoeBlock = ({
 }: Pick<TextInput, "category" | "brand" | "facts">): string =>
   untrusted(
     "But",
-    [`Kategoria: ${category}`, `Marka: ${brand}`, ...facts.map(factLine)].join(
-      "\n",
-    ),
+    [
+      `Kategoria: ${category}`,
+      ...(brand.trim() ? [`Marka: ${brand}`] : []),
+      ...facts.map(factLine),
+    ].join("\n"),
   );
 
 /** No block without facts. */
@@ -187,10 +189,10 @@ const textTask = (command: TextCommand, version: number) =>
     check: refuseText,
   });
 
-export const salesTask = textTask("sales", 5);
-export const advantagesTask = textTask("advantages", 5);
-export const ownTask = textTask("own", 5);
-export const rewriteTask = textTask("rewrite", 5);
+export const salesTask = textTask("sales", 6);
+export const advantagesTask = textTask("advantages", 6);
+export const ownTask = textTask("own", 6);
+export const rewriteTask = textTask("rewrite", 6);
 
 /** Rules the owner changes (F12). */
 export const SPECIFICATION_RULES = `
@@ -249,7 +251,7 @@ Reguły stałe:
 export const questionsTask = defineAiTask({
   id: "F4.questions",
   feature: "F4",
-  version: 1,
+  version: 2,
   model: "descriptionQuestions",
   kind: "text",
   zeroDataRetention: false,

@@ -197,7 +197,10 @@ describe("AI descriptions", () => {
   });
 
   it("keeps the answer of the model plain text in h2, p and bold only (K4)", () => {
-    const answer = textOutput("own", "Pianka").parse({
+    const answer = textOutput("own", {
+      request: "Pianka",
+      currentText: null,
+    }).parse({
       heading: "✅ Pianka <EVA>",
       blocks: [
         {
@@ -222,13 +225,51 @@ describe("AI descriptions", () => {
     expect(rewriteTextOf(html)).toContain(
       "✅ **Lekkie** nie ciążą na stopach.",
     );
-    const answer = textOutput("rewrite", "krócej").parse({
+    const answer = textOutput("rewrite", {
+      request: "krócej",
+      currentText: rewriteTextOf(html),
+    }).parse({
       heading: "",
       blocks: [{ type: "ADVANTAGE", lead: "**Lekkie**", text: "nie ciążą." }],
     }) as TextVersion;
     expect(sectionHtml(answer, draftOf())).toContain(
       "<strong>Lekkie</strong> nie ciążą.",
     );
+  });
+
+  it("makes the call to action closing a sales text bold, also after a correction", () => {
+    const sales = sectionHtml(SALES, draftOf());
+    expect(sales).toBe(
+      "<h2>Wygoda na co dzień</h2><p>Lekkie botki do pracy i na spacer.</p><p><strong>Wybierz wygodę!</strong></p>",
+    );
+    expect(
+      sectionHtml(
+        version("sales", "Wygoda", [paragraph("Lekkie botki.")]),
+        draftOf(),
+      ),
+    ).toBe("<h2>Wygoda</h2><p>Lekkie botki.</p>");
+
+    const corrected = (currentText: string) =>
+      sectionHtml(
+        textOutput("rewrite", { request: "krócej", currentText }).parse({
+          heading: "Wygoda",
+          blocks: [
+            { type: "PARAGRAPH", lead: "", text: "Lekkie botki." },
+            { type: "PARAGRAPH", lead: "", text: "Wybierz je!" },
+          ],
+        }) as TextVersion,
+        draftOf(),
+      );
+    expect(corrected(rewriteTextOf(sales))).toContain(
+      "<p><strong>Wybierz je!</strong></p>",
+    );
+    // Without a bold closing line, e.g. an own section or a bold name of an advantage only.
+    expect(corrected("Wygoda\nLekkie botki.\nWybierz je!")).toContain(
+      "<p>Wybierz je!</p>",
+    );
+    expect(
+      corrected(rewriteTextOf(sectionHtml(ADVANTAGES, draftOf()))),
+    ).toContain("<p>Wybierz je!</p>");
   });
 
   it("refuses an answer nobody can use (K2, K4)", () => {

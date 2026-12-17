@@ -207,7 +207,7 @@ Jedna czysta funkcja zamienia wersję na HTML. Używa jej ekran i serwer.
 | Element | HTML |
 |---|---|
 | nagłówek | `<h2>…</h2>`, pomijany, gdy pusty |
-| `PARAGRAPH` | `<p>…</p>` |
+| `PARAGRAPH` | `<p>…</p>`. Ostatni akapit opisu sprzedażowego, czyli zachęta, gdy jest poza głównym akapitem: `<p><strong>…</strong></p>`. Po „Popraw obecny tekst” zachęta zostaje pogrubiona, gdy ostatni wiersz poprawianego tekstu był cały pogrubiony (`boldClosing` w zapisanej wersji) |
 | `ADVANTAGE` | `<p>✅ <strong>lead</strong> – text</p>`. Bez `lead`: `<p>✅ text</p>` |
 | specyfikacja | wiersze wpisane od razu przez F1 (nagłówek „Dane produktu”, rozmiar, długość wkładki, kolor), a po nich `<p>Nazwa: <strong>wartość jednostka</strong></p>`. Kilka wartości po przecinku |
 
@@ -343,6 +343,7 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 | 2026-12-17 | „Kożuch” i „kożuszek” na liście cech, przy których brak pokrycia daje uwagę | użytkownik |
 | 2026-12-17 | Po „Cofnij” przyjęta wersja wraca jako propozycja (w pustej sekcji w polu, inaczej pod tekstem). Do odświeżenia strony, bo serwer zostawia przyjęcie | użytkownik |
 | 2026-12-17 | Domyślna kolejność sekcji nowego wystawienia: specyfikacja, zalety, opis sprzedażowy, jak w ostatnich ofertach. Zmiana w plikach F1, robi ją K2 | użytkownik |
+| 2026-12-17 | Zachęta na końcu opisu sprzedażowego jest pogrubiona. Pogrubia ją kod, a nie polecenie dla AI, więc polecenie się nie zmienia. Po „Popraw obecny tekst” pogrubienie zostaje | użytkownik (odbiór F1) |
 | 2026-12-17 | AI dopytuje w formularzu przed pisaniem, gdy niepewna cecha zmieniłaby tekst: pytania tak/nie/nie wiem, z wyborem jednej opcji albo otwarte. Projekt i wdrożenie osobno | użytkownik |
 | 2026-12-17 | Ocena tekstów: subagenci piszą według tych samych reguł na butach z produkcji (odczyt za zgodą), po ustaleniu ostatecznych zasad. Bez zakupu kredytów | użytkownik |
 

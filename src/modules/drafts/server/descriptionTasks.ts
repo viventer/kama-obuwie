@@ -157,7 +157,7 @@ const textTask = (command: TextCommand, version: number) =>
       ].join("\n\n"),
       images: input.images,
     }),
-    output: ({ request }) => textOutput(command, request),
+    output: (input) => textOutput(command, input),
     check: refuseText,
   });
 

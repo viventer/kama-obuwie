@@ -112,6 +112,8 @@ export const DescriptionVersionSchema = z.discriminatedUnion("command", [
   TextAnswerSchema.extend({
     command: z.enum(["sales", "advantages", "own", "rewrite"]),
     request: z.string(),
+    /** Of "rewrite": the corrected text ended with a bold call to action, so the new one keeps it bold. */
+    boldClosing: z.boolean().optional(),
   }),
   z.object({
     command: z.literal("specification"),
@@ -133,12 +135,25 @@ const tidy = (text: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** The last line of the text to correct (`rewriteTextOf`) is bold as a whole and is not an advantage. */
+const endsWithBoldLine = (text: string | null): boolean => {
+  const lines = text?.split("\n") ?? [];
+  const last = lines.at(-1) ?? "";
+  return lines.length > 1 && /^\*\*[^*]+\*\*$/.test(last);
+};
+
 /** The saved version also knows its command and request. The schema sent to the model does not change. */
-export const textOutput = (command: TextCommand, request: string) =>
+export const textOutput = (
+  command: TextCommand,
+  { request, currentText }: Pick<TextInput, "request" | "currentText">,
+) =>
   TextAnswerSchema.transform(
     ({ heading, blocks }): TextVersion => ({
       command,
       request,
+      ...(command === "rewrite" && endsWithBoldLine(currentText)
+        ? { boldClosing: true }
+        : {}),
       heading: command === "advantages" ? ADVANTAGES_HEADING : tidy(heading),
       blocks: blocks
         .map(({ type, lead, text }) => ({
@@ -192,11 +207,20 @@ export function sectionHtml(
   const heading = version.heading
     ? `<h2>${escapeHtml(version.heading)}</h2>`
     : "";
+  // The call to action closing a sales text is bold (user, 2026-12-17): its last paragraph, when there is one apart
+  // from the main one.
+  const boldClosing =
+    (version.command === "sales" || version.boldClosing === true) &&
+    version.blocks.length > 1 &&
+    version.blocks.at(-1)?.type === "PARAGRAPH";
   return (
     heading +
     version.blocks
-      .map(({ type, lead, text }) => {
-        if (type === "PARAGRAPH") return `<p>${escapeHtml(text)}</p>`;
+      .map(({ type, lead, text }, index) => {
+        if (type === "PARAGRAPH")
+          return boldClosing && index === version.blocks.length - 1
+            ? `<p><strong>${escapeHtml(text)}</strong></p>`
+            : `<p>${escapeHtml(text)}</p>`;
         const bold = lead && `<strong>${escapeHtml(lead)}</strong>`;
         const parts = [bold, escapeHtml(text)].filter(Boolean);
         return `<p>${CHECKMARK} ${parts.join(" ")}</p>`;

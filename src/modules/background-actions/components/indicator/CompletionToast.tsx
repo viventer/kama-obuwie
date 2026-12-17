@@ -82,7 +82,6 @@ function CompletionToast({
         </Button>
       ) : null}
       <Button
-        variant="ghost"
         size="icon"
         className="size-8"
         aria-label="Zamknij komunikat"

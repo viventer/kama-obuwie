@@ -20,6 +20,10 @@ import {
  * Cancel is a Radix cancel so the dialog focuses it on open (Tab then stays
  * inside). There is no trigger, and the dialog would otherwise drop focus on
  * close, so the control that was focused before open gets it back.
+ *
+ * `container` portals the dialog into the sheet. A portal on `document.body`
+ * is hidden by the sheet (`aria-hidden`) and kept out of its focus trap, so
+ * Tab and Escape never reach it.
  */
 export function RulesDialog({
   open,
@@ -30,6 +34,7 @@ export function RulesDialog({
   confirmVariant,
   confirmDisabled,
   confirmIcon,
+  container,
   onCancel,
   onConfirm,
 }: {
@@ -41,6 +46,8 @@ export function RulesDialog({
   confirmVariant: "important" | "destructive";
   confirmDisabled?: boolean;
   confirmIcon?: ReactNode;
+  /** DOM node of the sheet, when this dialog must stack above it. */
+  container?: HTMLElement | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -54,7 +61,7 @@ export function RulesDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogPortal>
+      <AlertDialogPortal container={container ?? undefined}>
         <AlertDialogOverlay className="z-[130]" />
         <AlertDialogPrimitive.Content
           className="fixed top-1/2 left-1/2 z-[130] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xs border bg-background p-6 shadow-lg sm:max-w-lg"

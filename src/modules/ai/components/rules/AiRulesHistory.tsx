@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, LoaderCircle, Undo2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import {
 import type { AiRulesHistoryView } from "@/modules/ai/schemas";
 import { LineDiff } from "./LineDiff";
 import { RulesDialog } from "./RulesDialog";
+import { nextRulesVersion, versionsAfter } from "./rulesGuard";
 import {
   compareHint,
   compareIntro,
@@ -129,6 +131,13 @@ function CompareBody({
   );
 }
 
+type RestoreSnap = {
+  version: number;
+  next: number;
+  between: number[];
+  unsaved: boolean;
+};
+
 export function AiRulesHistory({
   open,
   areaName,
@@ -137,6 +146,7 @@ export function AiRulesHistory({
   pending,
   compareVersion,
   restoreVersion,
+  latestVersion,
   unsaved,
   restoring,
   onClose,
@@ -153,6 +163,8 @@ export function AiRulesHistory({
   pending: boolean;
   compareVersion: number | null;
   restoreVersion: number | null;
+  /** Page version. The dialog says this plus one, frozen when it opens. */
+  latestVersion: number;
   unsaved: boolean;
   restoring: boolean;
   onClose: () => void;
@@ -166,98 +178,121 @@ export function AiRulesHistory({
     compareVersion != null && history?.compare?.version === compareVersion;
   const waiting =
     !error && (history == null || (compareVersion != null && !compareReady));
-  const between = (history?.versions ?? [])
-    .map((row) => row.version)
-    .filter((version) => restoreVersion != null && version > restoreVersion);
-  const next = (history?.current ?? 0) + 1;
+  // Taken when the dialog opens. A later history reload (the sheet
+  // closing used to clear it) must not change "jako wersję N".
+  const snapRef = useRef<RestoreSnap | null>(null);
+  if (restoreVersion == null) {
+    snapRef.current = null;
+  } else if (snapRef.current?.version !== restoreVersion) {
+    snapRef.current = {
+      version: restoreVersion,
+      next: nextRulesVersion(latestVersion),
+      between: versionsAfter(
+        (history?.versions ?? []).map((row) => row.version),
+        restoreVersion,
+      ),
+      unsaved,
+    };
+  }
+  const snap = snapRef.current;
+  // The sheet content node. The dialog portals into it so Radix stacks it
+  // above the sheet instead of hiding it from the accessibility tree.
+  const [sheetNode, setSheetNode] = useState<HTMLDivElement | null>(null);
 
   return (
-    <>
-      <Sheet open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-        <SheetContent
-          side="right"
-          className="w-[min(48rem,92vw)] gap-0 sm:max-w-none"
+    <Sheet
+      open={open}
+      onOpenChange={(nextOpen) => {
+        // Escape and the scrim belong to the restore dialog while it is open.
+        if (!nextOpen && restoreVersion != null) return;
+        if (!nextOpen) onClose();
+      }}
+    >
+      <SheetContent
+        ref={setSheetNode}
+        side="right"
+        className="w-[min(48rem,92vw)] gap-0 sm:max-w-none"
+      >
+        <SheetHeader className="px-6 pt-6 pr-14">
+          <SheetTitle>Historia: {areaName}</SheetTitle>
+          <SheetDescription>
+            Każdy zapis to nowa wersja. Przywrócenie zapisuje starą treść jako
+            nową wersję, nic nie znika.
+          </SheetDescription>
+        </SheetHeader>
+        <div
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6"
+          aria-busy={waiting || pending}
         >
-          <SheetHeader className="px-6 pt-6 pr-14">
-            <SheetTitle>Historia: {areaName}</SheetTitle>
-            <SheetDescription>
-              Każdy zapis to nowa wersja. Przywrócenie zapisuje starą treść jako
-              nową wersję, nic nie znika.
-            </SheetDescription>
-          </SheetHeader>
-          <div
-            className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6"
-            aria-busy={waiting || pending}
-          >
-            {error ? (
-              <Alert variant="destructive" role="alert">
-                {error}
-              </Alert>
-            ) : null}
-            {waiting ? (
-              <div
-                role="status"
-                className="flex items-center gap-2 text-sm text-muted-foreground"
-              >
-                <LoaderCircle
-                  aria-hidden
-                  className="size-5 animate-spin motion-reduce:animate-none"
-                />
-                Wczytuję historię.
-              </div>
-            ) : null}
-            {!waiting && compareReady && history ? (
-              <CompareBody
-                history={history}
-                onBack={onBack}
-                onRestore={onAskRestore}
+          {error ? (
+            <Alert variant="destructive" role="alert">
+              {error}
+            </Alert>
+          ) : null}
+          {waiting ? (
+            <div
+              role="status"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
+            >
+              <LoaderCircle
+                aria-hidden
+                className="size-5 animate-spin motion-reduce:animate-none"
               />
-            ) : null}
-            {!waiting && !compareReady && history
-              ? history.versions.map((row) => (
-                  <VersionRow
-                    key={row.version}
-                    version={row.version}
-                    current={row.version === history.current}
-                    author={
-                      row.author
-                        ? `${row.author.name}, ${formatRulesWhen(row.author.at)}`
-                        : null
-                    }
-                    note={row.note}
-                    changed={row.changed}
-                    onCompare={() => onCompare(row.version)}
-                    onRestore={() => onAskRestore(row.version)}
-                  />
-                ))
-              : null}
-          </div>
-        </SheetContent>
-      </Sheet>
-      <RulesDialog
-        open={restoreVersion != null}
-        title={restoreVersion == null ? "" : restoreTitle(restoreVersion)}
-        description={
-          restoreVersion == null
-            ? ""
-            : restoreDescription({
-                version: restoreVersion,
-                next,
-                areaName,
-                between,
-                unsaved,
-              })
-        }
-        cancelLabel="Anuluj"
-        confirmLabel={
-          restoreVersion == null ? "" : restoreButton(restoreVersion)
-        }
-        confirmVariant="important"
-        confirmDisabled={restoring}
-        confirmIcon={<Undo2 aria-hidden />}
-        onCancel={onCancelRestore}
-        onConfirm={onConfirmRestore}
-      />
-    </>
+              Wczytuję historię.
+            </div>
+          ) : null}
+          {!waiting && compareReady && history ? (
+            <CompareBody
+              history={history}
+              onBack={onBack}
+              onRestore={onAskRestore}
+            />
+          ) : null}
+          {!waiting && !compareReady && history
+            ? history.versions.map((row) => (
+                <VersionRow
+                  key={row.version}
+                  version={row.version}
+                  current={row.version === history.current}
+                  author={
+                    row.author
+                      ? `${row.author.name}, ${formatRulesWhen(row.author.at)}`
+                      : null
+                  }
+                  note={row.note}
+                  changed={row.changed}
+                  onCompare={() => onCompare(row.version)}
+                  onRestore={() => onAskRestore(row.version)}
+                />
+              ))
+            : null}
+        </div>
+        {sheetNode ? (
+          <RulesDialog
+            container={sheetNode}
+            open={restoreVersion != null}
+            title={snap ? restoreTitle(snap.version) : ""}
+            description={
+              snap
+                ? restoreDescription({
+                    version: snap.version,
+                    next: snap.next,
+                    areaName,
+                    between: snap.between,
+                    unsaved: snap.unsaved,
+                  })
+                : ""
+            }
+            cancelLabel="Anuluj"
+            confirmLabel={snap ? restoreButton(snap.version) : ""}
+            confirmVariant="important"
+            confirmDisabled={restoring}
+            confirmIcon={<Undo2 aria-hidden />}
+            onCancel={onCancelRestore}
+            onConfirm={onConfirmRestore}
+          />
+        ) : null}
+      </SheetContent>
+    </Sheet>
   );
 }

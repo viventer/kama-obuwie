@@ -99,7 +99,7 @@ Praca w toku nad modelem: import zdjęć (`photoImports`), wersja robocza (`prod
 **Model woła tylko silnik F0.** Pakiet `ai` i `@ai-sdk/*` wolno importować tylko w `src/integrations/ai` i `src/server/ai`, pilnuje tego Biome. Wywołanie z innego miejsca omijałoby budżet i dziennik. Układ jak w akcjach w tle:
 
 - `src/integrations/ai` to klient AI Gateway. Importuje go tylko silnik.
-- `src/server/ai` to **silnik**: limity i rezerwacje w Redis, zlecenie, worker, zapis propozycji, dziennik. Nie zna żadnej funkcji. Moduł używa `service.ts` (`requestProposal`, `markProposalAccepted`), `task.ts` (`defineAiTask`), `untrusted.ts`, `models.ts` oraz `types.ts` i `schemas.ts`. `store.ts`, `limits.ts`, `usage.ts` i `job.ts` są dostępne tylko dla modułu `ai`.
+- `src/server/ai` to **silnik**: limity i rezerwacje w Redis, zlecenie, worker, zapis propozycji, dziennik. Nie zna żadnej funkcji. Moduł używa `service.ts` (`requestProposal`, `markProposalAccepted`, `dismissError`), `task.ts` (`defineAiTask`), `untrusted.ts`, `models.ts` oraz `types.ts` i `schemas.ts`. `store.ts`, `limits.ts`, `usage.ts` i `job.ts` są dostępne tylko dla modułu `ai`.
 - `src/modules/ai` to **rejestr zadań** (`server/tasks.ts` importuje zadania z `server/service.ts` funkcji), odczyt stanu, pasek i hook. Jest na samej górze: importuje go tylko `src/app`, a jego komponenty i hook także komponenty innych funkcji.
 
 Wynik AI to propozycja: silnik zapisuje go tylko w `aiProposals`. Do danych funkcji trafia wyłącznie przez jej akcję akceptacji, po kliknięciu człowieka.
@@ -111,7 +111,8 @@ Wynik AI to propozycja: silnik zapisuje go tylko w `aiProposals`. Do danych funk
 3. Akcja generowania czyta dane na serwerze i woła `requestProposal(actor, task, subjectKey, input, fix?)`. Odmowa z powodu limitu to wynik `LIMIT`, a nie błąd.
 4. Akcja akceptacji czyta wersję przez `getProposalVersion`, zapisuje wynik u siebie i na końcu woła `markProposalAccepted` z `edited`. To jedyna droga wyniku AI do danych funkcji. Akcja kończy się `refresh()` z `next/cache`, inaczej po „Wstecz” pole pokaże treść sprzed akceptacji.
 5. Strona czyta stan przez `getProposals` i przekazuje go do `useAiProposal`, a treść propozycji i przycisk akceptacji rysuje w `children` paska `AiProposalBar`. Gdy to samo miejsce zmienia pole (np. tytuł innego koloru), daj paskowi i treści `key={subjectKey}`. Po akceptacji wywołaj `refresh()` z hooka. Na czas zapisu przycisk akceptacji dostaje `aria-disabled`, a nie `disabled`, bo straciłby fokus.
-6. `onResult` jest pomocą, a nie gwarancją: nie zostanie wywołane, gdy worker zginie.
+6. „Anuluj” przy błędzie to akcja funkcji, która sprawdza, że klucz należy do niej, i woła `dismissError`. Pole wraca do swoich wersji, bez wersji do „Brak”. W innym stanie nic się nie zmienia.
+7. `onResult` jest pomocą, a nie gwarancją: nie zostanie wywołane, gdy worker zginie.
 
 Wzór: `src/modules/ai/tasks/test-task.ts`, `server/service.ts` i `components/DemoFields.tsx`.
 

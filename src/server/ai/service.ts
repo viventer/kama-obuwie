@@ -17,6 +17,7 @@ import {
 import {
   type BeforeGenerating,
   cancelGenerating,
+  clearError,
   putJob,
   readProposals,
   runningGeneration,
@@ -253,6 +254,20 @@ export async function getProposalInstructions(
   )
     if (version.instruction) instructions.push(version.instruction);
   return instructions;
+}
+
+/**
+ * "Anuluj" on a failed generation: the error goes, and the field shows its versions again, or nothing when there are
+ * none. Does nothing in another state, so a second click or a stale page is harmless. The money of the failed call
+ * stays spent, and a late result of an expired generation is dropped.
+ */
+export async function dismissError(
+  actor: Actor,
+  subjectKey: string,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  SubjectKeySchema.parse(subjectKey);
+  await clearError(subjectKey);
 }
 
 /**

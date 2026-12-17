@@ -223,6 +223,18 @@ export async function saveAccepted(
   });
 }
 
+/**
+ * Closes an error, also a generation past its time. The state then follows the versions: NONE without any. A field
+ * that generates or shows no error stays as it is.
+ */
+export async function clearError(subjectKey: string): Promise<void> {
+  await change(subjectKey, (current) => {
+    if (!current || runningGeneration(current, new Date())) return null;
+    if (!current.generating && !current.error) return null;
+    return { ...current, generating: null, error: null };
+  });
+}
+
 export const versionNotFound = () =>
   new AppError("NOT_FOUND", "Tej wersji propozycji już nie ma.");
 

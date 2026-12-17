@@ -112,7 +112,7 @@ Okno: po lewej zdjęcia buta do zaznaczenia, po prawej propozycja, pod nimi pola
 | Generowanie, poprawka | „Tworzę: miniaturka” | poprzednia wersja wyszarzona, pola nieaktywne |
 | Propozycja | „Do akceptacji”, podgląd | porównanie, przycisk akceptacji, „Co poprawić?”, „Generuj ponownie” |
 | Przyjęte | zwykłe zdjęcie ze znacznikiem „AI”. Kliknięcie otwiera to samo okno | „Zaakceptowano 14:02, Anna”, „Generuj ponownie” |
-| Błąd | „Nie udało się” | „Nie udało się wygenerować zdjęcia. Spróbuj ponownie.” Dane w oknie zostają |
+| Błąd | „Nie udało się” i „Anuluj”. „Anuluj” zamyka błąd: wraca poprzedni stan, bez wersji „Dodaj z AI” | „Nie udało się wygenerować zdjęcia. Spróbuj ponownie.” Dane w oknie zostają do „Anuluj” |
 | Limit zdjęć (35 USD) | przyciski otwierają okno | „Budżet na zdjęcia AI jest wykorzystany. Odnowi się 1 stycznia. Teksty AI działają dalej.” |
 | Limit firmy (50 USD) | jak wyżej | „Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia.” |
 | Limit osoby | jak wyżej | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy.” |
@@ -289,6 +289,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-17 | Odczyt plików `ai-proposals/` i `drafts/` po samej ścieżce był przyjęty, ale tego samego dnia reguły Storage zawężono do `products/`, więc pliki F5 są dostępne tylko podpisanymi linkami | użytkownik |
 | 2026-12-17 | Nieudane wywołanie zdjęcia kosztuje w liczniku całą rezerwację (0,20 USD), jak w F0 | użytkownik |
 | 2026-12-17 | Po usunięciu przyjętego zdjęcia AI wersja wraca jako „Do akceptacji” na 30 dni, do ponownego przyjęcia bez płacenia | użytkownik |
+| 2026-12-17 | Kafelek „Nie udało się” ma „Anuluj”: błąd znika, wraca poprzedni stan (bez wersji „Dodaj z AI”). Silnik F0 dostaje wspólną funkcję zamknięcia błędu | użytkownik (odbiór) |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

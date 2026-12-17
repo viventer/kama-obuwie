@@ -10,6 +10,7 @@ import {
 import {
   acceptAiPhoto,
   confirmAiPhoto,
+  dismissPhotoError,
   generatePhoto,
   suggestScenes,
 } from "@/modules/drafts/server/service";
@@ -216,6 +217,7 @@ describe("AI photos", () => {
         }),
       () => acceptAiPhoto(kasia, version),
       () => confirmAiPhoto(kasia, version),
+      () => dismissPhotoError(kasia, { ...TARGET, kind: "thumb" }),
     ])
       expect(await refusalOf(call())).toMatchObject(["CONFLICT", {}]);
 
@@ -296,6 +298,28 @@ describe("AI photos", () => {
       "F5.sameShot",
       "F5.sameShot",
     ]);
+  });
+
+  it('"Anuluj" closes the failed photo of one kind: back to nothing, or to its version', async () => {
+    await draftWithPhotos();
+    fake.mode.ai = "down";
+    await generate("thumb");
+    await generate("use", { scene: "park" });
+    const thumb = { ...TARGET, kind: "thumb" as const };
+
+    await dismissPhotoError(anna, thumb);
+    expect((await viewOf(anna, key("thumb"))).state).toBe("NONE");
+    expect((await viewOf(anna, key("use"))).state).toBe("ERROR");
+
+    fake.mode.ai = "ok";
+    await generate("thumb");
+    fake.mode.ai = "down";
+    await generate("thumb");
+    await dismissPhotoError(anna, thumb);
+    expect(await viewOf(anna, key("thumb"))).toMatchObject({
+      state: "PROPOSAL",
+      current: 1,
+    });
   });
 
   it("accepts a version once, as a private photo of the draft with the mark of AI (K10, K12)", async () => {

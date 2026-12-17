@@ -88,6 +88,10 @@ export const AcceptAiPhotoSchema = z.object({
 });
 export type AcceptAiPhotoInput = z.output<typeof AcceptAiPhotoSchema>;
 
+/** "Anuluj" on the tile "Nie udało się". */
+export const DismissPhotoErrorSchema = AcceptAiPhotoSchema.omit({ n: true });
+export type DismissPhotoErrorInput = z.output<typeof DismissPhotoErrorSchema>;
+
 // ---------- Keys and ids ----------
 
 /** `aiProposals/draft_{draftId}_photo_{colorId}_{thumb|use}` (spec §5). */

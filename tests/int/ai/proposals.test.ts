@@ -7,6 +7,7 @@ import { findTask } from "@/modules/ai/server/tasks";
 import { findSimilarProducts } from "@/modules/offers/server/queries";
 import { AI_MODELS } from "@/server/ai/models";
 import {
+  dismissError,
   getProposalVersion,
   markProposalAccepted,
   requestProposal,
@@ -315,6 +316,50 @@ describe("AI proposals", () => {
     }
   });
 
+  it("closing an error shows the versions again, or nothing without them, and changes no other state", async () => {
+    const fail = async () => {
+      fake.mode.ai = "down";
+      await runTask(jobOf(await askReply()), reply);
+      fake.mode.ai = "ok";
+      expect((await viewOf(anna, KEY)).state).toBe("ERROR");
+    };
+    const stateAfterDismiss = async () => {
+      await dismissError(anna, KEY);
+      return (await viewOf(anna, KEY)).state;
+    };
+
+    await dismissError(anna, KEY);
+    expect(await stored(KEY)).toBeUndefined();
+    await fail();
+    expect(await stateAfterDismiss()).toBe("NONE");
+
+    await runTask(jobOf(await askReply()), reply);
+    await fail();
+    expect(await stateAfterDismiss()).toBe("PROPOSAL");
+    await markProposalAccepted(anna, KEY, 1, { edited: false });
+    await fail();
+    expect(await stateAfterDismiss()).toBe("ACCEPTED");
+    expect(await stateAfterDismiss()).toBe("ACCEPTED");
+
+    // A generation that runs is no error to close, and its result still comes.
+    const jobId = jobOf(await askReply());
+    expect(await stateAfterDismiss()).toBe("GENERATING");
+    await runTask(jobId, reply);
+    expect(await viewOf(anna, KEY)).toMatchObject({
+      state: "PROPOSAL",
+      current: 2,
+      accepted: { n: 1 },
+    });
+
+    // A generation past its time shows as an error and is closed too.
+    setTime(Date.now());
+    const late = jobOf(await askReply());
+    setTime(Date.now() + 2 * MINUTE);
+    expect(await stateAfterDismiss()).toBe("PROPOSAL");
+    await runTask(late, reply);
+    expect((await viewOf(anna, KEY)).versions).toHaveLength(2);
+  });
+
   it("the eleventh version removes the oldest one that is not accepted (K11)", async () => {
     for (let n = 1; n <= 12; n += 1) {
       fake.aiOutput = { text: `Wersja ${n}` };
@@ -468,6 +513,7 @@ describe("AI proposals", () => {
       getProposalVersion: () => getProposalVersion(nobody, KEY, 1),
       markProposalAccepted: () =>
         markProposalAccepted(nobody, KEY, 1, { edited: false }),
+      dismissError: () => dismissError(nobody, KEY),
       getProposals: () => getProposals(nobody, [KEY]),
       findSimilarProducts: () =>
         findSimilarProducts(nobody, { categoryId: "sandals" }),

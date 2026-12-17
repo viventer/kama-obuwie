@@ -36,7 +36,10 @@ const tasks = [
 
 /** The registry: the worker finds the task of a job here. The test task exists only outside production. */
 export function findTask(taskId: string): AiTask | undefined {
-  const known =
-    publicEnv.nodeEnv === "production" ? tasks : [...tasks, testTask];
-  return known.find((task) => task.id === taskId);
+  return knownTasks().find((task) => task.id === taskId);
+}
+
+/** Every task of the registry, in its order. "Zasady AI" reads the areas and fields of their rules from it. */
+export function knownTasks(): AiTask[] {
+  return publicEnv.nodeEnv === "production" ? tasks : [...tasks, testTask];
 }

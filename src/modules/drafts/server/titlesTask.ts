@@ -4,8 +4,12 @@ import { defineAiTask } from "@/server/ai/task";
 import { untrusted } from "@/server/ai/untrusted";
 import { type TitlesInput, titlesOutput } from "../titlesProposal";
 
-/** Rules the owner changes (F12): style, words, examples. Nothing here may repeat or soften a fixed rule. */
-export const TITLES_RULES = `
+/**
+ * The initial value of the field "Tytuły" of "Ustawienia › Zasady AI" (F12): style, words, examples. Nothing here may
+ * repeat or soften a fixed rule. Only an initial value and the state of the prompt tests: in production, after the
+ * first save of the area in the panel, the panel decides and a change here changes nothing.
+ */
+export const TITLES_DEFAULT_RULES = `
 - Budowa: RODZAJ BUTA I DLA KOGO wielkimi literami (2–4 słowa, np. „KAPCIE MĘSKIE”), potem inne nazwy tego buta, potem cechy, na końcu przeznaczenie (np. „Na Prezent”, „Do Szkoły”), pora roku albo styl. Reszta tytułu zwykłymi literami, każde słowo może zaczynać się wielką.
 - Najważniejsze słowa, po których kupujący szukają buta, są na początku.
 - Tytuł to ciąg słów kluczowych bez przecinków i kropek, a nie zdanie.
@@ -43,14 +47,24 @@ Reguły stałe:
 export const titlesTask = defineAiTask({
   id: "F3.titles",
   feature: "F3",
-  version: 1,
+  version: 2,
   model: "titles",
   kind: "text",
   zeroDataRetention: false,
   timeoutMs: 60_000,
   // The models think before they answer.
   maxOutputTokens: 4000,
-  system: `${TITLES_FIXED}\n\nZasady sklepu:\n${TITLES_RULES}`,
+  rules: {
+    area: "titles",
+    fields: {
+      titles: {
+        label: "Tytuły",
+        hint: "Budowa tytułu, słowa, przykłady. Długość 60–69 znaków i zakazane słowa pilnuje kod.",
+        default: TITLES_DEFAULT_RULES,
+      },
+    },
+  },
+  system: (rules) => `${TITLES_FIXED}\n\nZasady sklepu:\n${rules.titles}`,
   build: (input: TitlesInput) => ({
     prompt: [
       "Przygotuj tytuły dla tego buta.",

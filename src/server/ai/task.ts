@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { z } from "zod";
+import { AI_RULES_FIELD_MAX } from "./schemas";
 import type {
   AiCorrection,
   AiImageTask,
@@ -67,4 +68,19 @@ export function buildTaskMessage<Input>(
     ].join("\n\n"),
     ...(images.length > 0 ? { images } : {}),
   };
+}
+
+/**
+ * Every field of the task at the longest content the panel accepts. The cost estimate builds the message with them, so
+ * a reservation is never below the real cost, whatever the panel holds, and the request reads no rules from Firestore.
+ */
+export function rulesAtLimit<Input>(
+  task: AiTask<Input>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.keys(task.rules?.fields ?? {}).map((key) => [
+      key,
+      "x".repeat(AI_RULES_FIELD_MAX),
+    ]),
+  );
 }

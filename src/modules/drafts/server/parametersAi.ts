@@ -30,8 +30,12 @@ import { requireNotPublished } from "./publicationRefusal";
 import { getCategoryParameters } from "./queries";
 import { readDraft, readPhotos } from "./store";
 
-/** Rules the owner changes (F12): the style of the questions and examples. */
-export const PARAMETERS_RULES = `- Pytania pisz prostym językiem, bez wstępów, zwrotów grzecznościowych i fachowych skrótów.
+/**
+ * The initial value of the field "Pytania do człowieka" of "Ustawienia › Zasady AI" (F12): the style of the questions
+ * and examples. Only an initial value and the state of the prompt tests: in production, after the first save of the
+ * area in the panel, the panel decides and a change here changes nothing.
+ */
+export const PARAMETERS_DEFAULT_RULES = `- Pytania pisz prostym językiem, bez wstępów, zwrotów grzecznościowych i fachowych skrótów.
 - Części buta nazywaj tak jak w sklepie: cholewka, wyściółka, wkładka, podeszwa, zapiętek.
 - Przykład pytania: „Z czego jest wyściółka? Sprawdź metkę po wewnętrznej stronie buta.”`;
 
@@ -91,13 +95,24 @@ function promptOf({
 export const parametersTask = defineAiTask({
   id: "F2.parameters",
   feature: "F2",
-  version: 1,
+  version: 2,
   model: "parameters",
   kind: "text",
   zeroDataRetention: false,
   timeoutMs: 60_000,
   maxOutputTokens: 6000,
-  system: `${PARAMETERS_FIXED}\n\nZasady sklepu:\n${PARAMETERS_RULES}`,
+  rules: {
+    area: "parameters",
+    fields: {
+      questions: {
+        label: "Pytania do człowieka",
+        hint: "Jak AI pisze pytania o parametry, których nie widać na zdjęciach.",
+        default: PARAMETERS_DEFAULT_RULES,
+      },
+    },
+  },
+  system: (rules) =>
+    `${PARAMETERS_FIXED}\n\nZasady sklepu:\n${rules.questions}`,
   build: (input: ParametersInput) => ({
     prompt: promptOf(input),
     images: input.images,

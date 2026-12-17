@@ -1,7 +1,18 @@
 import "server-only";
 
-import type { Actor } from "@/server/auth/permissions";
+import { aiRulesDoc } from "@/server/ai/rules";
+import {
+  AI_RULES_FIELD_MAX,
+  type AiRulesArea,
+  type AiRulesVersion,
+  AiRulesVersionSchema,
+} from "@/server/ai/schemas";
+import { type Actor, authorize } from "@/server/auth/permissions";
+import { personOf } from "@/server/background-actions/service";
+import { AppError } from "@/server/errors";
+import { adminDB } from "@/server/firebase";
 import type { RestoreAiRulesInput, SaveAiRulesInput } from "../schemas";
+import { type CatalogArea, defaultsOf, rulesArea } from "./rulesAreas";
 
 /**
  * "Zapisz" (F12 spec §4.2, §6.2): one transaction writes `aiRules/{area}/versions/{n+1}` and the new `aiRules/{area}`,
@@ -17,10 +28,31 @@ import type { RestoreAiRulesInput, SaveAiRulesInput } from "../schemas";
  * succeeds with that version instead of a conflict.
  */
 export async function saveAiRules(
-  _actor: Actor,
-  _input: SaveAiRulesInput,
+  actor: Actor,
+  input: SaveAiRulesInput,
 ): Promise<{ version: number }> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  const catalog = areaOf(input.area);
+  const keys = catalog.fields.map(({ key }) => key);
+  const given = Object.keys(input.fields);
+  if (
+    given.length !== keys.length ||
+    !keys.every((key) => Object.hasOwn(input.fields, key))
+  )
+    throw invalid();
+  for (const { key, label } of catalog.fields) {
+    const { length } = input.fields[key];
+    if (length > AI_RULES_FIELD_MAX)
+      throw new AppError(
+        "INVALID",
+        `Pole „${label}” ma ${length.toLocaleString("pl-PL")} znaków, najwyżej ${AI_RULES_FIELD_MAX}.`,
+      );
+  }
+  return write(actor, catalog, input.baseVersion, {
+    fields: Object.fromEntries(keys.map((key) => [key, input.fields[key]])),
+    note: input.note === "" ? null : input.note,
+    restoredFrom: null,
+  });
 }
 
 /**
@@ -30,8 +62,109 @@ export async function saveAiRules(
  * `AppError("NOT_FOUND", …)` for a version that does not exist.
  */
 export async function restoreAiRules(
-  _actor: Actor,
-  _input: RestoreAiRulesInput,
+  actor: Actor,
+  input: RestoreAiRulesInput,
 ): Promise<{ version: number }> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  const catalog = areaOf(input.area);
+  const defaults = defaultsOf(catalog);
+  let source: Record<string, string> = defaults;
+  if (input.version > 0) {
+    const snapshot = await aiRulesDoc(input.area)
+      .collection("versions")
+      .doc(String(input.version))
+      .get();
+    if (!snapshot.exists)
+      throw new AppError("NOT_FOUND", "Tej wersji zasad nie ma.");
+    source = AiRulesVersionSchema.parse(snapshot.data()).fields;
+  }
+  return write(actor, catalog, input.baseVersion, {
+    fields: Object.fromEntries(
+      catalog.fields.map(({ key }) => [key, source[key] ?? defaults[key]]),
+    ),
+    note:
+      input.version === 0
+        ? "Przywrócono wersję z kodu"
+        : `Przywrócono wersję ${input.version}`,
+    restoredFrom: input.version,
+  });
 }
+
+type Content = Pick<AiRulesVersion, "fields" | "note" | "restoredFrom">;
+
+async function write(
+  actor: Actor,
+  catalog: CatalogArea,
+  baseVersion: number,
+  content: Content,
+): Promise<{ version: number }> {
+  const author = await personOf(actor);
+  const { area } = catalog;
+  const ref = aiRulesDoc(area);
+  const version = await adminDB.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const current = snapshot.exists
+      ? AiRulesVersionSchema.parse(snapshot.data())
+      : null;
+    const currentVersion = current?.version ?? 0;
+    if (current && currentVersion !== baseVersion) {
+      // A second click, or the action sent again, after its save went through.
+      if (
+        currentVersion === baseVersion + 1 &&
+        current.updatedBy === author.id &&
+        current.restoredFrom === content.restoredFrom &&
+        sameFields(current.fields, content.fields)
+      )
+        return currentVersion;
+      if (currentVersion > baseVersion) throw conflict(current);
+    }
+    if (currentVersion !== baseVersion) throw invalid();
+
+    const previous = { ...defaultsOf(catalog), ...current?.fields };
+    const next: AiRulesVersion = {
+      area,
+      version: currentVersion + 1,
+      ...content,
+      changedFields: Object.keys(content.fields).filter(
+        (key) => content.fields[key] !== previous[key],
+      ),
+      updatedBy: author.id,
+      updatedByName: author.name,
+      updatedAt: new Date().toISOString(),
+    };
+    transaction.create(
+      ref.collection("versions").doc(String(next.version)),
+      next,
+    );
+    transaction.set(ref, next);
+    return next.version;
+  });
+  return { version };
+}
+
+function areaOf(area: AiRulesArea): CatalogArea {
+  const catalog = rulesArea(area);
+  if (!catalog) throw invalid();
+  return catalog;
+}
+
+const sameFields = (
+  a: Record<string, string>,
+  b: Record<string, string>,
+): boolean =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.keys(a).every((key) => a[key] === b[key]);
+
+const invalid = () => new AppError("INVALID", "Nieprawidłowe dane.");
+
+const TIME = new Intl.DateTimeFormat("pl-PL", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Warsaw",
+});
+
+const conflict = ({ version, updatedByName, updatedAt }: AiRulesVersion) =>
+  new AppError(
+    "CONFLICT",
+    `Ktoś zapisał nowszą wersję (${version}, ${updatedByName}, ${TIME.format(new Date(updatedAt))}). Skopiuj swoje zmiany i otwórz obszar ponownie.`,
+  );

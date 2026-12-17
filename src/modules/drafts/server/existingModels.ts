@@ -5,7 +5,7 @@ import type { LegacyProduct } from "@/modules/catalog/legacy-schemas";
 import type { Product } from "@/modules/catalog/schemas";
 import { adminDB } from "@/server/firebase";
 import { type ColorFields, variantName } from "../colors";
-import { type ExistingModel, modelKey } from "../modelKey";
+import { type ExistingModel, isNoBrand, modelKey } from "../modelKey";
 import type { ProductDraftWithId } from "../schemas";
 import { draftOf, drafts } from "./store";
 
@@ -44,7 +44,11 @@ async function readPublishedModels(): Promise<PublishedModel[]> {
 }
 
 const keyOf = (model: { brand?: string; manufacturerCode?: string }) =>
-  modelKey(model.brand ?? "", model.manufacturerCode ?? "");
+  // A product saved with the text of the old switch is a model without a brand.
+  modelKey(
+    isNoBrand(model.brand ?? "") ? "" : (model.brand ?? ""),
+    model.manufacturerCode ?? "",
+  );
 
 const colorOf = ({ color, shade, additionalColor }: ColorFields) => ({
   color,

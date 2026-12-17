@@ -10,6 +10,10 @@ const normalize = (value: string): string =>
 /** A brand or a code has at least one character that the key keeps: only hyphens and spaces name no model. */
 export const isModelName = (value: string): boolean => normalize(value) !== "";
 
+/** The text the old "Bez marki" switch saved as a brand. Only for reading old imports and products: it is no brand. */
+export const isNoBrand = (brand: string): boolean =>
+  brand.trim().toLowerCase() === "bez marki";
+
 /** Two models with the same key are the same model. Null until the code is filled in; the brand may be empty. */
 export function modelKey(
   brand: string,

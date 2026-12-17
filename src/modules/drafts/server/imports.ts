@@ -6,7 +6,7 @@ import { adminDB } from "@/server/firebase";
 import type { ApproveImport, SaveImport } from "../action-schemas";
 import { initialDescription } from "../description";
 import { findImportProblems } from "../importRules";
-import { modelKey } from "../modelKey";
+import { isNoBrand, modelKey } from "../modelKey";
 import {
   type DraftColor,
   type DraftPhotoWithId,
@@ -149,7 +149,7 @@ const newModel = (
   card: ImportCard,
   products: OpenModels["products"],
 ): NewDraft => {
-  const brand = card.brand?.trim() ?? "";
+  const brand = isNoBrand(card.brand ?? "") ? "" : (card.brand?.trim() ?? "");
   const manufacturerCode = card.manufacturerCode?.trim() ?? "";
   return {
     id: drafts().doc().id,

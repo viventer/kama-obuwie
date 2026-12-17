@@ -226,7 +226,7 @@ export default function DraftCard({
     if (!answer.ok) return answer.message;
     const { draftId } = answer.data;
     if (draftId === draft.id) router.refresh();
-    else router.push(`/admin-panel/drafts/${draftId}?stage=basics`);
+    else router.replace(`/admin-panel/drafts/${draftId}?stage=basics`);
     showToast(
       target.kind === "product"
         ? "Wersja robocza jest teraz nowym kolorem modelu."

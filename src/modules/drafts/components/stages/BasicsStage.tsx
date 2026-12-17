@@ -16,7 +16,6 @@ import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchS
 import type { SizingTableWithId } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
 import { identityScope } from "@/modules/drafts/importRules";
-import { isModelName } from "@/modules/drafts/modelKey";
 import type {
   DraftBasics,
   DraftColor,
@@ -55,10 +54,9 @@ export default function BasicsStage(props: StageProps<"basics">) {
   /** The id of the table being fixed, or "new". */
   const [editing, setEditing] = useState<string>();
   const [isJoining, setIsJoining] = useState(false);
-  // The switch is the state of the screen: no brand is "", which an empty field is too.
-  const [hasNoBrand, setHasNoBrand] = useState(
-    () => draft.brand === "" && isModelName(draft.manufacturerCode),
-  );
+  // The switch is the state of the screen, never guessed from the data: no brand is "", which an empty field is too, and
+  // a switch that turned on by itself would give the producer the default one.
+  const [hasNoBrand, setHasNoBrand] = useState(false);
 
   const inherits = inheritsModel(draft);
   const sizes = sizesOf(context.sizingTable);

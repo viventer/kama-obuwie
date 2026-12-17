@@ -138,8 +138,6 @@ export function useDraftCard(
   newestSources.current = sources;
   const existing = useExistingModels(draft, actions.findExistingModels);
   const existingModels = existing?.models ?? null;
-  const newestExisting = useRef(existing);
-  newestExisting.current = existing;
   const context = useMemo(
     () => ({
       ...stageContextOf(draft, {
@@ -242,14 +240,8 @@ export function useDraftCard(
     const change = { stage, data: stageData } as StageChange;
     show(
       changeStage(current, change, (changed) =>
-        stageContextOf(changed, {
-          ...newestSources.current,
-          // Models of the key before this change say nothing about the new one.
-          existingModels:
-            newestExisting.current?.key === changed.modelKey
-              ? newestExisting.current.models
-              : null,
-        }),
+        // Without the models, as the autosave on the server: a model found later stops "Gotowe", it does not take it back.
+        stageContextOf(changed, newestSources.current),
       ),
     );
     if (!fix) return queue.save(stage, change);

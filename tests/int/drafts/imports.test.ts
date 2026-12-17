@@ -50,16 +50,21 @@ describe("approving an import", () => {
     ]);
   });
 
-  it("passes the brand and the code of a card from an old import to its draft", async () => {
+  it("passes the brand and the code of a card from an old import to its draft, without the text of the old switch", async () => {
     await savedImport("import-a", [
       cardOf("a", ["czarny"], { brand: " Torven ", manufacturerCode: "TR 90" }),
+      cardOf("b", ["biały"], { brand: "Bez marki", manufacturerCode: "77" }),
     ]);
     await approveImport(anna, {
       importId: "import-a",
-      cardIds: ["a"],
+      cardIds: ["a", "b"],
       ...basisOf(),
     });
-    expect(await allDrafts()).toMatchObject([
+    const byCode = (await allDrafts()).sort((a, b) =>
+      a.manufacturerCode.localeCompare(b.manufacturerCode),
+    );
+    expect(byCode).toMatchObject([
+      { brand: "", manufacturerCode: "77", modelKey: "|77" },
       { brand: "Torven", manufacturerCode: "TR 90", modelKey: "torven|tr90" },
     ]);
   });

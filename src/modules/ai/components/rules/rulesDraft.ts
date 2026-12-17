@@ -1,8 +1,8 @@
-import type { AiRulesHistoryView, AiRulesPageView } from "@/modules/ai/schemas";
+import type { AiRulesPageView } from "@/modules/ai/schemas";
 import { type CopyField, FIELD_MAX, tooLongMessage } from "./rulesText";
 
 /**
- * A fixture painted on top of the view (`aiRulesFixtures`, tests and the dev page only).
+ * A fixture painted on top of the view (the dev page only).
  * Production does not pass it, and this file does not import the fixtures.
  */
 export type AiRulesPreview = {
@@ -11,7 +11,6 @@ export type AiRulesPreview = {
   saving?: boolean;
   error?: { code: string; message: string };
   toast?: string;
-  history?: AiRulesHistoryView;
   restoreVersion?: number;
 };
 
@@ -20,7 +19,7 @@ export type Draft = {
   note: string;
   saving: boolean;
   conflict: string | null;
-  /** Set after "Zapisz" refuses a field over 6000 characters, or the server does. */
+  /** The red length alert from the local check before "Zapisz", or a fixture painted as one. */
   lengthAlert: string | null;
 };
 
@@ -97,7 +96,8 @@ export function fieldRows(
       key: row.key,
       label: row.label,
       value: row.value,
-      dirty: row.changed || row.fromCode,
+      // Only a field the person edited. One that merely arrived from code is not "NIEZAPISANE ZMIANY".
+      dirty: row.changed,
     })),
   };
 }

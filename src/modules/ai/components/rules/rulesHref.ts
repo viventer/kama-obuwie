@@ -1,6 +1,8 @@
 /** The history sheet follows the address, so the browser's back button closes it. */
 export type RulesHistoryMode = "closed" | "list" | "compare";
 
+export const RULES_PATH = "/admin-panel/settings/ai-rules";
+
 /** Address of one area. `history` opens the side panel; `version` asks for a comparison. */
 export function rulesHref(
   area: string,
@@ -14,7 +16,7 @@ export function rulesHref(
       params.set("version", String(history.version));
     }
   }
-  return `/admin-panel/settings/ai-rules?${params.toString()}`;
+  return `${RULES_PATH}?${params.toString()}`;
 }
 
 /**

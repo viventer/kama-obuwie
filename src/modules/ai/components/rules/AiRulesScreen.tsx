@@ -1,5 +1,6 @@
 import type { AiRulesHistoryView, AiRulesPageView } from "@/modules/ai/schemas";
 import { AiRulesEditor } from "./AiRulesEditor";
+import type { AiRulesPreview } from "./rulesDraft";
 import type { RulesHistoryMode } from "./rulesHref";
 
 /** "Ustawienia › Zasady AI" (F12, mockup A): the menu of areas, the fields, the save bar, the fixed rules and the history. */
@@ -8,14 +9,17 @@ export default function AiRulesScreen({
   history,
   historyError,
   historyMode,
+  preview,
 }: {
   view: AiRulesPageView;
   history: AiRulesHistoryView | null;
   historyError: string | null;
   historyMode: RulesHistoryMode;
+  /** Set only by the dev page. Production leaves it out. */
+  preview?: AiRulesPreview;
 }) {
   return (
-    <div className="flex flex-col gap-6 pb-28">
+    <div className="flex flex-col gap-6">
       <header>
         <p className="mb-1 text-sm text-muted-foreground">Ustawienia</p>
         <h1 className="text-2xl leading-8 font-medium">Zasady AI</h1>
@@ -29,6 +33,7 @@ export default function AiRulesScreen({
         history={history}
         historyError={historyError}
         historyMode={historyMode}
+        preview={preview}
       />
     </div>
   );

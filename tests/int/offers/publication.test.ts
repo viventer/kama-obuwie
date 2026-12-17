@@ -373,9 +373,9 @@ it("before the model is in the shop a new publication replaces the saved offers,
     await saveParameters(productId, { manufacturerCode: "MC-002" }),
   ).toMatchObject({ ok: true });
 
-  // The entries of Merchant Center still wait for the model and must not stop the correction.
+  // No offer was made, so the entries of Merchant Center ended at once and the correction takes them again.
   expect(await states(first.actionId)).toMatchObject({
-    "czarny, Merchant Center": "retrying",
+    "czarny, Merchant Center": "data_error",
   });
   const again = await post(productId, {
     title: {
@@ -390,6 +390,8 @@ it("before the model is in the shop a new publication replaces the saved offers,
     "czarny, rozmiar 38",
     "czarny, rozmiar 39",
     "biały, rozmiar 39",
+    "czarny, Merchant Center",
+    "biały, Merchant Center",
   ]);
   const after = await readOffers(productId);
   expect(after[BLACK]).toMatchObject({
@@ -490,6 +492,72 @@ it("Merchant Center waits for the model to be in the shop, and its failure leave
   });
   expect((await readProduct(productId))?.creationStage).toBe("done");
   expect(fake.allegroOffers.size).toBe(4);
+});
+
+it("Merchant Center of a model without any Allegro offer fails at once and ends the publication", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  for (const size of ["38", "39"]) {
+    fake.refusedOffers.add(`${TITLES[BLACK]} ${size}`);
+  }
+  const { actionId } = await post(productId, {
+    addToMerchantCenter: true,
+    merchantCenterTitle: TITLES,
+  });
+  await runPublication(actionId);
+
+  const offer = (await readOffers(productId))[BLACK];
+  expect((await readItems(actionId)).at(-1)).toMatchObject({
+    key: `${offer.id}:gmc`,
+    state: "data_error",
+    reason: "Nie powstała żadna oferta Allegro, więc modelu nie ma w sklepie.",
+    fix: { href: `/admin-panel/offers/${offer.id}` },
+  });
+  expect((await readSummary(actionId))?.state).toBe("failed");
+});
+
+it("Merchant Center keeps waiting while a size may still make an offer or one already exists", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  for (const size of ["38", "39"]) {
+    fake.refusedOffers.add(`${TITLES[BLACK]} ${size}`);
+  }
+  const { actionId } = await post(productId, {
+    addToMerchantCenter: true,
+    merchantCenterTitle: TITLES,
+  });
+  const [size38, size39, gmc] = await readItems(actionId);
+
+  // 39 still waits.
+  await runPublication(actionId, [size38.key, gmc.key]);
+  expect(await states(actionId)).toMatchObject({
+    "czarny, Merchant Center": "retrying",
+  });
+  expect((await readSummary(actionId))?.state).toBe("running");
+
+  expect(size39.state).toBe("waiting");
+});
+
+it("Merchant Center keeps waiting when an earlier publication already made an offer", async () => {
+  const productId = await seedModel({ colorVariants: [{ color: BLACK }] });
+  fake.refusedOffers.add(`${TITLES[BLACK]} 38`);
+  const { actionId } = await post(productId, {
+    availability: stock("1", "0"),
+    addToMerchantCenter: true,
+    merchantCenterTitle: TITLES,
+  });
+  const [size38, gmc] = await readItems(actionId);
+  await runPublication(actionId, [size38.key]);
+  // Its offer is saved, but it ended before it put the model in the shop.
+  const offer = (await readOffers(productId))[BLACK];
+  await adminDB
+    .collection("offers")
+    .doc(offer.id)
+    .update({ allegroOffersIds: { AL1: { "39": "1111111111" } } });
+
+  await runPublication(actionId, [gmc.key]);
+  expect(await states(actionId)).toMatchObject({
+    "czarny, rozmiar 38": "data_error",
+    "czarny, Merchant Center": "retrying",
+  });
 });
 
 it("an offer that may exist blocks a new publication until a person gives its number", async () => {

@@ -106,6 +106,7 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 
 ## Ustalenia i porządki na później
 
+- **Reguły Firebase Storage są w `storage.rules`** (2026-12-17): wgranie ich na produkcję wymaga zgody właściciela. Funkcja, która chce wysyłać, listować albo pobierać pliki prosto z przeglądarki przez Firebase Storage SDK, potrzebuje osobnej, wąskiej reguły uzgodnionej z właścicielem. Nie otwiera się całego zasobnika.
 - **Role** (właściciel, 2026-12-11): VERIFIED ma te same uprawnienia co ADMIN. Wyjątkiem będzie dopiero przyszła konfiguracja w panelu, tylko dla ADMIN.
 - **Bez limitu żądań** na publicznych endpointach, a strony zamówienia zostają dostępne po samym ID (właściciel, 2026-12-11).
 - **React Compiler** (etap 6 refaktoru) właściciel odłożył na czas po wdrożeniu. Reguły kompilatora dawały w etapie 2 32 błędy.

@@ -14,6 +14,12 @@ export const ERROR_TEXT =
   "Nie udało się wygenerować propozycji. Spróbuj ponownie.";
 export const READY_TEXT = "Propozycja jest gotowa.";
 
+/** F5 spec §4: a photo says what failed. */
+export const errorText = (media: AiMedia = "text"): string =>
+  media === "image"
+    ? "Nie udało się wygenerować zdjęcia. Spróbuj ponownie."
+    : ERROR_TEXT;
+
 // A month alone ("na grudzień") and a month after the day ("1 stycznia").
 const MONTHS = [
   "styczeń",

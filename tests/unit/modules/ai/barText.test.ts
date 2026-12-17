@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptedText,
   budgetNote,
+  errorText,
   limitMessage,
 } from "@/modules/ai/components/barText";
 import type { AiLimits } from "@/server/ai/types";
@@ -49,6 +50,12 @@ describe("AI bar texts", () => {
       "Budżet na zdjęcia AI na grudzień: zostało 6,80 USD.",
     );
     expect(budgetNote(december)).toBeNull();
+    expect(errorText("image")).toBe(
+      "Nie udało się wygenerować zdjęcia. Spróbuj ponownie.",
+    );
+    expect(errorText()).toBe(
+      "Nie udało się wygenerować propozycji. Spróbuj ponownie.",
+    );
     expect(limitMessage("USER", december)).toBe(
       "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.",
     );

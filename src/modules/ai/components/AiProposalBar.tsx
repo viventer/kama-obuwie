@@ -29,7 +29,7 @@ import {
   acceptedText,
   budgetNote,
   costText,
-  ERROR_TEXT,
+  errorText,
   fixingText,
   GENERATING_TEXT,
   limitMessage,
@@ -162,7 +162,7 @@ function Announcement({
         : limit
           ? limitMessage(limit, limits, proposal.media)
           : state === "ERROR"
-            ? ERROR_TEXT
+            ? errorText(proposal.media)
             : state === "ACCEPTED" && proposal.accepted
               ? acceptedText(proposal.accepted)
               : ready
@@ -277,7 +277,7 @@ function Controls({
             </>
           }
         >
-          {ERROR_TEXT}
+          {errorText(proposal.media)}
         </Notice>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>

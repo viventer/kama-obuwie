@@ -37,8 +37,8 @@ export type LockState =
   | null;
 
 /**
- * Fields the server works out. The card takes them after every save. `responsibleProducer`: a save of Dane podstawowe
- * with "Bez marki" fills an empty one.
+ * Fields the server works out. The card takes them after every save. `responsibleProducer`: "Gotowe" in Dane podstawowe
+ * fills an empty one.
  */
 export type SavedDraft = Pick<
   ProductDraftWithId,

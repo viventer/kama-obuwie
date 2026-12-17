@@ -204,7 +204,7 @@ describe("Dane podstawowe", () => {
     ).rejects.toMatchObject(exists);
   });
 
-  it("give an empty producer the one of the brand, or the default one without a brand", async () => {
+  it("fill an empty producer at Gotowe: the one of the brand, or the default one without a brand", async () => {
     await adminDB
       .collection("products")
       .doc("lavora-1")
@@ -215,23 +215,34 @@ describe("Dane podstawowe", () => {
         manufacturerCode: "1",
         responsibleProducer: { AL1: "Lavora sp. z o.o." },
       });
+    // Autosave of a brand typed half way sets nothing.
+    const typed = await completeDraft(draftId, {
+      brand: "",
+      responsibleProducer: undefined,
+      doneStages: [],
+    });
+    const saved = await saveDraftStage(anna, {
+      draftId,
+      change: basicsChange(typed, { brand: "lav" }),
+      ...basisOf(),
+    });
+    expect(saved.responsibleProducer).toBeUndefined();
+
     const DEFAULT = DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
-    for (const [producer, change, expected] of [
-      [undefined, { brand: "lavora" }, "Lavora sp. z o.o."],
-      [undefined, { brand: "", noBrand: true }, DEFAULT],
-      [undefined, { brand: "", noBrand: false }, undefined],
-      ["Własny", { brand: "", noBrand: true }, "Własny"],
+    for (const [producer, brand, expected] of [
+      [undefined, "lavora", "Lavora sp. z o.o."],
+      [undefined, "", DEFAULT],
+      [undefined, "Nieznana", undefined],
+      ["Własny", "", "Własny"],
     ] as const) {
-      const draft = await savedDraft(draftId, {
-        brand: "",
+      await completeDraft(draftId, {
+        brand,
         responsibleProducer: producer,
+        doneStages: [],
       });
-      const saved = await saveDraftStage(anna, {
-        draftId,
-        change: basicsChange(draft, change),
-        ...basisOf(),
-      });
-      expect(saved.responsibleProducer).toBe(expected);
+      const answer = await setStageDone(anna, { ...done, ...basisOf() });
+      expect(answer.responsibleProducer).toBe(expected);
+      expect((await readDraft(draftId))?.responsibleProducer).toBe(expected);
     }
   });
 });

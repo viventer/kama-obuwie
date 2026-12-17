@@ -213,38 +213,10 @@ export async function requireOwnPhotos(
 }
 
 /**
- * The producer that a save of Dane podstawowe gives an empty, own `responsibleProducer`: the one of the newest model of
- * a newly typed brand, or the default one with "Bez marki". A filled one is never changed. The products are read only
- * when the brand changes, because autosave runs all the time.
- */
-async function prepareProducer(
-  draftId: string,
-  change: StageChange,
-): Promise<(draft: ProductDraftWithId) => string | undefined> {
-  if (change.stage !== "basics") return () => undefined;
-  const { brand, noBrand } = change.data;
-  const saved = brand ? await readDraft(draftId) : null;
-  const products =
-    saved && brand !== saved.brand.trim()
-      ? (await readOpenModels([])).products
-      : [];
-  return (draft) => {
-    if (draft.responsibleProducer || isInheritedStage(draft, "parameters"))
-      return undefined;
-    if (brand && brand !== draft.brand.trim())
-      return lastProducerOf(brand, products);
-    return !brand && noBrand
-      ? DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME
-      : undefined;
-  };
-}
-
-/**
  * Autosave of one stage with `changeStage`. Refuses when the colors differ from those of the draft. The sizing table and
  * the parameters for the context are the ones of the change, not of the saved draft.
  *
- * Dane podstawowe hold the brand and the code (`requireOwnData` says when they can change) and may fill the producer
- * (`prepareProducer`). Drafts that wait for this one get the new brand, code and `modelKey` in the same transaction. A new
+ * Dane podstawowe hold the brand and the code (`requireOwnData` says when they can change). Drafts that wait for this one get the new brand, code and `modelKey` in the same transaction. A new
  * brand or code takes back no "Gotowe", here or in them.
  */
 export async function saveDraftStage(
@@ -261,7 +233,6 @@ export async function saveDraftStage(
     { withParameters: change.stage === "parameters" },
     (draft) => changeStage(draft, change, () => NO_CONTEXT),
   );
-  const producerOf = await prepareProducer(draftId, change);
   /** Photos that this save takes out of the draft. */
   let removed: string[] = [];
   const saved = await changeDraft(actor, input, async (draft, transaction) => {
@@ -275,12 +246,7 @@ export async function saveDraftStage(
     if (change.stage === "basics" && isRenamed(draft, change.data))
       await renameWaiting(actor, draft, change.data, transaction);
     const context = await contextOf(draft);
-    const responsibleProducer = producerOf(draft);
-    const next = changeStage(
-      responsibleProducer ? { ...draft, responsibleProducer } : draft,
-      change,
-      () => context,
-    );
+    const next = changeStage(draft, change, () => context);
     const kept = new Set(next.colors.flatMap(({ photoIds }) => photoIds));
     removed = draft.colors
       .flatMap(({ photoIds }) => photoIds)
@@ -328,7 +294,25 @@ async function prepareSave(
   await forgetFailedPublication(actor, { ...draft, publication });
 }
 
-/** "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything. */
+/**
+ * The producer that "Gotowe" in Dane podstawowe gives an empty, own `responsibleProducer`: the one of the newest model of
+ * the brand, or the default one without a brand. Not on autosave: a brand typed half way could match another one.
+ */
+function producerOf(
+  draft: ProductDraftWithId,
+  products: Awaited<ReturnType<typeof readOpenModels>>["products"],
+): string | undefined {
+  if (draft.responsibleProducer || isInheritedStage(draft, "parameters"))
+    return draft.responsibleProducer;
+  return draft.brand.trim()
+    ? lastProducerOf(draft.brand, products)
+    : DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
+}
+
+/**
+ * "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything.
+ * "Gotowe" in Dane podstawowe also fills an empty producer (`producerOf`).
+ */
 export async function setStageDone(
   actor: Actor,
   input: SetStageDone,
@@ -337,10 +321,12 @@ export async function setStageDone(
   const { draftId, stage, done } = input;
   await requireLock(actor, draftId, input.windowId);
   // Only "Gotowe" in Dane podstawowe looks for other models with this brand and code.
+  const isBasicsDone = done && stage === "basics";
   const contextOf = await prepareContext(actor, draftId, {
     withParameters: stage === "parameters",
-    withModels: done && stage === "basics",
+    withModels: isBasicsDone,
   });
+  const products = isBasicsDone ? (await readOpenModels([])).products : [];
   return changeDraft(actor, input, async (draft) => {
     if (isInheritedStage(draft, stage))
       throw new AppError("INVALID", "Ten etap jest przejęty z modelu.");
@@ -352,7 +338,10 @@ export async function setStageDone(
         "INVALID",
         `Brakuje: ${problems.map(({ message }) => message).join("; ")}.`,
       );
-    return markStage(draft, stage, done);
+    const marked = markStage(draft, stage, done);
+    return isBasicsDone
+      ? { ...marked, responsibleProducer: producerOf(draft, products) }
+      : marked;
   });
 }
 

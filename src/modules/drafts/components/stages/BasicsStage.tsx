@@ -74,13 +74,7 @@ export default function BasicsStage(props: StageProps<"basics">) {
 
   const change = (
     next: (current: StageData<"basics">) => StageData<"basics">,
-    { noBrand = hasNoBrand && canChangeIdentity }: { noBrand?: boolean } = {},
-  ) =>
-    void save((current) => ({
-      ...next(current),
-      // Not saved: the server gives an empty responsible producer the default one.
-      ...(noBrand ? { noBrand } : {}),
-    }));
+  ) => void save(next);
   const setBasics = (patch: Partial<DraftBasics>) =>
     change((current) => ({
       ...current,
@@ -90,10 +84,10 @@ export default function BasicsStage(props: StageProps<"basics">) {
   const setIdentity = (patch: Partial<StageData<"basics">>) =>
     change((current) => ({ ...current, ...patch }));
   const setNoBrand = (isOn: boolean) => {
+    // Only hides the field: nothing but an empty brand is saved.
     setHasNoBrand(isOn);
-    // Also with an empty brand: the producer is set on the server.
-    if (isOn || draft.brand !== "")
-      change((current) => ({ ...current, brand: "" }), { noBrand: isOn });
+    if (isOn && draft.brand !== "")
+      change((current) => ({ ...current, brand: "" }));
   };
 
   const setPairs = (rowId: string, size: string, pairs: number | null) =>

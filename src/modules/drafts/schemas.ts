@@ -321,11 +321,6 @@ export const StageDataSchemas = {
     brand: z.string().trim().max(32),
     manufacturerCode: z.string().trim().max(32),
     separateModelKey: z.string().optional(),
-    /**
-     * Not saved. True while the switch "Bez marki" is on: the brand stays "", and the server gives an empty responsible
-     * producer the default one (`DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME`).
-     */
-    noBrand: z.boolean().optional(),
   }),
   parameters: ProductDraftSchema.pick({
     categoryId: true,

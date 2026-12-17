@@ -51,6 +51,7 @@ export async function generateObject<Schema extends z.ZodType>(
     maxOutputTokens: number;
   },
 ): Promise<ObjectResult<z.output<Schema>>> {
+  call = { ...call, ...devTextModel() };
   let usage = callUsage(call.model, undefined);
   try {
     const result = await generateText({
@@ -173,6 +174,16 @@ const isRefusal = (status: number | null): boolean =>
   status < 500 &&
   status !== 408 &&
   status !== 424;
+
+/**
+ * Only in development (`AI_TEXT_MODEL`, never set on production): every text task goes to this one model, without
+ * fallbacks, because the free credits of the dev key refuse the models of the tasks. The reservation keeps the prices of
+ * the task's own model; the cost comes from the answer.
+ */
+function devTextModel(): Pick<ModelCall, "model" | "fallbacks"> | undefined {
+  const { AI_TEXT_MODEL } = getAiEnv();
+  return AI_TEXT_MODEL ? { model: AI_TEXT_MODEL, fallbacks: [] } : undefined;
+}
 
 function gateway() {
   const { AI_GATEWAY_API_KEY, AI_GATEWAY_BASE_URL } = getAiEnv();

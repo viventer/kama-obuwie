@@ -95,6 +95,8 @@ const aiSchema = z.object({
   AI_GATEWAY_API_KEY: text,
   // Set in tests, where a local server stands in for AI Gateway.
   AI_GATEWAY_BASE_URL: text.optional(),
+  // Development only: one text model for every task, one the free credits allow (`src/integrations/ai/client.ts`).
+  AI_TEXT_MODEL: text.optional(),
 });
 
 const cutoutSchema = z.object({

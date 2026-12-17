@@ -17,6 +17,8 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+const LABEL_PATH = /^labels\/[0-9a-f-]{36}\.pdf$/;
+
 const create = (orderId: string) =>
   asRole("ADMIN", () => createInpostShipmentAction(buildShipmentForm(orderId)));
 
@@ -53,7 +55,7 @@ it("a failed label after a paid shipment still saves the shipment on the order a
   const link = await asRole("ADMIN", () => getLabelUrlAction({ orderId }));
   expect(link).toMatchObject({ ok: true });
   expect((await readOrder(orderId))?.shipment?.labelFilePath).toMatch(
-    /^labels\/1001_\d+\.pdf$/,
+    LABEL_PATH,
   );
   expect(fake.inpostShipments).toBe(1);
 });
@@ -70,7 +72,7 @@ it("a second shipment on an order adds its parcel and keeps the first, also when
   const saved = (await readOrder(orderId))?.shipment;
   expect(saved?.parcelNumbers).toEqual(["TRACK1001", "TRACK1002"]);
   expect(saved?.shipmentIds).toEqual({ TRACK1001: "1001", TRACK1002: "1002" });
-  expect(saved?.labelFilePath).toMatch(/^labels\/1002_\d+\.pdf$/);
+  expect(saved?.labelFilePath).toMatch(LABEL_PATH);
 });
 
 const sentShipment = () =>

@@ -137,12 +137,20 @@ describe("findStageProblems", () => {
     [
       "no prices",
       basics({ purchasePrice: null, suggestedPrice: null }),
-      ["purchasePrice | cena zakupu", "suggestedPrice | cena sugerowana"],
+      [
+        "purchasePrice | cena zakupu",
+        "suggestedPrice | cena w sklepie stacjonarnym",
+      ],
     ],
     [
-      "a suggested price not above the purchase price",
+      "a POS price not above the purchase price",
       basics({ purchasePrice: 149 }),
-      ["suggestedPrice | cena sugerowana większa niż cena zakupu"],
+      ["suggestedPrice | cena w sklepie stacjonarnym większa niż cena zakupu"],
+    ],
+    [
+      "a POS price below the lowest one",
+      basics({ purchasePrice: 0, suggestedPrice: 0.5 }),
+      ["suggestedPrice | cena w sklepie stacjonarnym co najmniej 1 zł"],
     ],
   ] as Array<[string, typeof ready, string[]]>)(
     "basics: %s",
@@ -253,11 +261,11 @@ describe("findStageProblems", () => {
   });
 
   it.each([
-    ["ready, the POS price follows the suggested one", ready, []],
+    ["ready", ready, []],
     [
-      "a cleared POS price",
-      settings({ prices: { AL1: "159.00", DTC: "149.00", POS: null } }),
-      ["price:POS | cena: POS"],
+      "a cleared shop price",
+      settings({ prices: { AL1: "159.00", DTC: null } }),
+      ["price:DTC | cena: sklep"],
     ],
     [
       "below the lowest price of Allegro",
@@ -266,11 +274,8 @@ describe("findStageProblems", () => {
     ],
     [
       "below it in the other channels",
-      settings({ prices: { AL1: "159.00", DTC: "0.50", POS: "0" } }),
-      [
-        "price:DTC | cena: sklep, co najmniej 1 zł",
-        "price:POS | cena: POS, co najmniej 1 zł",
-      ],
+      settings({ prices: { AL1: "159.00", DTC: "0.50" } }),
+      ["price:DTC | cena: sklep, co najmniej 1 zł"],
     ],
     [
       "no terms",
@@ -532,7 +537,7 @@ describe("joinColors", () => {
   });
 });
 
-it("draftPrices: only the POS price follows the suggested one", () => {
+it("draftPrices: the POS price is the one of Dane podstawowe", () => {
   const { draft } = fixture("Wystawienie", "Braki");
   expect(draftPrices(draft)).toEqual({ AL1: null, DTC: "149.00", POS: "149" });
 });

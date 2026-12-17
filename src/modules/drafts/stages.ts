@@ -7,6 +7,7 @@ import {
   sectionText,
 } from "./description";
 import { changedParameters, hasValue } from "./parameters";
+import { defaultPriceOf } from "./prices";
 import {
   CARD_STAGES,
   type CardStage,
@@ -176,7 +177,10 @@ export const sizesInStock = (
   return sizes.filter((size) => (stock[size] ?? 0) > 0);
 };
 
-/** The suggested price fills only the POS price, until somebody changes that one. */
+/**
+ * The shop and Allegro prices follow the purchase price (× 2.73) until somebody changes them; "Wystaw" writes them down
+ * (`giveIds`). The POS price is the one of Dane podstawowe ("Cena w sklepie stacjonarnym", `suggestedPrice`).
+ */
 export function draftPrices({
   basics,
   offerSettings,
@@ -184,11 +188,12 @@ export function draftPrices({
   PriceChannel,
   string | null
 > {
-  const { AL1, DTC, POS } = offerSettings.prices;
+  const { AL1, DTC } = offerSettings.prices;
+  const byDefault = defaultPriceOf(basics.purchasePrice);
   return {
-    AL1,
-    DTC,
-    POS: POS !== undefined ? POS : (basics.suggestedPrice?.toString() ?? null),
+    AL1: AL1 !== undefined ? AL1 : byDefault,
+    DTC: DTC !== undefined ? DTC : byDefault,
+    POS: basics.suggestedPrice?.toString() ?? null,
   };
 }
 
@@ -238,11 +243,19 @@ const basicsProblems: Rule = (draft, { sizingTable }) => {
   if (purchasePrice === null)
     found.push({ field: "purchasePrice", message: "cena zakupu" });
   if (suggestedPrice === null)
-    found.push({ field: "suggestedPrice", message: "cena sugerowana" });
+    found.push({
+      field: "suggestedPrice",
+      message: "cena w sklepie stacjonarnym",
+    });
   else if (purchasePrice !== null && suggestedPrice <= purchasePrice)
     found.push({
       field: "suggestedPrice",
-      message: "cena sugerowana większa niż cena zakupu",
+      message: "cena w sklepie stacjonarnym większa niż cena zakupu",
+    });
+  else if (suggestedPrice < MIN_PRICE)
+    found.push({
+      field: "suggestedPrice",
+      message: `cena w sklepie stacjonarnym co najmniej ${MIN_PRICE} zł`,
     });
 
   const sizes = sizesOf(sizingTable);
@@ -375,7 +388,8 @@ const descriptionProblems: Rule = (draft) => {
 const publishProblems: Rule = (draft, { sizingTable }) => {
   const found: Found[] = [];
   const prices = draftPrices(draft);
-  for (const channel of Object.keys(CHANNELS) as PriceChannel[]) {
+  // POS: Dane podstawowe check it.
+  for (const channel of ["AL1", "DTC"] as const) {
     const price = prices[channel];
     if (price === null)
       found.push({

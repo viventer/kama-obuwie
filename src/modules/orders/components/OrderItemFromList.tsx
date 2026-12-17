@@ -20,8 +20,8 @@ export default function OrderItemFromList({
   const priceAfterRefund = amountPaid - refundedAmount;
 
   return (
-    <div className="flex items-center gap-3 p-2 border rounded-md">
-      <div className="w-12 h-12 bg-primary/25 rounded overflow-hidden flex-shrink-0">
+    <div className="flex items-center gap-3 p-2 border rounded-xs">
+      <div className="w-12 h-12 bg-primary/25 rounded-xs overflow-hidden flex-shrink-0">
         {item.offer.thumbnail ? (
           <Image
             src={item.offer.thumbnail}

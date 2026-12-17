@@ -252,7 +252,7 @@ export default function ActionsScreen({
             {title}
           </h2>
           <ul
-            className={`m-0 list-none p-0 ${id === "failed" ? "space-y-3" : ""}`}
+            className={`m-0 list-none p-0 ${id === "failed" ? "space-y-3" : "*:not-first:border-t-0"}`}
           >
             {these.map(({ id: actionId }) => {
               const action = byId.get(actionId);

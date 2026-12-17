@@ -7,6 +7,7 @@ import { requireUser } from "@/server/auth/guards";
 import { LegacyProductSchema } from "./legacy-schemas";
 import {
   CategorySchema,
+  CategorySeasonsSchema,
   CategoryUpdateDataSchema,
   ProductCreationStageSchema,
   ProductPartialSchema,
@@ -29,6 +30,7 @@ import {
   deleteCategory,
   deleteProduct,
   deleteSizingTable,
+  saveCategorySeasons,
   saveSizingTable,
   updateCategory,
   updateLegacyProduct,
@@ -87,6 +89,15 @@ export const updateCategoryAction = createAction(
   "catalog.updateCategory",
   IdSchema.extend({ data: CategoryUpdateDataSchema }),
   async (actor, { id, data }) => updateCategory(actor, id, data),
+);
+
+export const saveCategorySeasonsAction = createAction(
+  "catalog.saveCategorySeasons",
+  CategorySeasonsSchema,
+  async (actor, seasonsById) => {
+    await saveCategorySeasons(actor, seasonsById);
+    refresh();
+  },
 );
 
 export const deleteCategoryAction = createAction(

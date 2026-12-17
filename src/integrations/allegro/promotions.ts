@@ -25,6 +25,7 @@ async function get(
   path: string,
   query: Record<string, string | number>,
   errorMessage: string,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   counter.calls += 1;
   return allegroRequest<unknown>({
@@ -32,6 +33,7 @@ async function get(
     query,
     errorMessage,
     timeoutMs: REQUEST_TIMEOUT_MS,
+    signal,
   });
 }
 
@@ -114,6 +116,7 @@ export type AllegroActiveOffer = {
 /** Every `ACTIVE` offer. Throws when the number read differs from `totalCount`. */
 export async function fetchActiveOffers(
   counter: CallCounter,
+  signal?: AbortSignal,
 ): Promise<AllegroActiveOffer[]> {
   const limit = 1000;
   const readPage = async (offset: number) =>
@@ -123,6 +126,7 @@ export async function fetchActiveOffers(
         "/sale/offers",
         { "publication.status": "ACTIVE", limit, offset },
         "Błąd podczas pobierania aktywnych ofert",
+        signal,
       ),
     );
 

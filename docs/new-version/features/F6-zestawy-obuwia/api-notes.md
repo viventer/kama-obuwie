@@ -46,6 +46,9 @@ Na sandboxie nie powstają zestawy automatyczne (`createdBy: ALLEGRO`), a strona
 | Czy `entryPoint: true` znaczy, że klient widzi zestaw | tak, według opisu pola | pierwszy zestaw obejrzany na stronie oferty |
 | Ile zestawów jest na koncie produkcyjnym, więc ile trwa sprawdzanie | nic; „388” w makiecie to liczba przykładowa | liczba z listy zestawów na produkcji |
 | Limit zestawów, w których oferta jest składnikiem | powyżej 4 | `verify` i treść odmowy na produkcji |
+| Czy Allegro samo usuwa nasze zestawy | nie | następny dzień po pierwszej publikacji na produkcji (implementation.md §8 pkt 5) |
+
+Na sandboxie zestaw `e0f13500-…` utworzony 2026-12-16 o 17:24 rano 2026-12-17 już nie istniał (`BundleNotFoundException`). Panel go nie usuwał, oferty były aktywne i niezmienione od 17:23. Przyczyna nieznana: ręczne usunięcie, skrypt innego wątku na wspólnym sandboxie albo sam sandbox. Panel pokazuje stan z ostatniego sprawdzenia, więc zniknięty zestaw wyjdzie dopiero przy kolejnym „Przygotuj propozycje”.
 
 Plan pierwszego sprawdzenia: [implementation.md](implementation.md) §8.
 

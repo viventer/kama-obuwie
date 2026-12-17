@@ -232,7 +232,7 @@ export default function ActionBlock({
   return (
     <li
       id={`akcja-${action.id}`}
-      className={`scroll-m-4 border text-sm leading-5 not-first:border-t-0 ${highlighted ? "relative outline-2 outline-offset-1 outline-ring" : ""}`}
+      className={`scroll-m-4 border text-sm leading-5 ${highlighted ? "relative outline-2 outline-offset-1 outline-ring" : ""}`}
     >
       <ActionBand
         action={action}

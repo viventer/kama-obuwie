@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
+import { answerBundles, initialBundles } from "./fakeBundles";
 
 /**
  * Local stand-in for P24, Resend, InPost shipments, AI Gateway, QStash and the Allegro orders, offers and refunds, the one
@@ -125,6 +126,8 @@ function initialState() {
       ): DiscountFault | undefined | Promise<DiscountFault | undefined> =>
         undefined,
     },
+    /** Shoe bundles (F6): `addBundle` and the rules are in fakeBundles.ts. */
+    bundles: initialBundles(),
     sessions: new Map<
       string,
       { status: 0 | 1 | 2; amount: number; orderId: number }
@@ -166,7 +169,7 @@ function initialState() {
     registerGate: null as Promise<void> | null,
     /** Highlights: the reads of the page. */
     promotions: {
-      /** `GET /sale/offers` (every offer here is ACTIVE), as Allegro answers it. */
+      /** `GET /sale/offers`, as Allegro answers it. ACTIVE, unless an offer has another `publication.status`. */
       offers: [] as Record<string, unknown>[],
       /** `GET /sale/offers/promo-options`. */
       promoOptions: [] as Record<string, unknown>[],
@@ -203,6 +206,11 @@ async function readJson(
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
+
+const isActive = (offer: Record<string, unknown>): boolean => {
+  const { status } = (offer.publication ?? {}) as { status?: string };
+  return status === undefined || status === "ACTIVE";
+};
 
 const promoOptionsOf = (id: string) => ({
   offerId: id,
@@ -359,13 +367,44 @@ async function startFakeServices(): Promise<FakeServices> {
       const order = fake.allegroOrders.get(url.split("/")[3]);
       return order ? send(200, order) : send(404, {});
     }
-    if (url.startsWith("/sale/offers?offer.id="))
+    if (url.startsWith("/sale/offers?offer.id=")) {
+      const offers = new URL(url, fake.url).searchParams
+        .getAll("offer.id")
+        .flatMap((id): Record<string, unknown>[] => {
+          const highlighted = fake.promo.offers.get(id);
+          if (highlighted) return highlighted.active ? [{ id }] : [];
+          // In any status, as at Allegro.
+          return fake.promotions.offers
+            .filter((offer) => offer.id === id)
+            .map((offer) => ({
+              publication: { status: "ACTIVE" },
+              ...offer,
+            }));
+        });
       return send(200, {
-        offers: new URL(url, fake.url).searchParams
-          .getAll("offer.id")
-          .filter((id) => fake.promo.offers.get(id)?.active)
-          .map((id) => ({ id })),
+        offers,
+        count: offers.length,
+        totalCount: offers.length + fake.promotions.offersTotalExtra,
       });
+    }
+    if (url.startsWith("/sale/flexible-bundles")) {
+      const readOffers = () =>
+        fake.promotions.offers.map((offer) => ({
+          id: String(offer.id),
+          categoryId:
+            (offer.category as { id: string } | undefined)?.id ?? null,
+          active:
+            isActive(offer) &&
+            (offer.stock as { available: number } | undefined)?.available !== 0,
+        }));
+      const reply = await answerBundles(fake.bundles, readOffers, {
+        method: req.method ?? "",
+        url: new URL(url, fake.url),
+        body,
+      });
+      if (reply === "lost") return void req.socket.destroy();
+      return send(reply.status, reply.body);
+    }
     // One offer: `promo-options` and `promo-options-modification`. The lists are in the reads of the highlights page.
     if (/^\/sale\/offers\/\d+\/promo-options/.test(url)) {
       const { offers, charges, fault } = fake.promo;
@@ -613,11 +652,12 @@ async function startFakeServices(): Promise<FakeServices> {
       const within = (time: unknown, from: string | null, to: string | null) =>
         (!from || String(time) >= from) && (!to || String(time) <= to);
       if (path === "/sale/offers") {
-        const offers = page(promo.offers);
+        const active = promo.offers.filter(isActive);
+        const offers = page(active);
         return send(200, {
           offers,
           count: offers.length,
-          totalCount: promo.offers.length + promo.offersTotalExtra,
+          totalCount: active.length + promo.offersTotalExtra,
         });
       }
       if (path === "/sale/offers/promo-options") {

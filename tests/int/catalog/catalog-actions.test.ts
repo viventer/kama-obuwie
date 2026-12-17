@@ -3,7 +3,9 @@ import {
   deleteCategoryAction,
   deleteSizingTableAction,
   moveProductStageAction,
+  saveCategorySeasonsAction,
   saveSizingTableAction,
+  updateCategoryAction,
 } from "@/modules/catalog/actions";
 import { getDocumentFromAdminDB } from "@/server/firestore";
 import { buildCategory, buildSizingTable } from "../../fixtures/category";
@@ -102,4 +104,57 @@ it("a sizing table is saved when Allegro refuses it and the panel gets a warning
   expect((await getDocumentFromAdminDB("sizingTables", id)).data).toMatchObject(
     { name: "Nowa", insoleLengths: [{ size: "40", insoleLength: 26 }] },
   );
+});
+
+it("the seasons of categories are saved together, only for shoes, and stay after an ordinary edit", async () => {
+  const boots = await seedCategory(buildCategory({ name: "Botki" }));
+  const slippers = await seedCategory(buildCategory({ name: "Kapcie" }));
+  const polish = await seedCategory(
+    buildCategory({ name: "Pasty", rootCategory: "akcesoria" }),
+  );
+  const seasonsOf = async (id: string) =>
+    (await getDocumentFromAdminDB<{ seasons?: string[] }>("categories", id))
+      .data?.seasons;
+
+  for (const [id, code] of [
+    [polish, "INVALID"],
+    ["missing", "NOT_FOUND"],
+  ]) {
+    expect(
+      await asAdmin(() =>
+        saveCategorySeasonsAction({ [boots]: ["zima"], [id]: ["lato"] }),
+      ),
+      code,
+    ).toMatchObject({ ok: false, error: { code } });
+  }
+  expect(await seasonsOf(boots)).toBeUndefined();
+
+  expect(
+    await asAdmin(() =>
+      saveCategorySeasonsAction({
+        [boots]: ["zima", "jesień"],
+        [slippers]: [],
+      }),
+    ),
+  ).toMatchObject({ ok: true });
+  expect(await seasonsOf(boots)).toEqual(["jesień", "zima"]);
+  expect(await seasonsOf(slippers)).toEqual([]);
+
+  // What the category form sends.
+  expect(
+    await asAdmin(() =>
+      updateCategoryAction({
+        id: boots,
+        data: {
+          name: "Botki nowe",
+          rootCategory: "obuwie męskie",
+          allegroCategoryId: "0001",
+          variantParameters: [],
+        },
+      }),
+    ),
+  ).toMatchObject({ ok: true });
+  expect(
+    (await getDocumentFromAdminDB("categories", boots)).data,
+  ).toMatchObject({ name: "Botki nowe", seasons: ["jesień", "zima"] });
 });

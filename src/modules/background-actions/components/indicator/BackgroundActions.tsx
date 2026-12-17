@@ -149,7 +149,7 @@ export default function BackgroundActions() {
   const now = Date.now();
 
   return (
-    <div className="fixed top-16 left-2 z-50 w-12">
+    <div className="fixed top-16 left-2 z-50 w-12 transition-[left] duration-200 ease-linear peer-data-[state=expanded]:left-[calc(var(--sidebar-width)+0.5rem)]">
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <button

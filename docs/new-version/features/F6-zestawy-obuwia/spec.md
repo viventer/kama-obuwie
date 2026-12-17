@@ -1,6 +1,6 @@
 # F6. Automatyczne zestawy obuwia na Allegro
 
-Status: gotowa do implementacji (DoR), zaakceptowana 2026-12-15
+Status: wdrożona w `main` 2026-12-17 (odbiór użytkownika 2026-12-17), na produkcji jeszcze nie
 Makieta: wariant A ([mockup/zestawy-a.html](mockup/zestawy-a.html))
 Wdrożenie: [implementation.md](implementation.md). Co wiemy o API: [api-notes.md](api-notes.md)
 

@@ -5,7 +5,14 @@
  */
 import type { z } from "zod";
 import type { AiModelKey } from "./models";
-import type { AiErrorReason, AiFeature, ProposalFix } from "./schemas";
+import type {
+  AiErrorReason,
+  AiFeature,
+  AiRulesArea,
+  ProposalFix,
+} from "./schemas";
+
+export type { AiRulesArea } from "./schemas";
 
 // ---------- A task: what a feature writes ----------
 
@@ -40,6 +47,28 @@ export type AiVersionContent = {
 /** "Popraw": the instruction and the version it is about. A previous image is one more input image. */
 export type AiCorrection = { instruction: string; previous: AiVersionContent };
 
+/** One field of the rules of an area, e.g. `titles` in "Tytuły" (F12 spec §4.2). */
+export type AiRulesField = {
+  /** The name on the page, e.g. "Opis sprzedażowy". */
+  label: string;
+  /** One sentence under the name: what the field is about and what the fixed rules already guard. */
+  hint: string;
+  /**
+   * The `<NAME>_DEFAULT_RULES` constant: the content until the area is first saved in the panel, and the content of the
+   * prompt tests. After the first save the panel decides in production.
+   */
+  default: string;
+};
+
+/**
+ * The rules a task takes from "Ustawienia › Zasady AI" (F12 spec §7.1). A field used by several tasks of an area has the
+ * same label, hint and default in each of them.
+ */
+export type AiTaskRules = {
+  area: AiRulesArea;
+  fields: Record<string, AiRulesField>;
+};
+
 type AiTaskBase<Input, Output> = {
   /** Unique, saved in the usage log, e.g. "F3.titles". */
   id: string;
@@ -52,8 +81,14 @@ type AiTaskBase<Input, Output> = {
   zeroDataRetention: boolean;
   /** Text 60 s, image 3 min at most: one QStash message may work for 4 minutes. */
   timeoutMs: number;
-  /** A constant text in Polish, without data. */
-  system: string;
+  /** The fields of "Ustawienia › Zasady AI" the task uses. A task with them has a function `system`. */
+  rules?: AiTaskRules;
+  /**
+   * The instructions in Polish, without data. A task without `rules` (e.g. the test task) has a constant text. A task
+   * with `rules` gets the content of each field by its key and puts it under "Zasady sklepu:"; the fixed rules stay in
+   * the function and are the same whatever the fields hold, also when they are empty.
+   */
+  system: string | ((rules: Record<string, string>) => string);
   /** Pure, because the tests compare its result with a saved text. The engine adds the correction itself. */
   build(input: Input): AiMessage;
   /**

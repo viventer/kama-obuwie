@@ -5,8 +5,11 @@ import { createAction } from "@/server/action";
 import {
   AcceptDemoSchema,
   GenerateDemoSchema,
+  RestoreAiRulesSchema,
+  SaveAiRulesSchema,
   SaveDemoNoteSchema,
 } from "./schemas";
+import { restoreAiRules, saveAiRules } from "./server/rules";
 import { acceptDemo, generateDemo, saveDemoNote } from "./server/service";
 
 /**
@@ -35,5 +38,27 @@ export const saveDemoNoteAction = createAction(
   SaveDemoNoteSchema,
   async (actor, input) => {
     await saveDemoNote(actor, input);
+  },
+);
+
+// ---------- "Ustawienia › Zasady AI" (F12) ----------
+
+export const saveAiRulesAction = createAction(
+  "ai.saveRules",
+  SaveAiRulesSchema,
+  async (actor, input) => {
+    const saved = await saveAiRules(actor, input);
+    refresh();
+    return saved;
+  },
+);
+
+export const restoreAiRulesAction = createAction(
+  "ai.restoreRules",
+  RestoreAiRulesSchema,
+  async (actor, input) => {
+    const restored = await restoreAiRules(actor, input);
+    refresh();
+    return restored;
   },
 );

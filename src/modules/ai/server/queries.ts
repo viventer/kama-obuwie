@@ -1,7 +1,7 @@
 import "server-only";
 
 import { actorIdOf, readLimits } from "@/server/ai/limits";
-import type { AiProposal } from "@/server/ai/schemas";
+import type { AiProposal, AiRulesArea } from "@/server/ai/schemas";
 import { imageUrl, readProposals, runningGeneration } from "@/server/ai/store";
 import type {
   AiPerson,
@@ -11,7 +11,11 @@ import type {
 } from "@/server/ai/types";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { personOf } from "@/server/background-actions/service";
-import type { DemoField } from "../schemas";
+import type {
+  AiRulesHistoryView,
+  AiRulesPageView,
+  DemoField,
+} from "../schemas";
 import { demoOf } from "./demo";
 
 /**
@@ -100,4 +104,25 @@ export async function getDemoField(actor: Actor): Promise<DemoField> {
   const { ref, subjectKey } = demoOf(actor);
   const data = (await ref.get()).data();
   return { subjectKey, text: data?.text ?? "", note: data?.note ?? "" };
+}
+
+/**
+ * One area of "Ustawienia › Zasady AI" (F12 spec §6.4): the areas with tasks in the registry, the current version or
+ * the one from code, the fields with their defaults, and the fixed rules of every task of the area. Without `area`, or
+ * for an area without tasks, the first area that has them; `view.area` says which one it is.
+ */
+export async function getAiRulesPage(
+  _actor: Actor,
+  _area?: AiRulesArea,
+): Promise<AiRulesPageView> {
+  throw new Error("not implemented");
+}
+
+/** The versions of an area, newest first, and the comparison of `version` with the current one when it is given. */
+export async function getAiRulesHistory(
+  _actor: Actor,
+  _area: AiRulesArea,
+  _version?: number,
+): Promise<AiRulesHistoryView> {
+  throw new Error("not implemented");
 }

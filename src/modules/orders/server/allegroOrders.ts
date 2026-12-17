@@ -23,12 +23,14 @@ import { updateOrder } from "./updateOrder";
 
 type AllegroOrderEvent = {
   id?: string;
+  type?: string;
   occurredAt: string;
   order?: { checkoutForm?: { id?: string } };
 };
 
+// FULFILLMENT_STATUS_CHANGED brings the status set in Allegro Sales Center, also the echo of a status the panel sent.
 const EVENTS_PATH =
-  "/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&limit=500";
+  "/order/events?type=READY_FOR_PROCESSING&type=BUYER_CANCELLED&type=AUTO_CANCELLED&type=FULFILLMENT_STATUS_CHANGED&limit=500";
 
 /** The events since the last call, oldest first. It moves the cursor, so each event is returned once. */
 async function takeAllegroOrderEvents(): Promise<AllegroOrderEvent[]> {
@@ -74,6 +76,12 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
         .filter((id): id is string => Boolean(id)),
     ),
   ];
+  // A status change alone never imports an order: it may be one sold before the app, and an import takes stock.
+  const importable = new Set(
+    events
+      .filter((event) => event.type !== "FULFILLMENT_STATUS_CHANGED")
+      .map((event) => event.order?.checkoutForm?.id),
+  );
   if (allegroIds.length === 0) return;
 
   const existingOrders = new Map(
@@ -88,15 +96,14 @@ export async function syncAllegroOrders(actor: Actor): Promise<void> {
     await Promise.all(
       allegroIds.slice(i, i + 5).map((allegroId) => {
         const existing = existingOrders.get(allegroId);
-        return existing
-          ? updateExistingOrder(actor, allegroId, existing)
-          : createNewOrder(allegroId);
+        if (existing) return updateExistingOrder(actor, allegroId, existing);
+        return importable.has(allegroId) ? createNewOrder(allegroId) : null;
       }),
     );
   }
 
   console.log(
-    `Processed ${allegroIds.length - existingOrders.size} new orders and ${existingOrders.size} existing orders`,
+    `Processed ${allegroIds.filter((id) => !existingOrders.has(id) && importable.has(id)).length} new orders and ${existingOrders.size} existing orders`,
   );
 }
 
@@ -312,11 +319,15 @@ function transformAllegroToOrderUpdate(
     },
     allegroPayment: allegroOrder.payment,
     allegroStatus: allegroOrder.status,
+    // The panel sends every status change to Allegro, so the Allegro status is the newest one, also when it was
+    // set in Allegro Sales Center.
     fulfillment: {
       status:
         allegroOrder.status === "CANCELLED"
           ? "CANCELLED"
-          : existingOrder.fulfillment?.status || "NEW",
+          : allegroOrder.fulfillment?.status ||
+            existingOrder.fulfillment?.status ||
+            "NEW",
     },
     delivery: delivery,
     invoice: allegroOrder.invoice?.required

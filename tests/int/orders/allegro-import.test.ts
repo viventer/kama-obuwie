@@ -131,3 +131,22 @@ it("an order cancelled in Allegro is cancelled in the app and leaves the sales s
   });
   expect(orders[0].statusChangedAt).toBeTruthy();
 });
+
+it("an order sent in Allegro Sales Center becomes sent in the app and stays in the sales stats", async () => {
+  await seedDtcOffer({ SKU: "AB2C" });
+  fake.allegroOrders.set(ALLEGRO_ID, paidOrder);
+  await importAllegroOrders();
+
+  fake.allegroOrders.set(ALLEGRO_ID, {
+    ...paidOrder,
+    fulfillment: { status: "SENT" },
+  });
+  await importAllegroOrders();
+
+  const orders = await ordersByAllegroId(ALLEGRO_ID);
+  expect(orders).toHaveLength(1);
+  expect(orders[0]).toMatchObject({
+    fulfillment: { status: "SENT" },
+    stats: { counted: true, revenue: 19900 },
+  });
+});

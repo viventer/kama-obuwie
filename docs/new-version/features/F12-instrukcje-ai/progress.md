@@ -19,9 +19,13 @@ Gałąź główna `feature/F12-zasady-ai` (od `main` `83387cde`). TEST_SLOT 8 (A
 | Część | Agent | Gałąź | Ostatni commit | Stan |
 |---|---|---|---|---|
 | A1 kontrakty | Opus 5.5 | `feature/F12-kontrakty` | `481ab92b` | scalone (`d2305267`), R1 bez uwag blokujących, poprawki R1 wniesione |
-| S1 silnik i zapis | Opus 5.5 | `feature/F12-silnik` | – | trwa |
-| U1 strona | Grok 4.7 (cursor) | `feature/F12-strona` | – | trwa |
+| S1 silnik i zapis | Opus 5.5 | `feature/F12-silnik` | `0da9d3bb` | scalone, R1 (serwer) bez uwag blokujących, poprawka R1 scalona |
+| U1 strona | Grok 4.7 (cursor) | `feature/F12-strona` → `feature/F12-strona-2` | `36661dff` (WIP) | 1. próba padła na błędzie dostawcy, częściowa praca w WIP; ponowienie na Grok 4.7 trwa |
 | R1, R2, V1 | Opus 5.5 | – | – | fala 2 |
+
+## Ryzyka do odbioru
+
+- Rezerwacja zdjęć F5 to stałe `perImage` 0,20 USD, nie liczy zasad. Pole „Zdjęcie w użyciu” z 6000 znakami to ok. +0,0085 USD na obraz: mieści się, ale F5 nie było mierzone (R1).
 
 ## Otwarte pytania
 

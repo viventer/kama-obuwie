@@ -30,7 +30,7 @@ export default function FixFooter({
     await work.finally(() => setRunning(undefined));
   };
   return (
-    <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-md">
+    <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border border-primary bg-card px-4 py-3 text-sm text-card-foreground shadow-md">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         {uploading > 0 && (
           <span role="status">Wgrywam zdjęcia: {uploading}.</span>

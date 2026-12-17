@@ -43,7 +43,7 @@ export default function StageFooter({
   );
 
   return (
-    <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-md">
+    <div className="sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-4 rounded-xs border border-primary bg-card px-4 py-3 text-sm text-card-foreground shadow-md">
       {isReadOnly ? (
         <>
           <span />

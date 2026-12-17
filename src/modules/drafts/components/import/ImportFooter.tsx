@@ -51,7 +51,7 @@ export default function ImportFooter({
 
   return (
     <div className="sticky bottom-4 z-30 mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xs border bg-popover px-4 py-3 shadow-lg">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xs border border-primary bg-card px-4 py-3 shadow-lg">
         {picked.length > 0 ? (
           <PickedBar state={state} picked={picked} onClear={onClear} />
         ) : selected.length > 0 ? (
@@ -83,7 +83,7 @@ export default function ImportFooter({
         <div
           {...dropProps}
           className={cn(
-            "absolute inset-0 flex items-center justify-center gap-2 rounded-xs border-2 border-dashed border-ring bg-popover text-sm",
+            "absolute inset-0 flex items-center justify-center gap-2 rounded-xs border-2 border-dashed border-ring bg-card text-sm",
             isOver && "bg-primary text-white",
           )}
         >

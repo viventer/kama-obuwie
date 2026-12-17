@@ -13,6 +13,7 @@ import {
   DraftRefSchema,
   FindExistingModelsSchema,
   ImportRefSchema,
+  JoinModelSchema,
   LockSchema,
   PostponeColorSchema,
   PublishDraftSchema,
@@ -56,6 +57,7 @@ import {
   generateParameters,
   generatePhoto,
   generateTitles,
+  joinModel,
   lockDraft,
   postponeColor,
   publishDraft,
@@ -121,7 +123,7 @@ export const deleteImportAction = createAction(
   },
 );
 
-/** Only reads. The import asks while the brand and the code are typed. */
+/** Only reads. Dane podstawowe asks while the brand and the code are typed. */
 export const findExistingModelsAction = createAction(
   "drafts.findExistingModels",
   FindExistingModelsSchema,
@@ -216,6 +218,16 @@ export const changeIdentityAction = createAction(
   ChangeIdentitySchema,
   async (actor, input) => {
     const result = await changeIdentity(actor, input);
+    refresh();
+    return result;
+  },
+);
+
+export const joinModelAction = createAction(
+  "drafts.joinModel",
+  JoinModelSchema,
+  async (actor, input) => {
+    const result = await joinModel(actor, input);
     refresh();
     return result;
   },

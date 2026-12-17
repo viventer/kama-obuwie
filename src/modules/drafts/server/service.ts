@@ -31,9 +31,9 @@ export {
   approveImport,
   createImport,
   deleteImport,
-  findExistingModels,
   saveImport,
 } from "./imports";
+export { findExistingModels, joinModel } from "./join";
 export { lockDraft, unlockDraft } from "./lock";
 export {
   acceptParametersProposal,

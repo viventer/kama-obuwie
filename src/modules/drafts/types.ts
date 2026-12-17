@@ -163,7 +163,9 @@ export type DraftCardActions = {
   ): Promise<ActionResult<SavedDraft & { newDraftId: string }>>;
   changeIdentity(input: ChangeIdentity): Promise<ActionResult<SavedDraft>>;
   /** The draft the card opens next: the target draft, or this one when it joined a product. */
-  joinModel(input: JoinModel): Promise<ActionResult<{ draftId: string }>>;
+  joinModel(
+    input: JoinModel,
+  ): Promise<ActionResult<SavedDraft & { draftId: string }>>;
   /** Models with this brand and code, for the suggestion to join in Dane podstawowe. */
   findExistingModels(input: {
     brand: string;

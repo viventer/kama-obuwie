@@ -253,6 +253,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-10 | Publikacja trwa w tle | użytkownik |
 | 2026-12-10 | Każdy wariant makiety projektuje i buduje osobny agent, który sam rozstrzyga szczegóły w granicach ustalonego przepływu | użytkownik |
 | 2026-12-10 | AI uruchamia się osobno w każdym etapie. Bez wspólnego przycisku dla parametrów, tytułu i opisu | użytkownik |
+| 2026-12-17 | Wyjątek od decyzji wyżej: w etapie Opis AI rusza samo, raz, po wejściu w etap, gdy Parametry mają „Gotowe”: pytania, potem specyfikacja, zalety i opis sprzedażowy jako propozycje do akceptacji ([F4](../F4-opisy-ai/spec.md) §3) | użytkownik (odbiór F1) |
 | 2026-12-10 | Makieta D: karta, zdjęcia, dane podstawowe, opis, wystawienie i wynik z A, parametry i tytuł z B, import z C, wszystko z poprawkami | użytkownik |
 | 2026-12-10 | Import: duży prostokąt to model, małe to kolory. Przeciągnięcie koloru na kolor łączy je w model, ten sam kolor scala zaznaczenie i „To ten sam kolor” | użytkownik |
 | 2026-12-10 | Kolejność pól: kolor, odcień, kolor dodatkowy | użytkownik |

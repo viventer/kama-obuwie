@@ -120,13 +120,17 @@ async function write(
     }
     if (currentVersion !== baseVersion) throw invalid();
 
-    const previous = { ...defaultsOf(catalog), ...current?.fields };
+    // The first save compares with the defaults. Later, a field the previous version lacks (code added it since) is new
+    // in the history, so it counts as changed.
+    const previous = current?.fields ?? defaultsOf(catalog);
     const next: AiRulesVersion = {
       area,
       version: currentVersion + 1,
       ...content,
       changedFields: Object.keys(content.fields).filter(
-        (key) => content.fields[key] !== previous[key],
+        (key) =>
+          !Object.hasOwn(previous, key) ||
+          content.fields[key] !== previous[key],
       ),
       updatedBy: author.id,
       updatedByName: author.name,

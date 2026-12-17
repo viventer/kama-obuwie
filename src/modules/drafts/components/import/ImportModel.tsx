@@ -74,7 +74,7 @@ export default function ImportModel({
           : "Model bez nazwy"
       }
       className={cn(
-        "relative rounded-sm border-2 bg-card",
+        "relative rounded-xs border-2 bg-card",
         card.groups.length > 1 && "lg:col-span-2",
         isOver && "border-ring",
       )}
@@ -141,7 +141,7 @@ export default function ImportModel({
         ))}
       </div>
       {isOver && (
-        <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-sm bg-primary/70 font-medium text-white">
+        <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xs bg-primary/70 font-medium text-white">
           Połącz w jeden model
         </span>
       )}

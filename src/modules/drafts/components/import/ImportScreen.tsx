@@ -382,7 +382,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
       )}
 
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-3 rounded-sm border-2 border-dashed px-4 py-16 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-xs border-2 border-dashed px-4 py-16 text-center">
           <Upload aria-hidden className="size-8 text-muted-foreground" />
           <p>
             Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po

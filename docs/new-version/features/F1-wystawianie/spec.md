@@ -311,6 +311,8 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-16 | Marka, kod i kolory do zmiany w karcie („Zmień”) tylko do pierwszego „Wystaw” | użytkownik |
 | 2026-12-16 | Kolor, który wystawiony model o tej samej marce i kodzie już ma, zablokowany także jako osobny model | użytkownik |
 | 2026-12-16 | Zdjęcia wersji roboczych w Storage mogą być publicznie czytelne | użytkownik |
+| 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie | użytkownik (odbiór) |
+| 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

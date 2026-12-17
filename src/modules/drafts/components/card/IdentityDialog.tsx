@@ -26,6 +26,7 @@ import {
 import { modelKey } from "@/modules/drafts/modelKey";
 import type { ProductDraftWithId } from "@/modules/drafts/schemas";
 import type { DraftCardActions } from "@/modules/drafts/types";
+import BrandField from "../BrandField";
 import { useCardServices } from "./cardServices";
 
 const LOOKUP_DELAY_MS = 300;
@@ -190,13 +191,12 @@ export default function IdentityDialog({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="identity-brand">Marka</Label>
-            <Input
+            <BrandField
               id="identity-brand"
               value={brand}
-              maxLength={32}
-              autoComplete="off"
               disabled={scope !== "all"}
-              onChange={(event) => setBrand(event.target.value)}
+              onChange={setBrand}
+              className="w-full"
             />
           </div>
           <div className="flex flex-col gap-1.5">

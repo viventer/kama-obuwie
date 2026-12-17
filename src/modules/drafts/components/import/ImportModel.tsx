@@ -8,6 +8,7 @@ import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { isSameColor } from "@/modules/drafts/colors";
 import { setCardNames, sharedColorName } from "@/modules/drafts/photoGroups";
 import type { ImportCard } from "@/modules/drafts/schemas";
+import BrandField from "../BrandField";
 import ImportColor from "./ImportColor";
 import MatchNotice from "./MatchNotice";
 import type { TileActions } from "./PhotoTile";
@@ -79,15 +80,10 @@ export default function ImportModel({
       )}
     >
       <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-        <Input
+        <BrandField
           value={card.brand}
-          onChange={(event) => setName("brand", event.target.value)}
+          onChange={(value) => setName("brand", value)}
           disabled={disabled}
-          maxLength={32}
-          placeholder="Marka"
-          aria-label="Marka"
-          autoComplete="off"
-          className="w-40"
         />
         <Input
           value={card.manufacturerCode}

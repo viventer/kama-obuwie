@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Search } from "lucide-react";
+import { LoaderCircle, Search, Trash2 } from "lucide-react";
 import { memo } from "react";
 import { cn } from "@/lib/utils";
 import PhotoImage from "./PhotoImage";
@@ -100,6 +100,17 @@ function PhotoTile({
             </button>
           </span>
         </span>
+      )}
+      {status === "ready" && !disabled && (
+        <button
+          type="button"
+          onClick={() => actions.onRemove(id)}
+          aria-label={`Usuń zdjęcie ${name}`}
+          title="Usuń zdjęcie"
+          className="absolute top-1 left-1 flex size-6 cursor-pointer items-center justify-center rounded-md bg-black/65 text-white opacity-0 group-hover:opacity-100 hover:bg-destructive focus-visible:opacity-100"
+        >
+          <Trash2 aria-hidden className="size-3.5" />
+        </button>
       )}
       {status === "ready" && (
         <button

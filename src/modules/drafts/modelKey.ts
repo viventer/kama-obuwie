@@ -17,3 +17,9 @@ export function modelKey(
   // The separator keeps "AB" + "C1" apart from "A" + "BC1".
   return parts.every(Boolean) ? parts.join("|") : null;
 }
+
+/** The brand of a model without one: Allegro has this value in "Marka", and the store and Merchant Center skip it. */
+export const NO_BRAND = "bez marki";
+
+export const isNoBrand = (brand: string): boolean =>
+  brand.trim().toLowerCase() === NO_BRAND;

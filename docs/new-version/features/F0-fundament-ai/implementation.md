@@ -191,8 +191,8 @@ Scalenie do lokalnego `main` robi orkiestrator po akceptacji. W tym samym commic
 0. **Uwaga na pierwsze wdrożenie `main` z F0:** `AI_GATEWAY_API_KEY` jest wymagany do startu serwera, także gdy wdrażana jest inna funkcja (np. F7). Punkty 1 i 2 trzeba zrobić przed tym wdrożeniem.
 1. **Klucz prod** w Vercel AI Gateway z budżetem 50 USD/mies. na kluczu; kredyty bez automatycznego doładowania albo z miesięcznym limitem doładowania 50 USD. Powiadomienia o budżecie w Vercel na e-mail właściciela.
 2. Sekret `AI_GATEWAY_API_KEY` w Secret Manager i w `apphosting.yaml`. Backend `dev-testing` dostaje klucz dev w swoim `apphosting.yaml`, inaczej nie wystartuje.
-3. Polityki TTL Firestore: `aiProposals.expireAt` i `aiUsage.expireAt` (`gcloud firestore fields ttls update expireAt --collection-group=aiProposals --enable-ttl`, to samo dla `aiUsage`).
-4. Reguła cyklu życia Storage: usuwanie obiektów z przedrostkiem `ai-proposals/` po 40 dniach.
+3. **Zrobione na produkcji 2026-12-17** (cofnięcie: `--disable-ttl`). Polityki TTL Firestore: `aiProposals.expireAt` i `aiUsage.expireAt` (`gcloud firestore fields ttls update expireAt --collection-group=aiProposals --enable-ttl`, to samo dla `aiUsage`).
+4. **Zrobione na produkcji 2026-12-17** (cofnięcie: `--clear-lifecycle`, zasobnik nie miał wcześniej reguł). Reguła cyklu życia Storage: usuwanie obiektów z przedrostkiem `ai-proposals/` po 40 dniach.
 5. Do czasu F2–F5 i F10 AI w panelu nie jest nigdzie widoczne. Strona demonstracyjna nie istnieje na produkcji.
 
 ## 9. Zakazy i kiedy zapytać

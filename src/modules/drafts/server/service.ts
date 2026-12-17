@@ -35,7 +35,19 @@ export {
   generateParameters,
   parametersTask,
 } from "./parametersAi";
+export {
+  acceptAiPhoto,
+  confirmAiPhoto,
+  generatePhoto,
+  suggestScenes,
+} from "./photoAi";
 export { createAiPhoto } from "./photos";
+export {
+  inUseTask,
+  sameShotTask,
+  scenesTask,
+  thumbnailTask,
+} from "./photoTasks";
 export { closeDraft, publishDraft } from "./publish";
 export { createRawPhotosArchive } from "./rawArchive";
 export { acceptTitle, generateTitles } from "./titlesAi";

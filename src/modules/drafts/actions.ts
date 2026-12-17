@@ -27,13 +27,20 @@ import {
   AcceptDescriptionsSchema,
   GenerateDescriptionSchema,
 } from "./descriptionProposal";
+import {
+  AcceptAiPhotoSchema,
+  GeneratePhotoSchema,
+  SuggestScenesSchema,
+} from "./photoProposal";
 import { getCategoryParameters, getDraftDescriptions } from "./server/queries";
 import {
+  acceptAiPhoto,
   acceptDescriptions,
   acceptParametersProposal,
   acceptTitle,
   approveImport,
   changeIdentity,
+  confirmAiPhoto,
   confirmReplacement,
   confirmUploads,
   createImport,
@@ -44,6 +51,7 @@ import {
   findExistingModels,
   generateDescription,
   generateParameters,
+  generatePhoto,
   generateTitles,
   lockDraft,
   postponeColor,
@@ -56,6 +64,7 @@ import {
   setStageDone,
   startReplacement,
   startUploads,
+  suggestScenes,
   unlockDraft,
 } from "./server/service";
 import { AcceptTitleSchema, GenerateTitlesSchema } from "./titlesProposal";
@@ -229,6 +238,35 @@ export const acceptTitleAction = createAction(
   "drafts.acceptTitle",
   AcceptTitleSchema,
   acceptTitle,
+);
+
+// F5. Accepting ends with `confirmAiPhoto`, after the card saved `photoIds`: that one refreshes.
+
+export const generatePhotoAction = createAction(
+  "drafts.generatePhoto",
+  GeneratePhotoSchema,
+  generatePhoto,
+);
+
+export const suggestScenesAction = createAction(
+  "drafts.suggestScenes",
+  SuggestScenesSchema,
+  suggestScenes,
+);
+
+export const acceptAiPhotoAction = createAction(
+  "drafts.acceptAiPhoto",
+  AcceptAiPhotoSchema,
+  acceptAiPhoto,
+);
+
+export const confirmAiPhotoAction = createAction(
+  "drafts.confirmAiPhoto",
+  AcceptAiPhotoSchema,
+  async (actor, input) => {
+    await confirmAiPhoto(actor, input);
+    refresh();
+  },
 );
 
 // ---------- Publication ----------

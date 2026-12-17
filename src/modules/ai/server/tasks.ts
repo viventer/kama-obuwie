@@ -3,11 +3,15 @@ import "server-only";
 import { publicEnv } from "@/lib/public-env";
 import {
   advantagesTask,
+  inUseTask,
   ownTask,
   parametersTask,
   rewriteTask,
   salesTask,
+  sameShotTask,
+  scenesTask,
   specificationTask,
+  thumbnailTask,
   titlesTask,
 } from "@/modules/drafts/server/service";
 import type { AiTask } from "@/server/ai/types";
@@ -22,6 +26,10 @@ const tasks = [
   ownTask,
   rewriteTask,
   specificationTask,
+  thumbnailTask,
+  inUseTask,
+  sameShotTask,
+  scenesTask,
 ] as AiTask[];
 
 /** The registry: the worker finds the task of a job here. The test task exists only outside production. */

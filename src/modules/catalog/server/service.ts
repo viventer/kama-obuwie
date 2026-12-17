@@ -9,9 +9,13 @@ import { type LegacyProduct, LegacyProductSchema } from "../legacy-schemas";
 import {
   type Category,
   CategorySchema,
+  CategorySeasonsSchema,
   CategoryUpdateDataSchema,
+  isShoeRootCategory,
   type Product,
   ProductPartialSchema,
+  SEASONS,
+  type Season,
   type SizingTable,
   SizingTableSchema,
   SizingTableUpdateDataSchema,
@@ -100,6 +104,40 @@ export async function updateCategory(
     throw new AppError("NOT_FOUND", "Kategoria nie istnieje.");
   }
   await ref.update(data);
+}
+
+/**
+ * Saves the seasons of many categories at once: all or none. Refuses a category that is not of shoes, because only
+ * shoes go to bundles. The other categories keep theirs.
+ */
+export async function saveCategorySeasons(
+  actor: Actor,
+  seasonsById: Record<string, Season[]>,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  assertValid(CategorySeasonsSchema, seasonsById, "sezony kategorii");
+
+  const changes = Object.entries(seasonsById);
+  if (changes.length === 0) return;
+  const refs = changes.map(([id]) => adminDB.collection("categories").doc(id));
+  await adminDB.runTransaction(async (transaction) => {
+    const categories = await transaction.getAll(...refs);
+    for (const category of categories) {
+      if (!category.exists)
+        throw new AppError("NOT_FOUND", "Kategoria nie istnieje.");
+      if (!isShoeRootCategory(category.data()?.rootCategory))
+        throw new AppError(
+          "INVALID",
+          "Sezony można ustawić tylko kategoriom obuwia.",
+        );
+    }
+    changes.forEach(([, seasons], index) => {
+      transaction.update(refs[index], {
+        // Each once, in the order of the year.
+        seasons: SEASONS.filter((season) => seasons.includes(season)),
+      });
+    });
+  });
 }
 
 export async function deleteCategory(actor: Actor, id: string): Promise<void> {

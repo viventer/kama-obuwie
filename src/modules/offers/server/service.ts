@@ -6,6 +6,12 @@ import { type StockItem, syncOffersAvailabilityInternal } from "./availability";
 
 // Operations of this module that other modules use.
 
+export {
+  type LinkedColour,
+  type LinkedOffers,
+  linkAllegroOffers,
+  type Slot,
+} from "./allegroLinks";
 export { syncOffersAvailabilityInternal } from "./availability";
 export { editOffer, setAvailability } from "./edit-offer";
 export { addToMerchantCenter } from "./merchant-center";

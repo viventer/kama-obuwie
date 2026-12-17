@@ -1,6 +1,10 @@
 import "server-only";
 
 import { publicEnv } from "@/lib/public-env";
+import {
+  checkOperation,
+  publishOperation,
+} from "@/modules/bundles/server/service";
 import { closeDraft, cutoutOperation } from "@/modules/drafts/server/service";
 import { modelPublication } from "@/modules/offers/server/service";
 import { highlightOperation } from "@/modules/promotions/server/service";
@@ -24,6 +28,8 @@ const operations: BackgroundOperation[] = [
   },
   highlightOperation,
   cutoutOperation,
+  checkOperation,
+  publishOperation,
   // Only outside production (implementation.md §5, S1 rule 12): a message of the test type is dropped there.
   ...(publicEnv.nodeEnv === "production" ? [] : [testOperation]),
 ];

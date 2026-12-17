@@ -7,23 +7,15 @@ import type {
 } from "@/integrations/allegro/promotions";
 import { getImageUrl } from "@/lib/image-url";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import type { LegacyProductWithId } from "@/modules/catalog/legacy-schemas";
 import {
-  type CategoryWithId,
-  type ProductWithId,
-  RootCategoryValues,
-} from "@/modules/catalog/schemas";
-import { parseExternalId } from "@/modules/offers/externalId";
-import type { OfferWithId } from "@/modules/offers/schemas";
-import { normalizeSignature } from "@/modules/offers/signature";
+  type LinkedOffers,
+  linkAllegroOffers,
+} from "@/modules/offers/server/service";
 import { warsawDate } from "../rules/dates";
 import type { PromotionColour } from "../schemas";
 import { colourHighlight, isRunning, type Period } from "./history";
 
 const DAY_MS = 86_400_000;
-
-/** One size of one colour: where an Allegro offer belongs. */
-export type Slot = { colourId: string; size: string };
 
 type Draft = {
   id: string;
@@ -39,178 +31,30 @@ type Draft = {
   active: Map<string, AllegroActiveOffer>;
 };
 
-export type Linked = {
-  drafts: Draft[];
-  /** Every Allegro offer id we can place, also an offer that is no longer active: its orders still count. */
-  slots: Map<string, Slot>;
-  /**
-   * Where an order line belongs: by the id of its offer, or, for an offer that has ended and was listed again, by the
-   * signature and size in its `external.id`.
-   */
-  slotOf: (offerId: string, externalId: string | null) => Slot | null;
-  /** Active offers that match no colour. Not guessed. */
-  unlinked: AllegroActiveOffer[];
-  /** Active offers of accessories: not shoes, so neither shown nor counted as unlinked. */
-  accessories: number;
-};
+/** The offers placed by `linkAllegroOffers`, with the colours as this page shows them. */
+export type Linked = Omit<LinkedOffers, "colours"> & { drafts: Draft[] };
 
-const lastWord = (text: string): string => text.split(" ").at(-1) ?? text;
-
-/** Numeric order of sizes. A double size "34-35" stands at its first number; what is not a number goes last. */
-export function compareSizes(a: string, b: string): number {
-  const number = (size: string) => Number.parseFloat(size.replace(",", "."));
-  const [x, y] = [number(a), number(b)];
-  if (Number.isNaN(x) !== Number.isNaN(y)) return Number.isNaN(x) ? 1 : -1;
-  return x - y || (a < b ? -1 : a > b ? 1 : 0);
-}
-
-/**
- * Places every active Allegro offer in a colour and size: first by `allegroOffersIds.AL1` of our offer, then by the
- * signature and size of its `external.id`. What matches neither is counted in `unlinked`; accessories are left out.
- */
-export function linkOffers(input: {
-  offers: OfferWithId[];
-  products: ProductWithId[];
-  /** Old offers have no product but one of these, with the category. */
-  legacyProducts: LegacyProductWithId[];
-  categories: CategoryWithId[];
-  active: AllegroActiveOffer[];
-}): Linked {
-  const products = new Map(input.products.map((p) => [p.id, p]));
-  const legacy = new Map(input.legacyProducts.map((p) => [p.id, p]));
-  const categories = new Map(input.categories.map((c) => [c.id, c]));
-
-  type Doc = {
-    offer: OfferWithId;
-    model: string;
-    category: CategoryWithId | null;
-    sizes: Set<string>;
-  };
-  const docs: Doc[] = [];
-  const slots = new Map<string, Slot>();
-  const accessoryOfferIds = new Set<string>();
-  const sizeRuns = new Map<string, Set<string>>();
-
-  for (const offer of input.offers) {
-    const product = offer.productId ? products.get(offer.productId) : undefined;
-    const legacyProduct =
-      !product && offer.legacyProductId
-        ? legacy.get(offer.legacyProductId)
-        : undefined;
-    const categoryId = product?.categoryId ?? legacyProduct?.categoryId;
-    const found = categoryId ? categories.get(categoryId) : undefined;
-    // A category the page does not know is no category: the colour is shown as "Bez kategorii".
-    const category =
-      found && RootCategoryValues.includes(found.rootCategory) ? found : null;
-    const al1 = offer.allegroOffersIds?.AL1 ?? {};
-    if (
-      product?.productType === "akcesoria" ||
-      category?.rootCategory.includes("akcesoria")
-    ) {
-      for (const id of Object.values(al1)) accessoryOfferIds.add(id);
-      continue;
-    }
-    // One string for every colour of a model: from the product, or from the signature without the colour (old offers).
-    const words = normalizeSignature(offer.signature);
-    const model = product
-      ? `${product.brand ?? ""} ${product.manufacturerCode}`.trim()
-      : words.split(" ").slice(0, -1).join(" ") || words;
-    const sizes = new Set([
-      ...Object.keys(offer.availability ?? {}),
-      ...Object.keys(al1),
-    ]);
-    for (const [size, id] of Object.entries(al1)) {
-      slots.set(id, { colourId: offer.id, size });
-    }
-    docs.push({ offer, model, category, sizes });
-    const run = sizeRuns.get(model) ?? new Set<string>();
-    for (const size of sizes) run.add(size);
-    sizeRuns.set(model, run);
-  }
-
-  const bySignature = new Map<string, Doc>();
-  for (const doc of docs) {
-    const key = normalizeSignature(doc.offer.signature);
-    if (key && !bySignature.has(key)) bySignature.set(key, doc);
-  }
-  const drafts = new Map<string, Draft>();
-  const draftOf = (doc: Doc): Draft => {
-    const known = drafts.get(doc.offer.id);
-    if (known) return known;
-    const { offer, category } = doc;
-    const draft: Draft = {
-      id: offer.id,
-      model: doc.model,
-      name: category ? getCategoryDisplayName(category) : "Bez kategorii",
-      colour:
-        offer.colorVariantName ?? lastWord(normalizeSignature(offer.signature)),
-      imageUrl: offer.thumbnail ? getImageUrl(offer.thumbnail) : null,
-      category: category
-        ? { rootCategory: category.rootCategory, name: category.name }
-        : null,
-      createdOn: dayOf(offer.createdAt),
-      sizeRun: [],
-      active: new Map(),
-    };
-    drafts.set(offer.id, draft);
-    return draft;
-  };
-
-  const docsById = new Map(docs.map((doc) => [doc.offer.id, doc]));
-  const bySignatureAndSize = (
-    externalId: string | null,
-  ): { doc: Doc; size: string } | null => {
-    if (!externalId) return null;
-    const { signature, size } = parseExternalId(externalId);
-    const doc = size ? bySignature.get(normalizeSignature(signature)) : null;
-    return doc && size ? { doc, size } : null;
-  };
-  const unlinked: AllegroActiveOffer[] = [];
-  let accessories = 0;
-  // Offers of our own offers (`AL1`) first, then the rest by signature: an old offer with a lower id must not take the
-  // place of the one that our offer points to.
-  const rank = (offer: AllegroActiveOffer) => (slots.has(offer.id) ? 0 : 1);
-  for (const offer of [...input.active].sort(
-    (a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1),
-  )) {
-    if (accessoryOfferIds.has(offer.id)) {
-      accessories += 1;
-      continue;
-    }
-    let target: { doc: Doc; size: string } | null = null;
-    const slot = slots.get(offer.id);
-    if (slot) {
-      const doc = docsById.get(slot.colourId);
-      if (doc) target = { doc, size: slot.size };
-    } else {
-      target = bySignatureAndSize(offer.externalId);
-    }
-    const draft = target ? draftOf(target.doc) : null;
-    // A second active offer for a size that has one: only the first (lowest id) is used.
-    if (!target || !draft || draft.active.has(target.size)) {
-      unlinked.push(offer);
-      continue;
-    }
-    draft.active.set(target.size, offer);
-    slots.set(offer.id, { colourId: draft.id, size: target.size });
-    sizeRuns.get(target.doc.model)?.add(target.size);
-  }
-
-  for (const draft of drafts.values()) {
-    draft.sizeRun = [...(sizeRuns.get(draft.model) ?? [])].sort(compareSizes);
-  }
-  const slotOf = (offerId: string, externalId: string | null): Slot | null => {
-    const slot = slots.get(offerId);
-    if (slot) return slot;
-    const target = bySignatureAndSize(externalId);
-    return target ? { colourId: target.doc.offer.id, size: target.size } : null;
-  };
+export function linkOffers(
+  input: Parameters<typeof linkAllegroOffers>[0],
+): Linked {
+  const { colours, ...linked } = linkAllegroOffers(input);
   return {
-    drafts: [...drafts.values()],
-    slots,
-    slotOf,
-    unlinked,
-    accessories,
+    ...linked,
+    drafts: colours.map(
+      ({ offer, model, category, colour, sizeRun, active }) => ({
+        id: offer.id,
+        model,
+        name: category ? getCategoryDisplayName(category) : "Bez kategorii",
+        colour,
+        imageUrl: offer.thumbnail ? getImageUrl(offer.thumbnail) : null,
+        category: category
+          ? { rootCategory: category.rootCategory, name: category.name }
+          : null,
+        createdOn: dayOf(offer.createdAt),
+        sizeRun,
+        active,
+      }),
+    ),
   };
 }
 

@@ -278,6 +278,7 @@
                       "@/modules/promotions/**",
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
+                      "@/modules/bundles/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -387,6 +388,7 @@
                       "@/modules/stats/**",
                       "@/modules/promotions/**",
                       "@/modules/quantity-discounts/**",
+                      "@/modules/bundles/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -440,6 +442,7 @@
                       "@/modules/promotions/**",
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
+                      "@/modules/bundles/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -494,6 +497,62 @@
                       "@/modules/promotions/**",
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
+                      "@/modules/bundles/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/bundles/server/**",
+        "src/modules/bundles/rules/**",
+        "src/modules/bundles/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/orders/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/stats/**",
+                      "@/modules/promotions/**",
+                      "@/modules/quantity-discounts/**",
+                      "@/modules/storefront/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -551,6 +610,7 @@
                       "../*/server/**",
                       "@/app/**",
                       "@/modules/storefront/**",
+                      "@/modules/bundles/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",

@@ -1,22 +1,33 @@
 import "server-only";
 
 import { actorIdOf, readLimits } from "@/server/ai/limits";
-import type { AiProposal, AiRulesArea } from "@/server/ai/schemas";
+import { aiRulesDoc } from "@/server/ai/rules";
+import {
+  type AiProposal,
+  type AiRulesArea,
+  type AiRulesVersion,
+  AiRulesVersionSchema,
+} from "@/server/ai/schemas";
 import { imageUrl, readProposals, runningGeneration } from "@/server/ai/store";
 import type {
   AiPerson,
   AiProposalState,
   AiProposalsResponse,
   AiProposalView,
+  AiTask,
 } from "@/server/ai/types";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { personOf } from "@/server/background-actions/service";
+import { AppError } from "@/server/errors";
+import { adminDB } from "@/server/firebase";
 import type {
   AiRulesHistoryView,
   AiRulesPageView,
   DemoField,
 } from "../schemas";
 import { demoOf } from "./demo";
+import { defaultsOf, rulesArea, rulesAreas } from "./rulesAreas";
+import { AI_TASK_LABELS } from "./rulesCatalog";
 
 /**
  * The state of AI fields: for a page of a feature, and the body of `GET /api/ai/proposals`. One view for every key, in
@@ -112,17 +123,120 @@ export async function getDemoField(actor: Actor): Promise<DemoField> {
  * for an area without tasks, the first area that has them; `view.area` says which one it is.
  */
 export async function getAiRulesPage(
-  _actor: Actor,
-  _area?: AiRulesArea,
+  actor: Actor,
+  area?: AiRulesArea,
 ): Promise<AiRulesPageView> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  const areas = rulesAreas();
+  const catalog = areas.find((known) => known.area === area) ?? areas[0];
+  if (!catalog) throw new Error("No AI task has rules");
+  const snapshots = await adminDB.getAll(
+    ...areas.map((known) => aiRulesDoc(known.area)),
+  );
+  const saved = new Map(
+    snapshots.map((snapshot, index) => [
+      areas[index].area,
+      snapshot.exists ? AiRulesVersionSchema.parse(snapshot.data()) : null,
+    ]),
+  );
+  const current = saved.get(catalog.area) ?? null;
+  return {
+    areas: areas.map(({ area, name }) => ({
+      area,
+      name,
+      version: saved.get(area)?.version ?? 0,
+    })),
+    area: catalog.area,
+    name: catalog.name,
+    version: current?.version ?? 0,
+    author: current && authorOf(current),
+    fields: catalog.fields.map(
+      ({ key, label, hint, default: value, users }) => {
+        const inVersion =
+          current !== null && Object.hasOwn(current.fields, key);
+        return {
+          key,
+          label,
+          hint,
+          value: inVersion ? current.fields[key] : value,
+          default: value,
+          fromCode: current !== null && !inVersion,
+          users,
+        };
+      },
+    ),
+    fixed: catalog.tasks.map((task) => ({
+      name: `${AI_TASK_LABELS[task.id] ?? task.id} (${task.id})`,
+      text: fixedRulesOf(task),
+    })),
+  };
+}
+
+/** The `system` of a task with every field replaced by `‹zasady: Label›`: what the panel cannot change. */
+function fixedRulesOf(task: AiTask): string {
+  if (typeof task.system === "string") return task.system;
+  return task.system(
+    Object.fromEntries(
+      Object.entries(task.rules?.fields ?? {}).map(([key, { label }]) => [
+        key,
+        `‹zasady: ${label}›`,
+      ]),
+    ),
+  );
 }
 
 /** The versions of an area, newest first, and the comparison of `version` with the current one when it is given. */
 export async function getAiRulesHistory(
-  _actor: Actor,
-  _area: AiRulesArea,
-  _version?: number,
+  actor: Actor,
+  area: AiRulesArea,
+  version?: number,
 ): Promise<AiRulesHistoryView> {
-  throw new Error("not implemented");
+  authorize(actor, "panel.access");
+  const catalog = rulesArea(area);
+  if (!catalog) throw new AppError("NOT_FOUND", "Tego obszaru nie ma.");
+  const { docs } = await aiRulesDoc(area).collection("versions").get();
+  const versions = docs
+    .map((doc) => AiRulesVersionSchema.parse(doc.data()))
+    .sort((a, b) => b.version - a.version);
+  const labels = new Map(catalog.fields.map(({ key, label }) => [key, label]));
+  const defaults = defaultsOf(catalog);
+  const contentOf = (n: number): Record<string, string> | undefined =>
+    n === 0 ? defaults : versions.find((saved) => saved.version === n)?.fields;
+
+  let compare: AiRulesHistoryView["compare"] = null;
+  if (version !== undefined) {
+    const chosen = contentOf(version);
+    if (!chosen) throw new AppError("NOT_FOUND", "Tej wersji zasad nie ma.");
+    const current = versions[0]?.fields ?? defaults;
+    compare = {
+      version,
+      fields: catalog.fields.map(({ key, label }) => ({
+        key,
+        label,
+        chosen: chosen[key] ?? defaults[key],
+        current: current[key] ?? defaults[key],
+      })),
+    };
+  }
+  return {
+    area,
+    name: catalog.name,
+    current: versions[0]?.version ?? 0,
+    versions: [
+      ...versions.map((saved) => ({
+        version: saved.version,
+        author: authorOf(saved),
+        note: saved.note,
+        changed: saved.changedFields.map((key) => labels.get(key) ?? key),
+        restoredFrom: saved.restoredFrom,
+      })),
+      { version: 0, author: null, note: null, changed: [], restoredFrom: null },
+    ],
+    compare,
+  };
 }
+
+const authorOf = ({ updatedByName, updatedAt }: AiRulesVersion) => ({
+  name: updatedByName,
+  at: updatedAt,
+});

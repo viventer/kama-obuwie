@@ -1,7 +1,7 @@
 import "server-only";
 
 import { defineAiTask } from "@/server/ai/task";
-import type { AiMessage } from "@/server/ai/types";
+import type { AiMessage, AiRulesField } from "@/server/ai/types";
 import {
   PHOTO_SIZES,
   type PhotoFormat,
@@ -14,13 +14,44 @@ import {
  * F5 tasks (spec §7). One `system` for the three kinds of photo, so the rules of the shoe are written once.
  */
 
-/** Rules the owner changes (F12): style, words, examples. Nothing here may repeat or soften a fixed rule. */
-export const PHOTOS_RULES = `
+/*
+ * The initial values of the fields of the area "Zdjęcia" of "Ustawienia › Zasady AI" (F12): style, words, examples.
+ * Nothing here may repeat or soften a fixed rule. Only initial values and the state of the prompt tests: in production,
+ * after the first save of the area in the panel, the panel decides and a change here changes nothing.
+ */
+
+/** Lines of both fields. */
+const SHARED_DEFAULT_RULES = `
 - Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp, skrzyżowań nóg zasłaniających buty i rozmycia ruchu.
 - Ubranie stonowane, dopasowane do wieku, sezonu i rodzaju buta, bez widocznych marek. Nogawki układają się naturalnie, nie zasłaniają detali i nie wyglądają na sztucznie podwinięte.
-- Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.
-- Miniaturka: miękkie światło studyjne podkreślające fakturę, delikatny cień przy podłożu. Pozę dobierasz do buta: oprócz boku pokaż drugą stopą to, co pomaga go ocenić, np. bieżnik przy butach zimowych albo nosek lub obcas przy czółenkach.
-- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.`.trim();
+- Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.`.trim();
+
+/** The field "Miniaturka". */
+export const THUMBNAIL_DEFAULT_RULES = `${SHARED_DEFAULT_RULES}
+- Miniaturka: miękkie światło studyjne podkreślające fakturę, delikatny cień przy podłożu. Pozę dobierasz do buta: oprócz boku pokaż drugą stopą to, co pomaga go ocenić, np. bieżnik przy butach zimowych albo nosek lub obcas przy czółenkach.`;
+
+/** The field "Zdjęcie w użyciu", also used by the proposals of scenes. */
+export const IN_USE_DEFAULT_RULES = `${SHARED_DEFAULT_RULES}
+- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
+
+Propozycje scen:
+- Typowe, codzienne sytuacje, np. jesienny spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
+- Miejsce spokojne, bez tłumu i napisów.
+- Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.`;
+
+/** The fields of the area "Zdjęcia" (F12 spec §4.2). Every task takes its field from here. */
+const FIELDS = {
+  thumbnail: {
+    label: "Miniaturka",
+    hint: "Poza, osoba, światło, kadr miniaturki. Białe tło i wierność buta pilnują reguły stałe.",
+    default: THUMBNAIL_DEFAULT_RULES,
+  },
+  inUse: {
+    label: "Zdjęcie w użyciu",
+    hint: "Naturalność póz, osoba, ubranie, światło, nastrój i sceny, które lubimy. Także propozycje scen.",
+    default: IN_USE_DEFAULT_RULES,
+  },
+} satisfies Record<string, AiRulesField>;
 
 /** Fixed rules. A change needs a decision of the owner and a change of the spec. */
 const PHOTOS_FIXED = `
@@ -38,8 +69,6 @@ Reguły stałe:
 - Miniaturka: białe tło studyjne, bez rekwizytów, ciasny kadr kwadratowy, w którym buty zajmują większość szerokości i widać tylko tyle nóg, ile potrzeba. Przynajmniej jeden bok buta jest dobrze widoczny.
 - Zdjęcie w użyciu w kwadracie: kadr od pasa w dół, bez twarzy. W pionie 2:3: cała sylwetka od głowy do podeszew z widoczną twarzą i niewielkim marginesem.
 - Przy poprawce zmieniasz tylko to, o co prosi polecenie, resztę poprzedniej wersji zachowujesz, a but nadal jest taki jak na jego zdjęciach.`.trim();
-
-const system = `${PHOTOS_FIXED}\n\nZasady sklepu:\n${PHOTOS_RULES}`;
 
 const FORMATS: Record<PhotoFormat, string> = {
   square: "kwadrat 1:1, od pasa w dół, bez twarzy.",
@@ -65,12 +94,11 @@ const shoeOf = (shoe: string): string =>
 
 const photoTask = {
   feature: "F5",
-  version: 1,
+  version: 2,
   model: "photos",
   kind: "image",
   zeroDataRetention: false,
   timeoutMs: 180_000,
-  system,
   size: ({ request }: PhotoInput) => PHOTO_SIZES[request.format],
   // The window is made again from it after a refresh (K13), and "Popraw" takes its data (K7).
   record: ({ request }: PhotoInput) => request,
@@ -81,8 +109,17 @@ const message = (input: PhotoInput, parts: string[]): AiMessage => ({
   images: input.images,
 });
 
+/** The rules of a photo task: one field, after the fixed rules. */
+const photoRules = (key: keyof typeof FIELDS) =>
+  ({
+    rules: { area: "photos", fields: { [key]: FIELDS[key] } },
+    system: (rules: Record<string, string>) =>
+      `${PHOTOS_FIXED}\n\nZasady sklepu:\n${rules[key]}`,
+  }) as const;
+
 export const thumbnailTask = defineAiTask({
   ...photoTask,
+  ...photoRules("thumbnail"),
   id: "F5.thumbnail",
   build: (input: PhotoInput) =>
     message(input, [
@@ -95,6 +132,7 @@ export const thumbnailTask = defineAiTask({
 
 export const inUseTask = defineAiTask({
   ...photoTask,
+  ...photoRules("inUse"),
   id: "F5.inUse",
   build: (input: PhotoInput) =>
     message(input, [
@@ -108,6 +146,7 @@ export const inUseTask = defineAiTask({
 
 export const sameShotTask = defineAiTask({
   ...photoTask,
+  ...photoRules("inUse"),
   id: "F5.sameShot",
   build: (input: PhotoInput) =>
     message(input, [
@@ -118,12 +157,6 @@ export const sameShotTask = defineAiTask({
       shoeOf(input.request.shoe),
     ]),
 });
-
-/** Rules the owner changes (F12). */
-export const SCENES_RULES = `
-- Typowe, codzienne sytuacje, np. jesienny spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
-- Miejsce spokojne, bez tłumu i napisów.
-- Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.`.trim();
 
 /** Fixed rules. A change needs a decision of the owner and a change of the spec. */
 const SCENES_FIXED = `
@@ -140,13 +173,15 @@ Reguły stałe:
 export const scenesTask = defineAiTask({
   id: "F5.scenes",
   feature: "F5",
-  version: 1,
+  version: 2,
   model: "photoScenes",
   kind: "text",
   zeroDataRetention: false,
   timeoutMs: 60_000,
   maxOutputTokens: 2000,
-  system: `${SCENES_FIXED}\n\nZasady sklepu:\n${SCENES_RULES}`,
+  // The proposals of scenes follow the field "Zdjęcie w użyciu", which says what scenes we like (F12 spec §4.2).
+  rules: { area: "photos", fields: { inUse: FIELDS.inUse } },
+  system: (rules) => `${SCENES_FIXED}\n\nZasady sklepu:\n${rules.inUse}`,
   build: ({ shoe, images }: ScenesInput) => ({
     prompt: [
       "Zaproponuj sceny do zdjęcia tych butów. Załączone obrazy to ich zdjęcia.",

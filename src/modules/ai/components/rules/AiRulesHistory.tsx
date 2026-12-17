@@ -165,7 +165,7 @@ export function AiRulesHistory({
   const compareReady =
     compareVersion != null && history?.compare?.version === compareVersion;
   const waiting =
-    !error && !compareReady && (history == null || (compareVersion != null && pending));
+    !error && (history == null || (compareVersion != null && !compareReady));
   const between = (history?.versions ?? [])
     .map((row) => row.version)
     .filter((version) => restoreVersion != null && version > restoreVersion);
@@ -185,17 +185,26 @@ export function AiRulesHistory({
               nową wersję, nic nie znika.
             </SheetDescription>
           </SheetHeader>
-          <div className="flex flex-col gap-3 overflow-auto px-6 pb-6">
+          <div
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6"
+            aria-busy={waiting || pending}
+          >
             {error ? (
               <Alert variant="destructive" role="alert">
                 {error}
               </Alert>
             ) : null}
             {waiting ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-5 animate-spin motion-reduce:animate-none"
-              />
+              <div
+                role="status"
+                className="flex items-center gap-2 text-sm text-muted-foreground"
+              >
+                <LoaderCircle
+                  aria-hidden
+                  className="size-5 animate-spin motion-reduce:animate-none"
+                />
+                Wczytuję historię.
+              </div>
             ) : null}
             {!waiting && compareReady && history ? (
               <CompareBody

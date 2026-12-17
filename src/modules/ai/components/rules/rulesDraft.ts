@@ -1,5 +1,5 @@
 import type { AiRulesHistoryView, AiRulesPageView } from "@/modules/ai/schemas";
-import { FIELD_MAX, type CopyField, tooLongMessage } from "./rulesText";
+import { type CopyField, FIELD_MAX, tooLongMessage } from "./rulesText";
 
 /**
  * A fixture painted on top of the view (`aiRulesFixtures`, tests and the dev page only).
@@ -36,9 +36,11 @@ export function emptyDraft(
 }
 
 export function viewSignature(view: AiRulesPageView): string {
-  return [view.area, String(view.version), ...view.fields.map((field) => field.value)].join(
-    "\u0000",
-  );
+  return [
+    view.area,
+    String(view.version),
+    ...view.fields.map((field) => field.value),
+  ].join("\u0000");
 }
 
 export type FieldRow = {

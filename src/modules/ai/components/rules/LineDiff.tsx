@@ -35,13 +35,7 @@ function DiffLine({ row }: { row: DiffRow }) {
 }
 
 /** Removed lines of `before`, added lines of `after`. Equal texts say "bez zmian". */
-export function LineDiff({
-  before,
-  after,
-}: {
-  before: string;
-  after: string;
-}) {
+export function LineDiff({ before, after }: { before: string; after: string }) {
   const diff = diffLines(before, after);
   if (diff === "same") {
     return <p className="text-sm text-muted-foreground">bez zmian</p>;

@@ -7,6 +7,8 @@ export const NOTE_MAX = 200;
 export const NO_RESPONSE =
   "Brak odpowiedzi serwera. Odśwież stronę i sprawdź wynik.";
 export const UNEXPECTED = "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.";
+/** The same sentence `getAiRulesHistory` throws for a version that is not there. */
+export const MISSING_VERSION = "Tej wersji zasad nie ma.";
 export const COPIED_MINE =
   "Skopiowano Twoje zmiany. Otwórz obszar ponownie i wklej je.";
 export const LEAVE_TITLE = "Porzucić niezapisane zmiany?";
@@ -35,7 +37,10 @@ export function formatRulesWhen(iso: string): string {
   return `${day}, ${time}`;
 }
 
-export function versionMeta(version: number, author: AiRulesAuthor | null): string {
+export function versionMeta(
+  version: number,
+  author: AiRulesAuthor | null,
+): string {
   if (version === 0 || !author) {
     return "Wersja z kodu (jeszcze nie zmieniana w panelu)";
   }
@@ -202,6 +207,8 @@ export function copyMyChanges(fields: CopyField[]): string {
   const first = chosen[0];
   if (chosen.length === 1 && first) return first.value;
   return chosen
-    .map((field) => `=== Pole „${field.label}” (${field.key}) ===\n${field.value}`)
+    .map(
+      (field) => `=== Pole „${field.label}” (${field.key}) ===\n${field.value}`,
+    )
     .join("\n\n");
 }

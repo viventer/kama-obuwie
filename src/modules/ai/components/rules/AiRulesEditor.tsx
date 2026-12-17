@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Check,
+  ChevronDown,
   CircleAlert,
   Copy,
   History,
@@ -9,8 +11,6 @@ import {
   Lock,
   Pencil,
   RefreshCw,
-  ChevronDown,
-  Check,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -20,46 +20,43 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
-import {
-  restoreAiRulesAction,
-  saveAiRulesAction,
-} from "@/modules/ai/actions";
+import { restoreAiRulesAction, saveAiRulesAction } from "@/modules/ai/actions";
 import type { AiRulesHistoryView, AiRulesPageView } from "@/modules/ai/schemas";
 import { AiRulesHistory } from "./AiRulesHistory";
 import { RulesDialog } from "./RulesDialog";
 import {
+  type AiRulesPreview,
   type Draft,
-  type FieldRow,
   emptyDraft,
+  type FieldRow,
   fieldRows,
   lengthMessage,
   viewSignature,
-  type AiRulesPreview,
 } from "./rulesDraft";
-import { rulesHref } from "./rulesHref";
+import { type RulesHistoryMode, rulesHref } from "./rulesHref";
 import {
-  COPIED_MINE,
-  FIELD_MAX,
-  LEAVE_TITLE,
-  NO_RESPONSE,
-  NOTE_MAX,
-  UNEXPECTED,
   areaVersionLabel,
+  COPIED_MINE,
   copiedToast,
   copyForAgent,
   copyMyChanges,
+  FIELD_MAX,
   formatCount,
   fromCodeAlert,
+  LEAVE_TITLE,
   leaveDescription,
+  NO_RESPONSE,
+  NOTE_MAX,
   restoredToast,
-  saveStatus,
   savedToast,
+  saveStatus,
   taskCountLabel,
+  UNEXPECTED,
   versionMeta,
 } from "./rulesText";
 
 const TEXTAREA =
-  "field-sizing-fixed min-h-28 resize-y font-mono text-[0.8125rem] leading-5 aria-invalid:border-input aria-invalid:shadow-xs aria-invalid:ring-0 dark:aria-invalid:border-input dark:aria-invalid:ring-0";
+  "field-sizing-fixed min-h-28 resize-y font-mono text-[0.8125rem] leading-5 aria-invalid:border-input aria-invalid:shadow-xs aria-invalid:ring-0 focus-visible:aria-invalid:border-ring focus-visible:aria-invalid:ring-[3px] focus-visible:aria-invalid:ring-ring/50 dark:aria-invalid:border-input dark:aria-invalid:ring-0";
 
 function freshDraft(view: AiRulesPageView): Draft {
   return {
@@ -113,7 +110,7 @@ function AreaNav({
             aria-current={current ? "page" : undefined}
             disabled={disabled}
             onClick={() => onPick(link.area)}
-            className={`flex w-full flex-col items-start gap-0.5 rounded-xs px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
+            className={`flex w-full flex-col items-start gap-0.5 rounded-xs px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 ${
               current ? "bg-muted font-medium" : "hover:bg-foreground/8"
             }`}
           >
@@ -164,8 +161,7 @@ function FieldCard({
         ) : null}
         {row.fromCode ? (
           <Badge variant="outline">
-            <Info aria-hidden />
-            Z kodu, jeszcze nie zapisane w panelu
+            <Info aria-hidden />Z kodu, jeszcze nie zapisane w panelu
           </Badge>
         ) : null}
       </div>
@@ -197,16 +193,14 @@ function FieldCard({
   );
 }
 
-function FixedRules({
-  fixed,
-}: {
-  fixed: AiRulesPageView["fixed"];
-}) {
+function FixedRules({ fixed }: { fixed: AiRulesPageView["fixed"] }) {
   return (
     <details className="group rounded-xs border">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
         <Lock aria-hidden className="size-4" />
-        <span>Reguły stałe (tylko do odczytu) · {taskCountLabel(fixed.length)}</span>
+        <span>
+          Reguły stałe (tylko do odczytu) · {taskCountLabel(fixed.length)}
+        </span>
         <span className="font-normal text-muted-foreground">
           Zmiana przez agenta i wdrożenie
         </span>
@@ -222,7 +216,10 @@ function FixedRules({
             <div className="max-h-88 overflow-auto rounded-xs bg-muted p-3 font-mono text-xs leading-tight whitespace-pre-wrap text-muted-foreground">
               {task.text.split(/(‹zasady: [^›]+›)/g).map((part, index) =>
                 part.startsWith("‹zasady:") ? (
-                  <span key={`${index}-${part}`} className="font-medium text-brand">
+                  <span
+                    key={`${index}-${part}`}
+                    className="font-medium text-brand"
+                  >
                     {part}
                   </span>
                 ) : (
@@ -248,7 +245,7 @@ export function AiRulesEditor({
   history: AiRulesHistoryView | null;
   historyError: string | null;
   /** From the page address: the sheet follows it, including the browser's back button. */
-  historyMode: "closed" | "list" | "compare";
+  historyMode: RulesHistoryMode;
   preview?: AiRulesPreview;
 }) {
   const router = useRouter();
@@ -259,8 +256,9 @@ export function AiRulesEditor({
   const [seen, setSeen] = useState(signature);
   const [draft, setDraft] = useState(() => previewDraft(view, preview));
   const [open, setOpen] = useState(
-    () => history != null || historyError != null,
+    () => historyMode !== "closed" || history != null || historyError != null,
   );
+  const [modeSeen, setModeSeen] = useState(historyMode);
   const [compareVersion, setCompareVersion] = useState<number | null>(
     () => history?.compare?.version ?? null,
   );
@@ -270,17 +268,25 @@ export function AiRulesEditor({
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
 
   if (seen !== signature) {
+    const previousArea = seen.split("\u0000")[0];
     setSeen(signature);
-    setDraft(freshDraft(view));
     setLeaveTo(null);
     setRestoreVersion(null);
+    setDraft((current) => {
+      // Keep a conflict, and the text under it, when a refetch brings the newer
+      // version. "Otwórz ponownie" is what drops both.
+      if (current.conflict && previousArea === view.area) {
+        return { ...current, saving: false };
+      }
+      return freshDraft(view);
+    });
   }
-  if (
-    historyMode === "compare" &&
-    history?.compare &&
-    compareVersion !== history.compare.version
-  ) {
-    setCompareVersion(history.compare.version);
+  if (modeSeen !== historyMode) {
+    setModeSeen(historyMode);
+    setOpen(historyMode !== "closed");
+    setCompareVersion(
+      historyMode === "compare" ? (history?.compare?.version ?? null) : null,
+    );
   }
 
   const state = fieldRows(view, draft.values);
@@ -293,6 +299,7 @@ export function AiRulesEditor({
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!unsavedRef.current) return;
       event.preventDefault();
+      event.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
@@ -301,11 +308,13 @@ export function AiRulesEditor({
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (!unsavedRef.current || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        return;
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest("a[href]");
       if (!(link instanceof HTMLAnchorElement)) return;
-      if (link.target === "_blank" || link.origin !== window.location.origin) return;
+      if (link.target === "_blank" || link.origin !== window.location.origin)
+        return;
       event.preventDefault();
       event.stopPropagation();
       const agreed = window.confirm(
@@ -385,11 +394,13 @@ export function AiRulesEditor({
         conflict: code === "CONFLICT" ? message : prev.conflict,
         lengthAlert: code === "INVALID" ? message : prev.lengthAlert,
       }));
-      if (code !== "CONFLICT" && code !== "INVALID") showToast(message, "error");
+      if (code !== "CONFLICT" && code !== "INVALID")
+        showToast(message, "error");
       return;
     }
     showToast(savedToast(result.data.version), "success");
-    setDraft((prev) => ({ ...prev, saving: false }));
+    setDraft((prev) => ({ ...prev, saving: false, note: "" }));
+    if (!fixture) router.refresh();
   };
 
   const copyAgent = async () => {
@@ -401,7 +412,10 @@ export function AiRulesEditor({
       fixed: view.fixed,
     });
     const wrote = await writeClipboard(text);
-    showToast(wrote ? copiedToast(view.name) : UNEXPECTED, wrote ? "success" : "error");
+    showToast(
+      wrote ? copiedToast(view.name) : UNEXPECTED,
+      wrote ? "success" : "error",
+    );
   };
 
   const copyMine = async () => {
@@ -427,12 +441,13 @@ export function AiRulesEditor({
       setDraft((prev) => ({
         ...prev,
         saving: false,
-        conflict: result.error.code === "CONFLICT" ? result.error.message : null,
+        conflict:
+          result.error.code === "CONFLICT" ? result.error.message : null,
       }));
       if (result.error.code === "CONFLICT") {
         setRestoreVersion(null);
         setOpen(false);
-        go(rulesHref(view.area));
+        if (!fixture) go(rulesHref(view.area));
         return;
       }
       showToast(result.error.message, "error");
@@ -441,8 +456,11 @@ export function AiRulesEditor({
     setRestoreVersion(null);
     setCompareVersion(null);
     showToast(restoredToast(version, result.data.version), "success");
-    setDraft((prev) => ({ ...prev, saving: false }));
-    if (!fixture) go(rulesHref(view.area, {}));
+    setDraft((prev) => ({ ...prev, saving: false, note: "" }));
+    if (!fixture) {
+      router.refresh();
+      go(rulesHref(view.area, {}));
+    }
   };
 
   const status = saveStatus({
@@ -475,7 +493,10 @@ export function AiRulesEditor({
             router.push(rulesHref(area));
           }}
         />
-        <section className="flex min-w-0 flex-col gap-5" aria-labelledby="area-title">
+        <section
+          className="flex min-w-0 flex-col gap-5"
+          aria-labelledby="area-title"
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 id="area-title" className="text-xl font-medium">
@@ -486,7 +507,11 @@ export function AiRulesEditor({
               </p>
             </div>
             <div className="flex gap-2">
-              <Button type="button" variant="outline" onClick={() => void copyAgent()}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void copyAgent()}
+              >
                 <Copy aria-hidden />
                 Kopiuj dla agenta
               </Button>
@@ -510,7 +535,11 @@ export function AiRulesEditor({
               <div>
                 <p>{draft.conflict}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" onClick={() => void copyMine()}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void copyMine()}
+                  >
                     <Copy aria-hidden />
                     Kopiuj moje zmiany
                   </Button>

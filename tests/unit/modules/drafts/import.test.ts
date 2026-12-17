@@ -71,7 +71,6 @@ const card = (
   id,
   brand,
   manufacturerCode: brand && "90",
-  decision: null,
   groups: groups.map(([groupId, color, photoIds]) => ({
     id: groupId,
     color,
@@ -85,11 +84,11 @@ const newId = () => `new-${++next}`;
 
 describe("arranging an import", () => {
   const cards: ImportCard[] = [
-    { ...card("a", "", [["g1", "", ["p2"]]]), decision: { kind: "separate" } },
+    card("a", "", [["g1", "", ["p2"]]]),
     card("b", "Torven", [["g2", "czarny", ["p1", "p3"]]]),
   ];
 
-  it("joins models, keeps the names of the one that empties and forgets the old answer", () => {
+  it("joins models, keeps the brand and the code of an old card that empties", () => {
     expect(moveColors(cards, ["g2"], "a")).toEqual([
       card("a", "Torven", [
         ["g1", "", ["p2"]],
@@ -119,7 +118,7 @@ describe("arranging an import", () => {
     ).toEqual([
       ["", ["p2"]],
       ["Torven", ["p1"]],
-      ["", ["p3"]],
+      [undefined, ["p3"]],
     ]);
   });
 

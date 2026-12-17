@@ -399,9 +399,10 @@ export default function ImportScreen({ data }: { data: ImportData }) {
           <div
             className={`grid grid-cols-1 items-start gap-3 lg:grid-cols-2 ${TILE_SIZES[tile].className}`}
           >
-            {state.cards.map((card) => (
+            {state.cards.map((card, index) => (
               <ImportModel
                 key={card.id}
+                position={index + 1}
                 state={state}
                 card={card}
                 colors={data.colors}

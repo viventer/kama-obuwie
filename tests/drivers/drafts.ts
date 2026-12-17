@@ -119,9 +119,6 @@ export const cardOf = (
   change: Partial<ImportCard> = {},
 ): ImportCard => ({
   id,
-  brand: "Torven",
-  manufacturerCode: "TR-90",
-  decision: null,
   groups: colors.map((color) => {
     // Ids are ASCII: "b-bialy".
     const groupId = `${id}-${color.replace("ł", "l")}`;

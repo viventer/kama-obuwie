@@ -12,24 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { ImportCard } from "@/modules/drafts/schemas";
 import { colorLabel } from "./ImportColor";
 import PhotoImage from "./PhotoImage";
 import { modelsText, shotTime } from "./text";
 import type { ImportState } from "./useImport";
-
-/** What approving does with a card that found a model with its brand and code. */
-function outcome(state: ImportState, card: ImportCard): string | null {
-  if (card.decision?.kind === "join")
-    return card.decision.target === "draft"
-      ? "Dołączy do wersji roboczej."
-      : "Nowy kolor wystawionego modelu.";
-  if (card.decision?.kind !== "separate") return null;
-  const lookup = state.lookupOf(card);
-  return lookup.kind === "found" && lookup.models.length > 0
-    ? "Osobny model, choć taki sam już istnieje."
-    : "Osobny model.";
-}
 
 export function ApproveDialog({
   state,
@@ -72,13 +58,8 @@ export function ApproveDialog({
                     )
                   }
                 />
-                {card.brand} {card.manufacturerCode}
+                Model {state.cards.indexOf(card) + 1}
               </label>
-              {outcome(state, card) && (
-                <p className="text-sm text-muted-foreground">
-                  {outcome(state, card)}
-                </p>
-              )}
               {card.groups.map((group) => (
                 <div key={group.id} className="flex items-start gap-3">
                   <span className="w-32 shrink-0 text-sm">

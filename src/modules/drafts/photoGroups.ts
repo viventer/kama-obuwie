@@ -1,5 +1,5 @@
 import { isSameColor, repeatedColorNames } from "./colors";
-import type { ImportCard, ImportDecision, ImportGroup } from "./schemas";
+import type { ImportCard, ImportGroup } from "./schemas";
 
 /** A longer break between two shots starts a new color (spec §2, step 3). To be tuned with the owner. */
 export const GROUP_BREAK_MS = 3 * 60_000;
@@ -30,47 +30,12 @@ type NewId = () => string;
 const inShotOrder = (ids: string[], rank: ShotRank) =>
   [...ids].sort((a, b) => rank(a) - rank(b));
 
-const groupIdsOf = (card: ImportCard) =>
-  card.groups
-    .map(({ id }) => id)
-    .sort()
-    .join();
-
-/**
- * Drops what became empty and forgets the answer about an existing model when the brand, the code or the groups of a card
- * have changed, because it was an answer about something else.
- */
-function tidy(before: ImportCard[], after: ImportCard[]): ImportCard[] {
-  const previous = new Map(before.map((card) => [card.id, card]));
-  return after.flatMap((card) => {
+/** Drops what became empty. */
+const tidy = (cards: ImportCard[]): ImportCard[] =>
+  cards.flatMap((card) => {
     const groups = card.groups.filter(({ photoIds }) => photoIds.length > 0);
-    if (groups.length === 0) return [];
-    const next = { ...card, groups };
-    const old = previous.get(card.id);
-    const isSame =
-      old &&
-      old.brand === next.brand &&
-      old.manufacturerCode === next.manufacturerCode &&
-      groupIdsOf(old) === groupIdsOf(next);
-    return [isSame ? next : { ...next, decision: null }];
+    return groups.length === 0 ? [] : [{ ...card, groups }];
   });
-}
-
-export const setCardNames = (
-  cards: ImportCard[],
-  cardId: string,
-  names: Partial<Pick<ImportCard, "brand" | "manufacturerCode">>,
-) =>
-  tidy(
-    cards,
-    cards.map((card) => (card.id === cardId ? { ...card, ...names } : card)),
-  );
-
-export const setDecision = (
-  cards: ImportCard[],
-  cardId: string,
-  decision: ImportDecision | null,
-) => cards.map((card) => (card.id === cardId ? { ...card, decision } : card));
 
 export const setGroupColor = (
   cards: ImportCard[],
@@ -86,7 +51,7 @@ export const setGroupColor = (
 
 /**
  * Puts whole colors into the card `targetId`: joining models. A card that loses all its colors gives the target the
- * brand and the code it does not have.
+ * brand and the code it does not have (only old imports have them).
  */
 export function moveColors(
   cards: ImportCard[],
@@ -101,7 +66,6 @@ export function moveColors(
       id !== targetId && groups.every((group) => groupIds.includes(group.id)),
   );
   return tidy(
-    cards,
     cards.map((card) => {
       if (card.id !== targetId)
         return {
@@ -110,10 +74,10 @@ export function moveColors(
         };
       return {
         ...card,
-        brand: card.brand || (emptied.find((c) => c.brand)?.brand ?? ""),
+        brand: card.brand || emptied.find((c) => c.brand)?.brand,
         manufacturerCode:
           card.manufacturerCode ||
-          (emptied.find((c) => c.manufacturerCode)?.manufacturerCode ?? ""),
+          emptied.find((c) => c.manufacturerCode)?.manufacturerCode,
         groups: [...card.groups, ...moved],
       };
     }),
@@ -127,7 +91,6 @@ export function splitColors(
   newId: NewId,
 ): ImportCard[] {
   return tidy(
-    cards,
     cards.flatMap((card) => {
       const chosen = card.groups.filter(({ id }) => groupIds.includes(id));
       // With every color of the card chosen, the first one keeps the card and its names.
@@ -170,7 +133,6 @@ export function mergeColors(
     (card) => card !== target && card.groups.every(({ id }) => gone.has(id)),
   );
   return tidy(
-    cards,
     cards.map((card) => {
       const groups = card.groups.flatMap((group) => {
         if (group.id === first.id) return [merged];
@@ -179,10 +141,10 @@ export function mergeColors(
       if (card !== target) return { ...card, groups };
       return {
         ...card,
-        brand: card.brand || (emptied.find((c) => c.brand)?.brand ?? ""),
+        brand: card.brand || emptied.find((c) => c.brand)?.brand,
         manufacturerCode:
           card.manufacturerCode ||
-          (emptied.find((c) => c.manufacturerCode)?.manufacturerCode ?? ""),
+          emptied.find((c) => c.manufacturerCode)?.manufacturerCode,
         groups,
       };
     }),
@@ -217,7 +179,6 @@ export function movePhotos(
     photoIds: inShotOrder(photoIds, rank),
   });
   return tidy(
-    cards,
     cards.flatMap((card) => {
       const groups = card.groups.flatMap((group) => {
         if (target.kind === "group" && group.id === target.groupId)
@@ -245,7 +206,6 @@ export function movePhotos(
 export const removePhotos = (cards: ImportCard[], photoIds: string[]) => {
   const gone = new Set(photoIds);
   return tidy(
-    cards,
     cards.map((card) => ({
       ...card,
       groups: card.groups.map((group) => ({
@@ -272,21 +232,17 @@ export const addPhotos = (
 
 const emptyCard = (id: string, groups: ImportGroup[]): ImportCard => ({
   id,
-  brand: "",
-  manufacturerCode: "",
-  decision: null,
   groups,
 });
 
 /**
- * The name that two different colors of a model would share in the offers, or null. `joined` are the colors of the model
- * that the card joins. The same color twice is not it: then the answer is "To ten sam kolor".
+ * The name that two different colors of a model would share in the offers, or null. The same color twice is not it: then
+ * the answer is "To ten sam kolor".
  */
 export function sharedColorName(
   colors: Array<Pick<ImportGroup, "color" | "shade" | "additionalColor">>,
-  joined: Array<Pick<ImportGroup, "color" | "shade" | "additionalColor">>,
 ): string | null {
-  const distinct = [...colors, ...joined].filter(
+  const distinct = colors.filter(
     (color, index, all) =>
       all.findIndex((other) => isSameColor(other, color)) === index,
   );

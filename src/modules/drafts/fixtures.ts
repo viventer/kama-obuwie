@@ -14,7 +14,6 @@ import type {
   ItemState,
 } from "@/server/background-actions/types";
 import { initialDescription, SPECIFICATION_START } from "./description";
-import type { ExistingModel } from "./importRules";
 import { modelKey } from "./modelKey";
 import type {
   CardStage,
@@ -912,52 +911,34 @@ const group = (
   photoIds: photoIds(id, count),
   ...change,
 });
-const importCard = (
-  id: string,
-  brand: string,
-  manufacturerCode: string,
-  groups: ImportGroup[],
-  decision: ImportCard["decision"] = null,
-): ImportCard => ({ id, brand, manufacturerCode, decision, groups });
+const importCard = (id: string, groups: ImportGroup[]): ImportCard => ({
+  id,
+  groups,
+});
 
-const LAVORA = importCard("k-1", "Lavora", "14452", [
+const BIALY_CZARNY = importCard("k-1", [
   group("g-1", 7, "biały", { additionalColor: "srebrny" }),
   group("g-2", 6, "czarny"),
 ]);
-const MIKADO = importCard("k-2", "Mikado", "K-208", [
-  group("g-3", 6, "różowy"),
-]);
+const ROZOWY = importCard("k-2", [group("g-3", 6, "różowy")]);
+/** An import from before brand and code moved to the card: its cards still have them. */
+const OLD = {
+  ...importCard("k-3", [group("g-4", 5, "brązowy")]),
+  brand: "Torven",
+  manufacturerCode: "TR-61",
+};
 const raw = [7, 12, 4, 2, 6].map((count, index) =>
-  importCard(`k-raw-${index}`, "", "", [group(`g-raw-${index}`, count)]),
+  importCard(`k-raw-${index}`, [group(`g-raw-${index}`, count)]),
 );
 
 export type ImportFixture = {
   state: string;
   data: ImportData;
-  /** What `findExistingModels` finds, by card id. */
-  existing: Record<string, ExistingModel[]>;
 };
-
-const existingModel = (
-  kind: ExistingModel["kind"],
-  id: string,
-  brand: string,
-  manufacturerCode: string,
-  ...names: string[]
-): ExistingModel => ({
-  kind,
-  id,
-  modelId: id,
-  brand,
-  manufacturerCode,
-  colors: names.map((name) => ({ color: name })),
-  imageUrl: drawing(names[0] ?? "", id),
-});
 
 function importFixture(
   state: string,
   cards: ImportCard[],
-  existing: ImportFixture["existing"] = {},
   change: (
     photo: DraftPhotoView,
     index: number,
@@ -966,7 +947,6 @@ function importFixture(
   const groups = cards.flatMap((item) => item.groups);
   return {
     state,
-    existing,
     data: {
       import: {
         id: "import-1",
@@ -997,62 +977,26 @@ function importFixture(
   };
 }
 
-const torven = (code: string, name: string) =>
-  importCard("k-3", "Torven", code, [group("g-4", 5, name)]);
 const UPLOADING = { state: "uploading", thumbUrl: null, url: null } as const;
 
 export const importFixtures: ImportFixture[] = [
   importFixture("Po podziale", raw),
-  importFixture("W trakcie", [LAVORA, ...raw.slice(2)]),
-  importFixture("Wgrywanie", raw, {}, (_, index) =>
-    index >= 6 ? UPLOADING : {},
-  ),
-  importFixture("Błąd pliku", [LAVORA, MIKADO], {}, (_, index) =>
+  importFixture("W trakcie", [BIALY_CZARNY, ...raw.slice(2)]),
+  importFixture("Wgrywanie", raw, (_, index) => (index >= 6 ? UPLOADING : {})),
+  importFixture("Błąd pliku", [BIALY_CZARNY, ROZOWY], (_, index) =>
     index === 8 ? UPLOADING : {},
   ),
-  importFixture("Kod w wersji roboczej", [torven("tr 90", "brązowy"), LAVORA], {
-    "k-3": [existingModel("draft", "draft-tr", "Torven", "TR-90", "czarny")],
-  }),
-  importFixture(
-    "Ten sam kolor w wersji roboczej",
-    [torven("TR-90", "czarny"), LAVORA],
-    {
-      "k-3": [existingModel("draft", "draft-tr", "Torven", "TR-90", "czarny")],
-    },
-  ),
-  importFixture(
-    "Ten sam kolor wystawiony",
-    [
-      {
-        ...torven("TR-61", "brązowy"),
-        decision: { kind: "join", target: "product", id: "product-tr" },
-      },
-    ],
-    {
-      "k-3": [
-        existingModel("product", "product-tr", "Torven", "TR-61", "brązowy"),
-      ],
-    },
-  ),
-  importFixture("Stary produkt", [torven("TR-10", "czarny")], {
-    "k-3": [existingModel("legacy", "legacy-tr", "Torven", "TR 10", "czarny")],
-  }),
-  importFixture("Kilka wyników", [torven("TR-61", "czarny")], {
-    "k-3": [
-      existingModel("product", "product-a", "Torven", "TR-61", "brązowy"),
-      existingModel("product", "product-b", "Torven", "TR 61", "beżowy"),
-    ],
-  }),
+  importFixture("Stary import z marką i kodem", [OLD, BIALY_CZARNY]),
   importFixture("Ta sama nazwa koloru", [
     {
-      ...LAVORA,
+      ...BIALY_CZARNY,
       groups: [
         group("g-1", 7, "beżowy", { shade: "kremowy" }),
         group("g-2", 6, "biały", { shade: "kremowy" }),
       ],
     },
   ]),
-  importFixture("Komplet danych", [LAVORA, MIKADO]),
+  importFixture("Komplet danych", [BIALY_CZARNY, ROZOWY]),
 ];
 
 // ---------- List ----------

@@ -173,6 +173,19 @@ export default function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Ustawienia</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <LinkText
+                href="/admin-panel/settings/ai-rules"
+                onClick={handleLinkClick}
+              >
+                Zasady AI
+              </LinkText>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         {/* <SidebarGroup>
           <SidebarGroupLabel>Szablony</SidebarGroupLabel>
           <SidebarMenu>

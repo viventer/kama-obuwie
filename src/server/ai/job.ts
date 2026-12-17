@@ -81,6 +81,8 @@ export async function executeJob(
       basedOn: job.fix?.basedOn ?? null,
       taskId: task.id,
       promptVersion: task.version,
+      // Until the worker reads the rules with `loadRules` (F12 spec §7.2).
+      rulesVersion: null,
       model: usage.model,
       costUsd: cost.costUsd,
       createdBy: job.reservation.actorId,
@@ -274,6 +276,8 @@ function usageEntry(
     feature: task.feature,
     taskId: task.id,
     promptVersion: task.version,
+    // Until the worker reads the rules with `loadRules` (F12 spec §7.2).
+    rulesVersion: null,
     model: usage?.model ?? modelOf(task).model,
     generationId: usage?.generationId ?? null,
     tokensIn: usage?.tokensIn ?? 0,

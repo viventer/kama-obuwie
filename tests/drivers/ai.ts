@@ -75,6 +75,7 @@ export async function pastUsage(
       feature: "DEMO",
       taskId: "DEMO.past",
       promptVersion: 1,
+      rulesVersion: null,
       model: "test/model",
       generationId: null,
       tokensIn: 1,

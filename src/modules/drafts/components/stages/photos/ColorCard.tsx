@@ -75,8 +75,10 @@ export default function ColorCard({
       className={cn(
         "relative flex flex-col gap-3 rounded-xs border bg-card p-4",
         isOver && "border-ring",
-        takesFiles && "border-2 border-dashed",
-        takesFiles && isFileOver && "border-ring bg-foreground/5",
+        // The 2 px dashed frame is an outline over the 1 px border, so the card keeps its size and nothing moves.
+        takesFiles &&
+          "border-transparent outline-2 -outline-offset-2 outline-border outline-dashed",
+        takesFiles && isFileOver && "bg-foreground/5 outline-ring",
       )}
       onDragEnter={(event) => {
         if (locked || !hasFiles(event)) return;

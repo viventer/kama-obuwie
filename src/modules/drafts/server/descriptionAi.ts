@@ -15,6 +15,8 @@ import { sectionText } from "../description";
 import {
   type AcceptDescriptionsInput,
   canRewrite,
+  type DescriptionAutoInput,
+  type DescriptionAutoResult,
   DescriptionVersionSchema,
   descriptionSubjectKey,
   featureFacts,
@@ -201,4 +203,19 @@ export async function acceptDescriptions(
       edited: !sameText(content, sectionHtml(version, draft)),
     });
   }
+}
+
+/**
+ * The automat of Opis (spec §3, K19–K21). "start": the questions (`F4.questions`) and the specification; "texts": the
+ * advantages and the sales text. Starts nothing, and refuses nothing, when `canRunAuto` says no or every section of the
+ * phase was asked for before (`autoSections` with `askedProposals`). Without the lock it refuses like a generation.
+ */
+export async function runDescriptionAuto(
+  actor: Actor,
+  { draftId, phase }: DescriptionAutoInput,
+): Promise<DescriptionAutoResult> {
+  authorize(actor, "panel.access");
+  void draftId;
+  void phase;
+  throw new AppError("INVALID", "Not implemented yet.");
 }

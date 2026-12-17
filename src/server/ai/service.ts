@@ -220,6 +220,20 @@ async function send(jobId: string): Promise<void> {
 }
 
 /**
+ * The keys that have a proposal document, whatever its state: a generation was asked for at least once. For a feature
+ * that starts generations by itself and must do it only once (F4). Not for a choice the person makes.
+ */
+export async function askedProposals(
+  actor: Actor,
+  subjectKeys: string[],
+): Promise<Set<string>> {
+  authorize(actor, "panel.access");
+  if (subjectKeys.length === 0) return new Set();
+  const proposals = await readProposals(subjectKeys);
+  return new Set(subjectKeys.filter((_, index) => proposals[index]));
+}
+
+/**
  * A saved version, for the accept action of a feature: to copy the image (F5) or to work out `edited`. The feature
  * parses `output` with the schema of its task. AppError NOT_FOUND when the version is gone.
  */

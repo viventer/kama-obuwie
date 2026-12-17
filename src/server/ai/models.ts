@@ -67,6 +67,14 @@ export const AI_MODELS = {
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
   },
+  // F4 questions before writing, accepted by the owner on 2026-12-17.
+  descriptionQuestions: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
   // F5, accepted by the owner on 2026-12-16. Prices of the gateway (2026-12-17): input 5 USD, output 30 USD per 1M
   // tokens. Not measured yet (no paid credits on dev): see F5 tech-notes.md, "Do sprawdzenia przy pierwszej próbie".
   // perImage: a portrait 1280 × 1920 (about 3200 output tokens) with 6 input images of at most 2000 tokens and the

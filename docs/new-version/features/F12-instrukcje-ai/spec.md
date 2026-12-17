@@ -1,7 +1,7 @@
 # F12. Zasady AI w panelu
 
-Status: **spec zaakceptowana 2026-12-17**, etap 4 (brief makiety). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
-Makieta: jeszcze nie ma (po akceptacji spec).
+Status: **spec zaakceptowana 2026-12-17**, etap 6 (makieta do akceptacji). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
+Makieta: wariant A (`mockup/zasady-a.html`), do akceptacji. Jeden wariant z wyboru użytkownika.
 
 ## 1. Cel i problem
 
@@ -312,3 +312,6 @@ Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `
 | 2026-12-17 | P4. Puste pole dozwolone | projektant, do weta |
 | 2026-12-17 | P5. F10 startuje po F12 w `main` i od razu używa obszaru `replies`. F5 nie zmienia planu | projektant, do weta |
 | 2026-12-17 | P6. `version` zadań F2–F5 podbita raz przy przejściu na F12 | projektant, do weta |
+| 2026-12-17 | Makieta: jeden wariant | użytkownik |
+| 2026-12-17 | P7. Makieta A: obszary w kolumnie po lewej z numerem wersji, pola jedno pod drugim, stały pasek zapisu na dole strony, historia w panelu bocznym (Sheet), komunikat po zapisie jako powiadomienie (sonner) | projektant, do weta |
+| 2026-12-17 | P8. Konflikt ma przyciski „Kopiuj moje zmiany” i „Otwórz ponownie”. Nowe pole z kodu ma też informację nad polami, bo pole może być daleko w dół strony | projektant, do weta |

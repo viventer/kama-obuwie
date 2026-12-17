@@ -5,8 +5,7 @@ import type { LegacyProduct } from "@/modules/catalog/legacy-schemas";
 import type { Product } from "@/modules/catalog/schemas";
 import { adminDB } from "@/server/firebase";
 import { type ColorFields, variantName } from "../colors";
-import type { ExistingModel } from "../importRules";
-import { modelKey } from "../modelKey";
+import { type ExistingModel, modelKey } from "../modelKey";
 import type { ProductDraftWithId } from "../schemas";
 import { draftOf, drafts } from "./store";
 

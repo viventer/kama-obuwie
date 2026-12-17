@@ -180,6 +180,7 @@ function ProposalBelow({
         {!isEditing && (
           <AcceptButton
             data-accept={section.sectionId}
+            data-field={`accept:${section.sectionId}`}
             aria-label={`Zastąp tekst: ${label}`}
             aria-describedby={
               shown.warnings.length > 0 ? warningsId : undefined

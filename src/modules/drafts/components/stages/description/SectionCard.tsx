@@ -108,6 +108,7 @@ export default function SectionCard({
                 </Badge>
                 <AcceptButton
                   data-accept={section.id}
+                  data-field={`accept:${section.id}`}
                   aria-label={`Akceptuj: ${name}`}
                   aria-describedby={
                     proposed.warnings.length > 0 ? ai.warningsId : undefined

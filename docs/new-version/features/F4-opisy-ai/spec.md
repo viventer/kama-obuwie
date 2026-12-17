@@ -364,6 +364,7 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 | 2026-12-17 | Przy niegotowych Parametrach mocne ostrzeżenie w Opisie, bez blokady pracy i ręcznego generowania | użytkownik (odbiór F1) |
 | 2026-12-17 | Automat pomija opis dziedziczony, sekcję z tekstem albo wersją AI i stan bez limitu. Rusza najwyżej raz; gdy nic nie zlecił, próbuje przy kolejnym wejściu | użytkownik (odbiór F1) |
 | 2026-12-17 | Zleca karta po wejściu w Opis, nie „Gotowe” w Parametrach; serwer pilnuje, by nic nie poszło dwa razy. Pytania na Lunie. Pytania tylko w automacie: „Wygeneruj teksty” i „Generuj tekst” korzystają z ustaleń bez pytań. Opis sprzedażowy nie czeka na zalety | użytkownik (odbiór F1) |
+| 2026-12-17 | Propozycja w sekcji bez tekstu (albo z samymi wierszami startowymi specyfikacji) nadal blokuje „Gotowe” i „Wystaw”, bo bez akceptacji nie jest tekstem. Brak brzmi wtedy „Sekcja N: zaakceptuj propozycję” zamiast „tekst” albo „dopisz parametry”, a kliknięcie prowadzi do „Akceptuj”. Komunikat zmienia tylko karta, serwer zostaje przy dawnym. Przy kilku propozycjach podpowiedź obok „Gotowe” wskazuje „Zaakceptuj wszystkie teksty” | użytkownik (odbiór) |
 
 ## 11. Ryzyka
 

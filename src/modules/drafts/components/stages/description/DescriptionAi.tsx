@@ -50,14 +50,20 @@ export default function DescriptionAi({
       ({ isProposed, isBusy, isLimited }) => isProposed || isBusy || isLimited,
     );
 
+  // With more than one to take, the button above takes them in one click.
+  const canAcceptAll = picks.length > 1;
   useEffect(() => {
     setHint(
       isOn && waiting > 0
-        ? `Niezaakceptowane propozycje (${waiting}) nie zostaną zapisane.`
+        ? `Niezaakceptowane propozycje (${waiting}) nie zostaną zapisane.${
+            canAcceptAll
+              ? " Przycisk „Zaakceptuj wszystkie teksty” zapisze je naraz."
+              : ""
+          }`
         : null,
     );
     return () => setHint(null);
-  }, [isOn, waiting, setHint]);
+  }, [isOn, waiting, canAcceptAll, setHint]);
 
   if (!isOn) return null;
 

@@ -260,6 +260,31 @@ describe("findStageProblems", () => {
     expect(problems(input, "description")).toEqual(expected);
   });
 
+  it("description: a waiting AI proposal asks to accept it, and is still missing text", () => {
+    const input = fixture("Opis", "Brak");
+    const context = {
+      ...input.context,
+      // s-2 has only the start rows, s-3 is empty, s-4 has no proposal.
+      proposedSections: new Set(["s-2", "s-3"]),
+    };
+    expect(problems({ ...input, context }, "description")).toEqual([
+      "accept:s-2 | Sekcja 1: zaakceptuj propozycję",
+      "section:s-2 | Sekcja 1: zdjęcie",
+      "accept:s-3 | Sekcja 2: zaakceptuj propozycję",
+      "section:s-3 | Sekcja 2: zdjęcie",
+      "section:s-4 | Sekcja 3: tekst",
+      "section:s-4 | Sekcja 3: zdjęcie",
+    ]);
+    expect(findStageProblems(input.draft, "description", context)).toHaveLength(
+      problems(input, "description").length,
+    );
+  });
+
+  it("description: a proposal next to a written text changes nothing", () => {
+    const context = { ...ready.context, proposedSections: new Set(["s-2"]) };
+    expect(problems({ ...ready, context }, "description")).toEqual([]);
+  });
+
   it.each([
     ["ready", ready, []],
     [

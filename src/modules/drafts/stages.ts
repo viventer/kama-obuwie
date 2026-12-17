@@ -57,6 +57,7 @@ export type StageField =
   | `merchantTitle:${string}` // color id
   | "description"
   | `section:${string}` // section id
+  | `accept:${string}` // section id: its "Akceptuj" or "Zastąp tekst", only in the card
   | `price:${PriceChannel}`
   | "shippingRateId"
   | "returnPolicyId"
@@ -94,7 +95,10 @@ export const isFieldDisabled = (
     !(only === "categoryId" && field.startsWith("parameter:")) &&
     !(only === "description" && field.startsWith("section:")));
 
-/** What the rules need and the draft does not hold. The card and the server give the same. */
+/**
+ * What the rules need and the draft does not hold. The card and the server give the same, except `proposedSections`,
+ * which only the card knows.
+ */
 export type StageContext = {
   /** By id. A photo that is not here counts as not uploaded. */
   photos: Record<string, Pick<DraftPhoto, "state">>;
@@ -105,6 +109,11 @@ export type StageContext = {
    * Allegro did not answer.
    */
   requiredParameters: string[] | null;
+  /**
+   * Ids of the sections whose AI proposal waits for "Akceptuj" in the card. It changes only what a missing text says,
+   * never whether it is missing: a proposal is not text until a person accepts it (F4 §10).
+   */
+  proposedSections?: ReadonlySet<string>;
 };
 
 /** The context from what the card has read. The photos with the removed ones, the parameters of any category. */
@@ -353,14 +362,24 @@ const titleProblems: Rule = (draft, { sizingTable }) => {
   });
 };
 
-const descriptionProblems: Rule = (draft) => {
+const descriptionProblems: Rule = (draft, { proposedSections }) => {
   if (isInheritedStage(draft, "description")) return [];
   const sections = draft.description;
   return sections.flatMap((section): Found[] => {
+    const found: Found[] = [];
     const messages: string[] = [];
     const text = sectionText(section);
-    if (text === "empty") messages.push("tekst");
-    if (text === "start") messages.push("dopisz parametry");
+    const name = sectionName(section, sections);
+    if (
+      (text === "empty" || text === "start") &&
+      proposedSections?.has(section.id)
+    )
+      found.push({
+        field: `accept:${section.id}`,
+        message: `${name}: zaakceptuj propozycję`,
+      });
+    else if (text === "empty") messages.push("tekst");
+    else if (text === "start") messages.push("dopisz parametry");
 
     const empty = sectionImages(section).filter((image) => !image).length;
     if (empty > 0) messages.push(empty > 1 ? "2 zdjęcia" : "zdjęcie");
@@ -378,10 +397,15 @@ const descriptionProblems: Rule = (draft) => {
     for (const [number, names] of colorsWithout)
       messages.push(`brak zdjęcia nr ${number} (${names.join(", ")})`);
 
-    return messages.map((message) => ({
-      field: `section:${section.id}`,
-      message: `${sectionName(section, sections)}: ${message}`,
-    }));
+    return [
+      ...found,
+      ...messages.map(
+        (message): Found => ({
+          field: `section:${section.id}`,
+          message: `${name}: ${message}`,
+        }),
+      ),
+    ];
   });
 };
 

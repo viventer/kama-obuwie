@@ -36,7 +36,7 @@ import {
 import type { StageProps } from "./types";
 
 export default function DescriptionStage(props: StageProps<"description">) {
-  const { draft, photos, lists, parameters, save } = props;
+  const { draft, photos, lists, parameters, save, reportProposed } = props;
   const sections = draft.description;
   const { showToast } = useToast();
   const isClosed = isFieldDisabled(props, "description");
@@ -50,14 +50,17 @@ export default function DescriptionStage(props: StageProps<"description">) {
   // What AI of each section has to say to the buttons above them.
   const [reports, setReports] = useState<Record<string, SectionReport>>({});
   const report = useCallback<ReportSection>(
-    (sectionId, next) =>
+    (sectionId, next) => {
+      // While it reads, generates or accepts the card keeps what it knew. A section that is gone reports nothing.
+      if (next && !next.isBusy) reportProposed(sectionId, next.isProposed);
       setReports((current) => {
         if (next) return { ...current, [sectionId]: next };
         if (!(sectionId in current)) return current;
         const { [sectionId]: _, ...others } = current;
         return others;
-      }),
-    [],
+      });
+    },
+    [reportProposed],
   );
 
   const parameterNames = (

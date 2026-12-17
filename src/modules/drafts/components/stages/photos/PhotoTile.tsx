@@ -126,8 +126,10 @@ export default function PhotoTile({
     useSortable({ id: photo.id, disabled: locked });
   const name = `zdjęcie ${number}, ${colorName}`;
   const picture = <Picture url={pictureOf(photo)} alt="" />;
+  // Translucent until hovered, then opaque with a coloured icon, so the
+  // button stays visible on the photo in both themes.
   const corner =
-    "absolute z-20 size-7 bg-background/85 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100";
+    "absolute z-20 size-7 bg-background/70 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-background dark:hover:bg-background";
 
   return (
     <li
@@ -199,7 +201,7 @@ export default function PhotoTile({
           <Button
             size="icon"
             variant="ghost"
-            className={`${corner} top-1 left-1`}
+            className={`${corner} top-1 left-1 hover:text-destructive`}
             aria-label={`Usuń ${name}`}
             title="Usuń zdjęcie"
             onClick={onRemove}
@@ -210,7 +212,7 @@ export default function PhotoTile({
             <Button
               size="icon"
               variant="ghost"
-              className={`${corner} top-1/2 left-1 -translate-y-1/2`}
+              className={`${corner} top-1/2 left-1 -translate-y-1/2 hover:text-accent`}
               aria-label={`Przesuń wcześniej ${name}`}
               onClick={() => onShift(-1)}
             >
@@ -221,7 +223,7 @@ export default function PhotoTile({
             <Button
               size="icon"
               variant="ghost"
-              className={`${corner} top-1/2 right-1 -translate-y-1/2`}
+              className={`${corner} top-1/2 right-1 -translate-y-1/2 hover:text-accent`}
               aria-label={`Przesuń dalej ${name}`}
               onClick={() => onShift(1)}
             >

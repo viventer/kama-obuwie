@@ -18,7 +18,9 @@ Udawany Gateway (`tests/drivers/fakeServices.ts`) odpowiada na obraz zawsze 1 ×
 | format | `providerOptions.openai.outputFormat = "jpeg"` | jak wyżej, wartości `png`, `webp`, `jpeg` | do sprawdzenia |
 | zdjęcia wejściowe | `prompt: { text, images }`, bajty, do 16 | AI SDK, „Pass input images via `prompt.images`” | do sprawdzenia przez Gateway |
 
-**Gdy model zwróci PNG albo inny rozmiar:** silnik zapisuje plik z rozszerzeniem według typu, który przyszedł (`jpg`, `png`, `webp`; typ rozpoznaje AI SDK z bajtów), a wersja ma ten sam `imagePath` w Firestore. Przyjęcie kopiuje plik bez zmiany obrazu, ze ścieżką według typu (`versionPathOf`). Metadane AI: JPEG przez APP1, PNG przez `iTXt` (`src/lib/aiImageMetadata.ts`), inny typ bez metadanych z wpisem w logu. Rozmiar nie jest sprawdzany: inny rozmiar pokaże się tak, jak przyszedł.
+**Gdy model zwróci PNG albo inny rozmiar:** silnik zapisuje plik z rozszerzeniem według typu, który przyszedł (`jpg`, `png`, `webp`; typ rozpoznaje AI SDK z bajtów), a wersja ma ten sam `imagePath` w Firestore. Przyjęcie kopiuje plik bez zmiany obrazu, ze ścieżką według typu (`versionPathOf`). Metadane AI: JPEG przez APP1, PNG przez `iTXt` (`src/lib/aiImageMetadata.ts`), inny typ bez metadanych z wpisem w logu. Rozmiar nie jest sprawdzany: inny rozmiar pokaże się tak, jak przyszedł. `thumbPath` przyjętego zdjęcia to ten sam plik (spec §5), więc przy PNG kafelki pobierają cały plik, kilka MB. Gdy próba pokaże PNG, dodać podgląd JPEG przy przyjęciu.
+
+Plik z własnym pakietem XMP bez znacznika dostaje znacznik jako kolejny `rdf:Description` w tym samym pakiecie (JPEG ma jeden pakiet główny). Pakiet PNG skompresowany albo JPEG z pakietem bez `rdf:RDF` dostaje osobny pakiet.
 
 ## 3. Koszt (niezmierzony)
 

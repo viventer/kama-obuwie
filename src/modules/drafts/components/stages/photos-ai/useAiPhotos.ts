@@ -22,6 +22,8 @@ export function useAiPhotos(
   props: StageProps<"photos">,
   /** What a move of photos does to the description. */
   noteAbout: (next: PhotoColors, from: number) => string,
+  /** Opens the usual window of a photo: moving, the thumbnail, removing. */
+  openDialog: (photoId: string) => void,
 ) {
   const { draft, photos, save, updatePhotos } = props;
   const { showToast } = useToast();
@@ -45,13 +47,15 @@ export function useAiPhotos(
   );
 
   /**
-   * Puts an accepted photo in its color, the same way as a change of the order, with "Cofnij". True when saved.
+   * Puts an accepted photo in its color, the same way as a change of the order, with "Cofnij". `saved`: true when saved.
+   * `isUndone`: "Cofnij" was clicked, so there is nothing to confirm.
    */
   const place = (
     colorId: string,
     kind: PhotoKind,
     photo: DraftPhotoView,
-  ): Promise<boolean> => {
+  ): { saved: Promise<boolean>; isUndone: () => boolean } => {
+    let undone = false;
     updatePhotos([photo]);
     let before: PhotoColors = draft.colors;
     let after: PhotoColors = draft.colors;
@@ -77,6 +81,7 @@ export function useAiPhotos(
       "default",
       UNDO_MS,
       undo((colors) => {
+        undone = true;
         // The replaced photo goes back to its place, unless it was put somewhere else meanwhile.
         const restored =
           replaced !== undefined && !colorOf(colors, replaced)
@@ -94,7 +99,7 @@ export function useAiPhotos(
         );
       }),
     );
-    return saved;
+    return { saved, isUndone: () => undone };
   };
 
   return {
@@ -108,6 +113,11 @@ export function useAiPhotos(
       if (!kind) return false;
       setTarget({ colorId, kind, photoId });
       return true;
+    },
+    /** From the window of F5 to the usual window of the accepted photo. */
+    openDialog(photoId: string) {
+      setTarget(undefined);
+      openDialog(photoId);
     },
     shoe,
     setShoe,

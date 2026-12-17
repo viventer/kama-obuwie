@@ -58,6 +58,50 @@ describe("AI image metadata", () => {
     expect(ensureAiMetadata(marked)).toBe(marked);
   });
 
+  it("puts the mark into an XMP packet that is already there, so the file keeps one packet", () => {
+    const packet = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:format>image/jpeg</dc:format></rdf:Description></rdf:RDF></x:xmpmeta>`;
+    const data = bytes("http://ns.adobe.com/xap/1.0/\0", packet);
+    const withXmp = bytes(
+      [0xff, 0xd8],
+      JFIF,
+      [0xff, 0xe1, (data.length + 2) >> 8, (data.length + 2) & 0xff],
+      data,
+      REST,
+    );
+    const marked = Buffer.from(ensureAiMetadata(withXmp));
+    expect(hasAiMetadata(marked)).toBe(true);
+    const text = marked.toString("latin1");
+    expect(text.split("http://ns.adobe.com/xap/1.0/").length).toBe(2);
+    expect(text).toContain("<dc:format>image/jpeg</dc:format>");
+    const end = 8 + 2 + marked.readUInt16BE(10);
+    expect(marked.subarray(end)).toEqual(Buffer.from(REST));
+
+    const pngWithXmp = Buffer.concat([
+      SIGNATURE,
+      IHDR,
+      chunk("iTXt", [
+        ...Buffer.from("XML:com.adobe.xmp\0"),
+        0,
+        0,
+        0,
+        0,
+        ...Buffer.from(packet),
+      ]),
+      IDAT,
+      chunk("IEND", []),
+    ]);
+    const markedPng = Buffer.from(ensureAiMetadata(pngWithXmp));
+    expect(hasAiMetadata(markedPng)).toBe(true);
+    expect(markedPng.toString("latin1").split("XML:com.adobe.xmp").length).toBe(
+      2,
+    );
+    const at = SIGNATURE.length + IHDR.length;
+    const length = markedPng.readUInt32BE(at);
+    expect(markedPng.readUInt32BE(at + 8 + length)).toBe(
+      crc32(markedPng.subarray(at + 4, at + 8 + length)),
+    );
+  });
+
   it("does not take the value of a C2PA manifest for the XMP field, and leaves another type alone", () => {
     const manifest = bytes(
       [0xff, 0xd8, 0xff, 0xeb, 0, TRAINED_ALGORITHMIC_MEDIA.length + 2],

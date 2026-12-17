@@ -123,7 +123,7 @@ export default function PhotosStage(props: StageProps<"photos">) {
       : "";
   };
 
-  const aiPhotos = useAiPhotos(props, noteAbout);
+  const aiPhotos = useAiPhotos(props, noteAbout, setOpenId);
 
   const sending = uploads.filter(isOnItsWay).length;
   // The hint of the stage has one place: the uploads come before the AI proposals.

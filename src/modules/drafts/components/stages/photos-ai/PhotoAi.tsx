@@ -131,7 +131,12 @@ function useKindProposal(
     data,
     usable,
     base,
-    isPending: isPending(subjectKey, proposal, color.photoIds),
+    // A version moved to another color is decided too.
+    isPending: isPending(
+      subjectKey,
+      proposal,
+      draft.colors.flatMap(({ photoIds }) => photoIds),
+    ),
   };
 }
 

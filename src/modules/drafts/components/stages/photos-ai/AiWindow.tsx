@@ -108,10 +108,10 @@ export default function AiWindow({
     const accepted = await run(acceptAiPhotoAction(input));
     if (!accepted) return finish();
     acceptedId.current = accepted.data.id;
-    const saved = shared.place(color.id, kind, accepted.data);
+    const { saved, isUndone } = shared.place(color.id, kind, accepted.data);
     shared.close();
-    // Without the save there is no photo in the color to confirm.
-    if (await saved) {
+    // Without the save there is no photo in the color to confirm, and after "Cofnij" nothing to confirm either.
+    if ((await saved) && !isUndone()) {
       await run(confirmAiPhotoAction(input));
       proposal.refresh();
     }
@@ -129,10 +129,16 @@ export default function AiWindow({
       ? photos[target.photoId]?.url
       : null;
   const title = `${KIND_LABELS[kind]} AI: ${colorName}`;
-  // Not `disabled` where a button of the bar would lose the focus. ACCEPTED and NONE have no "Popraw" to block.
-  const isBlocked =
-    isReading ||
-    (missing !== null && (state === "NONE" || state === "ACCEPTED"));
+  /** The color that holds the version, also after it was moved. */
+  const colorOfVersion = (version: AiVersionView) =>
+    draft.colors.find(({ photoIds }) =>
+      isInColor(subjectKey, version, photoIds),
+    );
+  // The accepted version is in no color after "Cofnij" or a removal: it can be accepted again (spec §3).
+  const shownState =
+    state === "ACCEPTED" && selected && !colorOfVersion(selected)
+      ? "PROPOSAL"
+      : state;
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && shared.close()}>
@@ -334,20 +340,43 @@ export default function AiWindow({
               key={subjectKey}
               proposal={{
                 ...proposal,
-                pending: proposal.pending || isBlocked,
+                state: shownState,
+                pending: proposal.pending || isReading,
               }}
               label="Generuj"
               costUsd={PHOTO_PRICE_USD}
+              generateOff={missing !== null}
             >
-              {(version) =>
-                isInColor(subjectKey, version, color.photoIds) ? (
-                  // The bar says who accepted it, once the acceptance is confirmed.
-                  state === "ACCEPTED" ? null : (
-                    <p className="flex items-center gap-1.5 text-sm">
-                      <Check aria-hidden className="size-4 text-success" />
-                      Zaakceptowane
+              {(version) => {
+                const holder = colorOfVersion(version);
+                if (holder && holder.id !== color.id)
+                  return (
+                    <p className="text-sm text-muted-foreground">
+                      Zdjęcie jest w kolorze{" "}
+                      {variantName(holder) || "bez nazwy"}.
                     </p>
-                  )
+                  );
+                return holder ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* The bar says who accepted it, once the acceptance is confirmed. */}
+                    {shownState !== "ACCEPTED" && (
+                      <p className="flex items-center gap-1.5 text-sm">
+                        <Check aria-hidden className="size-4 text-success" />
+                        Zaakceptowane
+                      </p>
+                    )}
+                    {/* Moving to another color and the thumbnail live in the usual window, also for the keyboard. */}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        shared.openDialog(aiPhotoId(subjectKey, version))
+                      }
+                    >
+                      Otwórz zdjęcie
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     type="button"
@@ -361,8 +390,8 @@ export default function AiWindow({
                       ? "Akceptuj i ustaw jako pierwsze"
                       : "Akceptuj"}
                   </Button>
-                )
-              }
+                );
+              }}
             </AiProposalBar>
           </div>
           {missing && !isBusy && !activeLimit(proposal.limits, "image") && (

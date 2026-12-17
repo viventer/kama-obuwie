@@ -247,6 +247,17 @@ button {
   min-width: 100% !important;
 }
 
+/* Quill paints its toolbar icons dark grey, almost invisible on the dark theme. */
+.dark .ql-snow.ql-toolbar button:not(:hover, :focus, .ql-active) {
+  color: var(--foreground);
+}
+.dark .ql-snow.ql-toolbar button:not(:hover, :focus, .ql-active) .ql-stroke {
+  stroke: var(--foreground);
+}
+.dark .ql-snow.ql-toolbar button:not(:hover, :focus, .ql-active) .ql-fill {
+  fill: var(--foreground);
+}
+
 .ql-editor p,
 .ql-editor li,
 .ql-editor ol {

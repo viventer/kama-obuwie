@@ -1,7 +1,7 @@
 import { FormEvent, useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/admin/ui/button";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";

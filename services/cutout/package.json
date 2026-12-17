@@ -1,0 +1,16 @@
+{
+  "name": "cutout",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1",
+    "sharp": "0.35.6"
+  }
+}

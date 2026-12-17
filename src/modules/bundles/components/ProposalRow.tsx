@@ -6,7 +6,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { BAD, SPIN } from "@/modules/background-actions/components/list/status";
@@ -265,7 +265,7 @@ export default function ProposalRow({
             id={toggleId(key)}
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             disabled={busy}
             aria-expanded={open && !busy}
             aria-label={`Szczegóły ${model.name}`}

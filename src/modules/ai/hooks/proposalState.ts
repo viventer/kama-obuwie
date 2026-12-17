@@ -26,12 +26,23 @@ export type ProposalSnapshot = {
   limits: AiLimits;
 };
 
-/** The limit that stops the buttons. The company budget wins: it blocks for longer. */
-export function activeLimit(limits: AiLimits): AiLimitScope | null {
+/** What a field makes. Only images have the threshold of images (F5). */
+export type AiMedia = "text" | "image";
+
+/** The limit that stops the buttons. The company budget wins, then the one of images: they block for longer. */
+export function activeLimit(
+  limits: AiLimits,
+  media: AiMedia = "text",
+): AiLimitScope | null {
   if (limits.company === "LIMIT") return "COMPANY";
+  if (media === "image" && limits.images === "LIMIT") return "IMAGES";
   if (limits.user === "LIMIT") return "USER";
   return null;
 }
+
+/** When the limit `scope` starts again. IMAGES belongs to the monthly budget. */
+export const resetsAtOf = (limits: AiLimits, scope: AiLimitScope): string =>
+  scope === "USER" ? limits.resetsAt.user : limits.resetsAt.company;
 
 export const isGenerating = (state: AiProposalState): boolean =>
   state === "GENERATING" || state === "FIXING";
@@ -42,6 +53,12 @@ export const newestVersion = (view: AiProposalView): number =>
 
 function withRefusal(limits: AiLimits, refusal: Refusal | null): AiLimits {
   if (!refusal) return limits;
+  if (refusal.scope === "IMAGES")
+    return {
+      ...limits,
+      images: "LIMIT",
+      resetsAt: { ...limits.resetsAt, company: refusal.resetsAt },
+    };
   const field = refusal.scope === "USER" ? "user" : "company";
   return {
     ...limits,

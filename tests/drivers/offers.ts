@@ -1,14 +1,24 @@
+import { z } from "zod";
 import { POST as backgroundJob } from "@/app/api/jobs/background-actions/route";
 import { GET as publicOffer } from "@/app/api/offers/[id]/route";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import { requireProduct } from "@/modules/catalog/server/queries";
 import {
   changePricesAction,
-  createOfferDraftAction,
-  postOfferAction,
   setAvailabilityAction,
 } from "@/modules/offers/actions";
-import type { Offer, OfferWithId } from "@/modules/offers/schemas";
+import type {
+  Offer,
+  OfferWithId,
+  PostOfferFormValues,
+} from "@/modules/offers/schemas";
+import {
+  prepareModelOffers,
+  startModelPublication,
+} from "@/modules/offers/server/service";
 import { syncAllegroOffers } from "@/modules/offers/server/sync/syncOffers";
 import { updateOfferInDB } from "@/modules/offers/server/sync/syncOffersHelpers";
+import { createAction } from "@/server/action";
 import { requireUser } from "@/server/auth/guards";
 import { readItems } from "@/server/background-actions/store";
 import { adminDB } from "@/server/firebase";
@@ -70,8 +80,35 @@ export const setAvailabilityAsVerified = (
 export const changePricesAsAdmin = (input: Input<typeof changePricesAction>) =>
   asRole("ADMIN", () => changePricesAction(input));
 
-export const postOfferAsAdmin = (input: Input<typeof postOfferAction>) =>
-  asRole("ADMIN", () => postOfferAction(input));
+/**
+ * The two steps that put a model on sale: the offers of all the colors are saved, then the publication starts. Every
+ * color gets the same stock. Wrapped in an action, so a test reads a refusal as the panel does.
+ */
+const publishModelAction = createAction(
+  "test.publishModel",
+  z.custom<{
+    actionId: string;
+    productId: string;
+    values: PostOfferFormValues;
+  }>(),
+  async (actor, { actionId, productId, values }) => {
+    const { colorVariants = [] } = await requireProduct(actor, productId);
+    const availability = Object.fromEntries(
+      colorVariants.map((color) => [
+        getColorVariantName(color),
+        values.availability,
+      ]),
+    );
+    await prepareModelOffers(actor, {
+      productId,
+      values: { ...values, availability },
+    });
+    return startModelPublication(actor, { actionId, productId });
+  },
+);
+
+export const publishModelAsAdmin = (input: Input<typeof publishModelAction>) =>
+  asRole("ADMIN", () => publishModelAction(input));
 
 /**
  * One attempt at each item of a publication, in the order of the action, as QStash delivers them. Nothing else runs
@@ -117,9 +154,6 @@ export const syncAllOffersAsAdmin = () =>
       ({ hasMore } = await syncAllegroOffers(actor, "AL1", batch));
     }
   });
-
-export const createDraftAsAdmin = (productId: string) =>
-  asRole("ADMIN", () => createOfferDraftAction({ productId }));
 
 export const deleteStoredOffer = (id: string) =>
   adminDB.collection("offers").doc(id).delete();

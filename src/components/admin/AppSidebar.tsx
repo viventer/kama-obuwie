@@ -2,7 +2,7 @@
 
 import { CircleAlert, LinkIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -89,11 +89,8 @@ export default function AppSidebar({
           <SidebarGroupLabel>Produkty</SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
-              <LinkText
-                href="/admin-panel/create-products/new"
-                onClick={handleLinkClick}
-              >
-                Tworzenie produktów
+              <LinkText href="/admin-panel/drafts" onClick={handleLinkClick}>
+                Wystawianie
               </LinkText>
             </SidebarMenuItem>
             <SidebarMenuItem>

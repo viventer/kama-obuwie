@@ -1,5 +1,6 @@
 import "server-only";
 
+import { FieldPath } from "firebase-admin/firestore";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
@@ -51,6 +52,24 @@ export async function patchOffer(
   await ref.update(priceHistory ? { ...data, priceHistory } : data);
   await invalidateSearchIndex();
   revalidateProductPage(id, current.productId);
+}
+
+/** Saves the stock of the given sizes only: pairs of the other ones may be sold at this moment. */
+export async function patchStock(
+  id: string,
+  availability: Offer["availability"],
+): Promise<void> {
+  const data = checkOffer({ availability }).availability ?? {};
+  const ref = offers().doc(id);
+  const productId = await adminDB.runTransaction(async (transaction) => {
+    const doc = await transaction.get(ref);
+    if (!doc.exists) throw new AppError("NOT_FOUND", "Oferta nie istnieje.");
+    for (const [size, stock] of Object.entries(data))
+      transaction.update(ref, new FieldPath("availability", size), stock);
+    return (doc.data() as Offer).productId;
+  });
+  await invalidateSearchIndex();
+  revalidateProductPage(id, productId);
 }
 
 /** The page of a legacy product lives under the offer id. */

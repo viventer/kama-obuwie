@@ -66,8 +66,10 @@ async function change(
   });
 }
 
-/** What `cancelGenerating` puts back. */
-export type BeforeGenerating = Pick<AiProposal, "generating" | "error">;
+/** What `cancelGenerating` puts back. `created`: the generation made the document, so it goes again. */
+export type BeforeGenerating = Pick<AiProposal, "generating" | "error"> & {
+  created?: boolean;
+};
 
 /** Marks the field as generating, unless it already generates and has not expired. */
 export async function startGenerating(
@@ -88,8 +90,9 @@ export async function startGenerating(
       busy = running.jobId;
       return null;
     }
-    if (current)
-      before = { generating: current.generating, error: current.error };
+    before = current
+      ? { generating: current.generating, error: current.error }
+      : { generating: null, error: null, created: true };
     return {
       ...(current ?? emptyProposal(subjectKey, feature)),
       generating,
@@ -119,8 +122,20 @@ export async function cancelGenerating(
   jobId: string,
   before: BeforeGenerating,
 ): Promise<void> {
+  const { created, ...previous } = before;
+  // A document left empty would count as asked for (`askedProposals`), and a feature would never start the field again.
+  if (created) {
+    const ref = proposals().doc(subjectKey);
+    await adminDB.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      const current = snapshot.data() as AiProposal | undefined;
+      if (current?.generating?.jobId === jobId && current.versions.length === 0)
+        transaction.delete(ref);
+    });
+    return;
+  }
   await change(subjectKey, (current) =>
-    current?.generating?.jobId === jobId ? { ...current, ...before } : null,
+    current?.generating?.jobId === jobId ? { ...current, ...previous } : null,
   );
 }
 
@@ -135,7 +150,7 @@ export async function saveVersion(
   // Only the job the field waits for adds versions, so the number cannot change before the transaction.
   const n = Math.max(0, ...before.versions.map((v) => v.n)) + 1;
   const imagePath = image
-    ? `ai-proposals/${subjectKey}/${n}-${jobId}.png`
+    ? `ai-proposals/${subjectKey}/${n}-${jobId}.${extensionOf(image.mediaType)}`
     : null;
   if (image && imagePath) {
     await bucketFile(imagePath).save(Buffer.from(image.bytes), {
@@ -223,6 +238,18 @@ export async function saveAccepted(
   });
 }
 
+/**
+ * Closes an error, also a generation past its time. The state then follows the versions: NONE without any. A field
+ * that generates or shows no error stays as it is.
+ */
+export async function clearError(subjectKey: string): Promise<void> {
+  await change(subjectKey, (current) => {
+    if (!current || runningGeneration(current, new Date())) return null;
+    if (!current.generating && !current.error) return null;
+    return { ...current, generating: null, error: null };
+  });
+}
+
 export const versionNotFound = () =>
   new AppError("NOT_FOUND", "Tej wersji propozycji już nie ma.");
 
@@ -244,6 +271,13 @@ export async function readProposals(
 }
 
 // ---------- Images ----------
+
+/** The model may ignore the asked format (F5 asks for JPEG), so the file keeps the type it came with. */
+function extensionOf(mediaType: string): string {
+  if (mediaType === "image/jpeg") return "jpg";
+  if (mediaType === "image/webp") return "webp";
+  return "png";
+}
 
 const bucketFile = (path: string) => adminStorage.bucket().file(path);
 

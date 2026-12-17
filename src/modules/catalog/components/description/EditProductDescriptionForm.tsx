@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
-import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { useSaveAction } from "@/hooks/useSaveAction";
 import { useToast } from "@/hooks/useToast";
@@ -32,11 +32,9 @@ export interface DescriptionFormValues {
 export const EditProductDescriptionForm = ({
   oldDescription,
   oldPhotos,
-  isDone,
 }: {
   oldDescription: Description | undefined;
   oldPhotos: EditedPhotoWithUrl[];
-  isDone?: boolean;
 }) => {
   const form = useForm<DescriptionFormValues>({
     resolver: zodResolver(
@@ -110,11 +108,7 @@ export const EditProductDescriptionForm = ({
     if (!saved.hasWarnings) {
       showToast("Opis został pomyślnie edytowany.", "success");
     }
-    router.push(
-      isDone
-        ? "/admin-panel/products"
-        : "/admin-panel/create-products/description",
-    );
+    router.push("/admin-panel/products");
   };
 
   const updateDescriptionRows = (description: Description) => {

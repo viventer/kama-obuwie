@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptedText,
   budgetNote,
+  errorText,
   limitMessage,
 } from "@/modules/ai/components/barText";
 import type { AiLimits } from "@/server/ai/types";
@@ -28,6 +29,36 @@ describe("AI bar texts", () => {
     expect(budgetNote(june)).toBe("Budżet AI na czerwiec: zostało 5,00 USD.");
     expect(limitMessage("COMPANY", june)).toContain("Odnowi się 1 lipca,");
     expect(budgetNote(limits("2026-12-31T23:00:00.000Z", null))).toBeNull();
+  });
+
+  it("an image field has its own texts of the limits, and the texts of text fields stay (F5 K15)", () => {
+    const december: AiLimits = {
+      ...limits("2026-12-31T23:00:00.000Z", null),
+      images: "LIMIT",
+      imagesRemainingUsd: 6.8,
+    };
+    expect(
+      (["IMAGES", "COMPANY", "USER"] as const).map((scope) =>
+        limitMessage(scope, december, "image"),
+      ),
+    ).toEqual([
+      "Budżet na zdjęcia AI jest wykorzystany. Odnowi się 1 stycznia. Teksty AI działają dalej.",
+      "Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia.",
+      "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy.",
+    ]);
+    expect(budgetNote(december, "image")).toBe(
+      "Budżet na zdjęcia AI na grudzień: zostało 6,80 USD.",
+    );
+    expect(budgetNote(december)).toBeNull();
+    expect(errorText("image")).toBe(
+      "Nie udało się wygenerować zdjęcia. Spróbuj ponownie.",
+    );
+    expect(errorText()).toBe(
+      "Nie udało się wygenerować propozycji. Spróbuj ponownie.",
+    );
+    expect(limitMessage("USER", december)).toBe(
+      "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.",
+    );
   });
 
   it("prints the time of acceptance in Polish time", () => {

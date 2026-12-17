@@ -1,7 +1,7 @@
 import { CircleAlert, Clock, RefreshCw, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PromotionView } from "@/modules/promotions/schemas";
 import { daysLabel, momentLabel } from "./format";

@@ -3,6 +3,7 @@ import "server-only";
 import { AllegroError } from "@/integrations/allegro/client";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
+import { getActiveItems } from "@/server/background-actions/service";
 import { AppError, logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import {
@@ -25,6 +26,7 @@ import {
 } from "../schemas";
 import { getOfferOptions } from "./allegro/offerOptions";
 import { getResponsibleProducers } from "./allegro/responsibleProducers";
+import { PUBLICATION_TYPE } from "./publication/model";
 
 export { getAllegroOffer } from "./allegro/offers";
 
@@ -40,6 +42,12 @@ export async function getOffer(
 export async function getOffers(actor: Actor): Promise<OfferWithId[]> {
   authorize(actor, "panel.access");
   return getDocumentsFromAdminDB<OfferWithId>("offers");
+}
+
+/** Item keys `{offerId}:{size}` of the sizes that a publication still works on or waits for a check. */
+export async function getSizesInPublication(actor: Actor): Promise<string[]> {
+  authorize(actor, "panel.access");
+  return Object.keys(await getActiveItems(PUBLICATION_TYPE));
 }
 
 /** Offers synced from Allegro, which have no product. Only they can be connected as variants. */
@@ -138,7 +146,12 @@ export async function findSimilarProducts(
       const data = doc.data() as Partial<ProductWithId>;
       return {
         brand: brandKey(data.brand),
-        offerId: Object.values(data.offersIds ?? {})[0] ?? "",
+        // Old products may hold something else than an id, e.g. an array under AL1 (docs/NOTES.md).
+        offerId:
+          Object.values(data.offersIds ?? {}).find(
+            (id: unknown): id is string =>
+              typeof id === "string" && id.trim() !== "",
+          ) ?? "",
         description: data.description,
         createdAt: doc.createTime.toMillis(),
       };

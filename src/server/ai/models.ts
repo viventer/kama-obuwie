@@ -15,7 +15,15 @@ export type AiModelConfig = {
   fallbacks: string[];
 } & (
   | { kind: "text"; inputPerMTok: number; outputPerMTok: number }
-  | { kind: "image"; perImage: number }
+  | {
+      kind: "image";
+      /** `providerOptions.openai.quality` of the call. */
+      quality: "low" | "medium" | "high";
+      /** The highest cost of one image, for the reservation. */
+      perImage: number;
+      /** The usual cost, shown next to the button (F5 spec §4). */
+      typicalPerImage: number;
+    }
 );
 
 /** Features add their models here, after the owner has accepted the cost (spec D10). */
@@ -28,12 +36,79 @@ export const AI_MODELS = {
     inputPerMTok: 0.029,
     outputPerMTok: 0.03,
   },
+  // F2, accepted by the owner on 2026-12-15.
+  parameters: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
+  // F3. Both models cost the same (prices of 2026-12-15).
+  titles: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
+  // F4, accepted by the owner on 2026-12-16. Both models cost the same.
+  descriptions: {
+    kind: "text",
+    model: "openai/gpt-6.2-sol",
+    fallbacks: ["anthropic/claude-sonnet-5.5"],
+    inputPerMTok: 2,
+    outputPerMTok: 10,
+  },
+  specification: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
+  // F4 questions before writing, accepted by the owner on 2026-12-17.
+  descriptionQuestions: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
+  // F5, accepted by the owner on 2026-12-16. Prices of the gateway (2026-12-17): input 5 USD, output 30 USD per 1M
+  // tokens. Not measured yet (no paid credits on dev): see F5 tech-notes.md, "Do sprawdzenia przy pierwszej próbie".
+  // perImage: a portrait 1280 × 1920 (about 3200 output tokens) with 6 input images of at most 2000 tokens and the
+  // prompt, plus 20%. typicalPerImage: the price the owner accepted for a square with 3 photos.
+  photos: {
+    kind: "image",
+    model: "openai/gpt-image-2.6-sunburst",
+    fallbacks: [],
+    quality: "high",
+    perImage: 0.2,
+    typicalPerImage: 0.11,
+  },
+  // F5, the scenes of a photo in use. Both models cost the same (prices of 2026-12-15).
+  photoScenes: {
+    kind: "text",
+    model: "openai/gpt-6-luna",
+    fallbacks: ["anthropic/claude-haiku-5.5"],
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+  },
 } as const satisfies Record<string, AiModelConfig>;
 
 export type AiModelKey = keyof typeof AI_MODELS;
 
 export const modelOf = (task: Pick<AiTask, "model">): AiModelConfig =>
   AI_MODELS[task.model];
+
+/** The price next to the button of an image task (F5 spec §4). */
+export function typicalImageCost(task: Pick<AiTask, "id" | "model">): number {
+  const config = modelOf(task);
+  if (config.kind !== "image")
+    throw new Error(`AI task ${task.id} has no image model`);
+  return config.typicalPerImage;
+}
 
 /**
  * The highest cost of one call in USD (spec §5.3): for the reservation, and for the price next to a button (F5). A

@@ -1,13 +1,13 @@
 import { XIcon } from "lucide-react";
 import IconButton from "@/components/admin/IconButton";
-import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
+import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
 
 export type Option = {
   name: string;
@@ -42,19 +42,16 @@ export default function SingleSelect({
           disabled={disabled}
         >
           <FormControl>
-            <SelectTrigger className="text-base border-primary ">
-              <SelectValue
-                className="text-base z-50"
-                placeholder={placeholder}
-              />
+            <SelectTrigger className="border-primary">
+              <SelectValue className="z-50" placeholder={placeholder} />
             </SelectTrigger>
           </FormControl>
-          <SelectContent className="bg-card border-primary">
+          <SelectContent>
             {availableOptions.map((option) => (
               <SelectItem
                 key={option.value}
                 value={option.value}
-                className="text-base z-50"
+                className="z-50"
               >
                 {option.name}
               </SelectItem>

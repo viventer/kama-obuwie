@@ -135,8 +135,70 @@ end
 
 const script = (body: string) => `${PRELUDE}\n${body}`;
 
+/** Saves new items and a new action. Its locks must be free. For CREATE and ADD. */
+const CREATE_PARTS = `
+local function appendItem(s, item, now)
+  strip(item)
+  item.index = s.total
+  item.state = "waiting"
+  item.attempts = 0
+  item.updatedAt = now
+  s.total = s.total + 1
+  s.counts.waiting = s.counts.waiting + 1
+  redis.call("HSET", KEYS[3], item.key, s.id)
+  putItem(item)
+end
+
+local function create(s, items, meta, now)
+  s.counts = {}
+  for _, state in ipairs(STATES) do s.counts[state] = 0 end
+  s.total = 0
+  s.state = "running"
+  s.startedAt = now
+  s.progressAt = now
+  for _, item in ipairs(items) do appendItem(s, item, now) end
+  redis.call("HSET", KEYS[2], META, meta)
+  putSummary(s)
+end
+`;
+
+/** Puts an item that is not active back to `waiting` and locks it. The caller saves the summary. For RETRY and ADD. */
+const START_AGAIN_PART = `
+local function startAgain(s, item, by, now)
+  if item.state == "needs_check" then item.decidedBy = by else item.decidedBy = nil end
+  -- A manual retry starts with verify (implementation.md §5, S1 rule 10); a skipped item never started, so running it
+  -- is its first run and not a retry by a person.
+  local manual = item.state ~= "skipped"
+  item.verifyFirst = manual
+  if manual then
+    item.retriedBy = by
+    item.retriedAt = now
+  else
+    item.retriedBy = nil
+    item.retriedAt = nil
+  end
+  move(s, item.state, "waiting")
+  item.state = "waiting"
+  item.attempts = 0
+  item.reason = nil
+  item.fix = nil
+  item.warning = nil
+  item.check = nil
+  item.result = nil
+  item.confirmedBy = nil
+  item.confirmedAt = nil
+  item.nextAttemptAt = nil
+  item.claimId = nil
+  item.deadline = nil
+  item.claimedBy = nil
+  item.updatedAt = now
+  redis.call("HSET", KEYS[3], item.key, s.id)
+  putItem(item)
+end
+`;
+
 // KEYS: actions, items, locks. ARGV: new action, meta, new items, now.
-const CREATE = script(`
+const CREATE = script(`${CREATE_PARTS}
 local s = strip(cjson.decode(ARGV[1]))
 local existing = getSummary(s.id)
 if existing then return reply({ status = "exists", summary = existing }) end
@@ -147,25 +209,7 @@ for _, item in ipairs(items) do
     return reply({ status = "conflict", key = item.key, name = item.name, actionId = holder })
   end
 end
-local now = tonumber(ARGV[4])
-s.counts = {}
-for _, state in ipairs(STATES) do s.counts[state] = 0 end
-s.counts.waiting = #items
-s.total = #items
-s.state = "running"
-s.startedAt = now
-s.progressAt = now
-for index, item in ipairs(items) do
-  strip(item)
-  item.index = index - 1
-  item.state = "waiting"
-  item.attempts = 0
-  item.updatedAt = now
-  redis.call("HSET", KEYS[3], item.key, s.id)
-  putItem(item)
-end
-redis.call("HSET", KEYS[2], META, ARGV[2])
-putSummary(s)
+create(s, items, ARGV[2], tonumber(ARGV[4]))
 return reply({ status = "created", summary = s })
 `);
 
@@ -249,7 +293,7 @@ return reply({ status = "saved", item = item, summary = s })
 `);
 
 // KEYS: actions, items, locks. ARGV: id, type, now, keys ("all" or a JSON array), from states, by, runSkipped.
-const RETRY = script(`
+const RETRY = script(`${START_AGAIN_PART}
 local s = load(ARGV[1], ARGV[2])
 if not s then return reply({ status = "missing" }) end
 local now = tonumber(ARGV[3])
@@ -287,35 +331,7 @@ end
 
 local retried = {}
 for _, item in ipairs(candidates) do
-  if item.state == "needs_check" then item.decidedBy = by else item.decidedBy = nil end
-  -- A manual retry starts with verify (implementation.md §5, S1 rule 10); a skipped item never started, so running it
-  -- is its first run and not a retry by a person.
-  local manual = item.state ~= "skipped"
-  item.verifyFirst = manual
-  if manual then
-    item.retriedBy = by
-    item.retriedAt = now
-  else
-    item.retriedBy = nil
-    item.retriedAt = nil
-  end
-  move(s, item.state, "waiting")
-  item.state = "waiting"
-  item.attempts = 0
-  item.reason = nil
-  item.fix = nil
-  item.warning = nil
-  item.check = nil
-  item.result = nil
-  item.confirmedBy = nil
-  item.confirmedAt = nil
-  item.nextAttemptAt = nil
-  item.claimId = nil
-  item.deadline = nil
-  item.claimedBy = nil
-  item.updatedAt = now
-  redis.call("HSET", KEYS[3], item.key, s.id)
-  putItem(item)
+  startAgain(s, item, by, now)
   table.insert(retried, item.key)
 end
 if #retried > 0 then
@@ -326,6 +342,52 @@ if #retried > 0 then
   putSummary(s)
 end
 return reply({ status = "ok", retried = retried, alreadyActive = active, summary = s })
+`);
+
+// KEYS: actions, items, locks. ARGV: new action, meta, items, now, by.
+const ADD = script(`${CREATE_PARTS}${START_AGAIN_PART}
+-- needs_check waits for a person's decision and skipped was stopped by one: neither starts again from here.
+local FINISHED = { succeeded = true, warning = true, data_error = true, transient_error = true }
+local s = strip(cjson.decode(ARGV[1]))
+local items = cjson.decode(ARGV[3])
+local now = tonumber(ARGV[4])
+local by = cjson.decode(ARGV[5])
+local existing = getSummary(s.id)
+-- KEYS[3] holds the locks of the given type, not those of the stored action.
+if existing and existing.type ~= s.type then return reply({ status = "other_type" }) end
+for _, item in ipairs(items) do
+  local holder = heldByOther(s, item.key)
+  if holder then
+    return reply({ status = "conflict", key = item.key, name = item.name, actionId = holder })
+  end
+end
+
+local started = {}
+if not existing then
+  create(s, items, ARGV[2], now)
+  for _, item in ipairs(items) do table.insert(started, item.key) end
+  return reply({ status = "ok", started = started, summary = s })
+end
+s = existing
+for _, item in ipairs(items) do
+  local stored = getItem(item.key)
+  if not stored then
+    appendItem(s, item, now)
+    table.insert(started, item.key)
+  elseif FINISHED[stored.state] and not deciding(stored, now) then
+    startAgain(s, stored, by, now)
+    table.insert(started, item.key)
+  end
+end
+-- With nothing started the marks of a person stay, e.g. "resolved" on an action whose item waits for a check.
+if #started > 0 then
+  s.resolved = nil
+  s.stopped = nil
+  s.progressAt = now
+  refresh(s, now)
+  putSummary(s)
+end
+return reply({ status = "ok", started = started, summary = s })
 `);
 
 // KEYS: actions, items, locks. ARGV: id, type, now, by.
@@ -477,7 +539,7 @@ export type CreateResult =
 /** The fields of a new action given by the caller. The script sets the counters, the state and the times. */
 export type NewAction = Pick<
   ActionSummary,
-  "id" | "type" | "title" | "author" | "groups" | "result"
+  "id" | "type" | "title" | "author" | "groups" | "result" | "href"
 >;
 
 /**
@@ -492,16 +554,51 @@ export async function createActionRecord(input: {
   now: number;
 }): Promise<CreateResult> {
   const { action, items, settings, now } = input;
-  const keys = new Set(items.map((item) => item.key));
-  if (items.length === 0 || keys.size !== items.length)
-    throw new Error("An action needs items with unique keys");
-  if (items.some((item) => item.key.startsWith("@")))
-    throw new Error('An item key must not start with "@"');
+  assertItems(items);
   return run<CreateResult>(
     CREATE,
     [ACTIONS_KEY, itemsKey(action.id), locksKey(action.type)],
     [json(action), json({ settings }), json(items), String(now)],
   );
+}
+
+function assertItems(items: NewItem[]): void {
+  const keys = new Set(items.map((item) => item.key));
+  if (items.length === 0 || keys.size !== items.length)
+    throw new Error("An action needs items with unique keys");
+  if (items.some((item) => item.key.startsWith("@")))
+    throw new Error('An item key must not start with "@"');
+}
+
+export type AddResult =
+  /** `started`: the keys of new and restarted items, the only ones that need a message. */
+  { status: "ok"; started: string[]; summary: ActionSummary } | Conflict;
+
+/**
+ * Creates the action like `createActionRecord`, or adds to the stored one, which keeps its author, title and settings:
+ * new items wait at the end, finished ones wait again as after a manual retry. Active, skipped and `needs_check` items
+ * and those that a person settles right now stay as they are. When something started, the "resolved" and "stopped" marks
+ * go. An item locked by another action: `conflict` and nothing changes.
+ */
+export async function addItemsToAction(input: {
+  action: NewAction;
+  items: NewItem[];
+  settings: unknown;
+  by: Person;
+  now: number;
+}): Promise<AddResult> {
+  const { action, items, settings, by, now } = input;
+  assertItems(items);
+  const result = await run<AddResult | { status: "other_type" }>(
+    ADD,
+    [ACTIONS_KEY, itemsKey(action.id), locksKey(action.type)],
+    [json(action), json({ settings }), json(items), String(now), json(by)],
+  );
+  if (result.status === "other_type")
+    throw new Error(`Action ${action.id} is not of type ${action.type}`);
+  if (result.status === "conflict") return result;
+  // cjson encodes an empty Lua table as an object.
+  return { ...result, started: asArray(result.started) };
 }
 
 export type ClaimResult =

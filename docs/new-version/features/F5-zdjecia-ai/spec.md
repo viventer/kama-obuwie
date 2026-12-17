@@ -112,7 +112,7 @@ Okno: po lewej zdjęcia buta do zaznaczenia, po prawej propozycja, pod nimi pola
 | Generowanie, poprawka | „Tworzę: miniaturka” | poprzednia wersja wyszarzona, pola nieaktywne |
 | Propozycja | „Do akceptacji”, podgląd | porównanie, przycisk akceptacji, „Co poprawić?”, „Generuj ponownie” |
 | Przyjęte | zwykłe zdjęcie ze znacznikiem „AI”. Kliknięcie otwiera to samo okno | „Zaakceptowano 14:02, Anna”, „Generuj ponownie” |
-| Błąd | „Nie udało się” | „Nie udało się wygenerować zdjęcia. Spróbuj ponownie.” Dane w oknie zostają |
+| Błąd | „Nie udało się” i „Anuluj”. „Anuluj” zamyka błąd: wraca poprzedni stan, bez wersji „Dodaj z AI” | „Nie udało się wygenerować zdjęcia. Spróbuj ponownie.” Dane w oknie zostają do „Anuluj” |
 | Limit zdjęć (35 USD) | przyciski otwierają okno | „Budżet na zdjęcia AI jest wykorzystany. Odnowi się 1 stycznia. Teksty AI działają dalej.” |
 | Limit firmy (50 USD) | jak wyżej | „Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia.” |
 | Limit osoby | jak wyżej | „Twój dzienny limit AI jest wykorzystany. Odnowi się o północy.” |
@@ -261,6 +261,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | F1 K2 | `publishDraft` ustawia `isAiCoCreated: true` dla zdjęcia z polem `ai` i kopiuje plik bez przetwarzania |
 | F1 K2 | zdjęcie z polem `ai` nie ma „Podmień plikiem”, a „Gotowe” nie patrzy na propozycje |
 | F1 K2 | strona karty czyta `getProposals` dla kluczy z §5. `colorId` i `draftId` ze znaków `A-Za-z0-9_-` |
+| F1 K2 | w miejscu na AI jest już „Wgraj gotowe” dla zdjęć zrobionych poza panelem (F1 §2, decyzja z 2026-12-16). Tworzy zdjęcie z tym samym polem `ai`. F5 dokłada swoje przyciski obok i go nie usuwa |
 | F1b | pomija zdjęcia AI. Jest już w jego planie |
 | F12 | nie zmienia pól `AiImageTask` z §5 bez uzgodnienia |
 
@@ -283,6 +284,12 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-16 | „To samo ujęcie” tylko między kolorami jednej wersji roboczej | użytkownik |
 | 2026-12-16 | Pion ok. 0,13 USD, a przy przycisku jedna cena „ok. 0,11 USD” | użytkownik |
 | 2026-12-16 | Treść obu wtyczek w publicznym repozytorium (`wzory-polecen.md`) | użytkownik |
+| 2026-12-17 | Kredytów AI Gateway nie ma: warunek 6 z `implementation.md` §1 zostaje niespełniony. Praca, testy i V1 na udawanym Gateway, bez płatnej próby z fali 0 i bez żadnego wywołania prawdziwego modelu obrazów. Zastępuje decyzję o zakupie kredytów przy starcie | użytkownik |
+| 2026-12-17 | Scalenie do `feature/F1-wystawianie` bez próby z prawdziwym modelem. Pierwszą prawdziwą próbę robi użytkownik na produkcji po wdrożeniu. Rozmiar, jakość, format i koszt ustawione według dokumentacji i cennika z zapasem 20%, niepotwierdzone wartości opisuje `tech-notes.md` §5. Kod działa także, gdy model zwróci PNG albo inny rozmiar | użytkownik |
+| 2026-12-17 | Odczyt plików `ai-proposals/` i `drafts/` po samej ścieżce był przyjęty, ale tego samego dnia reguły Storage zawężono do `products/`, więc pliki F5 są dostępne tylko podpisanymi linkami | użytkownik |
+| 2026-12-17 | Nieudane wywołanie zdjęcia kosztuje w liczniku całą rezerwację (0,20 USD), jak w F0 | użytkownik |
+| 2026-12-17 | Po usunięciu przyjętego zdjęcia AI wersja wraca jako „Do akceptacji” na 30 dni, do ponownego przyjęcia bez płacenia | użytkownik |
+| 2026-12-17 | Kafelek „Nie udało się” ma „Anuluj”: błąd znika, wraca poprzedni stan (bez wersji „Dodaj z AI”). Silnik F0 dostaje wspólną funkcję zamknięcia błędu | użytkownik (odbiór) |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

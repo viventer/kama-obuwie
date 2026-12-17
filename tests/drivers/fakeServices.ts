@@ -3,8 +3,8 @@ import type { AllegroOrder } from "@/modules/orders/schemas";
 import { answerBundles, initialBundles } from "./fakeBundles";
 
 /**
- * Local stand-in for P24, Resend, InPost shipments, AI Gateway, QStash and the Allegro orders, offers and refunds, the one
- * approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
+ * Local stand-in for P24, Resend, InPost shipments, AI Gateway, the cutout service, QStash and the Allegro orders, offers
+ * and refunds, the one approved exception to the no-mocks rule. The int setup file starts it before the app is imported (Resend reads
  * RESEND_BASE_URL when its module loads) and resets it before every test.
  * It keeps a small model of P24: the status of the sessions a test puts in `sessions` (0 none, 1 advance,
  * 2 verified). Like the real sandbox, it answers 404 to a lookup of a session nobody has opened.
@@ -19,6 +19,8 @@ interface Mode {
   allegroCreate: "ok" | "stalled";
   /** ignored never answers a PATCH of an offer and changes nothing. */
   allegroPatch: "ok" | "ignored";
+  /** reject refuses a new sizing table; lost creates it and drops the response. */
+  allegroSizingTable: "ok" | "lost" | "reject";
   /** The offer list, searched by `external.id`. */
   allegroSearch: "ok" | "down";
   /** The order events read by the orders import. */
@@ -26,6 +28,11 @@ interface Mode {
   /** ok refunds; lost refunds and drops the response; reject refuses. */
   allegroRefund: "ok" | "lost" | "reject";
   inpostLabel: "ok" | "down";
+  /**
+   * ok saves the result under `target`; lost saves it and drops the response; busy answers 429; no_subject refuses
+   * the photo.
+   */
+  cutout: "ok" | "lost" | "busy" | "no_subject";
   /** down answers 500, which the AI SDK repeats once after 2 s. budget answers 402, which it does not repeat. */
   ai: "ok" | "down" | "budget";
   /**
@@ -104,6 +111,8 @@ function initialState() {
     beforeAllegroCreate: null as (() => Promise<void>) | null,
     /** Refund requests Allegro carried out, by `commandId`. Like Allegro, it runs one command once. */
     allegroRefunds: new Map<string, Record<string, unknown>>(),
+    /** Sizing tables Allegro holds, as they were sent, by their id. */
+    sizingTables: new Map<string, Record<string, unknown>>(),
     /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
     promo: {
       offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
@@ -139,16 +148,25 @@ function initialState() {
       allegro: "ok",
       allegroCreate: "ok",
       allegroPatch: "ok",
+      allegroSizingTable: "ok",
       allegroSearch: "ok",
       allegroEvents: "ok",
       allegroRefund: "ok",
       inpostLabel: "ok",
+      cutout: "ok",
       ai: "ok",
       qstash: "down",
     } as Mode,
+    /** `parameters` of the answer to `/product-parameters` of every category. */
+    productParameters: [{ name: "Marka" }] as Record<string, unknown>[],
     /** Bodies of the single messages QStash accepted (`publishJSON`), in order. A repeated send is there once. */
     qstashMessages: [] as Record<string, unknown>[],
     qstashIds: new Set<string>(),
+    /** Messages of the batches it accepted (`batchJSON`), in order, also repeated ones. */
+    qstashBatched: [] as {
+      deduplicationId: string;
+      body: Record<string, unknown>;
+    }[],
     /** For `lost`: hands a message to the worker. The fake does not know the app, which starts after it. */
     deliverQstash: null as
       | ((body: Record<string, unknown>) => Promise<unknown>)
@@ -165,6 +183,8 @@ function initialState() {
     }[],
     /** When set, AI Gateway answers only after the gate resolves, e.g. never for a timeout. */
     aiGate: null as Promise<void> | null,
+    /** Runs when a photo arrives at the cutout service, before the result is saved. */
+    beforeCutout: null as (() => Promise<void>) | null,
     /** When set, /transaction/register answers only after the gate resolves. */
     registerGate: null as Promise<void> | null,
     /** Highlights: the reads of the page. */
@@ -202,7 +222,7 @@ async function readJson(
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const text = Buffer.concat(chunks).toString("utf8");
   // The OAuth token request is a form.
-  return text.startsWith("{")
+  return text.startsWith("{") || text.startsWith("[")
     ? (JSON.parse(text) as Record<string, unknown>)
     : {};
 }
@@ -240,6 +260,21 @@ async function startFakeServices(): Promise<FakeServices> {
     if (url.startsWith("/v2/")) {
       const { qstash } = fake.mode;
       if (qstash === "down") return void req.socket.destroy();
+      if (url === "/v2/batch") {
+        const batch = body as unknown as {
+          headers: Record<string, string>;
+          body: string;
+        }[];
+        for (const message of batch)
+          fake.qstashBatched.push({
+            deduplicationId: message.headers["upstash-deduplication-id"],
+            body: JSON.parse(message.body) as Record<string, unknown>,
+          });
+        return send(
+          200,
+          batch.map((_, index) => ({ messageId: `batch-${index}` })),
+        );
+      }
       const id = String(req.headers["upstash-deduplication-id"] ?? "");
       if (!id || !fake.qstashIds.has(id)) {
         fake.qstashIds.add(id);
@@ -297,6 +332,31 @@ async function startFakeServices(): Promise<FakeServices> {
         providerMetadata,
         warnings: [],
       });
+    }
+
+    if (req.method === "POST" && url === "/cutout") {
+      await fake.beforeCutout?.();
+      if (fake.mode.cutout === "busy") return send(429, {});
+      if (fake.mode.cutout === "no_subject")
+        return send(422, { status: "rejected", reason: "no_subject" });
+      const photo = await fetch(String(body.source));
+      if (!photo.ok) return send(500, {});
+      // The Storage emulator refuses a PUT on a signed address (501), so the result goes in through its upload API,
+      // under the bucket and the path of `target`.
+      const { origin, pathname } = new URL(String(body.target));
+      const [, bucket, ...path] = pathname.split("/");
+      const name = encodeURIComponent(decodeURIComponent(path.join("/")));
+      const saved = await fetch(
+        `${origin}/upload/storage/v1/b/${bucket}/o?uploadType=media&name=${name}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "image/jpeg" },
+          body: await photo.arrayBuffer(),
+        },
+      );
+      if (!saved.ok) return send(500, {});
+      if (fake.mode.cutout === "lost") return void req.socket.destroy();
+      return send(200, { status: "done" });
     }
 
     if (req.method === "PUT" && url === "/transaction/verify") {
@@ -451,7 +511,7 @@ async function startFakeServices(): Promise<FakeServices> {
     };
     if (req.method === "PATCH" && url.startsWith("/sale/product-offers/")) {
       if (fake.mode.allegroPatch === "ignored") return;
-      const id = url.split("/")[3];
+      const id = decodeURIComponent(url.split("/")[3]);
       const offer = fake.allegroOffers.get(id);
       if (fake.refusedOffers.has(id)) return send(422, refused);
       if (!offer) return send(404, {});
@@ -487,7 +547,7 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "POST" && url.startsWith("/auth/oauth/token"))
       return send(200, { access_token: "client-token", expires_in: 3600 });
     if (url.endsWith("/product-parameters"))
-      return send(200, { parameters: [{ name: "Marka" }] });
+      return send(200, { parameters: fake.productParameters });
     if (url === "/sale/responsible-producers")
       return send(200, {
         responsibleProducers: [{ id: "p-1", name: "Producent" }],
@@ -495,8 +555,24 @@ async function startFakeServices(): Promise<FakeServices> {
     if (req.method === "GET" && url.startsWith("/sale/product-offers/"))
       return send(200, {
         images: ["https://example.invalid/allegro.jpg"],
-        ...fake.allegroOffers.get(url.split("/")[3]),
+        ...fake.allegroOffers.get(decodeURIComponent(url.split("/")[3])),
       });
+    if (url === "/sale/size-tables-templates")
+      return send(200, {
+        templates: [{ id: "shoes", name: "Obuwie - wkładka" }],
+      });
+    if (req.method === "GET" && url === "/sale/size-tables")
+      return send(200, {
+        tables: [...fake.sizingTables].map(([id, table]) => ({ id, ...table })),
+      });
+    if (req.method === "POST" && url === "/sale/size-tables") {
+      if (fake.mode.allegroSizingTable === "reject") return send(422, refused);
+      const id = `table-${fake.sizingTables.size + 1}`;
+      fake.sizingTables.set(id, body);
+      if (fake.mode.allegroSizingTable === "lost")
+        return void req.socket.destroy();
+      return send(201, { id });
+    }
     if (req.method === "POST" && url === "/payments/refunds") {
       if (fake.mode.allegroRefund === "reject")
         return send(422, { errors: [{ code: "ERROR", message: "refused" }] });
@@ -723,6 +799,7 @@ async function startFakeServices(): Promise<FakeServices> {
   process.env.NEXT_PUBLIC_INPOST_ORGANIZATION_ID = "1";
   process.env.QSTASH_URL = fake.url;
   process.env.AI_GATEWAY_BASE_URL = `${fake.url}/v4/ai`;
+  process.env.CUTOUT_SERVICE_URL = fake.url;
   process.env.INPOST_API_SHIPX = "fixture-inpost-token";
   process.env.INPOST_GEOWIDGET = "fixture-geowidget";
   return fake;

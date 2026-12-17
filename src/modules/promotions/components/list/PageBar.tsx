@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { cn } from "@/lib/utils";
 import { costLabel, offersLabel } from "./format";
 
@@ -34,7 +34,6 @@ export default function PageBar({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() => window.scrollTo({ top: 0 })}
           >
             {firstLabel}
@@ -42,7 +41,6 @@ export default function PageBar({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={() =>
               document.getElementById("pozostale")?.scrollIntoView()
             }
@@ -61,7 +59,7 @@ export default function PageBar({
       >
         {status}
       </span>
-      <Button type="button" size="sm" onClick={onRefresh} disabled={refreshing}>
+      <Button type="button" onClick={onRefresh} disabled={refreshing}>
         <RefreshCw
           aria-hidden="true"
           className={cn(

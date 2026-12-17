@@ -16,17 +16,17 @@ import { CheckCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import IconButton from "@/components/admin/IconButton";
-import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -339,7 +339,7 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border max-h-[60svh] overflow-auto scrollbar">
+      <div className="rounded-xs border max-h-[60svh] overflow-auto scrollbar">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -396,7 +396,6 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
         <div className="space-x-2">
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -404,7 +403,6 @@ export default function ReturnsDataTable({ returns }: ReturnsDataTableProps) {
           </Button>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >

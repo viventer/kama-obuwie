@@ -13,12 +13,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@/components/admin/ui/popover";
 import { dayAndClock, itemNounOf } from "@/modules/background-actions/format";
 import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
 import type { ActionSummary } from "@/server/background-actions/types";
@@ -157,7 +157,7 @@ export default function BackgroundActions() {
             aria-label={`Akcje w tle, ${description}`}
             title={`Akcje w tle, ${description}`}
             aria-haspopup="dialog"
-            className="flex min-h-11 w-12 flex-col items-center justify-center gap-1.5 rounded-md border bg-background px-1 py-2 text-sm font-medium tabular-nums outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:bg-card"
+            className="flex min-h-11 w-12 flex-col items-center justify-center gap-1.5 rounded-xs border bg-background px-1 py-2 text-sm font-medium tabular-nums outline-none hover:bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:bg-card"
           >
             {error ? (
               <CloudOff aria-hidden className="size-5" />
@@ -216,7 +216,6 @@ export default function BackgroundActions() {
           <Button
             asChild
             variant="ghost"
-            size="sm"
             className="mt-1 px-2"
             onClick={() => setOpen(false)}
           >

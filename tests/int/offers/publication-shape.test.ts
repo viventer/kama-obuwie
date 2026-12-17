@@ -3,8 +3,7 @@ import type { ProductWithId } from "@/modules/catalog/schemas";
 import { adminDB } from "@/server/firebase";
 import { fake } from "../../drivers/fakeServices";
 import {
-  createDraftAsAdmin,
-  postOfferAsAdmin,
+  publishModelAsAdmin,
   readStored,
   runPublication,
 } from "../../drivers/offers";
@@ -92,12 +91,10 @@ async function seedModel(): Promise<string> {
 
 /** Publishes the model the way the panel does. */
 async function publish(productId: string): Promise<void> {
-  const draft = await createDraftAsAdmin(productId);
-  if (!draft.ok) throw new Error(draft.error.message);
   const actionId = crypto.randomUUID();
-  const posted = await postOfferAsAdmin({
+  const posted = await publishModelAsAdmin({
     actionId,
-    offerId: draft.data.offerId,
+    productId,
     values: {
       title: {
         [BLACK]: "Sneakersy Marka czarno białe",

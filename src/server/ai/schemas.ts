@@ -42,9 +42,9 @@ export const AiErrorReasonSchema = z.enum([
 export const AiProposalVersionSchema = z.object({
   /** 1, 2, 3… Never used again, also after old versions are removed. */
   n: z.number().int().positive(),
-  /** Fits the schema of the task, and the feature reads it with that schema. Null for images. */
+  /** Fits the schema of the task, and the feature reads it with that schema. For images: what `record` of the task returned. */
   output: z.unknown(),
-  /** `ai-proposals/{subjectKey}/{n}-{jobId}.png` in Storage, image tasks only. */
+  /** `ai-proposals/{subjectKey}/{n}-{jobId}.{jpg|png|webp}` in Storage, image tasks only. */
   imagePath: z.string().nullable(),
   instruction: z.string().max(500).nullable(),
   /** The corrected version. */

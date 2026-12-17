@@ -52,6 +52,7 @@ Przyciski w T3 Code odpowiadają komendom:
 
 - Slug pochodzi z nazwy brancha bez prefiksu `t3/`, `feature/`, `fix/`, `chore/`: `t3/fix-checkout` → `https://fix-checkout-dev.kama-obuwie.pl`. T3 nadaje branchowi nazwę po pierwszej wiadomości, więc `up` uruchamiaj po niej.
 - Bezpośredni dostęp bez tunelu: `http://localhost:<APP_PORT>` (porty od `21000`, po 10 na slot). Logowanie Google działa tylko pod domeną.
+- `CUTOUT_SERVICE_URL` w `.env.dev` to adres usługi usuwania tła w projekcie dev, wspólnej dla wszystkich stacków. Bez niego zdjęcia są od razu gotowe jako surowe. Pierwsze zdjęcie po przerwie trwa ok. minuty.
 - `.env.local` jest nadpisywany z `.env.dev` (główny checkout) przy każdym `setup`/`up`. Trwałe zmiany rób w `.env.dev`. Wyjątek: `FIRESTORE_DATABASE_ID` zaczynające się od `e2e-` jest zachowywane, więc zwykłe `up` po restarcie nie wraca po cichu do wspólnej bazy. Skrypt zawsze wypisuje, której bazy używa. Powrót do wspólnej: `up --shared-db`.
 - Po zmergowaniu brancha: `destroy`, potem usunięcie wątku. Raz na jakiś czas `prune`.
 

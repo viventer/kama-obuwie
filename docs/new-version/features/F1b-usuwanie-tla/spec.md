@@ -1,6 +1,6 @@
 # F1b. Usuwanie tła
 
-Status: **gotowa do implementacji (DoR)**, zaakceptowana przez użytkownika 2026-12-16. Otwartych pytań nie ma.
+Status: **wdrożona na gałęzi wystawiania** (2026-12-16), czeka na odbiór. Pomiary: [tech-notes.md](tech-notes.md).
 Makieta: osobnej nie ma. Ekrany są w [makiecie D z F1](../F1-wystawianie/mockup/wystawianie-d.html#zdjecia) (etap Zdjęcia i okno zdjęcia). Różnice względem niej są w §4 i mają pierwszeństwo.
 Podział prac: [implementation.md](implementation.md). Próba modeli i decyzje z 2026-12-16: [proba.md](proba.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3B).
 
@@ -124,7 +124,7 @@ Nowych kolekcji i pól nie ma. F1b korzysta z `draftPhotos` z [F1 §9](../F1-wys
 | Firestore `draftPhotos/{id}.versions` | wersja `cutout` o stałym id `cutout`, wersja `replaced` z nowym id przy każdej podmianie | z wersją roboczą |
 | `draftPhotos/{id}.versionId` | wersja używana. Automat ustawia ją tylko wtedy, gdy nikt nie podmienił zdjęcia | jw. |
 | `draftPhotos/{id}.state`, `failure` | `processing` po wgraniu, `ready` po wyniku albo podmianie, `failed` z powodem przy błędzie danych | jw. |
-| Storage `drafts/…/{photoId}/cutout.jpg` | wynik automatu, zawsze ta sama ścieżka | jw. |
+| Storage `drafts/{photoId}/versions/cutout.jpg` | wynik automatu, zawsze ta sama ścieżka | jw. |
 | Redis `bg:*` | akcja F9 o id `cutout-{importId}` albo `cutout-{draftId}`, element = zdjęcie | według F9 |
 
 **Skąd ekran wie o błędzie po trzech próbach.** F9 nie powiadamia funkcji, że element przepadł, np. gdy padł serwer aplikacji. Dlatego pokazywany stan liczy jedna funkcja z dokumentu i listy aktywnych elementów F9 (`getActiveItems`):
@@ -153,7 +153,7 @@ type CutoutRejected = { status: "rejected"; reason: "no_subject" | "unreadable" 
 
 | Ustawienie | Wartość | Dlaczego |
 |---|---|---|
-| Zasoby | 2 vCPU, 6 GiB, przyspieszony start | szczyt BEN3 3,5 GB, 4 GiB to za mały zapas |
+| Zasoby | 4 vCPU, 8 GiB, przyspieszony start | przy 2 vCPU pierwsze zdjęcie trwało 75–78 s, ponad próg 60 s. Szczyt pamięci 3,6 GB |
 | Równoległość | jedno zdjęcie na serwer, 0–5 serwerów | drugie zdjęcie nie zmieści się w pamięci. Przy 0 nic nie kosztuje |
 | Limit czasu | 180 s | krócej niż 4 min elementu F9 |
 | Region | ten sam co sklep i Storage | bez opłat za przesył między regionami |
@@ -178,7 +178,7 @@ type CutoutRejected = { status: "rejected"; reason: "no_subject" | "unreadable" 
 | Przekroczony czas | 504 albo przerwanie po 4 min | jak wyżej. Spóźniony zapis trafia pod tę samą ścieżkę z tym samym obrazem |
 | Odmowa dostępu | 401, 403 | błąd konfiguracji: powtórki, potem „Nie udało się wyciąć”, wpis w logu |
 | Usługa nie działa dłużej | wszystkie zdjęcia z błędem | „Podmień plikiem” działa, a po naprawie „Ponów nieudane” w „Akcjach w tle” |
-| Redis albo QStash nie działa przy zlecaniu | zdjęcie jest wgrane, akcji nie ma | wgranie się udaje, zdjęcie ma błąd i „Ponów” |
+| Redis albo QStash nie działa przy zlecaniu | zdjęcie jest wgrane | wgranie się udaje. Redis: zdjęcie ma błąd i „Ponów”. QStash: akcja jest zapisana i rusza po sprawdzeniu przez F9, do tego czasu „Usuwam tło”, zwykle do ok. godziny |
 | Brak adresu usługi w konfiguracji | – | dev: zdjęcie od razu gotowe jako surowe. Produkcja: nowa wersja aplikacji nie startuje, zostaje poprzednia |
 
 Powtórka jest bezpieczna: kosztuje ułamek centa i niczego nie dubluje, więc stanu „Wymaga sprawdzenia” tu nie ma.
@@ -187,7 +187,7 @@ Powtórka jest bezpieczna: kosztuje ułamek centa i niczego nie dubluje, więc s
 
 Szacunek dla 900 zdjęć miesięcznie (30 modeli × 3 kolory × 10), region europe-west4, bez darmowego limitu:
 
-| Składnik | Miesięcznie |
+| Składnik (szacunek sprzed pomiaru, 2 vCPU) | Miesięcznie |
 |---|---|
 | Obróbka: 900 × 30 s × (2 vCPU + 6 GiB) | ok. 1,70 USD |
 | Zimne starty: 30 sesji × 5 serwerów × 20 s | ok. 0,35 USD |
@@ -195,7 +195,9 @@ Szacunek dla 900 zdjęć miesięcznie (30 modeli × 3 kolory × 10), region euro
 | Kopia modelu i wyniki w Storage | grosze |
 | **Razem** | **do ok. 2,50 USD**, w Warszawie ok. 40% więcej (niepotwierdzone) |
 
-- Osobnego limitu w aplikacji nie ma. Górę wyznacza 5 serwerów: ok. 1,15 USD za godzinę ciągłej pracy wszystkich.
+Po pomiarze, przy 4 vCPU i 8 GiB: ok. 3,50 USD miesięcznie (wyliczone z czasu pracy, nie z rachunku).
+
+- Osobnego limitu w aplikacji nie ma. Górę wyznacza 5 serwerów: ok. 2,15 USD za godzinę ciągłej pracy wszystkich.
 - Projekt dev: ta sama usługa, od 0 serwerów, kilkadziesiąt zdjęć testowych, grosze.
 
 ## 9. Środowisko dev

@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { Card } from "@/components/ui/card";
 import { getAllegroSyncStatusAction, startAllegroSyncAction } from "../actions";
 
@@ -130,12 +130,7 @@ export default function AllegroSyncPanel() {
         )}
 
         {(status === "running" || status === "queued") && (
-          <Button
-            onClick={fetchStatus}
-            variant="outline"
-            size="sm"
-            className="w-fit"
-          >
+          <Button onClick={fetchStatus} variant="outline" className="w-fit">
             Odśwież status
           </Button>
         )}

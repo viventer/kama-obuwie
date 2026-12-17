@@ -1,8 +1,8 @@
 "use client";
 
 import { useFormContext } from "react-hook-form";
+import { Input } from "@/components/admin/ui/input";
 import { FormField, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { salesChannels } from "@/lib/constants";
 import type { PostOfferFormValues } from "@/modules/offers/schemas";
 

@@ -5,7 +5,10 @@ import { getDemoField, getProposals } from "@/modules/ai/server/queries";
 import { acceptDemo, generateDemo } from "@/modules/ai/server/service";
 import { findTask } from "@/modules/ai/server/tasks";
 import { findSimilarProducts } from "@/modules/offers/server/queries";
+import { AI_MODELS } from "@/server/ai/models";
 import {
+  askedProposals,
+  dismissError,
   getProposalVersion,
   markProposalAccepted,
   requestProposal,
@@ -314,6 +317,50 @@ describe("AI proposals", () => {
     }
   });
 
+  it("closing an error shows the versions again, or nothing without them, and changes no other state", async () => {
+    const fail = async () => {
+      fake.mode.ai = "down";
+      await runTask(jobOf(await askReply()), reply);
+      fake.mode.ai = "ok";
+      expect((await viewOf(anna, KEY)).state).toBe("ERROR");
+    };
+    const stateAfterDismiss = async () => {
+      await dismissError(anna, KEY);
+      return (await viewOf(anna, KEY)).state;
+    };
+
+    await dismissError(anna, KEY);
+    expect(await stored(KEY)).toBeUndefined();
+    await fail();
+    expect(await stateAfterDismiss()).toBe("NONE");
+
+    await runTask(jobOf(await askReply()), reply);
+    await fail();
+    expect(await stateAfterDismiss()).toBe("PROPOSAL");
+    await markProposalAccepted(anna, KEY, 1, { edited: false });
+    await fail();
+    expect(await stateAfterDismiss()).toBe("ACCEPTED");
+    expect(await stateAfterDismiss()).toBe("ACCEPTED");
+
+    // A generation that runs is no error to close, and its result still comes.
+    const jobId = jobOf(await askReply());
+    expect(await stateAfterDismiss()).toBe("GENERATING");
+    await runTask(jobId, reply);
+    expect(await viewOf(anna, KEY)).toMatchObject({
+      state: "PROPOSAL",
+      current: 2,
+      accepted: { n: 1 },
+    });
+
+    // A generation past its time shows as an error and is closed too.
+    setTime(Date.now());
+    const late = jobOf(await askReply());
+    setTime(Date.now() + 2 * MINUTE);
+    expect(await stateAfterDismiss()).toBe("PROPOSAL");
+    await runTask(late, reply);
+    expect((await viewOf(anna, KEY)).versions).toHaveLength(2);
+  });
+
   it("the eleventh version removes the oldest one that is not accepted (K11)", async () => {
     for (let n = 1; n <= 12; n += 1) {
       fake.aiOutput = { text: `Wersja ${n}` };
@@ -373,6 +420,8 @@ describe("AI proposals", () => {
     expect(await errorOf(askReply())).toBe("EXTERNAL");
     expect((await viewOf(anna, KEY)).state).toBe("NONE");
     expect(await money(anna)).toMatchObject({ calls: 0, reservations: 0 });
+    // No empty document stays behind: for a feature that starts a field once (F4) it would count as asked for.
+    expect(await askedProposals(anna, [KEY])).toEqual(new Set());
 
     // The message arrives, only the answer of QStash is lost.
     fake.mode.qstash = "lost";
@@ -387,51 +436,52 @@ describe("AI proposals", () => {
     expect(await money(anna)).toMatchObject({ calls: 1, reservations: 0 });
   });
 
-  it("an image goes to a private file, and the file of a removed version is deleted", async () => {
-    // No image model is configured yet (F5 chooses it), so the engine gets one for this test only.
-    const { AI_MODELS } = await import("@/server/ai/models");
-    const models = AI_MODELS as Record<string, unknown>;
-    const demo = models.demo;
-    models.demo = {
+  it("an image goes to a private file with its size, quality and record, and the file of a removed version is deleted (F5 K3)", async () => {
+    const photo = defineAiTask({
+      ...base,
+      id: "DEMO.photo",
+      model: "photos",
       kind: "image",
-      model: "test/image",
-      fallbacks: [],
-      perImage: 0.05,
-    };
-    try {
-      const photo = defineAiTask({
-        ...base,
-        id: "DEMO.photo",
-        kind: "image",
-        zeroDataRetention: false,
-        build: (input: { text: string }) => ({ prompt: input.text }),
-      });
-      const jobs: string[] = [];
-      for (let n = 1; n <= 11; n += 1) {
-        const fix =
-          n === 2 ? { instruction: "jaśniej", basedOn: 1 } : undefined;
-        jobs.push(
-          jobOf(await requestProposal(anna, photo, KEY, { text: "But" }, fix)),
-        );
-        await runTask(jobs[n - 1], photo);
-      }
-      // The correction sends the previous image as bytes.
-      expect(fake.aiRequests[1].body.files).toHaveLength(1);
-      const [files] = await adminStorage
-        .bucket()
-        .getFiles({ prefix: `ai-proposals/${KEY}/` });
-      expect(files.map((file) => file.name).sort()).toEqual(
-        jobs
-          .map((jobId, i) => `ai-proposals/${KEY}/${i + 1}-${jobId}.png`)
-          .slice(1)
-          .sort(),
+      zeroDataRetention: false,
+      build: (input: { text: string }) => ({ prompt: input.text }),
+      size: () => "1280x1920" as const,
+      record: (input: { text: string }) => ({ text: input.text }),
+    });
+    const jobs: string[] = [];
+    for (let n = 1; n <= 11; n += 1) {
+      const fix = n === 2 ? { instruction: "jaśniej", basedOn: 1 } : undefined;
+      jobs.push(
+        jobOf(await requestProposal(anna, photo, KEY, { text: "But" }, fix)),
       );
-      const [first, again] = [await viewOf(anna, KEY), await viewOf(anna, KEY)];
-      expect(first.versions[0].imageUrl).toContain("ai-proposals");
-      expect(again.versions[0].imageUrl).toBe(first.versions[0].imageUrl);
-    } finally {
-      models.demo = demo;
+      await runTask(jobs[n - 1], photo);
     }
+    // The size and the quality of the configuration reach the gateway.
+    expect(fake.aiRequests[0]).toMatchObject({
+      kind: "image",
+      model: AI_MODELS.photos.model,
+      body: {
+        size: "1280x1920",
+        providerOptions: {
+          openai: { quality: AI_MODELS.photos.quality, outputFormat: "jpeg" },
+        },
+      },
+    });
+    // The correction sends the previous image as bytes.
+    expect(fake.aiRequests[1].body.files).toHaveLength(1);
+    // The fake answers PNG although JPEG was asked: the file keeps its own type.
+    const [files] = await adminStorage
+      .bucket()
+      .getFiles({ prefix: `ai-proposals/${KEY}/` });
+    expect(files.map((file) => file.name).sort()).toEqual(
+      jobs
+        .map((jobId, i) => `ai-proposals/${KEY}/${i + 1}-${jobId}.png`)
+        .slice(1)
+        .sort(),
+    );
+    const [first, again] = [await viewOf(anna, KEY), await viewOf(anna, KEY)];
+    expect(first.versions[0].output).toEqual({ text: "But" });
+    expect(first.versions[0].imageUrl).toContain("ai-proposals");
+    expect(again.versions[0].imageUrl).toBe(first.versions[0].imageUrl);
   });
 
   it("the test task does not exist in production", async () => {
@@ -466,6 +516,7 @@ describe("AI proposals", () => {
       getProposalVersion: () => getProposalVersion(nobody, KEY, 1),
       markProposalAccepted: () =>
         markProposalAccepted(nobody, KEY, 1, { edited: false }),
+      dismissError: () => dismissError(nobody, KEY),
       getProposals: () => getProposals(nobody, [KEY]),
       findSimilarProducts: () =>
         findSimilarProducts(nobody, { categoryId: "sandals" }),

@@ -5,6 +5,7 @@ import {
   checkOperation,
   publishOperation,
 } from "@/modules/bundles/server/service";
+import { closeDraft, cutoutOperation } from "@/modules/drafts/server/service";
 import { modelPublication } from "@/modules/offers/server/service";
 import { highlightOperation } from "@/modules/promotions/server/service";
 import type {
@@ -17,8 +18,16 @@ import { testOperation } from "./test-operation";
 
 /** Features export their operations from their `server/service.ts`; they are listed here. */
 const operations: BackgroundOperation[] = [
-  modelPublication,
+  {
+    ...modelPublication,
+    // Here, because offers cannot import drafts.
+    onFinished: async (_summary, { settings }) => {
+      const { draftId } = modelPublication.settings.parse(settings);
+      if (draftId) await closeDraft({ draftId });
+    },
+  },
   highlightOperation,
+  cutoutOperation,
   checkOperation,
   publishOperation,
   // Only outside production (implementation.md §5, S1 rule 12): a message of the test type is dropped there.

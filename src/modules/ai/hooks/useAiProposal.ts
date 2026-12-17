@@ -12,11 +12,13 @@ import type {
   RequestProposalResult,
 } from "@/server/ai/types";
 import {
+  type AiMedia,
   activeLimit,
   isGenerating,
   type LocalGeneration,
   newestVersion,
   type Refusal,
+  resetsAtOf,
   snapshotOf,
 } from "./proposalState";
 import {
@@ -34,9 +36,13 @@ export type UseAiProposalOptions = {
   initial: { proposal: AiProposalView; limits: AiLimits };
   /** The generate action of the feature, with its own input filled in. `fix` only for a correction. */
   generate(fix?: ProposalFix): Promise<ActionResult<RequestProposalResult>>;
+  /** "image" for a field of F5: its own limit of images and texts of the bar. */
+  media?: AiMedia;
 };
 
 export type AiProposalControls = {
+  /** From the options, for the bar. Absent: "text". */
+  media?: AiMedia;
   /** For the version that is shown: PROPOSAL or ACCEPTED changes with `select`. */
   state: AiProposalState;
   versions: AiVersionView[];
@@ -97,6 +103,7 @@ export function useAiProposal({
   subjectKey,
   initial,
   generate,
+  media = "text",
 }: UseAiProposalOptions): AiProposalControls {
   const run = useRunAction();
   // The key whose action is on its way, so a second click on the same field is refused.
@@ -186,10 +193,8 @@ export function useAiProposal({
   }
 
   // A limit ends at its `resetsAt`: one clock, then a read, so the buttons come back on an open tab.
-  const scope = activeLimit(snapshot.limits);
-  const resetsAt = scope
-    ? snapshot.limits.resetsAt[scope === "USER" ? "user" : "company"]
-    : null;
+  const scope = activeLimit(snapshot.limits, media);
+  const resetsAt = scope ? resetsAtOf(snapshot.limits, scope) : null;
   useEffect(() => {
     if (!resetsAt) return;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -246,6 +251,7 @@ export function useAiProposal({
 
   return {
     ...snapshot,
+    media,
     pending: state.pending,
     select: (n) =>
       update(subjectKey, (current) => ({ ...current, userSelected: n })),

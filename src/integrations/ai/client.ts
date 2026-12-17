@@ -51,6 +51,7 @@ export async function generateObject<Schema extends z.ZodType>(
     maxOutputTokens: number;
   },
 ): Promise<ObjectResult<z.output<Schema>>> {
+  call = { ...call, ...devTextModel() };
   let usage = callUsage(call.model, undefined);
   try {
     const result = await generateText({
@@ -100,7 +101,12 @@ export async function generateObject<Schema extends z.ZodType>(
  * answer is `invalid`. Throws `GatewayCallError` when there is no answer.
  */
 export async function generateImage(
-  call: ModelCall & { system: string },
+  call: ModelCall & {
+    system: string;
+    /** "1280x1280". */
+    size: `${number}x${number}`;
+    quality: "low" | "medium" | "high";
+  },
 ): Promise<
   | {
       status: "ok";
@@ -115,9 +121,15 @@ export async function generateImage(
       model: gateway().imageModel(call.model),
       prompt: call.images.length > 0 ? { text, images: call.images } : text,
       n: 1,
+      size: call.size,
       maxRetries: 0,
       abortSignal: call.signal,
-      providerOptions: { gateway: gatewayOptions(call) },
+      providerOptions: {
+        gateway: gatewayOptions(call),
+        // Names of the AI SDK OpenAI provider, which the gateway passes on. A model that ignores `outputFormat` sends PNG,
+        // and the engine keeps the type it got (F5 tech-notes.md).
+        openai: { quality: call.quality, outputFormat: "jpeg" },
+      },
     });
     return {
       status: "ok",
@@ -162,6 +174,16 @@ const isRefusal = (status: number | null): boolean =>
   status < 500 &&
   status !== 408 &&
   status !== 424;
+
+/**
+ * Only in development (`AI_TEXT_MODEL`, never set on production): every text task goes to this one model, without
+ * fallbacks, because the free credits of the dev key refuse the models of the tasks. The reservation keeps the prices of
+ * the task's own model; the cost comes from the answer.
+ */
+function devTextModel(): Pick<ModelCall, "model" | "fallbacks"> | undefined {
+  const { AI_TEXT_MODEL } = getAiEnv();
+  return AI_TEXT_MODEL ? { model: AI_TEXT_MODEL, fallbacks: [] } : undefined;
+}
 
 function gateway() {
   const { AI_GATEWAY_API_KEY, AI_GATEWAY_BASE_URL } = getAiEnv();

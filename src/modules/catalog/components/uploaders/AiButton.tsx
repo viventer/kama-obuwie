@@ -1,12 +1,12 @@
 "use client";
 
 import { SparklesIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/admin/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export default function AiButton({
@@ -21,7 +21,7 @@ export default function AiButton({
   const button = (
     <Button
       variant={"ghost"}
-      size={"icon"}
+      size="icon-sm"
       disabled={disabled || !onToggle}
       onClick={(e) => {
         e.stopPropagation();

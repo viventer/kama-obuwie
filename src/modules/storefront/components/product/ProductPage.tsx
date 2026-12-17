@@ -22,6 +22,7 @@ import { getLowestPrice30dReference } from "@/modules/offers/prices";
 import { OfferWithId } from "@/modules/offers/schemas";
 import ShippingInfo from "@/modules/storefront/components/layout/ShippingInfo";
 import TrustmateWidget from "@/modules/storefront/components/layout/TrustmateWidget";
+import { defaultColorVariant } from "@/modules/storefront/defaultColorVariant";
 import { useLiveProductAvailability } from "@/modules/storefront/hooks/useLiveProductAvailability";
 import type {
   connectedOfferData,
@@ -74,8 +75,12 @@ export default function ProductPage({
     })),
   ];
 
-  const [selectedColorVariant, setSelectedColorVariant] = useState(
-    getColorVariantName(productData.colorVariants[0]),
+  // From the stock of the page as it was built: a change of the color after the live stock arrives would jump.
+  const [selectedColorVariant, setSelectedColorVariant] = useState(() =>
+    defaultColorVariant(
+      productData.colorVariants.map(getColorVariantName),
+      offersData,
+    ),
   );
 
   const [selectedSize, setSelectedSize] = useState<string>("");

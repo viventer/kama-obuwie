@@ -188,11 +188,7 @@ W commicie scalenia: status spec „wdrożona na gałęzi wystawiania”, w `doc
 Oprócz listy F0 ([implementation.md](../F0-fundament-ai/implementation.md) §8):
 
 1. **Kredyty** dla konta, z którego korzysta klucz produkcyjny. Budżet klucza 50 USD.
-2. **Prywatność plików na zasobniku produkcyjnym.** Sprawdzone 2026-12-17: zasobnik nie ma ról dla `allUsers` ani `allAuthenticatedUsers`, listowanie blokują reguły z `storage.rules`, usuwanie `ai-proposals/` po 40 dniach działa. Reguła `get: if true` obejmuje też `drafts/` i `ai-proposals/`, więc plik o znanej ścieżce da się pobrać. Ścieżki zawierają losowe UUID, a aplikacja używa podpisanych linków; ewentualne zawężenie `get` to osobna decyzja właściciela. Pierwotna lista sprawdzeń: Przed włączeniem sprawdzić (agent tylko za osobną zgodą na odczyt produkcji):
-   - plik z `ai-proposals/` i `drafts/` otwarty bez logowania przez `storage.googleapis.com` i `firebasestorage.googleapis.com` daje odmowę,
-   - zasobnik nie ma ról dla `allUsers` i `allAuthenticatedUsers` ani domyślnego publicznego dostępu do nowych plików,
-   - listy plików nie da się pobrać bez logowania,
-   - działa usuwanie `ai-proposals/` po 40 dniach.
+2. **Pliki na zasobniku.** Sprawdzone 2026-12-17: zasobnik nie ma ról dla `allUsers` ani `allAuthenticatedUsers`, a usuwanie `ai-proposals/` po 40 dniach działa. Reguły w `storage.rules` pozwalają pobrać bez logowania tylko zdjęcia sklepu (`products/`). Pliki w `drafts/` i `ai-proposals/` aplikacja podaje podpisanymi linkami.
 3. **Pierwsze zdjęcia:** 5 różnych butów, w tym dziecięce i z zamkiem po jednej stronie. Ok. 1–2 USD. Dopiero potem zwykła praca.
 4. Przy pierwszej ofercie sprawdzić, że Allegro pokazuje oznaczenie AI na właściwych zdjęciach.
 

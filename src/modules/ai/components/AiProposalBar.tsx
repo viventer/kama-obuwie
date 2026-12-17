@@ -19,8 +19,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { cn } from "@/lib/utils";
 import { activeLimit } from "@/modules/ai/hooks/proposalState";
 import type { AiProposalControls } from "@/modules/ai/hooks/useAiProposal";
@@ -29,7 +29,7 @@ import {
   acceptedText,
   budgetNote,
   costText,
-  ERROR_TEXT,
+  errorText,
   fixingText,
   GENERATING_TEXT,
   limitMessage,
@@ -44,6 +44,11 @@ export type AiProposalBarProps = {
   /** Shown next to the action as "ok. 0,08 USD" (F5). From `estimateCost` on the server. */
   costUsd?: number;
   /**
+   * The data for a new generation is missing (F5: "Generuj" is off). "Popraw" stays, because it uses the data of the
+   * version. The feature says what is missing next to the bar.
+   */
+  generateOff?: boolean;
+  /**
    * The content of the feature for the shown version, with its accept button. `busy`: a new version is being made, so
    * the old one is greyed out and cannot be accepted.
    */
@@ -55,11 +60,12 @@ export default function AiProposalBar({
   proposal,
   label,
   costUsd,
+  generateOff = false,
   children,
 }: AiProposalBarProps): ReactNode {
   const { state, selected, limits, versions } = proposal;
   const busy = state === "GENERATING" || state === "FIXING";
-  const limit = busy ? null : activeLimit(limits);
+  const limit = busy ? null : activeLimit(limits, proposal.media);
   const content = selected && children ? children(selected, { busy }) : null;
   const hasContent =
     content !== null && content !== undefined && content !== false;
@@ -118,6 +124,7 @@ export default function AiProposalBar({
         proposal={proposal}
         label={label}
         costUsd={costUsd}
+        generateOff={generateOff}
         limit={limit}
         text={text}
         onText={setText}
@@ -160,9 +167,9 @@ function Announcement({
       : state === "FIXING"
         ? fixingText(proposal.instruction)
         : limit
-          ? limitMessage(limit, limits)
+          ? limitMessage(limit, limits, proposal.media)
           : state === "ERROR"
-            ? ERROR_TEXT
+            ? errorText(proposal.media)
             : state === "ACCEPTED" && proposal.accepted
               ? acceptedText(proposal.accepted)
               : ready
@@ -204,13 +211,16 @@ function Controls({
   text,
   onText,
   onFix,
+  generateOff,
 }: Pick<AiProposalBarProps, "proposal" | "label" | "costUsd"> & {
+  generateOff: boolean;
   limit: AiLimitScope | null;
   text: string;
   onText(text: string): void;
   onFix(instruction: string): void;
 }) {
   const { state, limits, pending, accepted, selected } = proposal;
+  const generateBlocked = pending || generateOff;
 
   if (state === "GENERATING" || state === "FIXING") {
     return (
@@ -235,12 +245,12 @@ function Controls({
         icon={<Clock aria-hidden />}
         actions={<VersionSwitcher proposal={proposal} />}
       >
-        {limitMessage(limit, limits)}
+        {limitMessage(limit, limits, proposal.media)}
       </Notice>
     );
   }
 
-  const note = budgetNote(limits);
+  const note = budgetNote(limits, proposal.media);
   const cost =
     costUsd === undefined ? null : (
       <span className="text-xs text-muted-foreground">{costText(costUsd)}</span>
@@ -248,9 +258,8 @@ function Controls({
   const regenerate = (
     <>
       <ActionButton
-        size="sm"
         variant="ghost"
-        off={pending}
+        off={generateBlocked}
         onClick={proposal.regenerate}
       >
         <RefreshCw aria-hidden />
@@ -268,7 +277,7 @@ function Controls({
           icon={<CircleAlert aria-hidden />}
           actions={
             <>
-              <ActionButton size="sm" off={pending} onClick={proposal.generate}>
+              <ActionButton off={generateBlocked} onClick={proposal.generate}>
                 <RefreshCw aria-hidden />
                 Spróbuj ponownie
               </ActionButton>
@@ -277,7 +286,7 @@ function Controls({
             </>
           }
         >
-          {ERROR_TEXT}
+          {errorText(proposal.media)}
         </Notice>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
@@ -307,7 +316,7 @@ function Controls({
   } else {
     left = (
       <>
-        <ActionButton size="sm" off={pending} onClick={proposal.generate}>
+        <ActionButton off={generateBlocked} onClick={proposal.generate}>
           <Sparkles aria-hidden />
           {label}
         </ActionButton>
@@ -388,7 +397,7 @@ function FixRow({
         placeholder="Co poprawić?"
         aria-label="Co poprawić w propozycji"
         enterKeyHint="send"
-        className="h-8 min-w-48 flex-1 text-sm md:text-sm"
+        className="min-w-48 flex-1"
         onChange={(event) => onText(event.target.value)}
         onKeyDown={(event) => {
           // Enter that only confirms an IME composition is not a send.
@@ -398,7 +407,7 @@ function FixRow({
           }
         }}
       />
-      <ActionButton size="sm" off={!canSend} onClick={send}>
+      <ActionButton off={!canSend} onClick={send}>
         <WandSparkles aria-hidden />
         Popraw
       </ActionButton>
@@ -417,7 +426,7 @@ function VersionSwitcher({ proposal }: { proposal: AiProposalControls }) {
     <div className="ml-auto inline-flex items-center gap-1">
       <ActionButton
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         className="size-8"
         aria-label="Poprzednia wersja"
         off={!previous}
@@ -430,7 +439,7 @@ function VersionSwitcher({ proposal }: { proposal: AiProposalControls }) {
       </span>
       <ActionButton
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         className="size-8"
         aria-label="Następna wersja"
         off={!next}

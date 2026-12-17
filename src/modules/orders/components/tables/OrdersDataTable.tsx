@@ -13,8 +13,8 @@ import {
 } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Table,
   TableBody,
@@ -109,7 +109,7 @@ export default function OrdersDataTable({
       </div>
 
       {/* Tabela */}
-      <div className="rounded-md border max-h-[60svh] overflow-auto scrollbar">
+      <div className="rounded-xs border max-h-[60svh] overflow-auto scrollbar">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -166,7 +166,6 @@ export default function OrdersDataTable({
         <div className="space-x-2">
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -174,7 +173,6 @@ export default function OrdersDataTable({
           </Button>
           <Button
             variant="outline"
-            size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >

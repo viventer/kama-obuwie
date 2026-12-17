@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Dialog,
   DialogContent,

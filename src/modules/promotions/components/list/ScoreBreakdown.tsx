@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { cn } from "@/lib/utils";
 import { pointsLabel } from "./format";
 import type { ColourModel, RowOffer } from "./model";
@@ -46,12 +46,7 @@ export default function ScoreBreakdown({
             <h3 className="font-medium">
               Punkty za kryteria: {colour.model}, {colour.colour}
             </h3>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onCollapse}
-            >
+            <Button type="button" variant="ghost" onClick={onCollapse}>
               Zwiń
             </Button>
           </div>

@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Card,
   CardContent,
@@ -131,7 +131,7 @@ function ProposalDraft({
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3">
+    <div className="flex flex-col gap-2 rounded-xs border p-3">
       <Textarea
         value={draft}
         maxLength={300}
@@ -141,7 +141,6 @@ function ProposalDraft({
       <div>
         <Button
           type="button"
-          size="sm"
           variant="important"
           disabled={draft.trim() === ""}
           // Not `disabled` while it saves: the button would lose the focus before the bar can take it over.

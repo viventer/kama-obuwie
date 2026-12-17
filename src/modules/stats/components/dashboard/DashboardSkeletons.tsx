@@ -56,17 +56,10 @@ export function ReturnsSkeleton() {
   );
 }
 
-export function ProductStagesSkeleton() {
+export function DraftCountSkeleton() {
   return (
-    <DashboardCard title="Produkty" className="h-full">
-      <div className="grid grid-cols-3 gap-2">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton
-            key={index}
-            className="mx-auto size-[92px] rounded-full bg-muted"
-          />
-        ))}
-      </div>
+    <DashboardCard title="Wersje robocze" className="h-full">
+      <Skeleton className="h-9 w-16 bg-muted" />
     </DashboardCard>
   );
 }

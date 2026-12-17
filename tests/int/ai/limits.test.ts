@@ -2,7 +2,8 @@ import { Query } from "firebase-admin/firestore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { getProposals } from "@/modules/ai/server/queries";
-import { periodOf } from "@/server/ai/limits";
+import { AI_LIMITS, periodOf } from "@/server/ai/limits";
+import { AI_MODELS } from "@/server/ai/models";
 import { requestProposal } from "@/server/ai/service";
 import { defineAiTask } from "@/server/ai/task";
 import type { Actor } from "@/server/auth/permissions";
@@ -38,6 +39,21 @@ const task = defineAiTask({
   output: () => z.object({ text: z.string() }),
 });
 const system: Actor = { kind: "system", name: "qstash" };
+/** An image of F5: reserves `AI_MODELS.photos.perImage`. */
+const photo = defineAiTask({
+  id: "DEMO.photo",
+  feature: "DEMO",
+  version: 1,
+  model: "photos",
+  kind: "image",
+  zeroDataRetention: false,
+  timeoutMs: 180_000,
+  system: "System",
+  build: (input: { text: string }) => ({ prompt: input.text }),
+  size: () => "1280x1280" as const,
+  record: (input: { text: string }) => input,
+});
+const PER_IMAGE = AI_MODELS.photos.perImage;
 
 let anna: Actor;
 let kasia: Actor;
@@ -61,6 +77,14 @@ const request = (actor: Actor) => {
 };
 const outcome = async (actor: Actor) => {
   const result = await request(actor);
+  return result.status === "LIMIT" ? result.scope : result.status;
+};
+const requestPhoto = (actor: Actor) => {
+  field += 1;
+  return requestProposal(actor, photo, `limits_${field}`, { text: "But" });
+};
+const photoOutcome = async (actor: Actor) => {
+  const result = await requestPhoto(actor);
   return result.status === "LIMIT" ? result.scope : result.status;
 };
 
@@ -213,6 +237,9 @@ describe("AI limits", () => {
       user: "OK",
       company: "OK",
       remainingUsd: null,
+      // Past the threshold of images (F5).
+      images: "LIMIT",
+      imagesRemainingUsd: 0,
       resetsAt: {
         user: "2026-12-15T23:00:00.000Z",
         company: "2026-12-31T23:00:00.000Z",
@@ -348,5 +375,62 @@ describe("AI limits", () => {
     expect(await usageLog()).toMatchObject([
       { month: "2026-12", day: "2026-12-31", costUsd: 0.2 },
     ]);
+  });
+
+  it("an image stops when the whole month would pass 35 USD, while a text goes on to 50 USD (F5 K14)", async () => {
+    setTime("2026-12-15T12:00:00.000Z");
+    const images = AI_LIMITS.imagesMonthUsd;
+    await pastUsage(kasia, images - 0.05);
+    // The refusal names the renewal of the monthly budget, and the panel still shows images as possible: 0.05 USD is left.
+    expect(await requestPhoto(anna)).toEqual({
+      status: "LIMIT",
+      scope: "IMAGES",
+      resetsAt: "2026-12-31T23:00:00.000Z",
+    });
+    expect((await getProposals(anna, ["x"])).limits).toMatchObject({
+      company: "OK",
+      images: "OK",
+      imagesRemainingUsd: 0.05,
+    });
+    expect(await outcome(anna)).toBe("GENERATING");
+    expect(fake.aiRequests).toHaveLength(0);
+
+    // From 80% of the threshold the panel shows what is left for images, and at the threshold the limit.
+    await wipeAll();
+    await pastUsage(kasia, images * 0.8 + 1.2);
+    expect((await getProposals(anna, ["x"])).limits).toMatchObject({
+      images: "OK",
+      imagesRemainingUsd: 5.8,
+      remainingUsd: null,
+    });
+    // The counter of the month exists now: the next spending comes from the log of a fresh Redis.
+    await pastUsage(kasia, 6);
+    await loseCounters();
+    expect((await getProposals(anna, ["x"])).limits).toMatchObject({
+      images: "LIMIT",
+      imagesRemainingUsd: 0,
+      company: "OK",
+    });
+  });
+
+  it("two images at once never pass the threshold together (F5 K14)", async () => {
+    await pastUsage(kasia, AI_LIMITS.imagesMonthUsd - 1.5 * PER_IMAGE);
+    const results = await Promise.all([requestPhoto(anna), requestPhoto(anna)]);
+    expect(results.map((r) => r.status).sort()).toEqual([
+      "GENERATING",
+      "LIMIT",
+    ]);
+    const { spent, reserved } = await money(anna);
+    expect((spent ?? 0) + reserved).toBeLessThanOrEqual(
+      AI_LIMITS.imagesMonthUsd * 1_000_000,
+    );
+  });
+
+  it("lost counters are restored from the log and the image threshold still holds (F5 K14)", async () => {
+    await pastUsage(kasia, AI_LIMITS.imagesMonthUsd - 0.1);
+    await loseCounters();
+    expect(await photoOutcome(anna)).toBe("IMAGES");
+    await loseCounters();
+    expect(await outcome(anna)).toBe("GENERATING");
   });
 });

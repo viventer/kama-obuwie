@@ -17,6 +17,7 @@ import {
 import {
   type BeforeGenerating,
   cancelGenerating,
+  clearError,
   putJob,
   readProposals,
   runningGeneration,
@@ -81,7 +82,7 @@ export async function requestProposal<Input>(
 
   let before: BeforeGenerating = { generating: null, error: null };
   try {
-    const place = await reserve(reservation, now);
+    const place = await reserve(reservation, now, task.kind);
     if (place.status === "LIMIT") {
       const [proposal] = await readProposals([subjectKey]);
       const running = runningGeneration(proposal, now);
@@ -90,8 +91,7 @@ export async function requestProposal<Input>(
         : {
             status: "LIMIT",
             scope: place.scope,
-            resetsAt:
-              place.scope === "COMPANY" ? resetsAt.company : resetsAt.user,
+            resetsAt: place.scope === "USER" ? resetsAt.user : resetsAt.company,
           };
     }
     const started = await startGenerating(subjectKey, task.feature, {
@@ -220,6 +220,20 @@ async function send(jobId: string): Promise<void> {
 }
 
 /**
+ * The keys that have a proposal document, whatever its state: a generation was asked for at least once. For a feature
+ * that starts generations by itself and must do it only once (F4). Not for a choice the person makes.
+ */
+export async function askedProposals(
+  actor: Actor,
+  subjectKeys: string[],
+): Promise<Set<string>> {
+  authorize(actor, "panel.access");
+  if (subjectKeys.length === 0) return new Set();
+  const proposals = await readProposals(subjectKeys);
+  return new Set(subjectKeys.filter((_, index) => proposals[index]));
+}
+
+/**
  * A saved version, for the accept action of a feature: to copy the image (F5) or to work out `edited`. The feature
  * parses `output` with the schema of its task. AppError NOT_FOUND when the version is gone.
  */
@@ -232,7 +246,42 @@ export async function getProposalVersion(
   const [proposal] = await readProposals([subjectKey]);
   const version = proposal?.versions.find((candidate) => candidate.n === n);
   if (!version) throw versionNotFound();
-  return { output: version.output, imagePath: version.imagePath };
+  const { output, imagePath, createdAt } = version;
+  return { output, imagePath, createdAt };
+}
+
+/** The instructions that led to version `n`, the newest first. Empty when it is no correction or is gone. */
+export async function getProposalInstructions(
+  actor: Actor,
+  subjectKey: string,
+  n: number,
+): Promise<string[]> {
+  authorize(actor, "panel.access");
+  const [proposal] = await readProposals([subjectKey]);
+  const versionOf = (wanted: number | null) =>
+    proposal?.versions.find((version) => version.n === wanted);
+  const instructions: string[] = [];
+  for (
+    let version = versionOf(n);
+    version;
+    version = versionOf(version.basedOn)
+  )
+    if (version.instruction) instructions.push(version.instruction);
+  return instructions;
+}
+
+/**
+ * "Anuluj" on a failed generation: the error goes, and the field shows its versions again, or nothing when there are
+ * none. Does nothing in another state, so a second click or a stale page is harmless. The money of the failed call
+ * stays spent, and a late result of an expired generation is dropped.
+ */
+export async function dismissError(
+  actor: Actor,
+  subjectKey: string,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  SubjectKeySchema.parse(subjectKey);
+  await clearError(subjectKey);
 }
 
 /**

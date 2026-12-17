@@ -190,21 +190,6 @@ export type OrderStatusCount = {
   allegro: number;
 };
 
-export const PRODUCT_STAGE_WIDGETS = [
-  { stage: "new", label: "Nowe" },
-  { stage: "photos", label: "Zdjęcia" },
-  { stage: "photosEdit", label: "Edycja" },
-  { stage: "parameters", label: "Dane" },
-  { stage: "description", label: "Opis" },
-  { stage: "postOffer", label: "Wystawianie" },
-] as const;
-
-export type ProductStageCount = {
-  stage: (typeof PRODUCT_STAGE_WIDGETS)[number]["stage"];
-  label: string;
-  count: number;
-};
-
 const RETURN_BUCKETS = [
   { key: "created", label: "Zgłoszone", statuses: ["CREATED"] },
   { key: "dispatched", label: "Nadane", statuses: ["DISPATCHED"] },

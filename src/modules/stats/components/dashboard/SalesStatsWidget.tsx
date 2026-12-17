@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
+import {
   Table,
   TableBody,
   TableCell,
@@ -9,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   addChannels,
   filterSalesPeriod,
@@ -68,7 +71,6 @@ export default function SalesStatsWidget({
       action={
         <ToggleGroup
           type="single"
-          size="sm"
           variant="outline"
           value={period}
           onValueChange={(value) => {

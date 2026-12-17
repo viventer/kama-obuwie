@@ -164,7 +164,7 @@ Do potwierdzenia przez koordynatora K2 przed startem (warunek 2):
 | `requestCutout` dostaje `actor` jako pierwszy argument | F9 zapisuje autora |
 | „Podmień plikiem” (C1) przepuszcza plik przez `prepareReplacement` przed wysłaniem. Do scalenia F1b może wysyłać go bez zmian | K7 |
 | Kafelek i okno zdjęcia mają nazwane miejsce na stan obróbki i przyciski. Okno bez „Wytnij ponownie” | spec §4 |
-| Usuwanie zdjęcia woła `settleCutout` przed usunięciem dokumentu | K14 |
+| Usuwanie zdjęcia woła `settleCutout`. **Zmiana po sprawdzeniu przez K2 (2026-12-16):** dokument zdjęcia nie znika od razu, bo usunięcie da się cofnąć (F1 kryt. K11), tylko razem z wersją roboczą albo importem. „Usunięte” znaczy więc: dokumentu nie ma **albo** zdjęcia nie ma w żadnym kolorze ani grupie. Mówi to `isPhotoInUse(photo)` z K2, a `perform` i `settleCutout` używają jej zamiast samego sprawdzenia dokumentu | K14 |
 
 ### Testy
 
@@ -196,8 +196,10 @@ W commicie scalenia: status spec „wdrożona na gałęzi wystawiania”, opis u
 
 Kolejność ma znaczenie: bez kroków 1–3 nowa wersja sklepu nie wystartuje i zostanie poprzednia.
 
+**Stan 2026-12-17: kroki 1–3 są zrobione.** Usługa `cutout` działa w `europe-west4`, sekret `CUTOUT_SERVICE_URL` ma wersję 1, a wyzwalacz `cutout` buduje usługę z gałęzi `production`. Skrypt zatrzymał się na wyzwalaczu (zła nazwa repozytorium, poprawione w skrypcie), więc wyzwalacz i sekret dokończono ręcznie. Na produkcji skryptu nie uruchamiaj ponownie. Zostają kroki 4 i 5.
+
 1. **Połącz GitHuba z Cloud Build** (raz, w przeglądarce): konsola Google Cloud, projekt `kama-obuwie-prod`, Cloud Build → Repositories → 2nd gen → Create host connection → GitHub, region taki jak sklep. Zezwól tylko na repozytorium sklepu, potem „Link repository”.
-2. **Uruchom raz `scripts/cutout-setup.sh prod`** na swoim koncie Google. Skrypt pokaże listę zmian i poprosi o potwierdzenie. Na końcu poda adres usługi. Agent może to zrobić tylko za Twoją osobną zgodą.
+2. **Uruchom raz `scripts/cutout-setup.sh prod <konto aplikacji>`** (wartość `FIREBASE_CLIENT_EMAIL` z produkcji; `REGION=…`, gdy sklep nie jest w `europe-west4`) na swoim koncie Google. Skrypt pokaże listę zmian i poprosi o potwierdzenie. Na końcu poda adres usługi. Agent może to zrobić tylko za Twoją osobną zgodą.
 3. **Sprawdź sekret:** skrypt ma napisać, że `CUTOUT_SERVICE_URL` istnieje, a App Hosting ma do niego dostęp.
 4. **Push na `production`** razem z całym wystawianiem. Od teraz usługa wdraża się sama, gdy zmienią się jej pliki.
 5. **Sprawdź jeden import:** kilka zdjęć zwykłego buta, potem białe buty, każde zdjęcie osobno.

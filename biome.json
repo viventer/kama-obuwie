@@ -19,6 +19,7 @@
       "!**/*.yaml"
     ]
   },
+  "plugins": ["./biome-plugins/panel-form-controls.grit"],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -276,6 +277,7 @@
                       "@/modules/storefront/**",
                       "@/modules/stats/**",
                       "@/modules/promotions/**",
+                      "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
                       "@/modules/background-actions/**",
@@ -305,6 +307,61 @@
       "includes": [
         "src/modules/offers/server/**",
         "src/modules/offers/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/orders/**",
+                      "@/modules/checkout/**",
+                      "@/modules/shipping/**",
+                      "@/modules/returns/**",
+                      "@/modules/storefront/**",
+                      "@/modules/stats/**",
+                      "@/modules/promotions/**",
+                      "@/modules/drafts/**",
+                      "@/modules/quantity-discounts/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/drafts/server/**",
+        "src/modules/drafts/*schemas.ts"
       ],
       "linter": {
         "rules": {
@@ -384,6 +441,7 @@
                       "@/modules/returns/**",
                       "@/modules/storefront/**",
                       "@/modules/promotions/**",
+                      "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
                       "@/modules/background-actions/**",
@@ -438,6 +496,7 @@
                       "@/modules/returns/**",
                       "@/modules/stats/**",
                       "@/modules/promotions/**",
+                      "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
                       "@/modules/background-actions/**",

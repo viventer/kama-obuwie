@@ -9,6 +9,7 @@ import type {
   ChangePrices,
   ConnectOffers,
   EditOffer,
+  RetrySizeOffer,
   SavedWithWarnings,
   SetAvailability,
 } from "../action-schemas";
@@ -22,7 +23,7 @@ import { reportFailure } from "./failure";
 import { syncGmcAvailability } from "./gmc/sync";
 import { hasAllegroOffers, publishModel } from "./publication/model";
 import { requireOffer } from "./queries";
-import { patchOffer, saveConnections } from "./store";
+import { patchOffer, patchStock, saveConnections } from "./store";
 
 // Each operation saves our offer first. Google and Allegro come after it, and their failures are warnings. They get the
 // offer read again after the save: a background publication may have saved an Allegro id since the first read. One saved
@@ -56,6 +57,7 @@ export async function editOffer(
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
 }
 
+/** Changes the given sizes and leaves the others as they are, here and on Allegro. */
 export async function setAvailability(
   actor: Actor,
   { offerId, availability }: SetAvailability,
@@ -65,15 +67,65 @@ export async function setAvailability(
   if (invalid) throw new AppError("INVALID", invalid.message);
 
   const before = await requireOffer(offerId);
-  await patchOffer(offerId, { availability });
+  await patchStock(offerId, availability);
   const offer = await requireOffer(offerId);
 
   const warnings = await updateGmc(offer);
-  const failed = await updateSizeOffers(offer, (size) =>
-    getStockPatch(Number(offer.availability[size].value) || 0),
+  const given = Object.fromEntries(
+    Object.keys(availability).map((size) => [size, offer.availability[size]]),
+  );
+  const failed = await updateSizeOffers(
+    { ...offer, availability: given },
+    (size) => getStockPatch(Number(given[size].value) || 0),
   );
   await publishAfterFirstOffer(before);
   return { warnings: [...warnings, ...failed.map(describeFailedSize)] };
+}
+
+/**
+ * "Ponów" on the offer list: the missing Allegro offer of one size in stock, made the same way as after a change of the
+ * stock. A size that has an offer by now is left as it is.
+ */
+export async function retrySizeOffer(
+  actor: Actor,
+  { offerId, size }: RetrySizeOffer,
+): Promise<SavedWithWarnings> {
+  authorize(actor, "panel.access");
+  const before = await requireOffer(offerId);
+  if (before.allegroOffersIds?.AL1?.[size]) return { warnings: [] };
+  if (!(Number(before.availability[size]?.value) > 0)) {
+    throw new AppError(
+      "CONFLICT",
+      `Rozmiar ${size} nie ma teraz stanu, więc nie dostaje oferty. Odśwież stronę.`,
+    );
+  }
+  await refuseLeftoverOffer(before);
+  const failed = await updateSizeOffers(
+    { ...before, availability: { [size]: before.availability[size] } },
+    () => ({}),
+  );
+  await publishAfterFirstOffer(before);
+  return { warnings: failed.map(describeFailedSize) };
+}
+
+/**
+ * Old failed tries left several documents of one color. An offer created from one that the shop does not use would be a
+ * second offer of that color on sale.
+ */
+async function refuseLeftoverOffer(offer: OfferWithId): Promise<void> {
+  const { id, productId, colorVariantName } = offer;
+  if (!productId || !colorVariantName) return;
+  const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
+    "products",
+    productId,
+  );
+  const shopOfferId = product?.offersIds?.[colorVariantName];
+  if (shopOfferId && shopOfferId !== id) {
+    throw new AppError(
+      "CONFLICT",
+      "Sklep używa innej oferty tego koloru, więc z tej nie tworzymy nowej.",
+    );
+  }
 }
 
 /** Google does not get the new price: its products keep the price from the day they were added. */
@@ -145,21 +197,33 @@ function listOthers(group: Set<string>): Map<string, string[]> {
 }
 
 /**
- * "Popraw" of a failed publication leads here, so this edit may have created the first Allegro offer of a model that
- * waits for its publication. A product at an earlier stage is not finished and stays out of the shop. `before` is the
- * offer from before the edit: the creation links an old offer without a product to one found by its code, and that
- * product was never sent to publication. Such an offer stays out later too: it had Allegro offers before the edit.
+ * This edit may have created the first Allegro offer of something that is not in the shop yet. `before` is the offer
+ * from before the edit.
+ *
+ * A model that waits for its publication ("Popraw" of a failed one leads here) goes to the shop. A product at an
+ * earlier stage is not finished and stays out. The creation links an old offer without a product to one found by its
+ * code, and that product was never sent to publication, so it stays out later too: the offer had Allegro offers before.
+ *
+ * A new color of a model that is in the shop joins it. Here the earlier offers do not matter, because an edit may have
+ * ended right after the first one. A color that already has an offer in the shop is left alone.
  */
 async function publishAfterFirstOffer(before: OfferWithId): Promise<void> {
   const { id, productId } = before;
-  if (!productId || hasAllegroOffers(before)) return;
-  if (!hasAllegroOffers(await requireOffer(id))) return;
+  if (!productId) return;
+  const offer = await requireOffer(id);
+  if (!hasAllegroOffers(offer)) return;
   const { data: product } = await getDocumentFromAdminDB<ProductWithId>(
     "products",
     productId,
   );
-  if (product?.creationStage !== "postOffer") return;
-  await publishModel(productId, id);
+  if (product?.creationStage === "postOffer") {
+    if (!hasAllegroOffers(before)) await publishModel({ productId }, id);
+    return;
+  }
+  const { colorVariantName: name, legacyProductId } = offer;
+  if (product?.creationStage !== "done" || !name || legacyProductId) return;
+  if (!product.offersIds?.[name])
+    await publishModel({ productId, colors: [name] }, id);
 }
 
 async function updateGmc(offer: OfferWithId): Promise<string[]> {

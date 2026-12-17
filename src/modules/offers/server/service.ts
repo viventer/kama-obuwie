@@ -13,6 +13,14 @@ export {
   type Slot,
 } from "./allegroLinks";
 export { syncOffersAvailabilityInternal } from "./availability";
+export { editOffer, setAvailability } from "./edit-offer";
+export { addToMerchantCenter } from "./merchant-center";
+export {
+  saveProductDescription,
+  saveProductParameters,
+  saveProductPhotos,
+} from "./product-content";
+export { discardModelOffers } from "./publication/discard";
 export { modelPublication } from "./publication/operation";
 export { prepareModelOffers } from "./publication/prepare";
 export { startModelPublication } from "./publication/start";

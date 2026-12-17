@@ -24,9 +24,9 @@ export default function ReturnItemFromList({
 
   return (
     <div
-      className={cn("flex items-start gap-3 p-2 border rounded-md", className)}
+      className={cn("flex items-start gap-3 p-2 border rounded-xs", className)}
     >
-      <div className="w-12 h-12 bg-primary/25 rounded overflow-hidden flex-shrink-0">
+      <div className="w-12 h-12 bg-primary/25 rounded-xs overflow-hidden flex-shrink-0">
         {thumbnail ? (
           <a href={item.url}>
             <Image

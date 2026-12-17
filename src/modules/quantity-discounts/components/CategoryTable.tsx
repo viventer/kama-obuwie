@@ -1,5 +1,5 @@
 import { CircleAlert, Info, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -70,7 +70,6 @@ function TakeButton({
       ref={ref}
       type="button"
       variant="outline"
-      size="sm"
       aria-label={`Przejmij rabat kategorii ${name}`}
       aria-disabled={busy}
       className={cn("-my-1.5 ml-auto", ARIA_DISABLED)}

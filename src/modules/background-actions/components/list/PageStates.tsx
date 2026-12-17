@@ -1,6 +1,6 @@
 import { Activity, CloudOff, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const Centered = ({ children }: { children: ReactNode }) => (
@@ -56,7 +56,7 @@ export function StaleBanner({ onRetry }: { onRetry: () => void }) {
       <p className="grow">
         Nie udało się odczytać stanu akcji. Same akcje działają dalej.
       </p>
-      <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+      <Button type="button" variant="outline" onClick={onRetry}>
         Spróbuj ponownie
       </Button>
     </div>

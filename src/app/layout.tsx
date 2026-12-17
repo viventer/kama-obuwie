@@ -126,6 +126,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             </DialogWindowProvider>
           </FullPageLoaderProvider>
           <Toaster
+            // At the bottom "Cofnij" would cover "Gotowe" in the footer of a draft card.
+            position="top-center"
+            offset={8}
+            // Below the sticky header of the store, so the search and the cart stay free.
+            mobileOffset={{ top: "9rem" }}
             toastOptions={{
               unstyled: true,
               className:

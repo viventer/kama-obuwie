@@ -3,8 +3,8 @@
 import { ExternalLink, Info, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import type { BrokenBundle, CheckSummary } from "../schemas";
 import { capitalize, categoryLabel, offersLabel, pluralForm } from "./format";
 
@@ -45,7 +45,7 @@ export function MissingSeasonsNotice({
           .join(", ")}
         . Zmiana sezonów zadziała po ponownym przygotowaniu propozycji.
       </span>
-      <Button asChild size="sm" variant="outline">
+      <Button asChild variant="outline">
         <Link href={SEASONS_PAGE}>Ustaw sezony</Link>
       </Button>
     </Alert>
@@ -89,7 +89,6 @@ export function BrokenBundlesNotice({ bundles }: { bundles: BrokenBundle[] }) {
         </span>
         <Button
           type="button"
-          size="sm"
           variant="ghost"
           aria-expanded={open}
           aria-controls="broken-bundles"
@@ -113,7 +112,7 @@ export function BrokenBundlesNotice({ bundles }: { bundles: BrokenBundle[] }) {
               </p>
             </div>
             <span>Wyprzedane: {soldOutText(bundle)}</span>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild variant="outline">
               <a
                 href={bundle.href}
                 target="_blank"

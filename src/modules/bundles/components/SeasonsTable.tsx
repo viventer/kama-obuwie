@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { Fragment, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,

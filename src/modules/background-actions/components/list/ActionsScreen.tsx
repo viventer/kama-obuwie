@@ -2,7 +2,7 @@
 
 import { ChevronsUpDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { itemNounOf } from "@/modules/background-actions/format";
 import type {
   ActionItem,
@@ -292,7 +292,7 @@ export default function ActionsScreen({
           <span className="text-sm text-muted-foreground">
             Część akcji zmieniła stan
           </span>
-          <Button type="button" size="sm" onClick={lay}>
+          <Button type="button" onClick={lay}>
             <ChevronsUpDown aria-hidden />
             Ułóż listę
           </Button>

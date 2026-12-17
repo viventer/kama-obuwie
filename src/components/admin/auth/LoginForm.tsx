@@ -74,7 +74,7 @@ export default function LoginForm({ isLoggedIn }: { isLoggedIn: boolean }) {
         <button
           type="button"
           onClick={handleGoogleSignIn}
-          className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-md hover:border-accent text-text"
+          className="text-l border-[0.1rem] border-solid border-primary flex items-center gap-2 px-3 py-2 rounded-xs hover:border-accent text-text"
         >
           <GoogleIcon className="w-5 h-5" />
           Kontynuuj przez Google

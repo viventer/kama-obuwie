@@ -132,16 +132,15 @@ export default function SalesValueChartWidget({
                   />
                 }
               />
-              {mode === "split" ? (
-                <>
-                  <Bar
-                    dataKey="allegro"
-                    fill="var(--color-allegro)"
-                    radius={4}
-                  />
-                  <Bar dataKey="dtc" fill="var(--color-dtc)" radius={4} />
-                </>
-              ) : (
+              {/* Recharts 2 finds series among its direct children. Its react-is does not recognise a React 19
+                  fragment, so a fragment here hides the series. */}
+              {mode === "split" && (
+                <Bar dataKey="allegro" fill="var(--color-allegro)" radius={4} />
+              )}
+              {mode === "split" && (
+                <Bar dataKey="dtc" fill="var(--color-dtc)" radius={4} />
+              )}
+              {mode === "total" && (
                 <Bar dataKey="total" fill="var(--color-total)" radius={4} />
               )}
               <ChartLegend content={<ChartLegendContent />} />
@@ -177,24 +176,25 @@ export default function SalesValueChartWidget({
                   />
                 }
               />
-              {mode === "split" ? (
-                <>
-                  <Line
-                    dataKey="allegro"
-                    type="monotone"
-                    stroke="var(--color-allegro)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    dataKey="dtc"
-                    type="monotone"
-                    stroke="var(--color-dtc)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </>
-              ) : (
+              {mode === "split" && (
+                <Line
+                  dataKey="allegro"
+                  type="monotone"
+                  stroke="var(--color-allegro)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              )}
+              {mode === "split" && (
+                <Line
+                  dataKey="dtc"
+                  type="monotone"
+                  stroke="var(--color-dtc)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              )}
+              {mode === "total" && (
                 <Line
                   dataKey="total"
                   type="monotone"

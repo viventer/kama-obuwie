@@ -11,7 +11,7 @@ Plik koordynatora na gałęzi `feature/F6-zestawy-obuwia`. Znika przy scaleniu d
 | S2 publikacja | `feature/F6-S2` | scalone |
 | U1 ekrany | `feature/F6-U1` | scalone |
 
-Do sprzątnięcia na sandboxie: patrz „Odbiór” na końcu.
+Sandbox posprzątany 2026-12-17.
 
 Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro” (orkiestrator poda, nie wstrzymuje pracy; do tego czasu przycisk otwiera stronę oferty).
 
@@ -61,8 +61,9 @@ Otwarte pytania: adres listy zestawów w panelu Allegro do „Otwórz w Allegro�
 - V1 zrobione, bez błędów blokujących. Poprawione: tekst po odrzuconym logowaniu, zbędne ostrzeżenie przy „Ponów”, etykieta przycisku. Do wspólnego komponentu F9 (`ActionBlock`): drugi i kolejny pas nie ma górnej krawędzi, także w „Akcjach w tle” i wyróżnieniach.
 - Pełne `npm run check` po poprawkach: 117 unit, 184 int, build. E2E po tych poprawkach nie powtórzone, bo czyści dane odbioru; powtórzyć przed scaleniem.
 
-## Odbiór (od 2026-12-16)
+## Odbiór (2026-12-17)
 
-Czeka na użytkownika. Po odbiorze posprzątaj na sandboxie: usuń wszystkie zestawy z tych ofert (teraz `e0f13500-0423-4db1-8b63-983df8fe4d42`) i zakończ oferty [TEST F6]: 7782722370, 7782722371, 7782722382, 7782722383, 7782722384, 7782722515, 7782727118, 7782727119, 7782727121, 7782727122, 7782727123. Przed usunięciem sprawdź, że zestaw zawiera tylko je. Potem zatrzymaj stack.
-
-Token Allegro skopiowany ok. 17:22, żyje 12 godzin; propozycje znikają po 24 godzinach.
+- Użytkownik zaakceptował wszystko 2026-12-17.
+- Poprawki F9 na tej gałęzi, za zgodą orkiestratora (`89553383`): pasy oddzielone odstępem mają górną krawędź; wskaźnik akcji przesuwa się z otwartym menu i nie zasłania „Akcje w tle” (komputer sprawdzony, na telefonie menu zakrywa wskaźnik jak wcześniej).
+- Sandbox posprzątany: na 11 ofertach [TEST F6] nie było żadnego zestawu (zestaw `e0f13500-…` zniknął w nocy, patrz api-notes.md „Niesprawdzone”), wszystkie oferty zakończone (`ENDED`).
+- Po scaleniu `main` (`b9a8abb3`): pełne `npm run check` (117 unit, 184 int, build) i E2E 8 z 8 przechodzą. Stack zatrzymany.

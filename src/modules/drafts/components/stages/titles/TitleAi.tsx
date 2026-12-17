@@ -162,7 +162,7 @@ function TitleProposals({
                       aria-pressed={isChosen}
                       // Not `disabled` while it saves: the button would lose the focus.
                       aria-disabled={isChoosing || undefined}
-                      className="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left font-normal aria-pressed:border-primary"
+                      className="h-auto w-full justify-between gap-3 whitespace-normal py-2 text-left font-normal hover:border-primary hover:bg-card aria-pressed:border-primary"
                       onClick={() => void choose(version.n, title)}
                     >
                       <span className="min-w-0 wrap-anywhere">{title}</span>

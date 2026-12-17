@@ -81,7 +81,7 @@ export async function requestProposal<Input>(
 
   let before: BeforeGenerating = { generating: null, error: null };
   try {
-    const place = await reserve(reservation, now);
+    const place = await reserve(reservation, now, task.kind);
     if (place.status === "LIMIT") {
       const [proposal] = await readProposals([subjectKey]);
       const running = runningGeneration(proposal, now);
@@ -90,8 +90,7 @@ export async function requestProposal<Input>(
         : {
             status: "LIMIT",
             scope: place.scope,
-            resetsAt:
-              place.scope === "COMPANY" ? resetsAt.company : resetsAt.user,
+            resetsAt: place.scope === "USER" ? resetsAt.user : resetsAt.company,
           };
     }
     const started = await startGenerating(subjectKey, task.feature, {

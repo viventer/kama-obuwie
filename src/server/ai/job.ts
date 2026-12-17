@@ -19,7 +19,13 @@ import {
   takeJob,
 } from "./store";
 import { buildTaskMessage } from "./task";
-import type { AiJob, AiMessage, AiTask, AiTaskResult } from "./types";
+import type {
+  AiImageSize,
+  AiJob,
+  AiMessage,
+  AiTask,
+  AiTaskResult,
+} from "./types";
 import { writeUsage } from "./usage";
 
 /**
@@ -89,6 +95,8 @@ type Prepared = {
   task: AiTask;
   message: AiMessage & { system: string };
   images: Uint8Array[];
+  /** Image tasks: `size` and `record` of the task, worked out before the call so a throwing task costs nothing. */
+  image: { size: AiImageSize; record: unknown } | null;
 };
 
 /** Everything before the model is called. Null: the field no longer waits for this job. */
@@ -105,7 +113,15 @@ async function prepare(
     correctionOf(job, proposal),
   );
   const images = await Promise.all((message.images ?? []).map(readImage));
-  return { task, message, images };
+  const image =
+    task.kind === "image"
+      ? {
+          size: task.size(job.input),
+          // Saved in Firestore, which refuses undefined.
+          record: JSON.parse(JSON.stringify(task.record(job.input) ?? null)),
+        }
+      : null;
+  return { task, message, images, image };
 }
 
 function correctionOf({ fix }: AiJob, proposal: AiProposal) {
@@ -140,7 +156,7 @@ type Answer =
 
 async function callModel(
   job: AiJob,
-  { task, message, images }: Prepared,
+  { task, message, images, image }: Prepared,
 ): Promise<Answer> {
   const config = modelOf(task);
   const call = {
@@ -154,11 +170,18 @@ async function callModel(
   };
   try {
     if (task.kind === "image") {
-      const result = await generateImage(call);
+      // `estimateCost` refuses a task with a model of another kind before anything is reserved.
+      if (!image || config.kind !== "image")
+        throw new Error(`AI task ${task.id} has a model of another kind`);
+      const result = await generateImage({
+        ...call,
+        size: image.size,
+        quality: config.quality,
+      });
       return result.status === "ok"
         ? {
             outcome: "OK",
-            output: null,
+            output: image.record,
             image: result.image,
             usage: result.usage,
           }

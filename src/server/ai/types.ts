@@ -70,9 +70,18 @@ export type AiTextTask<
   check?(output: z.output<Schema>, input: Input): string | null;
 };
 
-/** One call makes one image. The result of the version is its file, so `output` is null. */
-export type AiImageTask<Input = unknown> = AiTaskBase<Input, null> & {
+/** `width x height` in pixels, both divisible by 16 (F5 spec §2). */
+export type AiImageSize = `${number}x${number}`;
+
+/**
+ * One call makes one image. The result of the version is its file, and its `output` is what `record` returns: the data
+ * the image was made from, so a page can show them again (F5 spec §5).
+ */
+export type AiImageTask<Input = unknown> = AiTaskBase<Input, unknown> & {
   kind: "image";
+  size(input: Input): AiImageSize;
+  /** Plain data only, it is saved in Firestore. */
+  record(input: Input): unknown;
 };
 
 /**
@@ -85,8 +94,11 @@ export type AiTask<Input = unknown, Schema extends z.ZodType = z.ZodType> =
 
 // ---------- Requesting a proposal ----------
 
-/** USER: the daily limit of the person, or the daily fuse of "System". COMPANY: the monthly budget; it wins when both are used up. */
-export type AiLimitScope = "USER" | "COMPANY";
+/**
+ * USER: the daily limit of the person, or the daily fuse of "System". COMPANY: the monthly budget; it wins when both are
+ * used up. IMAGES: the threshold of image tasks within the monthly budget (F5); a text task never gets it.
+ */
+export type AiLimitScope = "USER" | "COMPANY" | "IMAGES";
 
 /** Feature actions return it to the panel. A refusal by a limit is a result and not an error. */
 export type RequestProposalResult =
@@ -135,7 +147,7 @@ export type AiProposalState =
 
 export type AiVersionView = {
   n: number;
-  /** The feature parses it with the schema of its task. Null for images. */
+  /** The feature parses it with the schema of its task. For images: what `record` returned, null before F5. */
   output: unknown;
   /** A signed address that stays the same between reads, so a poll does not load the image again. */
   imageUrl: string | null;
@@ -161,7 +173,14 @@ export type AiLimits = {
   company: "OK" | "LIMIT";
   /** Only from 80% of the budget, else null. */
   remainingUsd: number | null;
-  /** Midnight, and the first day of the next month, in Polish time. */
+  /**
+   * Image tasks: the whole spending of the month has reached `AI_LIMITS.imagesMonthUsd` (F5). The server always sends
+   * both fields; they are optional only for the empty limits that text fields build in the browser (absent = OK).
+   */
+  images?: "OK" | "LIMIT";
+  /** What is left for images, only from 80% of their threshold, else null. */
+  imagesRemainingUsd?: number | null;
+  /** Midnight, and the first day of the next month, in Polish time. IMAGES starts again with the company budget. */
   resetsAt: { user: string; company: string };
 };
 

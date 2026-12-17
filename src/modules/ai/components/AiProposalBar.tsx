@@ -59,7 +59,7 @@ export default function AiProposalBar({
 }: AiProposalBarProps): ReactNode {
   const { state, selected, limits, versions } = proposal;
   const busy = state === "GENERATING" || state === "FIXING";
-  const limit = busy ? null : activeLimit(limits);
+  const limit = busy ? null : activeLimit(limits, proposal.media);
   const content = selected && children ? children(selected, { busy }) : null;
   const hasContent =
     content !== null && content !== undefined && content !== false;
@@ -160,7 +160,7 @@ function Announcement({
       : state === "FIXING"
         ? fixingText(proposal.instruction)
         : limit
-          ? limitMessage(limit, limits)
+          ? limitMessage(limit, limits, proposal.media)
           : state === "ERROR"
             ? ERROR_TEXT
             : state === "ACCEPTED" && proposal.accepted
@@ -235,12 +235,12 @@ function Controls({
         icon={<Clock aria-hidden />}
         actions={<VersionSwitcher proposal={proposal} />}
       >
-        {limitMessage(limit, limits)}
+        {limitMessage(limit, limits, proposal.media)}
       </Notice>
     );
   }
 
-  const note = budgetNote(limits);
+  const note = budgetNote(limits, proposal.media);
   const cost =
     costUsd === undefined ? null : (
       <span className="text-xs text-muted-foreground">{costText(costUsd)}</span>

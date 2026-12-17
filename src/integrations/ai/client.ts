@@ -100,7 +100,12 @@ export async function generateObject<Schema extends z.ZodType>(
  * answer is `invalid`. Throws `GatewayCallError` when there is no answer.
  */
 export async function generateImage(
-  call: ModelCall & { system: string },
+  call: ModelCall & {
+    system: string;
+    /** "1280x1280". */
+    size: `${number}x${number}`;
+    quality: "low" | "medium" | "high";
+  },
 ): Promise<
   | {
       status: "ok";
@@ -115,9 +120,15 @@ export async function generateImage(
       model: gateway().imageModel(call.model),
       prompt: call.images.length > 0 ? { text, images: call.images } : text,
       n: 1,
+      size: call.size,
       maxRetries: 0,
       abortSignal: call.signal,
-      providerOptions: { gateway: gatewayOptions(call) },
+      providerOptions: {
+        gateway: gatewayOptions(call),
+        // Names of the AI SDK OpenAI provider, which the gateway passes on. A model that ignores `outputFormat` sends PNG,
+        // and the engine keeps the type it got (F5 tech-notes.md).
+        openai: { quality: call.quality, outputFormat: "jpeg" },
+      },
     });
     return {
       status: "ok",

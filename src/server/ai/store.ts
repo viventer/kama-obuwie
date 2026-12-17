@@ -135,7 +135,7 @@ export async function saveVersion(
   // Only the job the field waits for adds versions, so the number cannot change before the transaction.
   const n = Math.max(0, ...before.versions.map((v) => v.n)) + 1;
   const imagePath = image
-    ? `ai-proposals/${subjectKey}/${n}-${jobId}.png`
+    ? `ai-proposals/${subjectKey}/${n}-${jobId}.${extensionOf(image.mediaType)}`
     : null;
   if (image && imagePath) {
     await bucketFile(imagePath).save(Buffer.from(image.bytes), {
@@ -244,6 +244,13 @@ export async function readProposals(
 }
 
 // ---------- Images ----------
+
+/** The model may ignore the asked format (F5 asks for JPEG), so the file keeps the type it came with. */
+function extensionOf(mediaType: string): string {
+  if (mediaType === "image/jpeg") return "jpg";
+  if (mediaType === "image/webp") return "webp";
+  return "png";
+}
 
 const bucketFile = (path: string) => adminStorage.bucket().file(path);
 

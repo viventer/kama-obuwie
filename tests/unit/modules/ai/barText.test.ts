@@ -30,6 +30,30 @@ describe("AI bar texts", () => {
     expect(budgetNote(limits("2026-12-31T23:00:00.000Z", null))).toBeNull();
   });
 
+  it("an image field has its own texts of the limits, and the texts of text fields stay (F5 K15)", () => {
+    const december: AiLimits = {
+      ...limits("2026-12-31T23:00:00.000Z", null),
+      images: "LIMIT",
+      imagesRemainingUsd: 6.8,
+    };
+    expect(
+      (["IMAGES", "COMPANY", "USER"] as const).map((scope) =>
+        limitMessage(scope, december, "image"),
+      ),
+    ).toEqual([
+      "Budżet na zdjęcia AI jest wykorzystany. Odnowi się 1 stycznia. Teksty AI działają dalej.",
+      "Miesięczny budżet AI jest wykorzystany. Odnowi się 1 stycznia.",
+      "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy.",
+    ]);
+    expect(budgetNote(december, "image")).toBe(
+      "Budżet na zdjęcia AI na grudzień: zostało 6,80 USD.",
+    );
+    expect(budgetNote(december)).toBeNull();
+    expect(limitMessage("USER", december)).toBe(
+      "Twój dzienny limit AI jest wykorzystany. Odnowi się o północy, możesz wpisać treść ręcznie.",
+    );
+  });
+
   it("prints the time of acceptance in Polish time", () => {
     const by = { id: "u-anna", name: "Anna" };
     expect(acceptedText({ by, at: "2026-12-15T13:02:00.000Z" })).toBe(

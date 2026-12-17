@@ -13,6 +13,6 @@ RUN npm install -g firebase-tools@15.38.1 \
  && firebase setup:emulators:storage \
  && firebase setup:emulators:ui || true
 WORKDIR /srv
-COPY firebase.json ./firebase.json
+COPY firebase.json storage.rules ./
 EXPOSE 20901 20902 20903 20904
 CMD ["firebase", "emulators:start", "--project", "demo-kama-test", "--only", "firestore,auth,storage"]

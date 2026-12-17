@@ -10,7 +10,7 @@ compose_file=tests/infra/compose.yaml
 state_dir="${TEST_INFRA_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/kama-test-infra}"
 mkdir -p "$state_dir"
 export TEST_INFRA_STATE_DIR="$state_dir"
-TEST_INFRA_REV="$(cat firebase.json tests/infra/emulator.Dockerfile | sha256sum | cut -c1-12)"
+TEST_INFRA_REV="$(cat firebase.json storage.rules tests/infra/emulator.Dockerfile | sha256sum | cut -c1-12)"
 export TEST_INFRA_REV
 dc() { docker compose -p "$project" -f "$compose_file" "$@"; }
 

@@ -319,6 +319,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-17 | Karta „Parametry”: parametry w dwóch kolumnach obok siebie (na wąskim ekranie w jednej), nazwa nad polem, „(opcjonalny)” w nawiasie obok nazwy. Pola zajmują szerokość kolumny, a przycisk czyszczenia i jednostka stoją za polem, w miejscu zarezerwowanym w każdym wierszu, więc prawe krawędzie pól są w jednej linii | użytkownik (odbiór) |
 | 2026-12-17 | Tooltipy w panelu mają tło i tekst karty (`bg-card`, `text-card-foreground`) i obramowanie w kolorze primary. Bez strzałki: strzałka Radix to wypełniony SVG bez linii obramowania, więc z ramką wyglądałaby na uciętą; popovery i listy panelu też nie mają strzałek. Dymek stoi 4 px od elementu. Sklep zostaje bez zmian | użytkownik (odbiór) |
 | 2026-12-17 | Dolne paski karty, poprawki i importu mają tło i tekst karty (`bg-card`, `text-card-foreground`) zamiast niebieskiego koloru popupów i obramowanie w kolorze primary. Nakładka „Upuść tutaj…” w imporcie też ma tło karty, ale zostaje przy przerywanej ramce `border-ring` jako stan przeciągania. Cienie bez zmian | użytkownik (odbiór) |
+| 2026-12-17 | Opcjonalny parametr bez wartości nie jest wysyłany do Allegro, bez „brak” i innych wypełniaczy. Każda wysłana wartość pochodzi z listy Allegro dla tego parametru. Model bez drugiego koloru nie ma parametru „Kolor dodatkowy” (w kategoriach obuwia jest opcjonalny, a słownik nie zna „brak”) | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

@@ -987,7 +987,7 @@ function importFixture(
       lock: { kind: "own" },
       colors: {
         colors: Object.keys(HEX),
-        additionalColors: ["brak", ...Object.keys(HEX), "srebrny", "kremowy"],
+        additionalColors: [...Object.keys(HEX), "srebrny", "kremowy"],
         colorsWithShades: [
           { color: "beżowy", shades: ["kremowy"] },
           { color: "biały", shades: ["kremowy"] },

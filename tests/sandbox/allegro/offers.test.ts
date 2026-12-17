@@ -50,7 +50,6 @@ async function firstSizingTable(): Promise<string> {
 const published: string[] = [];
 afterAll(() => removeSandboxOffers(published));
 
-// The sandbox does not know the value "brak" that the app sends for a variant without a second color.
 const COLOR = { color: "czarny", additionalColor: "biały" };
 const VARIANT = "czarny-biały";
 const SAVED = { ok: true, data: { warnings: [] } };

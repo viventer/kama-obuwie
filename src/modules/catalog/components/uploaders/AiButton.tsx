@@ -6,7 +6,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@/components/admin/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export default function AiButton({

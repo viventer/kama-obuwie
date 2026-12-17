@@ -317,6 +317,7 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-17 | W całym panelu przyciski, pola, selecty, comboboksy i przełączniki mają jedną wysokość 32 px (`sm` z shadcn) i tekst 14 px (na wąskim ekranie 16 px, żeby iPhone nie przybliżał). Panel bierze je z `src/components/admin/ui`, sklep zostaje bez zmian | użytkownik (odbiór) |
 | 2026-12-17 | Wysokości pól przyjęte. Rozwijane listy w panelu (selecty, comboboksy, menu, popovery) mają kolor karty, element po najechaniu zostaje niebieski. Lista selecta ma szerokość pola, dłuższa opcja się zawija. Wyjątek: małe pole koloru w imporcie ma szerszą listę | użytkownik (odbiór) |
 | 2026-12-17 | Karta „Parametry”: parametry w dwóch kolumnach obok siebie (na wąskim ekranie w jednej), nazwa nad polem, „(opcjonalny)” w nawiasie obok nazwy. Pola zajmują szerokość kolumny, a przycisk czyszczenia i jednostka stoją za polem, w miejscu zarezerwowanym w każdym wierszu, więc prawe krawędzie pól są w jednej linii | użytkownik (odbiór) |
+| 2026-12-17 | Tooltipy w panelu mają tło i tekst karty (`bg-card`, `text-card-foreground`) i obramowanie w kolorze primary. Bez strzałki: strzałka Radix to wypełniony SVG bez linii obramowania, więc z ramką wyglądałaby na uciętą; popovery i listy panelu też nie mają strzałek. Dymek stoi 4 px od elementu. Sklep zostaje bez zmian | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

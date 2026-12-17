@@ -539,7 +539,7 @@ export type CreateResult =
 /** The fields of a new action given by the caller. The script sets the counters, the state and the times. */
 export type NewAction = Pick<
   ActionSummary,
-  "id" | "type" | "title" | "author" | "groups" | "result"
+  "id" | "type" | "title" | "author" | "groups" | "result" | "href"
 >;
 
 /**

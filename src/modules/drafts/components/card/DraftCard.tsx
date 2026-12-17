@@ -42,6 +42,7 @@ import type { StageProps } from "../stages/types";
 import { focusField } from "./focusField";
 import IdentityDialog from "./IdentityDialog";
 import OpenModels from "./OpenModels";
+import { nextOpenModel, useOpenModels } from "./openModels";
 import SaveState from "./SaveState";
 import StageBanners from "./StageBanners";
 import StageFooter from "./StageFooter";
@@ -176,6 +177,19 @@ export default function DraftCard({
     if (newestStage.current === current) openStage(nextStage(draft, current));
   };
 
+  // After "Wystaw" the card opens the next open model, the one of "Następny"; without one it shows the result.
+  const openIds = useOpenModels();
+  const newestNext = useRef<string | null>(null);
+  newestNext.current =
+    nextOpenModel(openIds, models, draft.id)?.draft.id ?? null;
+  const nextPage = async () => {
+    // A change that cannot be saved stays here, and the card says why.
+    if (!newestNext.current || !(await card.flush())) return null;
+    // The person may have left during the publication, or the column may have changed.
+    const next = newestNext.current;
+    return isShown.current && next ? `/admin-panel/drafts/${next}` : null;
+  };
+
   /** Reads the model again, so nothing of the correction is left. */
   const leaveFix = () => {
     const url = new URL(window.location.href);
@@ -241,6 +255,7 @@ export default function DraftCard({
         updatePhotos={card.updatePhotos}
         setHint={setStageHint}
         openStage={openStage}
+        nextPage={nextPage}
         disabled={isReadOnly}
         only={only}
         problems={problems}

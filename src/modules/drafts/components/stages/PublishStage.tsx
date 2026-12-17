@@ -432,12 +432,14 @@ function PublishButton({
   disabled,
   run,
   actions,
+  nextPage,
   count,
 }: StageProps<"publish"> & { count: number }) {
   const { publish, isPublishing } = usePublish({
     draftId: draft.id,
     run,
     publishDraft: actions.publishDraft,
+    nextPage,
   });
   const isReady = findPublishBlockers(draft, context).length === 0;
   return (

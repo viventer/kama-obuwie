@@ -58,6 +58,8 @@ const PRODUCERS_LIMIT_MS = 10_000;
  *
  * `colors` (variant names): a publication of only these colors, new ones of a model that is in the shop.
  *
+ * `resultHref`: the page that shows the result, where the end-of-action message leads.
+ *
  * `warnings`: Polish sentences that do not stop it, e.g. a responsible producer replaced by the default one.
  */
 export async function startModelPublication(
@@ -67,6 +69,7 @@ export async function startModelPublication(
     productId: string;
     draftId?: string;
     colors?: string[];
+    resultHref?: string;
   },
 ): Promise<SavedWithWarnings> {
   authorize(actor, "panel.access");
@@ -135,6 +138,7 @@ export async function startModelPublication(
       title: `Wystawianie: ${`${product.brand ?? ""} ${product.manufacturerCode}`.trim()}`,
       items,
       groups: colors,
+      href: input.resultHref,
       settings: {
         productId,
         ...(draftId ? { draftId } : {}),

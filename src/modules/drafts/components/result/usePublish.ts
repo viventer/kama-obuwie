@@ -18,15 +18,20 @@ export function rememberAction(actionId: string): void {
 /**
  * "Wystaw" and "Wznów publikację". The id of the action is made here and stays until an answer says that it started:
  * a click after a lost answer sends the same one, so nothing is made twice (K35).
+ *
+ * `nextPage`, asked after the start: the address of another model to open instead of the result, or null to stay. The
+ * button stays busy until the card is read again or the other model opens, so a second click starts nothing.
  */
 export function usePublish({
   draftId,
   run,
   publishDraft,
+  nextPage,
 }: {
   draftId: string;
   run: RunOperation;
   publishDraft: DraftCardActions["publishDraft"];
+  nextPage?: () => Promise<string | null>;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -38,22 +43,28 @@ export function usePublish({
   const publish = async () => {
     if (isSending || isReading) return;
     setIsSending(true);
-    // Before the answer: it can get lost, or come when the draft is already gone.
-    rememberAction(actionId);
-    const answer = await run(`publish:${actionId}`, (basis) =>
-      publishDraft({ ...basis, draftId, actionId }),
-    ).finally(() => setIsSending(false));
-    // Without an answer, or with a conflict, the card already says why.
-    if (!answer) return;
-    if (!answer.ok) {
-      if (answer.reason !== "conflict") showToast(answer.message, "error");
-      return;
+    try {
+      // Before the answer: it can get lost, or come when the draft is already gone.
+      rememberAction(actionId);
+      const answer = await run(`publish:${actionId}`, (basis) =>
+        publishDraft({ ...basis, draftId, actionId }),
+      );
+      // Without an answer, or with a conflict, the card already says why.
+      if (!answer) return;
+      if (!answer.ok) {
+        if (answer.reason !== "conflict") showToast(answer.message, "error");
+        return;
+      }
+      for (const warning of answer.data.warnings)
+        showToast(warning, "default", 12_000);
+      setActionId(crypto.randomUUID());
+      refresh({ now: true });
+      const next = (await nextPage?.()) ?? null;
+      // In the same render as the end of the sending, so the button never looks free in between.
+      startReading(() => (next ? router.push(next) : router.refresh()));
+    } finally {
+      setIsSending(false);
     }
-    for (const warning of answer.data.warnings)
-      showToast(warning, "default", 12_000);
-    setActionId(crypto.randomUUID());
-    refresh({ now: true });
-    startReading(() => router.refresh());
   };
 
   return { publish, isPublishing: isSending || isReading };

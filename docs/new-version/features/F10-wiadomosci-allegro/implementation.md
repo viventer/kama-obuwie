@@ -4,6 +4,8 @@ Dla koordynatora, czyli agenta w nowym wątku. Prompt startowy jest w §11.
 
 Stan na 2026-12-15: spec i makieta D zaakceptowane, kodu brak. F9 jest w `main`. F0 ma spec i plan, kodu jeszcze nie: nazwy F0 niżej pochodzą z jego [spec](../F0-fundament-ai/spec.md) i [implementation.md](../F0-fundament-ai/implementation.md) §6. Gdy kod F0 nazwał coś inaczej, obowiązuje kod, a koordynator zapisuje różnicę w `tech-notes.md`.
 
+**Zmiana 2026-12-17 (F12, zasady AI w panelu).** F10 startuje po F12 w `main`. Strony „Zasady dla AI” (`settings/reply-rules`), dokumentu `replyRules/main` i ekranu „Zasady dla AI” z makiety D nie ma: zasady odpowiedzi to obszar „Odpowiedzi” strony F12 (`aiRules/replies`, pola `tone` i `company`). Grupę „Ustawienia” w menu tworzy F12, F10 dopisuje do niej „Szablony odpowiedzi”. Zadania `F10.reply` i `F10.claim` deklarują `rules` i `system(rules)` według [F12](../F12-instrukcje-ai/spec.md) §7.1. Zaakceptowane zasady z kroku A1.9 to wartość początkowa `tone` w kodzie (`company` pusty), a fakty o firmie użytkownik wpisuje w panelu. Wszędzie niżej, gdzie mowa o zasadach F10, obowiązuje ten akapit.
+
 **Co obowiązuje, gdy dokumenty się różnią:**
 
 1. zachowanie: [spec.md](spec.md),
@@ -211,7 +213,7 @@ Scalenie do lokalnego `main` dopiero po akceptacji. W tym samym commicie: aktual
 
 1. W produkcyjnej aplikacji Allegro AL1 włączyć zakresy `allegro:api:messaging` i `allegro:api:disputes`, potem połączyć konto ponownie (kroki jak w §1, na https://apps.developer.allegro.pl).
 2. W panelu Upstash sprawdzić, że plan QStash obejmuje dodatkowy harmonogram (ok. 57 wiadomości dziennie plus propozycje).
-3. Wczytać zaakceptowane szablony i zasady do bazy produkcyjnej (`seed-templates.ts`), jednorazowo.
+3. Wczytać zaakceptowane szablony do bazy produkcyjnej (`seed-templates.ts`), jednorazowo. Informacje o firmie wpisać w „Ustawienia › Zasady AI › Odpowiedzi”.
 4. Kroki F0 z jego `implementation.md` §8, jeśli jeszcze nie zrobione: klucz prod z budżetem, kupione kredyty (wymaga ich Zero Data Retention), usuwanie starych `aiProposals`. F10 nie dodaje zmiennych środowiskowych.
 
 ## 9. Zakazy i kiedy zapytać

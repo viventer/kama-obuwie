@@ -1,7 +1,7 @@
 # F12. Zasady AI w panelu
 
-Status: **spec zaakceptowana 2026-12-17**, etap 6 (makieta do akceptacji). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
-Makieta: wariant A (`mockup/zasady-a.html`), do akceptacji. Jeden wariant z wyboru użytkownika.
+Status: **gotowa do implementacji** (spec i makieta A zaakceptowane 2026-12-17, plan wdrożenia do akceptacji). Instrukcja dla agentów: [implementation.md](implementation.md). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
+Makieta: wariant A (`mockup/zasady-a.html`), **zaakceptowana 2026-12-17**. Jeden wariant z wyboru użytkownika, innych nie było.
 
 ## 1. Cel i problem
 
@@ -130,7 +130,7 @@ Zasady zmienia się w panelu, a ustalać ich treść można z agentem w zwykłej
 | Wersja z kodu | nagłówek „Wersja z kodu (jeszcze nie zmieniana w panelu)”, pola wypełnione wartościami początkowymi, historia z jedną pozycją |
 | Nowe pole z kodu | obszar ma wersję w panelu, ale kod dodał pole (np. F5 po F12): przy polu „Z kodu, jeszcze nie zapisane w panelu”. Zapis obszaru zapisuje je razem z resztą |
 | Niezapisane zmiany | znacznik „zmienione” przy polu, „Zapisz” aktywne. Wyjście ze strony albo zmiana obszaru: przeglądarka pyta, czy porzucić zmiany |
-| Za długie pole | licznik na czerwono, „Zapisz” odmawia z komunikatem „Pole „Tytuły” ma 6230 znaków, najwyżej 6000.” |
+| Za długie pole | czerwona ramka karty pola (samo pole tekstowe bez czerwonej ramki), licznik na czerwono, „Zapisz” odmawia z komunikatem „Pole „Tytuły” ma 6230 znaków, najwyżej 6000.” |
 | Zapisywanie | „Zapisz” z kręciołkiem i zablokowane, pola tylko do odczytu do końca zapisu. Drugie kliknięcie albo powtórzona akcja z tą samą treścią i tą samą wersją bazową, gdy ostatnią wersję zapisała ta sama osoba z tą treścią, kończy się sukcesem zamiast konfliktu |
 | Konflikt | ktoś zapisał w międzyczasie: „Ktoś zapisał nowszą wersję (5, Anna, 14:10). Skopiuj swoje zmiany i otwórz obszar ponownie.” Twoje pola zostają na ekranie, zapis jest zablokowany |
 | Błąd zapisu | zwykły błąd akcji panelu, treść zostaje na ekranie |
@@ -253,12 +253,14 @@ Nowa opcja `--rules <plik.json>`: `{ "<pole>": "treść" }` podmienia pola obsza
 | Kto | Co zmienia | Kiedy |
 |---|---|---|
 | **Koordynator F12** | silnik F0 (`rules`, `system(rules)`, odczyt w workerze, `rulesVersion`), rejestr i strona w `src/modules/ai`, akcje zapisu i przywracania, grupa „Ustawienia” w menu, `ai-try --rules`. Przepina gotowe zadania F2, F3, F4 i F5 na `rules` z `_DEFAULT_RULES`, podbija ich `version`, aktualizuje snapshoty | start po scaleniu F5 do `feature/F1-wystawianie` i scaleniu wystawiania do `main`. Gałąź od `main` |
-| **F5** (w budowie albo zaraz) | nic nowego. Pisze `_RULES` i `_FIXED` jak dziś (układ z §3 starej spec). Dobrze, jeśli `_RULES` od razu dzieli na dwie stałe odpowiadające polom `thumbnail` i `inUse` (z tej drugiej korzystają też `F5.sameShot` i `F5.scenes`), ale to nie warunek | bez zmian |
-| **F10** | zamiast `replyRules/main` i strony „Zasady dla AI” używa obszaru `replies` z polami `tone` i `company`. Strona „Szablony odpowiedzi” zostaje. Zadania `F10.reply` i `F10.claim` od razu w układzie z §7.1 | start po F12 w `main` (F10 i tak czeka na etap 3) |
-| **F0 spec** | §5.1, §5.2: pole `rulesVersion`; §7.1: `rules` i `system(rules)`; §7.2: zasady z panelu | przy scaleniu tej spec |
-| **`AGENTS.md` (nowa wersja) §2** | „Prompty są w kodzie…”: reguły stałe w kodzie, zasady stylu w panelu (F12). Wyjątek `ai-try` zostaje | przy scaleniu tej spec |
+| **F5** (w budowie albo zaraz) | nic nowego w kodzie F5. W spec F5 §7 dopisane, które pola panelu dostanie. Pisze `_RULES` i `_FIXED` jak dziś (układ z §3 starej spec). Dobrze, jeśli `_RULES` od razu dzieli na dwie stałe odpowiadające polom `thumbnail` i `inUse` (z tej drugiej korzystają też `F5.sameShot` i `F5.scenes`), ale to nie warunek | bez zmian |
+| **F10** | zamiast `replyRules/main` i strony „Zasady dla AI” używa obszaru `replies` z polami `tone` i `company`. Strona „Szablony odpowiedzi” zostaje. Zadania `F10.reply` i `F10.claim` od razu w układzie z §7.1. Dopisane w spec F10 §3.7, §5, §7, §10 i na początku jej `implementation.md` | start po F12 w `main` (F10 i tak czeka na etap 3) |
+| **F0 spec** | §7.2 i decyzja D22: odsyłacz do kontraktu F12 (`rulesVersion`, `rules`, `system(rules)`) | zrobione 2026-12-17 w tej gałęzi |
+| **`AGENTS.md` (nowa wersja) §2** | reguły stałe w kodzie, zasady stylu w panelu po F12. Wyjątek `ai-try` zostaje | zrobione 2026-12-17 w tej gałęzi |
 | **`wdrozenie.md`** | §3 „Produkcja”: wyjątek dla zmiany zasad przez agenta znika po wdrożeniu F12. Nowa pozycja wdrożenia F12 w etapie 3 albo 4 | orkiestrator |
 | **`docs/architecture.md`** sekcja AI | punkt o `rules` i odczycie zasad | koordynator F12, w kodzie |
+
+Odsyłacze „F12 §4” i „F12 §5” w `wdrozenie.md` §3, decyzji D21 F0 oraz planach F3 i F4 dotyczą poprzedniej wersji tej spec (`ec04a8de`): droga zmiany przez agenta i skrypt próby. Treść skryptu próby jest teraz w §7.4.
 
 Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `replyRules` według swojej spec, a F12 przenosi je do `aiRules/replies` jednym skryptem. To gorsza droga: dwa razy ta sama strona.
 
@@ -315,3 +317,4 @@ Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `
 | 2026-12-17 | Makieta: jeden wariant | użytkownik |
 | 2026-12-17 | P7. Makieta A: obszary w kolumnie po lewej z numerem wersji, pola jedno pod drugim, stały pasek zapisu na dole strony, historia w panelu bocznym (Sheet), komunikat po zapisie jako powiadomienie (sonner) | projektant, do weta |
 | 2026-12-17 | P8. Konflikt ma przyciski „Kopiuj moje zmiany” i „Otwórz ponownie”. Nowe pole z kodu ma też informację nad polami, bo pole może być daleko w dół strony | projektant, do weta |
+| 2026-12-17 | Makieta A zaakceptowana z P7 i P8. Zmiana: przy za długim polu czerwona ramka tylko na karcie, nie na polu tekstowym | użytkownik |

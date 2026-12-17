@@ -127,11 +127,13 @@ Przycisk „Uznaj reklamację” otwiera okno:
 
 ### 3.7. Ustawienia: szablony i zasady
 
-Nowa sekcja panelu „Ustawienia”, do której trafią też ustawienia innych funkcji. Na razie dwie strony, edytowane przez ADMIN i VERIFIED:
+Nowa sekcja panelu „Ustawienia”, do której trafią też ustawienia innych funkcji. Edytowane przez ADMIN i VERIFIED. **Zmiana 2026-12-17 (F12):** strony „Zasady dla AI” nie ma. Zasady odpowiedzi są w „Ustawienia › Zasady AI” (F12), obszar „Odpowiedzi”, pola „Ton i sposób pisania” (`tone`) i „Informacje o firmie” (`company`), z historią wersji. F10 buduje tylko „Szablony odpowiedzi”:
 - **Szablony odpowiedzi:** szablon (nazwa, zakładki, opis dla AI, kiedy go użyć), warianty (nazwa, tekst z polami danych, reguła wyboru z danych albo „wybiera człowiek”). Przy szablonie autor i data zmiany oraz statystyka wariantów, np. „18 z 20 wysłanych bez zmian”.
-- **Zasady dla AI:** lista krótkich zasad, z autorem i datą zmiany.
+- ~~**Zasady dla AI:** lista krótkich zasad, z autorem i datą zmiany.~~ Zastąpione obszarem „Odpowiedzi” w F12.
 
 Edytor podpowiada dostępne pola danych dla danej zakładki i nie zapisze tekstu z nieznanym polem.
+
+Ekran „Zasady dla AI” w makiecie D jest nieaktualny (F12).
 
 ## 4. Stany strony
 
@@ -210,7 +212,7 @@ Klucz ma tylko znaki `A-Za-z0-9_-`, do 200 (wymóg F0). Identyfikator Allegro z 
 Dokumenty zakończonych spraw starszych niż 90 dni usuwa nocne sprzątanie.
 
 **Firestore `replyTemplates/{id}`**: nazwa, zakładki, opis dla AI, warianty (`id`, nazwa, tekst, `selection`: identyfikator reguły z danych albo `HUMAN`, opcjonalnie domyślne odesłanie dla reklamacji), `updatedBy`, `updatedAt`.
-**Firestore `replyRules/main`**: lista zasad (`id`, tekst), `updatedBy`, `updatedAt`.
+~~**Firestore `replyRules/main`**~~: zastąpione przez `aiRules/replies` z F12 (§6).
 **Firestore `replyLog/{id}`**: data, szablon, wariant, wynik (`UNCHANGED`, `EDITED`, `MANUAL`), zakładka, autor. Bez loginu i treści. Podstawa statystyki.
 
 **Redis:** `customerService:summary` (liczniki i 6 pozycji podglądu, zapisywane po każdym pobraniu i każdej zmianie stanu), `customerService:lastSync`, `customerService:opened:{wątek}` (kto ma otwarty wątek, TTL 2 min, odświeżany z przeglądarki).
@@ -263,7 +265,7 @@ Dokumenty zakończonych spraw starszych niż 90 dni usuwa nocne sprzątanie.
 - **Zwracanie się:** „Dzień dobry” bez imienia. Forma „Pan”/„Pani”: (1) z treści wiadomości, gdy kupujący pisze o sobie w formie żeńskiej albo męskiej („kupiłam”); (2) gdy z treści się nie da, z imienia w zamówieniu z listy imion jednoznacznych; (3) inaczej „Państwo”. Przypadki 1 i 2 zawsze mają ostrzeżenie w „Do sprawdzenia” ze źródłem, bo imię w zamówieniu należy do właściciela konta, a pisać może ktoś inny. Formę ustala kod, nie model. Odczyt z treści to świadomy wyjątek od zasady „AI nie zgaduje”, zatwierdzony przez użytkownika. Bez zgadywania z loginu.
 - **Prompt nakazuje pytać, nie zgadywać:** brak informacji w danych, szablonach i zasadach oznacza pytania, nie tekst. Nigdy obietnica zwrotu, rabatu, terminu albo wymiany, której nie ma w zasadach.
 - **Ton** ustalany przed wdrożeniem na próbnych wiadomościach (§11).
-- Ton i sposób pisania w `…_RULES`, reguły stałe w `…_FIXED` ([F12](../F12-instrukcje-ai/spec.md) §3). Informacje o firmie zostają w panelu, w „Zasadach dla AI” (§3.7). Ewentualna próba przez `ai-try` tylko na wymyślonych rozmowach i z kupionymi kredytami (ZDR).
+- Zadania `F10.reply` i `F10.claim` od razu w układzie F12 §7.1: `rules: { area: "replies", fields: { tone, company } }` i `system(rules)`, reguły stałe w `…_FIXED`. Wartość początkowa `company` jest pusta, `tone` powstaje przy ustalaniu tonu. Ewentualna próba przez `ai-try` tylko na wymyślonych rozmowach i z kupionymi kredytami (ZDR).
 - Prompty w plikach zadań, z wersją i testami F0 (`expectPromptSnapshot`, `prompts.lock.json`, bez prawdziwego modelu) na stałych wejściach (jeden przypadek na wariant plus pytanie bez szablonu, próba wstrzyknięcia poleceń w treści wiadomości i brak danych).
 
 ## 8. Szablony na start
@@ -318,7 +320,7 @@ Pomyłki w pakowaniu i zamiany zamówień: bez szablonu, AI pyta.
   - `server/service.ts`: wysyłka, załączniki, uznanie, stany, przypomnienia (każda funkcja bierze `actor` i woła `authorize`);
   - `server/queries.ts`: lista, wątek, podsumowanie wskaźnika.
 - **`src/integrations/allegro`**: klient `/messaging` i `/sale/issues` (nagłówki `beta.v1`).
-- **Ustawienia:** `src/app/admin-panel/settings/reply-templates`, `…/reply-rules`. Szablony w osobnym module albo w `customer-service`, decyzja przy implementacji.
+- **Ustawienia:** `src/app/admin-panel/settings/reply-templates` (zasady: strona F12 `settings/ai-rules`). Szablony w osobnym module albo w `customer-service`, decyzja przy implementacji.
 - **Wskaźnik** obok wskaźnika F9 w layoucie panelu.
 - **Zależności:** F0 (`src/server/ai`: `defineAiTask`, `requestProposal`, `markProposalAccepted`, `untrusted`; `src/modules/ai`: rejestr zadań, `getProposals`, `AiProposalBar`, `useAiProposal`), F9 (`reportTaskFailure`, `reportTaskSuccess`, wskaźnik). Bez nich F10 nie startuje.
 

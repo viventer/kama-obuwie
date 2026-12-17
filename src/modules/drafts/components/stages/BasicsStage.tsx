@@ -13,7 +13,6 @@ import {
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { SizingTableWithId } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
-import { withPurchasePrice } from "@/modules/drafts/prices";
 import type {
   DraftBasics,
   DraftColor,
@@ -177,22 +176,14 @@ export default function BasicsStage(props: StageProps<"basics">) {
           value={basics.purchasePrice}
           disabled={isFieldDisabled(props, "purchasePrice")}
           hint={inherits ? "Podpowiedziana z modelu" : undefined}
-          onChange={(purchasePrice) =>
-            // "Popraw" of the purchase price alone keeps the suggested price, which is locked then.
-            isFieldDisabled(props, "suggestedPrice")
-              ? setBasics({ purchasePrice })
-              : change((current) => ({
-                  ...current,
-                  basics: withPurchasePrice(current.basics, purchasePrice),
-                }))
-          }
+          onChange={(purchasePrice) => setBasics({ purchasePrice })}
         />
         <PriceField
           field="suggestedPrice"
-          label="Cena sugerowana"
+          label="Cena w sklepie stacjonarnym"
           value={basics.suggestedPrice}
           disabled={isFieldDisabled(props, "suggestedPrice")}
-          hint={inherits ? "Podpowiedziana z modelu" : "Wpisze się do ceny POS"}
+          hint={inherits ? "Podpowiedziana z modelu" : undefined}
           error={
             basics.purchasePrice !== null &&
             basics.suggestedPrice !== null &&

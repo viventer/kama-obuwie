@@ -6,13 +6,12 @@ import {
   Clock,
   LoaderCircle,
   Minus,
-  Search,
   Send,
   TriangleAlert,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { repeatedColorNames } from "@/modules/drafts/colors";
@@ -27,7 +26,6 @@ import {
   findPublishBlockers,
   isFieldDisabled,
   isInheritedStage,
-  type PriceChannel,
   STAGE_LABELS,
   type StageField,
   type StageProblem,
@@ -40,7 +38,6 @@ import { focusField } from "../card/focusField";
 import { modelName } from "../card/summaries";
 import { usePublish } from "../result/usePublish";
 import PriceField from "./basics/PriceField";
-import OfferPreview from "./publish/OfferPreview";
 import {
   colorName,
   colorsText,
@@ -52,10 +49,9 @@ import PostponeColor from "./publish/PostponeColor";
 import TermSelect from "./publish/TermSelect";
 import type { StageProps } from "./types";
 
-const PRICES: Array<[channel: PriceChannel, label: string]> = [
+const PRICES: Array<[channel: "AL1" | "DTC", label: string]> = [
   ["AL1", "Allegro"],
   ["DTC", "Sklep"],
-  ["POS", "POS"],
 ];
 
 const LINK = "cursor-pointer text-left underline underline-offset-4";
@@ -64,13 +60,12 @@ const LINK = "cursor-pointer text-left underline underline-offset-4";
 export default function PublishStage(props: StageProps<"publish">) {
   const { draft, context, lists, problems, only, disabled, save } = props;
   const router = useRouter();
-  const [isPreviewed, setIsPreviewed] = useState(false);
   const { offerSettings } = draft;
   const prices = draftPrices(draft);
 
   const change = (patch: Partial<StageData<"publish">>) =>
     void save((current) => ({ ...current, ...patch }));
-  const setPrice = (channel: PriceChannel, value: number | null) =>
+  const setPrice = (channel: "AL1" | "DTC", value: number | null) =>
     void save((current) => ({
       ...current,
       prices: {
@@ -78,7 +73,7 @@ export default function PublishStage(props: StageProps<"publish">) {
         [channel]: value === null ? null : value.toFixed(2),
       },
     }));
-  const priceError = (channel: PriceChannel) =>
+  const priceError = (channel: "AL1" | "DTC") =>
     prices[channel] !== null &&
     problems.some(({ field }) => field === `price:${channel}`)
       ? "Za niska cena, co najmniej 1 zł."
@@ -120,8 +115,9 @@ export default function PublishStage(props: StageProps<"publish">) {
               value={prices[channel] === null ? null : Number(prices[channel])}
               disabled={isFieldDisabled(props, `price:${channel}`)}
               hint={
-                channel === "POS" && offerSettings.prices.POS === undefined
-                  ? "Z ceny sugerowanej"
+                offerSettings.prices[channel] === undefined &&
+                prices[channel] !== null
+                  ? "Cena zakupu × 2,73"
                   : undefined
               }
               error={priceError(channel)}
@@ -162,9 +158,6 @@ export default function PublishStage(props: StageProps<"publish">) {
           <h2 className="font-medium">
             {only ? "Oferty modelu" : "Co powstanie"}
           </h2>
-          <Button variant="outline" onClick={() => setIsPreviewed(true)}>
-            <Search aria-hidden /> Podgląd oferty
-          </Button>
         </div>
         {!only && <Blockers {...props} />}
         <OfferMatrix {...props} />
@@ -176,9 +169,6 @@ export default function PublishStage(props: StageProps<"publish">) {
           />
         )}
       </section>
-      {isPreviewed && (
-        <OfferPreview {...props} onClose={() => setIsPreviewed(false)} />
-      )}
     </div>
   );
 }

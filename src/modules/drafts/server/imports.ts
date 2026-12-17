@@ -187,7 +187,8 @@ const newModel = (
   features: [],
   description: initialDescription(() => crypto.randomUUID()),
   offerSettings: {
-    prices: { AL1: null, DTC: null },
+    // Absent: they follow the purchase price.
+    prices: {},
     addToMerchantCenter: true,
   },
   doneStages: [],
@@ -230,17 +231,12 @@ async function firstOfferSettings(
   // An old product has a list here.
   const offer =
     typeof offerId === "string" ? await getOffer(actor, offerId) : null;
-  const priceOf = (channel: "AL1" | "DTC" | "POS") => {
+  const priceOf = (channel: "AL1" | "DTC") => {
     const price = offer?.initialSellingPrices?.[channel] ?? "";
     return /^\d+(\.\d{1,2})?$/.test(price) ? price : null;
   };
   return {
-    // Without a price POS follows the suggested one.
-    prices: {
-      AL1: priceOf("AL1"),
-      DTC: priceOf("DTC"),
-      POS: priceOf("POS") ?? undefined,
-    },
+    prices: { AL1: priceOf("AL1"), DTC: priceOf("DTC") },
     shippingRateId: offer?.shippingRates?.AL1?.allegroId,
     returnPolicyId: offer?.returnPolicy?.AL1,
     impliedWarrantyId: offer?.impliedWarranty?.AL1,

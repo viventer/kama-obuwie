@@ -237,7 +237,7 @@ describe("approving an import", () => {
         responsibleProducer: "Torven sp. z o.o.",
         description: [{ row: { elements: [{ content: "<p>Opis</p>" }] } }],
         offerSettings: {
-          prices: { AL1: "159.00", DTC: "149.00", POS: "139.00" },
+          prices: { AL1: "159.00", DTC: "149.00" },
         },
         doneStages: ["parameters", "description"],
       },

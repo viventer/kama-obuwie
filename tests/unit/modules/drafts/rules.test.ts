@@ -15,9 +15,8 @@ import {
 import { modelKey } from "@/modules/drafts/modelKey";
 import { changedParameters } from "@/modules/drafts/parameters";
 import { groupByTime } from "@/modules/drafts/photoGroups";
-import { withPurchasePrice } from "@/modules/drafts/prices";
-import type { DraftBasics, DraftSection } from "@/modules/drafts/schemas";
-import { titleLimit } from "@/modules/drafts/stages";
+import type { DraftSection } from "@/modules/drafts/schemas";
+import { draftPrices, titleLimit } from "@/modules/drafts/stages";
 
 const color = (
   name: string,
@@ -265,48 +264,38 @@ describe("description", () => {
   });
 });
 
-describe("withPurchasePrice", () => {
-  const prices = (
+describe("draftPrices", () => {
+  const draftWith = (
     purchasePrice: number | null,
-    suggestedPrice: number | null,
-  ): DraftBasics => ({
-    purchasePrice,
-    suggestedPrice,
-    sizingTableId: "table",
-    stockPerColor: false,
-    stock: {},
+    prices: { AL1?: string | null; DTC?: string | null },
+  ) => ({
+    basics: {
+      purchasePrice,
+      suggestedPrice: 120,
+      sizingTableId: "table",
+      stockPerColor: false,
+      stock: {},
+    },
+    offerSettings: { prices, addToMerchantCenter: true },
   });
 
   it.each([
-    ["fills an empty one", [null, null], 50, [50, 134.99]],
     [
-      "follows one calculated from the previous price",
-      [50, 134.99],
-      60,
-      [60, 164.99],
+      "purchase price × 2.73 for the shop and Allegro",
+      50,
+      {},
+      ["134.99", "134.99"],
     ],
-    ["keeps one changed by hand", [50, 149], 60, [60, 149]],
-    [
-      "clears a calculated one with the purchase price",
-      [50, 134.99],
-      null,
-      [null, null],
-    ],
-    [
-      "keeps one changed by hand when the purchase price is cleared",
-      [50, 149],
-      null,
-      [null, 149],
-    ],
-    ["suggests nothing for a price too low", [null, null], 0, [0, null]],
-  ] as const)(
-    "%s",
-    (_, [purchase, suggested], next, [expectedPurchase, expectedSuggested]) => {
-      const result = withPurchasePrice(prices(purchase, suggested), next);
-      expect([result.purchasePrice, result.suggestedPrice]).toEqual([
-        expectedPurchase,
-        expectedSuggested,
-      ]);
-    },
-  );
+    ["follows a new purchase price", 60, {}, ["164.99", "164.99"]],
+    ["keeps one changed by hand", 60, { AL1: "149.00" }, ["149.00", "164.99"]],
+    ["keeps one cleared by hand", 60, { DTC: null }, ["164.99", null]],
+    ["nothing without a purchase price", null, {}, [null, null]],
+    ["nothing for a price too low", 0, {}, [null, null]],
+  ] as const)("%s", (_, purchase, prices, [AL1, DTC]) => {
+    expect(draftPrices(draftWith(purchase, prices))).toEqual({
+      AL1,
+      DTC,
+      POS: "120",
+    });
+  });
 });

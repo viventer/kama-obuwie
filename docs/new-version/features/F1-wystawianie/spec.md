@@ -55,7 +55,7 @@ Zakres:
 | # | Etap | Co robi użytkownik | Poziom |
 |---|---|---|---|
 | 1 | Zdjęcia | sprawdza wycięcia, podmienia złe, dodaje i usuwa zdjęcia, przenosi je między kolorami, ustala kolejność i miniaturę, opcjonalnie dodaje zdjęcia AI | kolor |
-| 2 | Dane podstawowe | cena zakupu, cena sugerowana, tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
+| 2 | Dane podstawowe | cena zakupu, cena w sklepie stacjonarnym (POS), tabela rozmiarów, dostępność rozmiarów | model, dostępność można rozdzielić na kolory |
 | 3 | Parametry | kategoria i parametry Allegro z pomocą AI, producent odpowiedzialny, cechy produktu, inne informacje. Kolor i kod producenta są już znane, nie podaje się ich ponownie | model |
 | 4 | Tytuł | wybiera lub poprawia propozycję AI, kopiuje pierwszy tytuł do innych kolorów, w razie potrzeby poprawia każdy osobno, sprawdza tytuły Merchant Center | kolor |
 | 5 | Opis | układa sekcje, generuje i akceptuje teksty, wybiera zdjęcia albo importuje opis z innego modelu (niżej) | model |
@@ -131,7 +131,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 
 ### Część C: publikacja
 
-9. **Ceny.** Jedna cena na cały model, osobno dla każdego kanału sprzedaży. Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa”, dopóki nikt jej nie zmienił ręcznie (decyzja z 2026-12-17 w §5), a z niej sama wpisuje się tylko cena POS. Obie można zmienić. Ceny Allegro i sklepu wpisuje się ręcznie. Formularz nie pozwala różnicować ceny według koloru ani rozmiaru. Robi się to po wystawieniu, w edycji oferty.
+9. **Ceny.** Jedna cena na cały model, osobno dla każdego kanału sprzedaży. Cenę w sklepie stacjonarnym (POS, w produkcie `suggestedPrice`) wpisuje się ręcznie w Danych podstawowych. Ceny sklepu i Allegro w Wystawieniu wpisują się same jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa”, dopóki nikt ich nie zmienił ręcznie, i można je zmienić; „Wystaw” je zapisuje, więc późniejsza poprawka ceny zakupu ich nie zmienia (decyzja z 2026-12-17 w §5). Formularz nie pozwala różnicować ceny według koloru ani rozmiaru. Robi się to po wystawieniu, w edycji oferty.
 10. **Podsumowanie.** Podgląd, braki z odnośnikami do etapów i liczba ofert, które powstaną (bez rozmiarów ze stanem 0). Osobno lista rozmiarów, dla których oferta nie powstanie, i ostrzeżenia: kolor z samymi zerami, zamiana producenta odpowiedzialnego. Publikacja jest możliwa, gdy etapy 1–5 są gotowe, co najmniej jeden rozmiar w modelu ma stan większy niż 0, a tabela rozmiarów istnieje na Allegro. Tabela bez odpowiednika na Allegro to brak z odnośnikiem „Popraw tabelę”.
 11. **Publikacja.** Wszystkie kolory z tej wersji roboczej i wszystkie kanały naraz. Kolor, który wstrzymuje resztę, można wcześniej odłożyć do osobnej wersji roboczej (§3). Publikacja to jedna akcja w tle ([F9](../F9-akcje-w-tle/spec.md)): grupa to kolor, element to oferta jednego rozmiaru albo wpis koloru w Merchant Center. Można zamknąć kartę i pracować dalej. Karta modelu i zakładka „Akcje w tle” pokazują tę samą akcję z tymi samymi przyciskami. Karta jest wtedy tylko do odczytu.
     - Rozmiary ze stanem 0 nie są elementami akcji. Karta wymienia je osobno: „Bez oferty, stan 0: 36, 41”.
@@ -313,10 +313,11 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-16 | Zdjęcia wersji roboczych w Storage mogą być publicznie czytelne | użytkownik |
 | 2026-12-17 | Przełącznik „Bez marki” przy marce (import i „Zmień”): ukrywa pole i zapisuje markę „bez marki”, tę samą wartość co w parametrze Allegro i w starych produktach. Model bez marki rozpoznaje się po samym kodzie | użytkownik (odbiór) |
 | 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
-| 2026-12-17 | Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr). Zmiana ceny zakupu przelicza ją, dopóki nikt jej nie zmienił ręcznie (jest pusta albo równa wyliczeniu z poprzedniej ceny zakupu). Zmiana ceny sugerowanej nie zmienia ceny zakupu | użytkownik (odbiór) |
+| 2026-12-17 | Cena sugerowana w Danych podstawowych to „Cena w sklepie stacjonarnym” (POS), wpisywana ręcznie. Ceny sklepu i Allegro w Wystawieniu wpisują się same jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr), dopóki nikt ich nie zmienił ręcznie. Pola POS w Wystawieniu nie ma. „Podgląd oferty” usunięty. Zastępuje wcześniejszą decyzję z tego dnia o automatycznej cenie sugerowanej i decyzję z 2026-12-10 „Cena sugerowana wpisuje się tylko do ceny POS” | użytkownik (odbiór) |
 | 2026-12-17 | W całym panelu przyciski, pola, selecty, comboboksy i przełączniki mają jedną wysokość 32 px (`sm` z shadcn) i tekst 14 px (na wąskim ekranie 16 px, żeby iPhone nie przybliżał). Panel bierze je z `src/components/admin/ui`, sklep zostaje bez zmian | użytkownik (odbiór) |
 | 2026-12-17 | Wysokości pól przyjęte. Rozwijane listy w panelu (selecty, comboboksy, menu, popovery) mają kolor karty, element po najechaniu zostaje niebieski. Lista selecta ma szerokość pola, dłuższa opcja się zawija. Wyjątek: małe pole koloru w imporcie ma szerszą listę | użytkownik (odbiór) |
 | 2026-12-17 | Karta „Parametry”: parametry w dwóch kolumnach obok siebie (na wąskim ekranie w jednej), nazwa nad polem, „(opcjonalny)” w nawiasie obok nazwy. Pola zajmują szerokość kolumny, a przycisk czyszczenia i jednostka stoją za polem, w miejscu zarezerwowanym w każdym wierszu, więc prawe krawędzie pól są w jednej linii | użytkownik (odbiór) |
+| 2026-12-17 | Tooltipy w panelu mają tło i tekst karty (`bg-card`, `text-card-foreground`) i obramowanie w kolorze primary. Bez strzałki: strzałka Radix to wypełniony SVG bez linii obramowania, więc z ramką wyglądałaby na uciętą; popovery i listy panelu też nie mają strzałek. Dymek stoi 4 px od elementu. Sklep zostaje bez zmian | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

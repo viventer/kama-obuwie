@@ -20,7 +20,7 @@ export default function PropertyRow({
   children: React.ReactNode;
 }) {
   return (
-    <div data-field={field} className="flex min-w-0 flex-col gap-3">
+    <div data-field={field} className="flex min-w-0 flex-col gap-2">
       <Label htmlFor={id} className="block text-sm font-normal leading-snug">
         {name}
         {isOptional && (

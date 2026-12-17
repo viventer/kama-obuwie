@@ -231,10 +231,9 @@ const price = z
 
 export const DraftOfferSettingsSchema = z.object({
   prices: z.object({
-    AL1: price,
-    DTC: price,
-    /** Absent: follows the suggested price. Null: somebody cleared it. See `draftPrices`. */
-    POS: price.optional(),
+    /** Absent: the purchase price × 2.73, until somebody changes it. Null: somebody cleared it. See `draftPrices`. */
+    AL1: price.optional(),
+    DTC: price.optional(),
   }),
   /** Ids from Allegro, for AL1. */
   shippingRateId: z.string().optional(),

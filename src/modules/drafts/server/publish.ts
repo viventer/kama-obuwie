@@ -18,6 +18,7 @@ import { variantName } from "../colors";
 import { PUBLICATION_REFUSALS, publicationState } from "../publicationState";
 import type { DraftPublication, ProductDraftWithId } from "../schemas";
 import {
+  draftPrices,
   findPublishBlockers,
   type StageContext,
   type StageProblem,
@@ -215,8 +216,15 @@ async function giveIds(
         "CONFLICT",
         "Ten model zmieniono w innym oknie. Odśwież.",
       );
+    // The shop and Allegro prices stop following the purchase price, so a correction of it after "Wystaw" does not
+    // change live offers.
+    const { AL1, DTC } = draftPrices(ready);
     const next = {
       ...ready,
+      offerSettings: {
+        ...ready.offerSettings,
+        prices: { ...ready.offerSettings.prices, AL1, DTC },
+      },
       publication: { productId, actionId, offers },
       ...written(actor, draft, input.saveId),
     };

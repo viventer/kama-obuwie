@@ -61,8 +61,8 @@ Wybiera się je z listy przy sekcji.
 
 | Polecenie | Co powstaje | Model |
 |---|---|---|
-| Opis sprzedażowy | nagłówek do 60 znaków, 300–500 znaków tekstu w 1–2 akapitach i zdanie z zachętą | Sol |
-| Zalety produktu | nagłówek „Najważniejsze zalety” (wpisuje go kod) i 4–6 zalet do 110 znaków, „cecha – co daje” | Sol |
+| Opis sprzedażowy | nagłówek do 60 znaków, jeden akapit (3–4 zdania, ok. 60–90 słów) i jednozdaniowa zachęta | Sol |
+| Zalety produktu | nagłówek „Najważniejsze zalety” (wpisuje go kod) i wszystkie znaczące zalety, co najmniej 3, w postaci „✅ **Nazwa** opis”: nazwa 1–3 słowa, opis do 12 słów, bez myślnika | Sol |
 | Specyfikacja | AI wybiera 3–6 parametrów i ich kolejność. Nazwy, wartości i jednostki wpisuje kod | Luna |
 | Własne polecenie | nagłówek i tekst według polecenia do 500 znaków, najwyżej ok. 600 znaków, jeśli polecenie nie mówi inaczej | Sol |
 | Popraw obecny tekst | obecny tekst sekcji zmieniony według uwagi do 500 znaków. Jest na liście tylko wtedy, gdy sekcja ma tekst bez zmiennych w klamrach | Sol |
@@ -247,10 +247,11 @@ Pięć zadań, każde z własnym promptem i wersją: `F4.sales`, `F4.advantages`
 - rola, długość i budowa z tabeli poleceń w §3,
 - zasady i zakazy z §3: cechy tylko z danych, bez kolorów, zmiennych, kontaktu, cen, innych produktów i obietnic zdrowotnych,
 - „skóra ekologiczna” to nie „skórzane”,
-- 4–6 przykładów z [wzory-opisow.md](wzory-opisow.md), na stałe w `system`, z uwagą, że ich cechy dotyczą innych butów,
+- zaakceptowane przykłady z wtyczek, których użytkownik używał do opisów (opis botków i 7 zalet kozaków, od 2026-12-17), na stałe w `system`, z uwagą, że ich cechy dotyczą innych butów,
 - unikanie pustych zwrotów z naszych opisów, np. „świetna jakość wykonania”, gdy nic ich nie potwierdza,
 - nagłówek sprzedażowy bez słów, które ukrywają go w sklepie (§2),
-- zdanie z zachętą najwyżej jedno, emoji najwyżej jedno, i to tylko w zachęcie,
+- zdanie z zachętą najwyżej jedno, bez emoji,
+- zasady stylu z wtyczek: zaczynać od sytuacji kupującego, bez zdań „[buty] mają [cechę]”, bez oczywistości („podczas chodzenia”), bez dopowiadania ponad dane („ciepłe” to nie „gęste”), kontekst sezonu i odbiorcy,
 - parametry, cechy, marka, kategoria, teksty sekcji i podobne opisy przez `untrusted`. Własne polecenie i uwaga to polecenie użytkownika.
 
 Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu. Nazwa koloru może się tam znaleźć tylko w tekście, który ktoś już wpisał.
@@ -322,6 +323,13 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 | 2026-12-16 | P4. „Popraw obecny tekst” nie działa na tekście ze zmiennymi, bo AI mogłaby je zgubić. Specyfikację uzupełnia się ponownie albo zmienia ręcznie | projektant, zaakceptowane przez użytkownika |
 | 2026-12-16 | P5. Osiem prawdziwych opisów jest w publicznym repozytorium (`wzory-opisow.md`), część z nazwą marki | projektant, zaakceptowane przez użytkownika |
 | 2026-12-16 | Spec i plan wdrożenia zaakceptowane | użytkownik |
+| 2026-12-17 | Styl według wtyczek, których użytkownik używał do opisów, i najnowszych opisów z produkcji (odczyt 40 ostatnio dodanych produktów, tylko do odczytu): opis sprzedażowy to jeden akapit 60–90 słów i zachęta, bez emoji; zalety „✅ **Nazwa** opis” bez myślnika, nazwa 1–3 słowa, opis do 12 słów. Zastępuje P1 i przykłady z `wzory-opisow.md` | użytkownik |
+| 2026-12-17 | Zalety: wszystkie znaczące, bez górnej granicy, co najmniej 3. Zbędne usuwa się w edytorze | użytkownik |
+| 2026-12-17 | „Kożuch” i „kożuszek” na liście cech, przy których brak pokrycia daje uwagę | użytkownik |
+| 2026-12-17 | Po „Cofnij” przyjęta wersja wraca jako propozycja (w pustej sekcji w polu, inaczej pod tekstem). Do odświeżenia strony, bo serwer zostawia przyjęcie | użytkownik |
+| 2026-12-17 | Domyślna kolejność sekcji nowego wystawienia: specyfikacja, zalety, opis sprzedażowy, jak w ostatnich ofertach. Zmiana w plikach F1, robi ją K2 | użytkownik |
+| 2026-12-17 | AI dopytuje w formularzu przed pisaniem, gdy niepewna cecha zmieniłaby tekst: pytania tak/nie/nie wiem, z wyborem jednej opcji albo otwarte. Projekt i wdrożenie osobno | użytkownik |
+| 2026-12-17 | Ocena tekstów: subagenci piszą według tych samych reguł na butach z produkcji (odczyt za zgodą), po ustaleniu ostatecznych zasad. Bez zakupu kredytów | użytkownik |
 
 ## 11. Ryzyka
 

@@ -79,6 +79,10 @@ export default function DescriptionAi({
       run,
       showToast,
       isShown,
+      onRestored: (sectionIds) => {
+        for (const { handle, sectionId, n } of asked)
+          if (sectionIds.includes(sectionId)) handle.current.restore(n);
+      },
     });
     // Before the button goes, so the focus never falls on the page. It goes also when nothing was accepted, because the
     // texts are in the sections already.

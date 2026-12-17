@@ -96,6 +96,21 @@ Długości to cel w poleceniu dla AI, a nie powód odrzucenia.
 - **Blokada.** Generować i przyjmować może tylko osoba, która edytuje model. Inni widzą teksty bez propozycji i paska.
 - **Bez AI:** nowy kolor wystawionego modelu i poprawka po publikacji.
 
+### Pytania przed pisaniem (projekt 2026-12-17, przed wdrożeniem)
+
+Decyzje użytkownika z 2026-12-17 (§10). Wzór: wtyczki, których używał do opisów. Jeśli brakuje istotnej cechy, a odpowiedź zmieniłaby tekst, wtyczki najpierw o nią pytały.
+
+- **Kiedy.** „Wygeneruj teksty” najpierw robi jedno wywołanie `F4.questions` dla wszystkich sekcji, które ma pisać. Gdy nie ma pytań, od razu generuje sekcje. Gdy są, nad sekcjami pokazuje jeden formularz, a sekcje generuje dopiero po „Zapisz i generuj”. „Generuj tekst” w jednej sekcji dostaje w tym samym wywołaniu tekst albo pytania. Pytania są wtedy w karcie tej sekcji.
+- **Pytania.** Najwyżej 3 naraz, tylko o to, co zmieni tekst, i nigdy o coś, co już jest w danych lub w ustaleniach. Rodzaje:
+  - tak / nie / nie wiem;
+  - wybór jednej opcji (2–5) albo „nie wiem”;
+  - otwarte, gdzie puste pole znaczy „nie wiem”.
+  Przykłady: „Czy ocieplenie jest gęste, czy to cienka warstwa?”, „Zamsz jest naturalny czy syntetyczny?”.
+- **Ustalenia do opisu.** Odpowiedzi zapisują się w szkicu. Lista nad sekcjami pokazuje je jako „temat: odpowiedź”, a każdą można poprawić albo usunąć. Dostają je wszystkie sekcje i kolejne generowania, więc AI nie pyta drugi raz. „Nie wiem” też jest ustaleniem: AI o to nie pyta i tej cechy nie używa. Ustalenia zmieniają tylko opis, nie etap Parametry. Liczą się jako pokrycie przy uwagach „Sprawdź”, tak jak własne polecenie.
+- **Dane (przyjęte przez K2 2026-12-17).** Pole `descriptionFacts` w szkicu: `{ topic ≤ 60 znaków, answer ≤ 300 znaków albo null dla „nie wiem” }[]`, najwyżej 20, w `ProductDraftSchema` z `.default([])`. Jest częścią danych etapu Opis (`StageDataSchemas.description = { description, descriptionFacts }`), więc zapisuje je autozapis karty. Import opisu z innego modelu go nie zmienia (`server/imports.ts`, `fixtures.ts`). Nowy kolor wystawionego modelu go nie potrzebuje, bo nie ma tam AI (K18). Nie trafia do publikacji ani do produktu. Zmiana ustaleń nie cofa „Gotowe” i nie trafia do `findStageProblems`. W poleceniu dla AI odpowiedzi przechodzą przez `untrusted`: to dane od osoby, a nie polecenia.
+- **Kiedy wdrażamy:** czeka na decyzję użytkownika, czy formularz wchodzi przed odbiorem wystawiania, czy osobno po nim. Pyta K2.
+- **Ekran.** Wzorem jest formularz pytań z etapu Parametry. Bez makiety: odbiór na zrzutach z aplikacji.
+
 ## 4. Stany i ekran
 
 Karta sekcji z góry na dół: nazwa, stan i układ (F1), zdjęcie i tekst, propozycja pod tekstem (gdy sekcja ma tekst), wybór polecenia, pasek F0. Sekcja bez pola tekstu (same zdjęcia), tytuł i rozmiarówka nie mają AI.

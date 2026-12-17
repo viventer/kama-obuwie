@@ -63,7 +63,7 @@ function FixtureBar({ fixture }: { fixture: BarFixture }) {
           {(version) => {
             const output = DemoOutputSchema.safeParse(version.output);
             return proposal.state === "ACCEPTED" || !output.success ? null : (
-              <p className="rounded-md border p-3 text-sm">
+              <p className="rounded-xs border p-3 text-sm">
                 {output.data.text}
               </p>
             );

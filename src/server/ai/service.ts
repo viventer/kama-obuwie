@@ -231,7 +231,8 @@ export async function getProposalVersion(
   const [proposal] = await readProposals([subjectKey]);
   const version = proposal?.versions.find((candidate) => candidate.n === n);
   if (!version) throw versionNotFound();
-  return { output: version.output, imagePath: version.imagePath };
+  const { output, imagePath, createdAt } = version;
+  return { output, imagePath, createdAt };
 }
 
 /** The instructions that led to version `n`, the newest first. Empty when it is no correction or is gone. */

@@ -30,7 +30,12 @@ export type AiTaskResult<T = unknown> =
     };
 
 /** What a version holds: the answer of a text task, or the Storage path of the image. */
-export type AiVersionContent = { output: unknown; imagePath: string | null };
+export type AiVersionContent = {
+  output: unknown;
+  imagePath: string | null;
+  /** `getProposalVersion` always gives it: versions are numbered again after 30 days, and it tells them apart. */
+  createdAt?: string;
+};
 
 /** "Popraw": the instruction and the version it is about. A previous image is one more input image. */
 export type AiCorrection = { instruction: string; previous: AiVersionContent };

@@ -16,6 +16,7 @@ import { buildTaskMessage, defineAiTask } from "@/server/ai/task";
 import type { AiTask } from "@/server/ai/types";
 import type { Actor } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
+import { adminDB } from "@/server/firebase";
 import {
   jobOf,
   money,
@@ -197,6 +198,27 @@ describe("rules of AI in a call", () => {
       `Zasady sklepu:\n${advantagesDefault}\nWspólne 2`,
     );
     expect(advantages).not.toContain("Sprzedaż 2");
+  });
+
+  it("a version saved before F12 reads its rulesVersion as null and stays when a new version is written", async () => {
+    await generate(titled, "old", { text: "but" });
+    const ref = adminDB.collection("aiProposals").doc("old");
+    const { versions } = (await ref.get()).data() as {
+      versions: Record<string, unknown>[];
+    };
+    await ref.update({
+      versions: versions.map(({ rulesVersion: _, ...version }) => version),
+    });
+    await generate(titled, "old", { text: "but" });
+    expect(
+      (await stored("old")).versions.map(({ n, rulesVersion }) => ({
+        n,
+        rulesVersion,
+      })),
+    ).toEqual([
+      { n: 1, rulesVersion: null },
+      { n: 2, rulesVersion: 0 },
+    ]);
   });
 
   it("a failed read of the rules ends as an error without calling the model or costing anything (K5)", async () => {

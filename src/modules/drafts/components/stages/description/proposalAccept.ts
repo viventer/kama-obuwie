@@ -44,6 +44,8 @@ export type SectionHandle = {
   /** "Cofnij" took the accepted text back, so the version is a proposal again. */
   restore(n: number): void;
   focus(): void;
+  /** Reads the state of the field, after the automat started its generation. */
+  refresh(): void;
 };
 
 export type ReportSection = (

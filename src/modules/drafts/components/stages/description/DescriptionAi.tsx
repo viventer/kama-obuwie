@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCheck, Sparkles } from "lucide-react";
+import { CheckCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
@@ -99,9 +100,10 @@ export default function DescriptionAi({
   return (
     <>
       {!draft.doneStages.includes("parameters") && (
-        <p className="w-full text-sm text-muted-foreground">
-          Parametry nie są jeszcze gotowe, teksty mogą być mniej trafne.
-        </p>
+        <Alert variant="destructive">
+          <TriangleAlert aria-hidden />
+          Najpierw uzupełnij Parametry, potem bierz się za Opis.
+        </Alert>
       )}
       {canGenerateAll && (
         <Button type="button" onClick={generateAll}>

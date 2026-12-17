@@ -236,8 +236,8 @@ export default function PhotosStage(props: StageProps<"photos">) {
       {withAiThumb.length > 0 && withAiThumb.length < draft.colors.length && (
         <Alert>
           <TriangleAlert aria-hidden />
-          Miniaturkę AI ma tylko: {withAiThumb.map(variantName).join(", ")}.
-          Numery zdjęć w opisie oznaczą przez to inne ujęcia w różnych kolorach.
+          Miniaturkę ma {withAiThumb.length} z {draft.colors.length} kolorów. Te
+          same numery w opisie będą pokazywać różne ujęcia.
         </Alert>
       )}
       <DndContext

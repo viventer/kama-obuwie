@@ -102,7 +102,7 @@ Decyzje użytkownika z odbioru F1 (§10). Wzór pytań: wtyczki, których używa
 
 - **Kiedy rusza.** Po wejściu w etap Opis, gdy Parametry mają „Gotowe”, a osoba trzyma blokadę modelu. Karta zleca jedno wywołanie `F4.questions` i równolegle specyfikację (nie potrzebuje odpowiedzi). Gdy pytań nie ma, od razu powstają zalety i opis sprzedażowy. Gdy są, nad sekcjami jest formularz, a teksty powstają po „Zapisz i generuj”. Wszystko to są zwykłe propozycje: akceptacja, uwagi „Sprawdź” i „Zaakceptuj wszystkie” bez zmian.
 - **Co pomija.** Opis dziedziczony (nowy kolor wystawionego modelu), sekcję, która ma już tekst (wpisany albo zaimportowany), sekcję, która ma jakąkolwiek wersję AI albo właśnie się generuje, oraz sekcje bez polecenia specyfikacji, zalet i opisu sprzedażowego. Przy limicie albo budżecie nic nie startuje, pasek F0 sekcji pokazuje zwykły stan.
-- **Raz.** Pytania nie ruszają drugi raz, gdy ich propozycja już istnieje (klucz `draft_{draftId}_desc_questions`), także po ponownym „Gotowe” w Parametrach. Teksty z automatu serwer pomija po cichu, gdy sekcja ma tekst, wersję albo generowanie, więc drugie okno, odświeżenie i przerwane zlecenie nie płacą drugi raz. Gdy automat nic nie zlecił (np. limit), spróbuje przy kolejnym wejściu. Formularz wraca po odświeżeniu, dopóki na któreś pytanie nie ma ustalenia, a sekcje nie mają wersji.
+- **Raz.** Pytania nie ruszają drugi raz, gdy ich propozycja już istnieje (klucz `draft_{draftId}_descquestions`), także po ponownym „Gotowe” w Parametrach. Teksty z automatu serwer pomija po cichu, gdy sekcja ma tekst, wersję albo generowanie, więc drugie okno, odświeżenie i przerwane zlecenie nie płacą drugi raz. Gdy automat nic nie zlecił (np. limit), spróbuje przy kolejnym wejściu. Formularz wraca po odświeżeniu, dopóki na któreś pytanie nie ma ustalenia, a sekcje nie mają wersji.
 - **Parametry bez „Gotowe”.** Automat nie rusza, bo AI pytałaby o to samo co w Parametrach. Nad sekcjami jest mocne ostrzeżenie (§4). Ręczne generowanie działa.
 - **„Wygeneruj teksty” i „Generuj tekst”** nie zadają pytań. Korzystają z ustaleń, które już są.
 - **Pytania.** Najwyżej 3 naraz, tylko o to, co zmieni tekst zalet albo opisu sprzedażowego, i nigdy o coś, co już jest w danych, w ustaleniach albo widać na zdjęciach. Rodzaje:
@@ -167,7 +167,7 @@ Nowych kolekcji, kluczy Redis ani plików nie ma. Jedyne nowe pole to `descripti
 | Gdzie | Co |
 |---|---|
 | Firestore `aiProposals/draft_{draftId}_desc_{sectionId}` | wersje propozycji sekcji (F0) |
-| Firestore `aiProposals/draft_{draftId}_desc_questions` | pytania przed pisaniem (F0). Jego istnienie znaczy, że automat już ruszył |
+| Firestore `aiProposals/draft_{draftId}_descquestions` | pytania przed pisaniem (F0). Jego istnienie znaczy, że automat już ruszył |
 | Firestore `productDrafts` | przyjęty tekst w `description[].row`, polecenie w `promptId`, zapisane autozapisem F1. „Popraw obecny tekst” nie zmienia `promptId` |
 | Redis `ai:job:{jobId}` | wejście zlecenia, do 10 minut (F0) |
 

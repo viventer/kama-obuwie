@@ -66,7 +66,7 @@ Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
 **Publikacja modelu (`offers.publish`, F1)** jest w `src/modules/offers/server/publication`. Zleca ją `startModelPublication` (`start.ts`), po przygotowaniu wszystkich kolorów w jednej transakcji (`prepare.ts`).
 
-- Element to oferta Allegro jednego rozmiaru (`{offerId}:{rozmiar}`, tylko stan większy niż 0) albo wpis koloru w Merchant Center (`{offerId}:gmc`, czeka, aż model będzie w sklepie). Po pierwszej udanej ofercie model dostaje `done`.
+- Element to oferta Allegro jednego rozmiaru (`{offerId}:{rozmiar}`, tylko stan większy niż 0) albo wpis koloru w Merchant Center (`{offerId}:gmc`, czeka, aż model będzie w sklepie). Po pierwszej udanej ofercie model dostaje `done`. Gdy model nie ma żadnej oferty Allegro i żaden jego rozmiar nie jest już w toku, wpis Merchant Center kończy się od razu błędem danych zamiast ponawiania.
 - **Ofertę rozmiaru tworzy tylko `createMissingSizeOffer`** (`server/allegro/sizeOffers.ts`), także przy zmianie stanu z 0. Blokada w Redis i szukanie po `external.id` przed utworzeniem chronią przed duplikatem, gdy próbę przerwano po wysłaniu. Nie twórz ofert inną drogą.
 - `external.id` powstaje z **zapisanej** sygnatury i SKU oferty. Raz zapisane nie zmieniają się, także po poprawce kodu producenta, inaczej ponowienie nie znalazłoby istniejącej oferty.
 - Po nagłym zatrzymaniu serwera przerwane elementy wznawia dopiero pilnowanie, zwykle po kilkunastu minutach.

@@ -21,7 +21,8 @@ export function publicationState(
 }
 
 export const PUBLICATION_REFUSALS: Record<PublicationState, string> = {
-  publishing: "Model jest publikowany, danych nie można teraz zmienić.",
+  publishing:
+    "Model jest publikowany, danych nie można teraz zmienić. Żeby je poprawić, zatrzymaj publikację („Zatrzymaj” w wyniku publikacji).",
   published: "Część ofert już działa, więc danych modelu nie można tu zmienić.",
   uncertain:
     "Nie wiadomo, czy oferta powstała. Najpierw rozstrzygnij pozycję „Wymaga sprawdzenia” w wyniku publikacji.",

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AllegroError } from "@/integrations/allegro/client";
 import type { ProductWithId } from "@/modules/catalog/schemas";
 import { RetryableError } from "@/server/background-actions/errors";
+import { getActiveItems } from "@/server/background-actions/service";
 import type {
   BackgroundOperation,
   PerformResult,
@@ -21,7 +22,15 @@ import {
 import { addOfferToGmc } from "../gmc/sync";
 import { requireOffer } from "../queries";
 import { dataError, toItemError } from "./fixes";
-import { PUBLICATION_TYPE, parseItemKey, publishModel } from "./model";
+import {
+  hasAllegroOffers,
+  onlyColors,
+  PUBLICATION_TYPE,
+  parseItemKey,
+  pickColorOffers,
+  publishModel,
+  readModelOffers,
+} from "./model";
 
 const PublicationSettingsSchema = z.object({
   productId: z.string().min(1),
@@ -43,6 +52,8 @@ type ModelPublication = BackgroundOperation<typeof PublicationSettingsSchema>;
  * - After every created or found offer `publishModel` puts the model in the shop. Only the first call changes it.
  * - `verify` of a size connects the offer also when its id is saved or its stock is 0: the attempt may have ended
  *   between the id and the stock. It does not know when that attempt was, so one empty search proves nothing.
+ * - Merchant Center waits for the model in the shop. When no Allegro offer of the model exists and no size is still on
+ *   its way, the model will not get there, so the entry fails at once as a data error instead of retrying.
  * - `verify` of Merchant Center always answers "not done", because adding again only replaces the entry. Even a marked
  *   offer may miss the stock sold while it was being added. An attempt cut off by the signal is still "unknown" for the engine, so `confirm` gets such items too and refuses them.
  * - A repeat after an unknown outcome can put a second offer on sale, so a person decides (`repeatRisk`).
@@ -172,6 +183,9 @@ const describe = (allegroId: string, warning?: string): PerformResult => ({
     : {}),
 });
 
+const NO_OFFER =
+  "Nie powstała żadna oferta Allegro, więc modelu nie ma w sklepie.";
+
 /** The entry leads to the page of the product, so the model has to be in the shop first. */
 async function addColorToGmc(
   offerId: string,
@@ -187,7 +201,11 @@ async function addColorToGmc(
     product?.creationStage === "done" &&
     product.offersIds?.[offer.colorVariantName ?? ""] === offerId;
   if (!isInShop) {
-    throw new RetryableError("Modelu nie ma jeszcze w sklepie.");
+    if (!product || (await mayReachShop(product, settings))) {
+      throw new RetryableError("Modelu nie ma jeszcze w sklepie.");
+    }
+    // "Ponów" of this entry after the fix of the offers adds it.
+    throw await dataError(NO_OFFER, "offer", { offerId, ...settings });
   }
   try {
     await addOfferToGmc(offer, signal);
@@ -201,6 +219,32 @@ async function addColorToGmc(
     });
   }
   return GMC_RESULT;
+}
+
+/**
+ * Whether an Allegro offer of the model exists or a size of its colors is still on its way (waits, runs, retries or
+ * waits for a check, in any action). The engine saves the offer id before it releases the size, so the locks are read
+ * before the offers: a size that ends in between is then seen in its offer.
+ */
+async function mayReachShop(
+  product: ProductWithId,
+  { productId, colors }: z.infer<typeof PublicationSettingsSchema>,
+): Promise<boolean> {
+  const active = Object.keys(await getActiveItems(PUBLICATION_TYPE));
+  const offers = [
+    ...pickColorOffers(
+      onlyColors(product, colors),
+      await readModelOffers(productId),
+    ).values(),
+  ];
+  const ids = new Set(offers.map(({ id }) => id));
+  return (
+    offers.some(hasAllegroOffers) ||
+    active.some((key) => {
+      const { offerId, size } = parseItemKey(key);
+      return size !== null && ids.has(offerId);
+    })
+  );
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

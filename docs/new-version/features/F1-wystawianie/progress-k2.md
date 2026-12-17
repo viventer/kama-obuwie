@@ -103,11 +103,11 @@ Odstępstwa od makiety: na liście „Co dalej” wskazuje etap bez pierwszego b
 
 ## Pytania do właściciela, zebrane
 
-1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie.
-2. Allegro może odrzucić sam kolor (w słowniku kategorii nie ma wybranej wartości). „Popraw” prowadzi wtedy do Parametrów, gdzie koloru nie ma, a „Zmień” jest zablokowane od pierwszego „Wystaw”, także gdy nic nie powstało. Zostaje zmiana kategorii albo usunięcie wersji i praca od nowa. Rekomendacja: odblokować „Zmień”, dopóki nie powstała żadna oferta, i tam kierować „Popraw”.
+1. „Cofnij” w imporcie: cofnięcie dodania plików usuwa całą dodaną sesję z importu i nie ma ponowienia. Tak jest w makiecie. Rekomendacja: dodawania plików nie cofać, usuwać je ręcznie. **Odpowiedź (2026-12-17): zostaje jak w makiecie.**
+2. Allegro może odrzucić sam kolor (w słowniku kategorii nie ma wybranej wartości). „Popraw” prowadzi wtedy do Parametrów, gdzie koloru nie ma, a „Zmień” jest zablokowane od pierwszego „Wystaw”, także gdy nic nie powstało. Zostaje zmiana kategorii albo usunięcie wersji i praca od nowa. Rekomendacja: odblokować „Zmień”, dopóki nie powstała żadna oferta, i tam kierować „Popraw”. **Odpowiedź (2026-12-17): bez zmian, Allegro nie odrzuca koloru.**
 3. F4: (zadane też w wątku F4, który prześle odpowiedź) po „Cofnij” w pustej sekcji pasek pokazuje „Zaakceptowano”, a tekst wraca tylko przez płatne „Generuj ponownie”. W F3 właściciel zgodził się na taki pasek, ale tam propozycje nadal widać i można je wybrać. Rekomendacja: po „Cofnij” pokazać propozycję znowu.
 4. F4: (zadane też w wątku F4, który prześle odpowiedź) uwagi „Sprawdź” nie łapią słowa „kożuch”. Rekomendacja: dodać, bo to nazwa materiału.
-5. Ikony paska edytora opisu są prawie niewidoczne w ciemnym motywie, także przy edycji wystawionego produktu. Rekomendacja: poprawić razem z Ctrl+Z, bo to ten sam plik.
+5. Ikony paska edytora opisu są prawie niewidoczne w ciemnym motywie, także przy edycji wystawionego produktu. Rekomendacja: poprawić razem z Ctrl+Z, bo to ten sam plik. **Odpowiedź (2026-12-17): poprawić. Poprawione w `globals.css`, osobno od Ctrl+Z.**
 
 ## Do potwierdzenia przez właściciela
 

@@ -3,8 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // AGENTS.md is written by hand; by default Next.js adds its own agent instructions to it.
   agentRules: false,
-  // Dev stacks are opened through https://<slug>-dev.kama-obuwie.pl (scripts/dev-stack.sh).
-  allowedDevOrigins: ["*.kama-obuwie.pl"],
+  // Dev stacks are opened through https://<slug>-dev.kama-obuwie.pl (scripts/dev-stack.sh)
+  // or the DevBucket address in DEV_HOST (devbucket.json).
+  allowedDevOrigins: [
+    "*.kama-obuwie.pl",
+    ...(process.env.DEV_HOST ? [process.env.DEV_HOST] : []),
+  ],
   images: {
     unoptimized: true,
     formats: ["image/avif", "image/webp"],

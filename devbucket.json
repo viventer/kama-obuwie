@@ -1,0 +1,138 @@
+{
+  "$schema": "./.devbucket/schema.json",
+  "version": 1,
+  "project": "kama-obuwie",
+  "mainBranch": "main",
+  "mergeTarget": "local",
+  "branchPrefixes": ["t3/", "feature/", "fix/", "chore/", "docs/"],
+  "compose": ["compose.devbucket.yaml"],
+  "services": {
+    "app": { "ports": { "web": 3000 }, "memory": "4g" },
+    "redis": { "memory": "128m" },
+    "redis-http": { "memory": "192m" },
+    "qstash": { "ports": { "qstash": 8080 }, "memory": "256m" }
+  },
+  "web": "web",
+  "typicalMemory": "3g",
+  "address": { "mode": "local" },
+  "env": {
+    "source": ".env.dev",
+    "files": [
+      {
+        "path": ".env.local",
+        "copy": ["*"],
+        "set": {
+          "NEXT_PUBLIC_BASE_URL": "{{url}}",
+          "DEV_HOST": "{{host}}",
+          "FIREBASE_CLIENT_EMAIL": "{{source.NEXT_PUBLIC_FIREBASE_CLIENT_EMAIL}}",
+          "FIRESTORE_DATABASE_ID": "",
+          "EMAIL_NONPROD_RECIPIENT": "delivered@resend.dev",
+          "UPSTASH_REDIS_URL": "http://127.0.0.1:9",
+          "UPSTASH_REDIS_TOKEN": "dev-stack-redis-token",
+          "QSTASH_URL": "http://127.0.0.1:{{port.qstash}}",
+          "QSTASH_TOKEN": "eyJVc2VySUQiOiJkZWZhdWx0VXNlciIsIlBhc3N3b3JkIjoiZGVmYXVsdFBhc3N3b3JkIn0=",
+          "QSTASH_CURRENT_SIGNING_KEY": "sig_7kYjw48mhY7kAjqNGcy6cr29RJ6r",
+          "QSTASH_NEXT_SIGNING_KEY": "sig_5ZB6DVzB1wjE8S6rZ7eenA8Pdnhs"
+        }
+      }
+    ]
+  },
+  "guard": [
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+      "equals": "kama-obuwie-ap"
+    },
+    {
+      "file": ".env.local",
+      "key": "FIREBASE_CLIENT_EMAIL",
+      "matches": "@kama-obuwie-ap\\.iam\\.gserviceaccount\\.com$"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET",
+      "matches": "^kama-obuwie-ap\\."
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+      "matches": "^kama-obuwie-ap\\."
+    },
+    {
+      "file": ".env.local",
+      "key": "FIRESTORE_DATABASE_ID",
+      "matches": "^(e2e-[a-z0-9-]+)?$"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_NODE_ENV",
+      "notMatches": "^production$"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_ALLEGRO_BASE_URL",
+      "matches": "^https://([a-z0-9-]+\\.)*allegrosandbox\\.pl(/|$)"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_ALLEGRO_API_BASE_URL",
+      "matches": "^https://([a-z0-9-]+\\.)*allegrosandbox\\.pl(/|$)"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_P24_BASE_URL",
+      "matches": "^https://sandbox\\.przelewy24\\.pl(/|$)"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_P24_API_BASE_URL",
+      "matches": "^https://sandbox\\.przelewy24\\.pl(/|$)"
+    },
+    {
+      "file": ".env.local",
+      "key": "NEXT_PUBLIC_INPOST_API_BASE_URL",
+      "matches": "^$|^https://sandbox-"
+    },
+    {
+      "file": ".env.local",
+      "key": "EMAIL_NONPROD_RECIPIENT",
+      "matches": "@resend\\.dev$"
+    },
+    {
+      "file": ".env.local",
+      "key": "UPSTASH_REDIS_URL",
+      "notMatches": "upstash\\.io"
+    },
+    {
+      "file": ".env.local",
+      "key": "QSTASH_URL",
+      "matches": "^http://127\\.0\\.0\\.1:\\d+$"
+    },
+    { "service": "app", "key": "DEV_STACK", "equals": "1" },
+    {
+      "service": "app",
+      "key": "UPSTASH_REDIS_URL",
+      "equals": "http://redis-http:80"
+    },
+    { "service": "app", "key": "QSTASH_URL", "equals": "http://qstash:8080" }
+  ],
+  "hooks": {
+    "setup": {
+      "run": ["bash", "scripts/devbucket/setup.sh"],
+      "timeout": "10m"
+    },
+    "beforeUp": {
+      "run": ["bash", "scripts/devbucket/hook.sh", "beforeUp"],
+      "timeout": "35m"
+    },
+    "addressChanged": {
+      "run": ["bash", "scripts/devbucket/hook.sh", "addressChanged"],
+      "timeout": "5m"
+    },
+    "destroy": {
+      "run": ["bash", "scripts/devbucket/hook.sh", "destroy"],
+      "timeout": "10m"
+    }
+  },
+  "agent": { "autoStart": false }
+}

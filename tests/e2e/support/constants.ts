@@ -26,7 +26,7 @@ function required(
   const value = env[key];
   if (!value)
     throw new Error(
-      `${file} has no ${key}. Run scripts/dev-stack.sh up --own-db first.`,
+      `${file} has no ${key}. Run devbucket up (or scripts/dev-stack.sh up --own-db) first.`,
     );
   return value;
 }
@@ -35,7 +35,8 @@ const stackEnv = readEnvFile(".env");
 const localEnv = readEnvFile(".env.local");
 
 export const PROJECT_ID = "kama-obuwie-ap";
-export const BASE_URL = `http://localhost:${required(stackEnv, "APP_PORT", ".env")}`;
+// APP_PORT comes from scripts/dev-stack.sh, DEVBUCKET_PORT_WEB from DevBucket.
+export const BASE_URL = `http://localhost:${stackEnv.APP_PORT || required(stackEnv, "DEVBUCKET_PORT_WEB", ".env")}`;
 export const COMPOSE_PROJECT = required(
   stackEnv,
   "COMPOSE_PROJECT_NAME",

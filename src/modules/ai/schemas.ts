@@ -41,16 +41,21 @@ export type DemoField = { subjectKey: string; text: string; note: string };
 // ---------- "Ustawienia › Zasady AI" (F12) ----------
 
 /**
- * "Zapisz": the whole area, every field shown on the page. `baseVersion` is the version on the screen (0 = from code);
+ * "Zapisz": the whole area, every field shown on the page (a missing one is refused by `saveAiRules`). `baseVersion` is the version on the screen (0 = from code);
  * a newer one in the database is a conflict. An empty `note` means none.
  */
 export const SaveAiRulesSchema = z.object({
   area: AiRulesAreaSchema,
   baseVersion: z.number().int().nonnegative(),
-  fields: z.record(
-    z.string().min(1).max(100),
-    z.string().max(AI_RULES_FIELD_MAX),
-  ),
+  // The limit of a field is checked by `saveAiRules`, which names the field. Only the whole size is capped here.
+  fields: z
+    .record(z.string().min(1).max(100), z.string())
+    .refine((fields) => Object.keys(fields).length <= 20)
+    .refine(
+      (fields) =>
+        Object.values(fields).reduce((sum, value) => sum + value.length, 0) <=
+        20 * AI_RULES_FIELD_MAX,
+    ),
   note: z.string().trim().max(AI_RULES_NOTE_MAX),
 });
 

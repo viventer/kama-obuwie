@@ -34,9 +34,16 @@ async function sumOf(
   const { docs } = await query.select("costUsd").get();
   return {
     costMicroUsd: docs.reduce(
-      (sum, doc) => sum + toMicroUsd((doc.data() as AiUsage).costUsd),
+      (sum, doc) =>
+        sum + toMicroUsd((doc.data() as Pick<AiUsage, "costUsd">).costUsd),
       0,
     ),
     calls: docs.length,
   };
+}
+
+/** A stored entry as the types say: entries written before F12 have no `rulesVersion`. */
+export function storedUsage(data: FirebaseFirestore.DocumentData): AiUsage {
+  const entry = data as AiUsage;
+  return { ...entry, rulesVersion: entry.rulesVersion ?? null };
 }

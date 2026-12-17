@@ -41,7 +41,8 @@ export const AiErrorReasonSchema = z.enum([
 
 /**
  * The version of `aiRules/{area}` the call used (F12 spec §6.3): 0 for the defaults from code, null for a task without
- * rules. Old entries have no field, so it reads as null and a rewritten document gets it.
+ * rules. Entries saved before F12 have no field: `storedProposal` and `storedUsage` read it as null, and a rewritten
+ * proposal document gets it.
  */
 const RulesVersionUsedSchema = z
   .number()

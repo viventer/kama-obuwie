@@ -38,6 +38,7 @@ export {
 export {
   acceptAiPhoto,
   confirmAiPhoto,
+  dismissPhotoError,
   generatePhoto,
   suggestScenes,
 } from "./photoAi";

@@ -2,6 +2,7 @@ import "server-only";
 
 import { ensureAiMetadata, hasAiMetadata } from "@/lib/aiImageMetadata";
 import {
+  dismissError,
   getProposalVersion,
   markProposalAccepted,
   requestProposal,
@@ -14,6 +15,7 @@ import type { PhotoType } from "../action-schemas";
 import {
   type AcceptAiPhotoInput,
   aiPhotoId,
+  type DismissPhotoErrorInput,
   type GeneratePhotoInput,
   PhotoProposalOutputSchema,
   type PhotoRequest,
@@ -309,4 +311,14 @@ export async function confirmAiPhoto(
       "Zdjęcia nie ma w tym kolorze. Zaakceptuj je jeszcze raz.",
     );
   await markProposalAccepted(actor, subjectKey, input.n, { edited: false });
+}
+
+/** "Anuluj" on the tile "Nie udało się": the field shows what it had before the failed generation (`dismissError`). */
+export async function dismissPhotoError(
+  actor: Actor,
+  { draftId, colorId, kind }: DismissPhotoErrorInput,
+): Promise<void> {
+  authorize(actor, "panel.access");
+  await readColor(actor, draftId, colorId);
+  await dismissError(actor, photoSubjectKey(draftId, colorId, kind));
 }

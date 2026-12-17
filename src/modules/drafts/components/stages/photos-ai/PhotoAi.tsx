@@ -4,10 +4,17 @@ import { CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useAiProposal } from "@/modules/ai/hooks/useAiProposal";
+import { useRunAction } from "@/hooks/useRunAction";
+import {
+  type AiProposalControls,
+  useAiProposal,
+} from "@/modules/ai/hooks/useAiProposal";
 import { useFirstRead } from "@/modules/ai/hooks/useFirstRead";
 import { getCategoryDisplayName } from "@/modules/catalog/categories";
-import { generatePhotoAction } from "@/modules/drafts/actions";
+import {
+  dismissPhotoErrorAction,
+  generatePhotoAction,
+} from "@/modules/drafts/actions";
 import { variantName } from "@/modules/drafts/colors";
 import {
   defaultShoeText,
@@ -101,6 +108,7 @@ function useKindProposal(
     },
   });
   const isReading = useFirstRead(proposal, () => changedHere.has(subjectKey));
+  const dismiss = useDismiss(draft.id, color.id, kind, proposal);
 
   const category = lists.categories.find(({ id }) => id === draft.categoryId);
   const usable = color.photoIds.filter((id) => {
@@ -131,6 +139,7 @@ function useKindProposal(
     data,
     usable,
     base,
+    dismiss,
     // A version moved to another color is decided too.
     isPending: isPending(
       subjectKey,
@@ -141,6 +150,54 @@ function useKindProposal(
 }
 
 export type KindProposal = ReturnType<typeof useKindProposal>;
+
+/**
+ * "Anuluj" on the tile "Nie udało się". The button goes with the error, so the focus moves to the tile that stays or to
+ * "Dodaj z AI" of this kind, unless it is already somewhere else.
+ */
+function useDismiss(
+  draftId: string,
+  colorId: string,
+  kind: PhotoKind,
+  proposal: AiProposalControls,
+) {
+  const run = useRunAction();
+  const [isDismissing, setIsDismissing] = useState(false);
+  // A second click comes before the render that shows the first one.
+  const dismissing = useRef(false);
+  const refocus = useRef(false);
+  const { state } = proposal;
+
+  useEffect(() => {
+    if (!refocus.current || state === "ERROR") return;
+    refocus.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const place = `${colorId} ${kind}`;
+    (
+      document.querySelector<HTMLElement>(`[data-ai-tile="${place}"]`) ||
+      document.querySelector<HTMLElement>(`[data-ai-add="${place}"]`)
+    )?.focus();
+  }, [state, colorId, kind]);
+
+  return {
+    isDismissing,
+    async run() {
+      if (dismissing.current) return;
+      dismissing.current = true;
+      setIsDismissing(true);
+      const done = await run(
+        dismissPhotoErrorAction({ draftId, colorId, kind }),
+      );
+      if (done) {
+        refocus.current = true;
+        proposal.refresh();
+      }
+      dismissing.current = false;
+      setIsDismissing(false);
+    },
+  };
+}
 
 function ColorAi(props: ColorProps) {
   const { color, shared } = props;
@@ -218,9 +275,9 @@ function ColorAi(props: ColorProps) {
   );
 }
 
-/** "Tworzę", "Nie udało się" or "Do akceptacji". Nothing when the proposal is accepted or there is none. */
+/** "Tworzę", "Nie udało się" with "Anuluj", or "Do akceptacji". Nothing when the proposal is accepted or there is none. */
 function ProposalTile({
-  item: { kind, proposal, isPending },
+  item: { kind, proposal, isPending, dismiss },
   colorId,
   colorName,
   onOpen,
@@ -258,6 +315,18 @@ function ProposalTile({
             <CircleAlert aria-hidden className="size-4 text-destructive" />
           )}
           {text}
+          {!isMaking && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="pointer-events-auto h-6 px-2 text-xs aria-disabled:opacity-50"
+              aria-label={`Anuluj: ${label}, ${colorName}`}
+              aria-disabled={dismiss.isDismissing || undefined}
+              onClick={dismiss.run}
+            >
+              Anuluj
+            </Button>
+          )}
         </span>
       ) : (
         <Badge className="pointer-events-none absolute bottom-1 left-1">

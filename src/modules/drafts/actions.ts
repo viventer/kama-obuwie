@@ -29,6 +29,7 @@ import {
 } from "./descriptionProposal";
 import {
   AcceptAiPhotoSchema,
+  DismissPhotoErrorSchema,
   GeneratePhotoSchema,
   SuggestScenesSchema,
 } from "./photoProposal";
@@ -48,6 +49,7 @@ import {
   deleteDraft,
   deleteImport,
   discardFix,
+  dismissPhotoError,
   findExistingModels,
   generateDescription,
   generateParameters,
@@ -267,6 +269,12 @@ export const confirmAiPhotoAction = createAction(
     await confirmAiPhoto(actor, input);
     refresh();
   },
+);
+
+export const dismissPhotoErrorAction = createAction(
+  "drafts.dismissPhotoError",
+  DismissPhotoErrorSchema,
+  dismissPhotoError,
 );
 
 // ---------- Publication ----------

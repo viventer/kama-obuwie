@@ -22,6 +22,7 @@ import {
   needsRequest,
   parameterFacts,
   plainTextOf,
+  rewriteTextOf,
   type SpecificationInput,
   sameText,
   sectionHtml,
@@ -165,7 +166,7 @@ export async function generateDescription(
     // In a correction the section may have lost its text, or got variables, since the version was made.
     currentText:
       command === "rewrite" && canRewrite(section)
-        ? plainTextOf(content)
+        ? rewriteTextOf(content)
         : null,
     otherTexts: otherTextsOf(draft.description, section.id),
     similarTexts: similar

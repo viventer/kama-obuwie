@@ -126,7 +126,12 @@ export const ADVANTAGES_HEADING = "Najważniejsze zalety";
 const CHECKMARK = "✅";
 
 const tidy = (text: string): string =>
-  text.normalize("NFC").replaceAll(CHECKMARK, "").replace(/\s+/g, " ").trim();
+  text
+    .normalize("NFC")
+    .replaceAll(CHECKMARK, "")
+    .replaceAll("**", "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** The saved version also knows its command and request. The schema sent to the model does not change. */
 export const textOutput = (command: TextCommand, request: string) =>
@@ -194,7 +199,7 @@ export function sectionHtml(
         if (type === "PARAGRAPH") return `<p>${escapeHtml(text)}</p>`;
         const bold = lead && `<strong>${escapeHtml(lead)}</strong>`;
         const parts = [bold, escapeHtml(text)].filter(Boolean);
-        return `<p>${CHECKMARK} ${parts.join(" – ")}</p>`;
+        return `<p>${CHECKMARK} ${parts.join(" ")}</p>`;
       })
       .join("")
   );
@@ -215,6 +220,10 @@ export const plainTextOf = (html: string): string =>
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter(Boolean)
     .join("\n");
+
+/** The text to correct, for the model: the bold name of an advantage is between `**`, so it can tell where it ends. */
+export const rewriteTextOf = (html: string): string =>
+  plainTextOf(html.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, "**$2**"));
 
 /** The editor may write the same text with other tags. */
 export const sameText = (a: string, b: string): boolean =>
@@ -341,6 +350,7 @@ const FEATURES = [
   "wodoodporn",
   "nieprzemak",
   "ociepl",
+  "kożus|kożuch",
   "anty-?pośl",
   "polsk",
   "zdrowotn",

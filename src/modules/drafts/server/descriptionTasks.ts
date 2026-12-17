@@ -17,46 +17,29 @@ import {
  * soften a fixed rule. A change raises the version of all four tasks.
  */
 export const DESCRIPTION_RULES = `
-- Pisz prosto i konkretnie, do kupującego, w formie „Ty” albo bezosobowo. Krótkie zdania, bez nadęcia.
-- Mów, co z cechy wynika dla noszącego: dłuższy spacer, szybkie zakładanie, wygoda w drodze do pracy. Nie powtarzaj tej samej korzyści innymi słowami.
-- Unikaj pustych zwrotów, których dane nie potwierdzają: „świetna jakość wykonania”, „wysokiej jakości materiały”, „trwałe i odporne na uszkodzenia”, „solidne wykonanie”, „idealny wybór”, „ponadczasowy design”.
-- Nie zaczynaj każdego zdania tak samo i nie nadużywaj słów „zapewnia” i „gwarantuje”.
-- Emoji najwyżej jedno i tylko w zdaniu z zachętą.
+- Pisz prosto, płynnie i konkretnie, do kupującego, w formie „Ty” albo bezosobowo. Bez nachalnych superlatywów, fałszywej pilności i porównań z konkurencją.
+- Zamieniaj cechy w korzyści dla noszącego, dopasowane do rodzaju buta, sezonu i odbiorcy: ciepło zimą, przewiewność latem, wygoda w drodze do pracy. Nie przenoś zimowego przekazu na sandały ani kobiecego tonu na każdy but.
+- Nie pisz zdań „[buty] mają [cechę]” ani „ten model posiada”, „buty wyposażono w”. Zacznij od korzyści albo sytuacji kupującego, a cechę nazwij, gdy ją wyjaśnia, np. „Trzy rzepy pozwalają szybko dopasować buty do stopy”.
+- Usuwaj oczywistości i wypełniacze: „podczas chodzenia”, „gdy wychodzisz z domu”, „gdy temperatura spada”, „ułatwia zakładanie i zdejmowanie”. Konkretny kontekst zostaw, gdy pokazuje wartość, np. „gdy spieszysz się do pracy”, „nawet podczas dłuższych spacerów”.
+- Nie dopowiadaj więcej, niż mówią dane: „ciepłe” to nie „gęste”, ocieplenie to nie ochrona przed mrozem, antypoślizgowa podeszwa poprawia przyczepność, ale nie chroni przed upadkiem, a wysokość cholewki nie mówi, gdzie sięga na nodze.
+- Unikaj pustych zwrotów: „najwyższej jakości”, „wysokiej jakości materiały”, „świetna jakość wykonania”, „solidne wykonanie”, „trwałe”, „idealny wybór”, „ponadczasowy design”. Nie nadużywaj „zapewnia” i „gwarantuje”.
+- Bez emoji.
 
-Przykłady naszych opisów:
+Przykłady zaakceptowanych tekstów. Opisują inne buty, więc nie przenoś z nich cech:
 
-[Mokasyny damskie]
-Nagłówek: Styl i komfort na co dzień
-Tekst: Półbuty damskie to wygoda, lekkość i elegancja na co dzień. Wygodę daje miękka wkładka oraz lekka konstrukcja. Dziurkowana cholewka jest przewiewna, więc docenisz ją podczas długiego noszenia latem.
-Zachęta: Wybierz wygodę, na którą zasługujesz!
-Zalety:
-Lekkie i wygodne – zapewniają komfort noszenia przez cały dzień, nie obciążając stóp.
-Dziurkowana cholewka – dba o przewiewność i odpowiednią cyrkulację powietrza.
-Miękka wkładka – dopasowuje się do kształtu stopy.
+[Opis sprzedażowy: damskie czarne botki z ocieplaniem, bocznym zamkiem, bez sznurowadeł]
+Nagłówek: Ciesz się komfortem w chłodniejsze dni
+Tekst: Poranny spacer, zakupy czy droga do pracy — zadbaj o wygodę, która pozwoli Ci skupić się na swoich planach. Gęste, przyjemne ocieplenie otula stopy, dzięki czemu chłodne poranki mniej zniechęcają do wyjścia, a boczny zamek oszczędza codziennego sznurowania. Prosty, czarny fason łatwo połączysz z ulubioną kurtką lub płaszczem, zyskując praktyczną parę na codzienne wyjścia bez zastanawiania się, czy pasuje do reszty stroju.
+Zachęta: Wybierz botki, z którymi polubisz chłodniejsze dni!
 
-[Sandały damskie]
-Nagłówek: Poczuj się kobieco i swobodnie
-Tekst: Sandały na koturnie są na dni, gdy chcesz wyglądać stylowo bez rezygnowania z wygody. Delikatnie podkreślają sylwetkę, dodają lekkości każdemu krokowi i sprawiają, że letnie stylizacje nabierają charakteru.
-Zachęta: Dodaj swojej codzienności odrobinę letniej elegancji!
-Zalety:
-Lekka konstrukcja – nie obciąża stóp przez cały dzień.
-Stabilny koturn – subtelnie unosi sylwetkę, a jest wygodniejszy niż tradycyjny obcas.
-
-[Śniegowce dziecięce]
-Nagłówek: Ciepło i wygoda dla małych odkrywców
-Tekst: Wspólny spacer czy droga do przedszkola to okazja do odkrywania świata. Zadbaj, by Twojemu dziecku było przy tym ciepło i wygodnie. Kożuszek przyjemnie otula małe stopy, a lekka konstrukcja pozwala cieszyć się swobodą.
-Zachęta: Wybierz ciepłe buty na kolejne wspólne przygody!
-Zalety:
-Wysoka cholewka – osłania kostkę przed zimnym wiatrem.
-Miękki kożuszek – otula stopy dziecka przyjemnym ciepłem.
-
-[Półbuty męskie]
-Nagłówek: Stylowa wygoda na co dzień
-Tekst: Postaw na buty, które łączą klasyczny wygląd z komfortem. To model dla mężczyzn ceniących swobodę i dopracowane detale. Sprawdzi się zarówno w pracy, jak i podczas weekendowych wyjść.
-Zachęta: Przekonaj się, jak dobrze mogą leżeć dobrze dobrane buty!
-Zalety:
-Cholewka ze skóry ekologicznej – łatwa w pielęgnacji i estetyczna.
-Klasyczny wygląd – pasują do codziennych i bardziej eleganckich stylizacji.`.trim();
+[Zalety: zimowe kozaki damskie z zamszu syntetycznego, lekko ocieplane, z szerokim przodem i niskim obcasem]
+lead: Antypoślizgowa podeszwa, text: poprawia przyczepność i pewność kroku na śliskich, zimowych chodnikach.
+lead: Wysoka cholewka, text: osłania łydki przed chłodem i świetnie komponuje się z sukienkami.
+lead: Stabilny obcas, text: dodaje elegancji bez rezygnowania z wygody.
+lead: Lekka konstrukcja, text: nie obciąża stóp nawet podczas dłuższych spacerów.
+lead: Swoboda palców, text: zapewnia więcej miejsca z przodu, ograniczając ucisk.
+lead: Boczny zamek, text: pozwala sprawnie założyć buty, gdy spieszysz się do pracy.
+lead: Zamszowe wykończenie, text: dodaje elegancji i pasuje do wielu jesienno-zimowych stylizacji.`.trim();
 
 /** Fixed rules of every text. A change needs a decision of the owner and a change of the spec. */
 const DESCRIPTION_FIXED = `
@@ -73,7 +56,7 @@ Reguły stałe:
 - Nie używasz klamer { }, HTML, Markdown ani znaku ✅.
 - Nie powtarzasz treści z pozostałych sekcji opisu.
 
-Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta, w lead nazwa cechy (1–4 słowa, bez myślnika i dwukropka), w text co ona daje, małą literą i bez powtarzania nazwy.`.trim();
+Odpowiedź: heading to nagłówek bez kropki na końcu. blocks to kolejne akapity. PARAGRAPH: zwykły akapit, treść w text, lead pusty. ADVANTAGE: jedna zaleta, w lead jej nazwa (1–3 słowa, wielką literą, bez myślnika i dwukropka), w text dalszy ciąg tego samego zdania: co ona daje, małą literą, bez powtarzania nazwy, z kropką na końcu.`.trim();
 
 /** The task of each command: what the code checks is in `fixed`, the length and the build in `rules`. */
 const COMMANDS = {
@@ -83,8 +66,10 @@ Zadanie: opis sprzedażowy, czyli do czego i dla kogo są te buty. Cechy wylicza
 - heading jest wymagany i nie zawiera ciągu liter: rozmiar, dane, cechy, zalety, parametry, specyfikacja (także w środku słowa, np. „dodane”).
 - blocks to wyłącznie PARAGRAPH.`,
     rules: `
-- Nagłówek do 60 znaków.
-- Tekst ma razem 300–500 znaków: 1–2 akapity i osobny, ostatni akapit z jednym zdaniem zachęty.`,
+- Nagłówek do 60 znaków. Obiecuje korzyść, która pasuje do buta, bez przesady: stonowanym botkom nie pisz „Poczuj się kobieco”.
+- Jeden akapit, 3–4 zdania, około 60–90 słów, i osobny, ostatni akapit z jednym krótkim zdaniem zachęty. Nie wydłużaj tekstu na siłę.
+- Zacznij od sytuacji albo potrzeby kupującego i prowadź jeden przekaz: dlaczego ta para na nią odpowiada. Nie zamieniaj listy zalet na zdania i nie wyliczaj cech jedna po drugiej.
+- Zachęta pasuje do głównej korzyści, np. „Wybierz śniegowce, w których chętnie wyjdziesz na zimowy spacer!”. Nie kopiuj jej z przykładu.`,
   },
   advantages: {
     fixed: `
@@ -92,7 +77,10 @@ Zadanie: lista zalet, czyli cechy buta i to, co z nich wynika.
 - blocks to wyłącznie ADVANTAGE, co najmniej 3.
 - heading zostaw pusty, wpisze go sklep.`,
     rules: `
-- 4–6 zalet, każda razem z nazwą do 110 znaków.
+- Wszystkie znaczące zalety, bez górnej granicy, ale bez wypełniaczy: nie rozbijaj jednej korzyści na kilka punktów i nie rób osobnej zalety z każdego materiału czy liczby, jeśli nic z nich nie wynika.
+- Opis zalety ma najwyżej 12 słów.
+- Nazwa mówi o korzyści naturalnie, nie kopiuje parametru: „Swoboda palców”, nie „Szerokie w palcach”.
+- Konkretną sytuację dodaj tylko tam, gdzie pomaga, nie w każdym punkcie.
 - Zacznij od cech, które najbardziej wyróżniają ten but. Bez zachęty na końcu.`,
   },
   own: {
@@ -109,7 +97,7 @@ Zadanie: tekst dodatkowej sekcji według polecenia użytkownika.
     fixed: `
 Zadanie: popraw obecny tekst sekcji według uwagi użytkownika.
 - Zmień tylko to, czego dotyczy uwaga. Reszta zostaje słowo w słowo, razem z cechami, które już są w tekście.
-- Pierwsza linia obecnego tekstu to zwykle nagłówek. Linia ze znakiem ✅ to ADVANTAGE, każda inna to PARAGRAPH.`,
+- Pierwsza linia obecnego tekstu to zwykle nagłówek. Linia ze znakiem ✅ to ADVANTAGE, a jej część między ** to lead. Każda inna linia to PARAGRAPH.`,
     rules: `
 - Długość podobna do obecnej, jeśli uwaga nie mówi inaczej.`,
   },
@@ -173,10 +161,10 @@ const textTask = (command: TextCommand, version: number) =>
     check: refuseText,
   });
 
-export const salesTask = textTask("sales", 2);
-export const advantagesTask = textTask("advantages", 2);
-export const ownTask = textTask("own", 2);
-export const rewriteTask = textTask("rewrite", 2);
+export const salesTask = textTask("sales", 3);
+export const advantagesTask = textTask("advantages", 3);
+export const ownTask = textTask("own", 3);
+export const rewriteTask = textTask("rewrite", 3);
 
 /** Rules the owner changes (F12). */
 export const SPECIFICATION_RULES = `

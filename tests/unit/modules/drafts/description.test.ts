@@ -7,6 +7,7 @@ import {
   parameterFacts,
   plainTextOf,
   refuseText,
+  rewriteTextOf,
   sectionHtml,
   textOutput,
 } from "@/modules/drafts/descriptionProposal";
@@ -96,6 +97,12 @@ const WARNINGS: {
     words: ["Wodoodporne"],
   },
   { text: "Botki niewodoodporne.", words: [] },
+  { text: "Miękki kożuszek otula stopy.", words: ["kożuszek"] },
+  {
+    text: "Kożuch w środku.",
+    draft: draftOf({ "Materiał wewnętrzny": "kożuch" }),
+    words: [],
+  },
   {
     text: "Skóra ekologiczna chroni skórę stóp.",
     draft: draftOf(ECO),
@@ -182,8 +189,8 @@ describe("AI descriptions", () => {
     expect(shopReads(sales).salesDescription).toBe(sales);
     expect(shopReads(advantages)).toEqual({
       advantages: [
-        "✅ <strong>Lekkie</strong> – nie ciążą na stopach.",
-        "✅ <strong>Zamek</strong> – zakładasz je szybko.",
+        "✅ <strong>Lekkie</strong> nie ciążą na stopach.",
+        "✅ <strong>Zamek</strong> zakładasz je szybko.",
         "✅ pasują do spodni.",
       ],
     });
@@ -203,10 +210,24 @@ describe("AI descriptions", () => {
     const html = sectionHtml(answer, draftOf());
 
     expect(html).toBe(
-      "<h2>Pianka &lt;EVA&gt;</h2><p>✅ <strong>Lekka &amp; cicha</strong> – waży &lt;200 g&gt; &amp;lt;</p>",
+      "<h2>Pianka &lt;EVA&gt;</h2><p>✅ <strong>Lekka &amp; cicha</strong> waży &lt;200 g&gt; &amp;lt;</p>",
     );
     expect(plainTextOf(html)).toBe(
-      "Pianka <EVA>\n✅ Lekka & cicha – waży <200 g> &lt;",
+      "Pianka <EVA>\n✅ Lekka & cicha waży <200 g> &lt;",
+    );
+  });
+
+  it("marks the bold name of an advantage for a correction and drops the marks from the answer", () => {
+    const html = sectionHtml(ADVANTAGES, draftOf());
+    expect(rewriteTextOf(html)).toContain(
+      "✅ **Lekkie** nie ciążą na stopach.",
+    );
+    const answer = textOutput("rewrite", "krócej").parse({
+      heading: "",
+      blocks: [{ type: "ADVANTAGE", lead: "**Lekkie**", text: "nie ciążą." }],
+    }) as TextVersion;
+    expect(sectionHtml(answer, draftOf())).toContain(
+      "<strong>Lekkie</strong> nie ciążą.",
     );
   });
 

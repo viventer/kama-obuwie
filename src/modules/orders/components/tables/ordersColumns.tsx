@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { TableAction } from "@/components/admin/data-table/columns";
 import IconButton from "@/components/admin/IconButton";
 import { Button } from "@/components/admin/ui/button";
-import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/admin/ui/dropdown-menu";
+import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import {

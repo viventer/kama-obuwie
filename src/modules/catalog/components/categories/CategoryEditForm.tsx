@@ -131,7 +131,7 @@ export default function CategoryEditForm({
                       )}
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent className="bg-card border-primary">
+                  <SelectContent>
                     {allegroCategories.map((allegroCategory) => (
                       <SelectItem
                         key={allegroCategory.id}

@@ -2,6 +2,11 @@ import { Check, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/admin/ui/popover";
+import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -10,11 +15,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { FormItem, FormLabel } from "@/components/ui/form";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { cn, truncateString } from "@/lib/utils";
 
 type Option = {

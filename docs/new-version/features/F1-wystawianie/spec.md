@@ -315,8 +315,8 @@ Według dokumentacji Allegro szkic (INACTIVE) może mieć stan 0, ale nieedytowa
 | 2026-12-17 | W imporcie każde wgrane zdjęcie ma przycisk „Usuń” na kafelku, nie tylko przez zaznaczenie | użytkownik (odbiór) |
 | 2026-12-17 | Cena sugerowana wpisuje się sama jako cena zakupu × 2,73 zaokrąglona jak „Cena docelowa” (do 5 zł minus 1 gr). Zmiana ceny zakupu przelicza ją, dopóki nikt jej nie zmienił ręcznie (jest pusta albo równa wyliczeniu z poprzedniej ceny zakupu). Zmiana ceny sugerowanej nie zmienia ceny zakupu | użytkownik (odbiór) |
 | 2026-12-17 | W całym panelu przyciski, pola, selecty, comboboksy i przełączniki mają jedną wysokość 32 px (`sm` z shadcn) i tekst 14 px (na wąskim ekranie 16 px, żeby iPhone nie przybliżał). Panel bierze je z `src/components/admin/ui`, sklep zostaje bez zmian | użytkownik (odbiór) |
-| 2026-12-17 | Karta „Parametry”: nazwy w jednej kolumnie, pola w drugiej, każde pole tej samej szerokości i wyrównane do prawej krawędzi karty. Przycisk czyszczenia i jednostka stoją za polem, w miejscu zarezerwowanym w każdym wierszu | użytkownik (odbiór) |
 | 2026-12-17 | Wysokości pól przyjęte. Rozwijane listy w panelu (selecty, comboboksy, menu, popovery) mają kolor karty, element po najechaniu zostaje niebieski. Lista selecta ma szerokość pola, dłuższa opcja się zawija. Wyjątek: małe pole koloru w imporcie ma szerszą listę | użytkownik (odbiór) |
+| 2026-12-17 | Karta „Parametry”: nazwy w jednej kolumnie, pola w drugiej, każde pole tej samej szerokości. Kolumna nazw ma szerokość najdłuższej nazwy (najwyżej 20rem, dłuższa się zawija), a pola zaczynają się zaraz za nią. Przycisk czyszczenia i jednostka stoją za polem | użytkownik (odbiór) |
 
 ## 6. Pytania P1–P13
 

@@ -90,10 +90,7 @@ export default function ParameterControl(props: ControlProps) {
   );
 }
 
-/**
- * The box at the right edge, with the place a list keeps for its clear button after it (a 24 px icon and the gap),
- * so the right edges of all boxes in a column line up. A number's unit takes that place.
- */
+/** The box, then a number's unit in the place a list keeps for its clear button (a 24 px icon). */
 function Aligned({
   children,
   after,
@@ -102,7 +99,7 @@ function Aligned({
   after?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="flex items-center gap-2">
       {children}
       <span className="w-6 shrink-0 whitespace-nowrap text-sm text-muted-foreground">
         {after}

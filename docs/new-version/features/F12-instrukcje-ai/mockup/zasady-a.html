@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>F12 Zasady AI: wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <link rel="stylesheet" href="zasady-a.css">
+  <script src="../../../shared/mockup.js"></script>
+  <script src="zasady-dane.js"></script>
+  <script src="zasady-a.js" defer></script>
+</head>
+<!-- Panele stanów są puste: zasady-a.js rysuje w aktywnym tę samą stronę w danym momencie. -->
+<body data-variants="zasady-a.html">
+<main class="panel-main">
+  <section data-screen="Obszar">
+    <div data-states="zapisana wersja,wersja z kodu,niezapisane zmiany,za długie pole,zapisywanie,zapisano,konflikt,nowe pole z kodu">
+      <div data-when="zapisana wersja"></div>
+      <div data-when="wersja z kodu"></div>
+      <div data-when="niezapisane zmiany"></div>
+      <div data-when="za długie pole"></div>
+      <div data-when="zapisywanie"></div>
+      <div data-when="zapisano"></div>
+      <div data-when="konflikt"></div>
+      <div data-when="nowe pole z kodu"></div>
+    </div>
+  </section>
+  <section data-screen="Historia">
+    <div data-states="lista,porównanie,przywróć: potwierdzenie">
+      <div data-when="lista"></div>
+      <div data-when="porównanie"></div>
+      <div data-when="przywróć: potwierdzenie"></div>
+    </div>
+  </section>
+  <section data-screen="Kopiuj dla agenta">
+    <div data-states="skopiowano"><div data-when="skopiowano"></div></div>
+  </section>
+</main>
+</body>
+</html>

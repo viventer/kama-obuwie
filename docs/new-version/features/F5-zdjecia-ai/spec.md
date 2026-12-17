@@ -211,7 +211,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | `F5.sameShot` | `photos` | 3 min |
 | `F5.scenes` | `photoScenes` | 60 s, 2000 tokenów |
 
-- Polecenia powstają z [wzory-polecen.md](wzory-polecen.md) i zasad z §3. Stały `system` ma układ z [F12](../F12-instrukcje-ai/spec.md) §3: w `_FIXED` wierność buta, prawidłowa para, białe tło miniaturki, format i zakaz scen sugerujących niepotwierdzone cechy, w `_RULES` poza, ubranie, światło i nastrój. Dane są osobno w `build`. Próba przed i po dotyczy tylko `F5.scenes`, nie obrazów.
+- Polecenia powstają z [wzory-polecen.md](wzory-polecen.md) i zasad z §3. Stały `system` ma układ z [F12](../F12-instrukcje-ai/spec.md) §3: w `_FIXED` wierność buta, prawidłowa para, białe tło miniaturki, format i zakaz scen sugerujących niepotwierdzone cechy, w `_RULES` poza, ubranie, światło i nastrój. Dane są osobno w `build`. Po F12 zasady są w panelu: obszar „Zdjęcia”, pole „Miniaturka” dla `F5.thumbnail` i „Zdjęcie w użyciu” dla `F5.inUse`, `F5.sameShot` i `F5.scenes` (F12 §4.2). Przepina je koordynator F12.
 - Polecenie mówi, który obraz jest czym: najpierw wzór ujęcia (gdy jest), potem zdjęcia buta, na końcu poprzednia wersja (dodaje ją F0). Nie mówi, który bok jest który: AI rozpoznaje to samo.
 - Przy poprawce zdjęcia buta idą jeszcze raz, żeby but nie oddalał się od oryginału z każdą poprawką.
 - Opis buta i scena to polecenie użytkownika. Dane z katalogu idą przez `untrusted`.

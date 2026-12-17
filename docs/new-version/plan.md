@@ -149,10 +149,10 @@ Tylko obuwie. Akcesoria poza tą wersją.
 - **Story:** co noc każda kategoria Allegro ma rabat „−15% na 2. przedmiot” na wszystkie aktywne oferty, bez ręcznego przebudowywania.
 - **Implementacja:** zadanie automatyczne F9, bez AI. Szczegóły: [F11](features/F11-rabaty-ilosciowe/spec.md).
 
-### F12. Zmiana zasad dla AI
+### F12. Zasady AI w panelu
 
-- **Story:** zlecam agentowi zmianę stylu tytułów, opisów albo innych tekstów AI, oglądam wyniki przed i po na 3 butach i decyduję o wdrożeniu.
-- **Implementacja:** zasady zostają w kodzie, bez ekranu w panelu. Osobny blok zasad w promptach F2–F5 i F10, jeden skrypt próby budowany w F3. Szczegóły: [F12](features/F12-instrukcje-ai/spec.md).
+- **Story:** w „Ustawienia › Zasady AI” zmieniam zasady stylu parametrów, tytułów, opisów, zdjęć i odpowiedzi do klientów, a zmiana działa od następnego generowania, bez wdrożenia. Widzę historię wersji, porównuję i przywracam. Treść mogę ustalić z agentem w rozmowie, kopiując obszar przyciskiem „Kopiuj dla agenta”.
+- **Implementacja:** zasady (`_RULES`) w Firestore, reguły stałe (`_FIXED`) w kodzie. Silnik F0 czyta zasady przy każdym wywołaniu i zapisuje `rulesVersion`. Bez AI na tej stronie. Wchodzi zaraz po wystawianiu, osobnym wdrożeniem. Szczegóły: [F12](features/F12-instrukcje-ai/spec.md).
 
 ## 6. Kolejność i szacunki
 
@@ -235,6 +235,7 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-16 | F3: tytuł ze „skórzane” odpada, gdy skóra w danych jest tylko ekologiczna | luka znaleziona przy F4 | użytkownik |
 | 2026-12-16 | F11 wdrażane wcześniej, w etapie 2 | warunki spełnione, F6 czeka na K1 | użytkownik |
 | 2026-12-16 | F1b: model BEN3 (licencja MIT i DINOv3 zaakceptowana) na osobnej usłudze Cloud Run. Tylko białe tło, bez wersji przezroczystej, bez reguły na podstawkę, obecna korekta kolorów zostaje. Białe buty oceniane na produkcji | próba F1b | użytkownik |
+| 2026-12-17 | F12 zmienione: zasady AI w panelu („Ustawienia › Zasady AI”), reguły stałe w kodzie, historia wersji z przywracaniem, `rulesVersion` w `aiProposals` i `aiUsage`, bez AI na stronie, zmieniają ADMIN i VERIFIED. Wchodzi zaraz po wystawianiu. Zastępuje decyzję z 2026-12-16 („zasady w kodzie, zmienia agent”) i stronę F10 „Zasady dla AI” | zmiany przez agenta i wdrożenie będą odkładane | użytkownik |
 | 2026-12-15 | F11: spec, makieta A i plan wdrożenia gotowe. Strona z jedną tabelą kategorii, dostęp VERIFIED i ADMIN, błędy tylko w „Akcjach w tle”, bez e-maila. Start po F7 | projekt F11 | użytkownik |
 | 2026-12-15 | F6: spec gotowa do implementacji, makieta A bez ekranu „Wynik”. Automatyczny zestaw Allegro jest usuwany przed utworzeniem nowego | Allegro nie pozwala na odwrotną kolejność (test na sandboxie) | użytkownik |
 | 2026-12-15 | F1: blokada całego modelu zamiast etapu, bez filtra „mój etap”, otwarte karty pamiętane w przeglądarce, publikacja jako akcja w tle F9, bez migracji `creationStage` i z usunięciem starych ekranów (akcesoria bez ścieżki wystawiania) | domknięcie projektu F1, decyzje P7–P13 | użytkownik |

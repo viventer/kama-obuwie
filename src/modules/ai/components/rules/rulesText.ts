@@ -12,6 +12,11 @@ export const MISSING_VERSION = "Tej wersji zasad nie ma.";
 export const COPIED_MINE =
   "Skopiowano Twoje zmiany. Otwórz obszar ponownie i wklej je.";
 export const LEAVE_TITLE = "Porzucić niezapisane zmiany?";
+/**
+ * A link that leaves the rules page. The mockup only words the area switch
+ * ("Po przejściu do innego obszaru przepadną."), which is the wrong promise here.
+ */
+export const LEAVE_PAGE = "Masz niezapisane zmiany. Opuścić stronę?";
 
 const AGENT =
   "Dla agenta: zaproponuj nową treść pól. Nie powtarzaj i nie osłabiaj reguł stałych. Nowa zasada zastępuje starą na ten sam temat. Właściciel wklei treść w panelu. Gdy zmiana wymaga zmiany reguły stałej, powiedz to wprost.";
@@ -138,6 +143,27 @@ export function restoreDescription(input: {
 
 export function leaveDescription(areaName: string): string {
   return `Masz niezapisane zmiany w obszarze „${areaName}”. Po przejściu do innego obszaru przepadną.`;
+}
+
+/** The conflict sentence, from the version now on the screen (spec §5). */
+export function conflictNotice(
+  version: number,
+  author: AiRulesAuthor | null,
+): string {
+  const when = author ? formatRulesTime(author.at) : "";
+  const detail = author
+    ? `${version}, ${author.name}, ${when}`
+    : String(version);
+  return `Ktoś zapisał nowszą wersję (${detail}). Skopiuj swoje zmiany i otwórz obszar ponownie.`;
+}
+
+/** "14:10" in Europe/Warsaw, the same clock the server puts in a conflict. */
+function formatRulesTime(iso: string): string {
+  return new Intl.DateTimeFormat("pl-PL", {
+    timeZone: "Europe/Warsaw",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
 }
 
 export function compareIntro(version: number, current: number): string {

@@ -33,16 +33,18 @@ import {
   lengthMessage,
   viewSignature,
 } from "./rulesDraft";
-import { type RulesHistoryMode, rulesHref } from "./rulesHref";
+import { RULES_PATH, type RulesHistoryMode, rulesHref } from "./rulesHref";
 import {
   areaVersionLabel,
   COPIED_MINE,
+  conflictNotice,
   copiedToast,
   copyForAgent,
   copyMyChanges,
   FIELD_MAX,
   formatCount,
   fromCodeAlert,
+  LEAVE_PAGE,
   LEAVE_TITLE,
   leaveDescription,
   NO_RESPONSE,
@@ -56,7 +58,7 @@ import {
 } from "./rulesText";
 
 const TEXTAREA =
-  "field-sizing-fixed min-h-28 resize-y font-mono text-[0.8125rem] leading-5 aria-invalid:border-input aria-invalid:shadow-xs aria-invalid:ring-0 focus-visible:aria-invalid:border-ring focus-visible:aria-invalid:ring-[3px] focus-visible:aria-invalid:ring-ring/50 dark:aria-invalid:border-input dark:aria-invalid:ring-0";
+  "field-sizing-fixed min-h-28 resize-y font-mono text-[0.8125rem] leading-5 md:text-[0.8125rem] aria-invalid:border-input aria-invalid:ring-ring/50 dark:aria-invalid:ring-ring/50";
 
 function freshDraft(view: AiRulesPageView): Draft {
   return {
@@ -66,6 +68,17 @@ function freshDraft(view: AiRulesPageView): Draft {
     conflict: null,
     lengthAlert: null,
   };
+}
+
+function sameValues(
+  left: Record<string, string>,
+  right: Record<string, string>,
+): boolean {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  for (const key of keys) {
+    if ((left[key] ?? "") !== (right[key] ?? "")) return false;
+  }
+  return true;
 }
 
 function previewDraft(view: AiRulesPageView, preview?: AiRulesPreview): Draft {
@@ -255,6 +268,12 @@ export function AiRulesEditor({
   const signature = viewSignature(view);
   const [seen, setSeen] = useState(signature);
   const [draft, setDraft] = useState(() => previewDraft(view, preview));
+  /** Field values last taken from the server. Typing moves `draft.values` off this. */
+  const [baseline, setBaseline] = useState(
+    () => previewDraft(view, preview).values,
+  );
+  /** The next view replaces the draft: "Otwórz ponownie", or a save/restore that worked. */
+  const [accepting, setAccepting] = useState(false);
   const [open, setOpen] = useState(
     () => historyMode !== "closed" || history != null || historyError != null,
   );
@@ -269,17 +288,26 @@ export function AiRulesEditor({
 
   if (seen !== signature) {
     const previousArea = seen.split("\u0000")[0];
+    const areaChanged = previousArea !== view.area;
+    const edited = !sameValues(draft.values, baseline);
+    const matchesIncoming = !fieldRows(view, draft.values).unsaved;
     setSeen(signature);
     setLeaveTo(null);
     setRestoreVersion(null);
-    setDraft((current) => {
-      // Keep a conflict, and the text under it, when a refetch brings the newer
-      // version. "Otwórz ponownie" is what drops both.
-      if (current.conflict && previousArea === view.area) {
-        return { ...current, saving: false };
-      }
-      return freshDraft(view);
-    });
+    if (accepting) setAccepting(false);
+    // Same area and the person has edits the incoming version does not: keep
+    // the fields and block Zapisz. Reset when the area changed, the draft was
+    // clean, the text already matches, or the person asked to take the server.
+    if (accepting || areaChanged || !edited || matchesIncoming) {
+      setBaseline(emptyDraft(view));
+      setDraft(freshDraft(view));
+    } else {
+      setDraft({
+        ...draft,
+        saving: false,
+        conflict: conflictNotice(view.version, view.author),
+      });
+    }
   }
   if (modeSeen !== historyMode) {
     setModeSeen(historyMode);
@@ -292,10 +320,19 @@ export function AiRulesEditor({
   const state = fieldRows(view, draft.values);
   const unsavedRef = useRef(state.unsaved);
   unsavedRef.current = state.unsaved;
-  const nameRef = useRef(view.name);
-  nameRef.current = view.name;
+  const pageRef = useRef({
+    area: view.area,
+    name: view.name,
+    first: view.areas[0]?.area ?? "",
+  });
+  pageRef.current = {
+    area: view.area,
+    name: view.name,
+    first: view.areas[0]?.area ?? "",
+  };
 
   useEffect(() => {
+    if (fixture) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!unsavedRef.current) return;
       event.preventDefault();
@@ -303,9 +340,10 @@ export function AiRulesEditor({
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, []);
+  }, [fixture]);
 
   useEffect(() => {
+    if (fixture) return;
     const onClick = (event: MouseEvent) => {
       if (!unsavedRef.current || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -315,17 +353,23 @@ export function AiRulesEditor({
       if (!(link instanceof HTMLAnchorElement)) return;
       if (link.target === "_blank" || link.origin !== window.location.origin)
         return;
+      const url = new URL(link.href);
+      const samePage = url.pathname === RULES_PATH;
+      const requested = url.searchParams.get("area") ?? pageRef.current.first;
+      if (samePage && requested === pageRef.current.area) return;
       event.preventDefault();
       event.stopPropagation();
-      const agreed = window.confirm(
-        `${LEAVE_TITLE}\n\n${leaveDescription(nameRef.current)}`,
-      );
-      if (!agreed) return;
-      router.push(`${link.pathname}${link.search}${link.hash}`);
+      const message = samePage
+        ? `${LEAVE_TITLE}\n\n${leaveDescription(pageRef.current.name)}`
+        : LEAVE_PAGE;
+      if (!window.confirm(message)) return;
+      const href = `${url.pathname}${url.search}${url.hash}`;
+      if (samePage) startTransition(() => router.replace(href));
+      else router.push(href);
     };
     window.addEventListener("click", onClick, true);
     return () => window.removeEventListener("click", onClick, true);
-  }, [router]);
+  }, [fixture, router, startTransition]);
 
   const fixtureToast = useRef(preview);
   useEffect(() => {
@@ -343,7 +387,14 @@ export function AiRulesEditor({
     startTransition(() => router.push(href));
   };
 
+  /** Area changes replace the history entry, so Back cannot return and drop edits. */
+  const openArea = (area: string) => {
+    if (fixture) return;
+    startTransition(() => router.replace(rulesHref(area)));
+  };
+
   const onChange = (key: string, value: string) => {
+    if (accepting) setAccepting(false);
     setDraft((prev) => {
       const values = { ...prev.values, [key]: value };
       const rows = fieldRows(view, values).rows;
@@ -357,9 +408,11 @@ export function AiRulesEditor({
   };
 
   const discard = () => {
+    const values = emptyDraft(view);
+    setBaseline(values);
     setDraft((prev) => ({
       ...prev,
-      values: emptyDraft(view),
+      values,
       note: "",
       lengthAlert: null,
     }));
@@ -392,15 +445,13 @@ export function AiRulesEditor({
         ...prev,
         saving: false,
         conflict: code === "CONFLICT" ? message : prev.conflict,
-        lengthAlert: code === "INVALID" ? message : prev.lengthAlert,
       }));
-      if (code !== "CONFLICT" && code !== "INVALID")
-        showToast(message, "error");
+      if (code !== "CONFLICT") showToast(message, "error");
       return;
     }
     showToast(savedToast(result.data.version), "success");
+    setAccepting(true);
     setDraft((prev) => ({ ...prev, saving: false, note: "" }));
-    if (!fixture) router.refresh();
   };
 
   const copyAgent = async () => {
@@ -438,29 +489,27 @@ export function AiRulesEditor({
       return;
     }
     if (!result.ok) {
+      const { code, message } = result.error;
       setDraft((prev) => ({
         ...prev,
         saving: false,
-        conflict:
-          result.error.code === "CONFLICT" ? result.error.message : null,
+        conflict: code === "CONFLICT" ? message : prev.conflict,
       }));
-      if (result.error.code === "CONFLICT") {
+      if (code === "CONFLICT") {
         setRestoreVersion(null);
         setOpen(false);
         if (!fixture) go(rulesHref(view.area));
         return;
       }
-      showToast(result.error.message, "error");
+      showToast(message, "error");
       return;
     }
     setRestoreVersion(null);
     setCompareVersion(null);
     showToast(restoredToast(version, result.data.version), "success");
+    setAccepting(true);
     setDraft((prev) => ({ ...prev, saving: false, note: "" }));
-    if (!fixture) {
-      router.refresh();
-      go(rulesHref(view.area, {}));
-    }
+    if (!fixture) go(rulesHref(view.area, {}));
   };
 
   const status = saveStatus({
@@ -481,7 +530,7 @@ export function AiRulesEditor({
       >
         <AreaNav
           view={view}
-          dirty={state.unsaved}
+          dirty={state.dirty}
           disabled={draft.saving}
           onPick={(area) => {
             if (area === view.area || draft.saving) return;
@@ -490,7 +539,7 @@ export function AiRulesEditor({
               return;
             }
             setOpen(false);
-            router.push(rulesHref(area));
+            openArea(area);
           }}
         />
         <section
@@ -547,6 +596,8 @@ export function AiRulesEditor({
                     type="button"
                     variant="outline"
                     onClick={() => {
+                      setAccepting(true);
+                      setBaseline(emptyDraft(view));
                       setDraft((prev) => ({
                         ...prev,
                         values: emptyDraft(view),
@@ -554,7 +605,7 @@ export function AiRulesEditor({
                         conflict: null,
                         lengthAlert: null,
                       }));
-                      router.refresh();
+                      if (!fixture) router.refresh();
                     }}
                   >
                     <RefreshCw aria-hidden />
@@ -585,9 +636,7 @@ export function AiRulesEditor({
             />
           ))}
           <FixedRules fixed={view.fixed} />
-        </section>
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 col-span-2 flex justify-center">
-          <div className="pointer-events-auto flex w-[90%] max-w-[1440px] flex-wrap items-center gap-3 rounded-xs border bg-card p-3 shadow-[0_6px_24px_rgb(0_0_0/0.25)]">
+          <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-xs border bg-card p-3 shadow-[0_6px_24px_rgb(0_0_0/0.25)]">
             <span
               className={`flex min-w-56 items-center gap-1.5 text-sm ${
                 state.dirty || draft.saving ? "" : "text-muted-foreground"
@@ -606,9 +655,10 @@ export function AiRulesEditor({
               aria-label="Co zmieniono? (opcjonalnie)"
               value={draft.note}
               disabled={!state.dirty || draft.conflict !== null || draft.saving}
-              onChange={(event) =>
-                setDraft((prev) => ({ ...prev, note: event.target.value }))
-              }
+              onChange={(event) => {
+                if (accepting) setAccepting(false);
+                setDraft((prev) => ({ ...prev, note: event.target.value }));
+              }}
             />
             <Button
               type="button"
@@ -630,7 +680,7 @@ export function AiRulesEditor({
               Zapisz
             </Button>
           </div>
-        </div>
+        </section>
       </form>
       <AiRulesHistory
         open={open}
@@ -670,7 +720,7 @@ export function AiRulesEditor({
         onConfirm={() => {
           const area = leaveTo;
           setLeaveTo(null);
-          if (area) router.push(rulesHref(area));
+          if (area) openArea(area);
         }}
       />
     </>

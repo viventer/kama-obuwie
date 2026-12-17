@@ -18,6 +18,7 @@ Dla koordynatora i wątku, który przejmie pracę. Aktualizowany po każdym scal
 | R1 (serwer) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 1 drobne, bez blokujących. S1–S4 poprawione, z testami: stan tylko zmienionych rozmiarów, stare formularze nie gubią nowego koloru, dwa nowe kolory naraz, „Ponów” w trakcie zapisu poprawki. S5 zostaje (niżej) |
 | R2 (interfejs) | przegląd kodu `a0dbd5a1` bez F5 | 4 ważne i 5 drobnych, bez blokujących. U1–U9 poprawione, pełne `npm run check`: 290 unit, 247 int, build. W przeglądarce sprawdzone w V1 (niżej). Dwa ograniczenia zostają (niżej). Po F5: osobne review jego zmian i miejsc styku |
 | V1 | `feature/F1-wystawianie` (`a913287c`) | zrobione 2026-12-16 bez F5, wyniki niżej. Pełne `npm run check` z kodem 0, E2E 7 z 7 |
+| `main` | F6 i poprawki F9 z `main` (`a216eb72`) | scalone 2026-12-17 (`deb01b43`), konflikty z wpisami obu stron. Pełne `npm run check`: 295 unit, 267 int, build. E2E 8 z 8 |
 
 Orkiestrator: wątek `aac1dbe1-c378-43d6-9fb7-13f4588d7992`. Sloty: koordynator 10, agenci 11–13. Pytania do użytkownika: niżej.
 

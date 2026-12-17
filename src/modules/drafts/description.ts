@@ -22,7 +22,7 @@ const imageAndText = (image: string, content: string): DescriptionRow => ({
   elements: [{ image }, { content }],
 });
 
-/** The layout of a new description. `newId` gives an id that fits `DraftIdSchema`. */
+/** The layout of a new description, in the order of the latest offers (owner, 2026-12-17). `newId` gives an id that fits `DraftIdSchema`. */
 export function initialDescription(newId: () => string): DraftSection[] {
   return [
     {
@@ -36,12 +36,6 @@ export function initialDescription(newId: () => string): DraftSection[] {
     {
       id: newId(),
       kind: "text",
-      promptId: "sales",
-      row: imageAndText("", ""),
-    },
-    {
-      id: newId(),
-      kind: "text",
       promptId: "specification",
       row: imageAndText("", SPECIFICATION_START),
     },
@@ -49,6 +43,12 @@ export function initialDescription(newId: () => string): DraftSection[] {
       id: newId(),
       kind: "text",
       promptId: "advantages",
+      row: imageAndText("", ""),
+    },
+    {
+      id: newId(),
+      kind: "text",
+      promptId: "sales",
       row: imageAndText("", ""),
     },
     {

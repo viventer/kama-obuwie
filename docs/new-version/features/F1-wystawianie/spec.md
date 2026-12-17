@@ -116,7 +116,7 @@ Polecenie dla AI wybiera się przy generowaniu tekstu, nie przy dodawaniu sekcji
 | Własne polecenie | tekst według wpisanego polecenia |
 
 - Gotowe polecenia są zapisane w kodzie. Nie ma ekranu do ich edycji ani edytora schematów opisu.
-- Nowy opis ma układ: tytuł, trzy zwykłe sekcje z poleceniami Opis sprzedażowy, Specyfikacja i Zalety produktu, rozmiarówka. „Wygeneruj teksty” uzupełnia wszystkie trzy. Polecenie można w każdej zmienić.
+- Nowy opis ma układ: tytuł, trzy zwykłe sekcje z poleceniami Specyfikacja, Zalety produktu i Opis sprzedażowy (w tej kolejności, jak w ostatnich ofertach: decyzja właściciela 2026-12-17), rozmiarówka. „Wygeneruj teksty” uzupełnia wszystkie trzy. Polecenie można w każdej zmienić.
 - W sekcji z poleceniem Specyfikacja rozmiar, długość wkładki i kolor są wpisane od razu jako zmienne, każda w swojej linii: „Kolor: {kolor}”. Zmiennych używa się tylko tu. Propozycje AI (F4) nie wstawiają ich do zdań, bo zmienna nie odmienia się przez przypadki.
 - Nową sekcję można wstawić w dowolnym miejscu: przed pierwszą, między dwiema i na końcu.
 - Zdjęcie i pole tekstowe zajmują po połowie karty i mają ten sam rozmiar. Dłuższy tekst przewija się w polu.

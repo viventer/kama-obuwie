@@ -230,9 +230,9 @@ describe("findStageProblems", () => {
       "new",
       fixture("Opis", "Brak"),
       [
-        "section:s-2 | Sekcja 1: tekst",
+        "section:s-2 | Sekcja 1: uzupełnij",
         "section:s-2 | Sekcja 1: zdjęcie",
-        "section:s-3 | Sekcja 2: uzupełnij",
+        "section:s-3 | Sekcja 2: tekst",
         "section:s-3 | Sekcja 2: zdjęcie",
         "section:s-4 | Sekcja 3: tekst",
         "section:s-4 | Sekcja 3: zdjęcie",
@@ -245,7 +245,7 @@ describe("findStageProblems", () => {
           ? { photoIds: ["c-black-1", "c-black-2", "c-black-3", "c-black-4"] }
           : {},
       ),
-      ["section:s-4 | Sekcja 3: brak zdjęcia nr 5 (czarny)"],
+      ["section:s-3 | Sekcja 2: brak zdjęcia nr 5 (czarny)"],
     ],
     ["inherited from the model", fixture("Opis", "Nowy kolor modelu"), []],
   ])("description: %s", (_name, input, expected) => {

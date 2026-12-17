@@ -220,9 +220,9 @@ describe("description", () => {
       ),
     ).toEqual([
       "title",
-      "text sales",
       "text specification",
       "text advantages",
+      "text sales",
       "size",
     ]);
     expect(missingPhotoNumbers(sections, 0)).toEqual([]);

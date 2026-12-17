@@ -72,9 +72,14 @@ async function readColor(
   return { draft, color };
 }
 
-/** The used version. A raw file can have 30 MB, so its preview goes instead. */
+/**
+ * The cutout in use (1280 px). A raw or a replaced file can have 30 MB, so the preview of the photo goes instead: the
+ * same shot, with its background.
+ */
 const inputPathOf = (photo: DraftPhotoWithId): string =>
-  (photo.versionId ? usedPathOf(photo) : undefined) ?? photo.thumbPath;
+  (photo.versions.find(({ id }) => id === photo.versionId)?.kind === "cutout"
+    ? usedPathOf(photo)
+    : undefined) ?? photo.thumbPath;
 
 /** The chosen photos, only when each of this color is ready and not made by AI (K2). */
 async function shoePhotos(
@@ -249,6 +254,9 @@ export async function acceptAiPhoto(
     throw new AppError("INVALID", "To zdjęcie jest już w innym kolorze.");
 
   const existing = (await readPhotos([photoId])).get(photoId);
+  // Moved with its color to another draft: not this one's any more.
+  if (existing && existing.draftId !== draftId)
+    throw new AppError("INVALID", "To miejsce zajmuje już inne zdjęcie.");
   if (existing?.state === "ready") return withUrls(existing);
 
   const saved = PhotoProposalOutputSchema.safeParse(version.output);

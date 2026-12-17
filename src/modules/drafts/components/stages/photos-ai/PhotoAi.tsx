@@ -161,6 +161,9 @@ function ColorAi(props: ColorProps) {
   const { target } = shared;
   const open = target?.colorId === color.id ? target : undefined;
   const hasNoPhotos = kinds.thumb.usable.length === 0;
+  const isProcessing = color.photoIds.some((id) =>
+    ["uploading", "processing"].includes(props.photos[id]?.state ?? ""),
+  );
 
   return (
     <>
@@ -196,7 +199,9 @@ function ColorAi(props: ColorProps) {
       </li>
       {hasNoPhotos && (
         <li className="order-last basis-full text-sm text-muted-foreground">
-          Poczekaj, aż tło zniknie z co najmniej jednego zdjęcia.
+          {isProcessing
+            ? "Poczekaj, aż tło zniknie z co najmniej jednego zdjęcia."
+            : "Dodaj zdjęcie buta, z którego AI zrobi nowe."}
         </li>
       )}
       {open && (

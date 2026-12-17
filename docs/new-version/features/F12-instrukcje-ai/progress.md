@@ -18,10 +18,14 @@ Gałąź główna `feature/F12-zasady-ai` (od `main` `83387cde`). TEST_SLOT 8 (A
 
 | Część | Agent | Gałąź | Ostatni commit | Stan |
 |---|---|---|---|---|
-| A1 kontrakty | Opus 5.5 | `feature/F12-kontrakty` | `481ab92b` | scalone (`d2305267`), R1 bez uwag blokujących, poprawki R1 wniesione |
-| S1 silnik i zapis | Opus 5.5 | `feature/F12-silnik` | `0da9d3bb` | scalone, R1 (serwer) bez uwag blokujących, poprawka R1 scalona |
-| U1 strona | Grok 4.7 (cursor) | `feature/F12-strona` → `feature/F12-strona-2` | `36661dff` (WIP) | 1. próba padła na błędzie dostawcy, częściowa praca w WIP; ponowienie na Grok 4.7 trwa |
-| R1, R2, V1 | Opus 5.5 | – | – | fala 2 |
+| A1 kontrakty | Opus 5.5 | `feature/F12-kontrakty` | `481ab92b` | scalone, R1 bez uwag blokujących |
+| S1 silnik i zapis | Opus 5.5 | `feature/F12-silnik` | `5e22d313` | scalone, R1 bez uwag blokujących, poprawki R1 i V1 scalone |
+| U1 strona | Grok 4.7 (cursor) | `feature/F12-strona` → `-2` → `-3` → `-4` | `1acf975d` | scalone. 1. próba padła na błędzie dostawcy; poprawki po R2 i V1 scalone |
+| Escape w oknie przywracania | koordynator | `feature/F12-zasady-ai` | `0a322e1a` | mała poprawka po V1 (dwie kopie Radix dismissable-layer) |
+| R1, R2 | Opus 5.5 | – | – | zrobione, bez uwag blokujących |
+| V1 | Opus 5.5 | – | – | zrobione na dev-stacku z bazą `e2e-f12-zasady-ai`, zamiennik Gateway, bez prawdziwego modelu |
+
+Pełne `npm run check` zielone na `f2e5961a` (324 unit, 292 int, build). 17:13 Docker Desktop ubity przez OOM (szczyt 17,4 GB przy `check` + stack + przeglądarka); ponownie uruchomiony za zgodą użytkownika.
 
 ## Ryzyka do odbioru
 

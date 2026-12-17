@@ -2,7 +2,11 @@
 
 import { Check, CheckCheck, Pencil } from "lucide-react";
 import { type ReactNode, useId } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import {
   Card,
   CardContent,
@@ -11,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { availableProductFeatures } from "@/modules/catalog/constants";
 import type { AllegroProductParameter } from "@/modules/catalog/schemas";
 import PhotoImage from "@/modules/drafts/components/import/PhotoImage";
@@ -147,7 +150,6 @@ function Row({
       <ToggleGroup
         type="multiple"
         variant="outline"
-        size="sm"
         value={Array.isArray(editing.value) ? editing.value.map(String) : []}
         onValueChange={onChange}
         aria-label={name}
@@ -180,7 +182,6 @@ function Row({
         <div className="flex gap-1">
           <Button
             type="button"
-            size="sm"
             variant="ghost"
             aria-label={`Zmień: ${name}`}
             aria-expanded={editing !== undefined}
@@ -191,7 +192,6 @@ function Row({
           </Button>
           <Button
             type="button"
-            size="sm"
             data-accept={key}
             aria-label={`Przyjmij: ${name}`}
             title={`Przyjmij: ${name}`}

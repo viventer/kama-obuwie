@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
+import { Button } from "@/components/admin/ui/button";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import { availableProductFeatures } from "@/modules/catalog/constants";
 import { isFieldDisabled } from "@/modules/drafts/stages";
@@ -80,7 +83,6 @@ export default function ModelFieldsCard({
               </span>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 disabled={isReading}
                 onClick={() => startReading(() => router.refresh())}
@@ -103,7 +105,6 @@ export default function ModelFieldsCard({
           <ToggleGroup
             type="multiple"
             variant="outline"
-            size="sm"
             value={draft.features}
             onValueChange={(features) =>
               void save((current) => ({ ...current, features }))

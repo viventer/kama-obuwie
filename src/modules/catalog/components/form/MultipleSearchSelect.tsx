@@ -1,6 +1,6 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -88,7 +88,7 @@ export function MultipleSearchBox({
           variant="outline"
           role="combobox"
           disabled={disabled}
-          className="justify-between w-full text-base bg-transparent border-input focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
+          className="justify-between w-full text-base md:text-sm bg-transparent border-input focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal"
         >
           <span>{buttonLabel}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

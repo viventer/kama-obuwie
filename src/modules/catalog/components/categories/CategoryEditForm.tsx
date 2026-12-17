@@ -4,7 +4,15 @@ import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import FormWrapper from "@/components/admin/form/FormWrapper";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/admin/ui/select";
 import {
   Form,
   FormControl,
@@ -12,14 +20,6 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -121,11 +121,11 @@ export default function CategoryEditForm({
                   }
                 >
                   <FormControl>
-                    <SelectTrigger className="text-base border-primary ">
+                    <SelectTrigger className="border-primary">
                       {allegroCategories.find(
                         (category) => category.id === field.value,
                       ) ? (
-                        <SelectValue className="text-base z-50" />
+                        <SelectValue className="z-50" />
                       ) : (
                         <p>Wybierz</p>
                       )}
@@ -136,7 +136,7 @@ export default function CategoryEditForm({
                       <SelectItem
                         key={allegroCategory.id}
                         value={allegroCategory.id}
-                        className="text-base z-50"
+                        className="z-50"
                       >
                         {allegroCategory.name}
                       </SelectItem>

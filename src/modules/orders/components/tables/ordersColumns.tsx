@@ -5,8 +5,8 @@ import { FilePlus2Icon, Mail, MoreHorizontal, PackageIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { TableAction } from "@/components/admin/data-table/columns";
 import IconButton from "@/components/admin/IconButton";
+import { Button } from "@/components/admin/ui/button";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,

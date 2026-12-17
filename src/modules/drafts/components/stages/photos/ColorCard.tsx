@@ -4,8 +4,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { Upload as UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import type { AiPhoto } from "@/modules/drafts/schemas";
@@ -120,7 +120,6 @@ export default function ColorCard({
         </span>
         <span className="grow" />
         <Button
-          size="sm"
           disabled={locked}
           aria-label={`Dodaj zdjęcia: ${name}`}
           onClick={() => input.current?.click()}
@@ -154,7 +153,6 @@ export default function ColorCard({
               {KINDS.map(([kind, label]) => (
                 <Button
                   key={kind}
-                  size="sm"
                   variant="outline"
                   className="h-7 w-full px-1 text-xs"
                   aria-label={`Wgraj gotowe: ${label}, ${name}`}

@@ -2,8 +2,9 @@
 
 import { Check, Plus, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/useToast";
@@ -222,7 +222,7 @@ export default function SizingTableDialog({
                   {!table && (
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       className="size-8"
                       disabled={rows.length < 2}
                       aria-label={`Usuń wiersz ${index + 1}`}
@@ -243,7 +243,6 @@ export default function SizingTableDialog({
         {!table && (
           <Button
             variant="outline"
-            size="sm"
             className="self-start"
             onClick={() =>
               setRows((before) => [

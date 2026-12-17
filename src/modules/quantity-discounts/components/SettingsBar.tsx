@@ -1,7 +1,7 @@
 import { LoaderCircle, Play } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { SetPercentageSchema } from "@/modules/quantity-discounts/schemas";
@@ -69,7 +69,7 @@ export default function SettingsBar({
         <span id="automation-label" className="font-medium leading-none">
           Automat
         </span>
-        <div className="flex min-h-9 items-center gap-2">
+        <div className="flex min-h-8 items-center gap-2">
           <Switch
             checked={enabled}
             disabled={locked}
@@ -87,7 +87,7 @@ export default function SettingsBar({
 
       <form className="flex flex-col gap-2" onSubmit={save} noValidate>
         <Label htmlFor="percentage">Rabat na 2. przedmiot</Label>
-        <div className="flex min-h-9 items-center gap-2">
+        <div className="flex min-h-8 items-center gap-2">
           <Input
             ref={field}
             id="percentage"

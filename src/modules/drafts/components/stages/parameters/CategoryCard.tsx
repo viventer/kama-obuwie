@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
@@ -76,7 +76,6 @@ export default function CategoryCard(props: StageProps<"parameters">) {
             {previous && (
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 disabled={isFieldDisabled({ disabled, only }, "categoryId")}
                 onClick={() => change.choose(previous.value)}
@@ -93,7 +92,6 @@ export default function CategoryCard(props: StageProps<"parameters">) {
             </span>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={isClosed}
               onClick={() =>

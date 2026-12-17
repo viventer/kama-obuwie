@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { ColumnName, TableAction } from "@/components/admin/data-table/columns";
 import { DataTable } from "@/components/admin/data-table/DataTable";
+import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,

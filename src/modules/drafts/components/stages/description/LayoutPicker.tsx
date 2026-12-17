@@ -1,5 +1,8 @@
 import { ImageIcon, Type } from "lucide-react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import { SECTION_LAYOUTS } from "@/modules/drafts/schemas";
 import type { SectionLayout } from "./sections";
 
@@ -19,7 +22,6 @@ export default function LayoutPicker({
     <ToggleGroup
       type="single"
       variant="outline"
-      size="sm"
       value={value}
       // A second click on the chosen one gives "".
       onValueChange={(layout) => layout && onChange(layout as SectionLayout)}

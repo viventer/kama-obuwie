@@ -1,6 +1,6 @@
 import { DownloadIcon, Loader2Icon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { createRawPhotosArchiveAction } from "@/modules/drafts/actions";
 
@@ -22,12 +22,7 @@ export default function RawPhotosButton({ draftId }: { draftId: string }) {
 
   return (
     // `aria-disabled` and not `disabled`: the focus stays on the button.
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={download}
-      aria-disabled={isPending}
-    >
+    <Button variant="outline" onClick={download} aria-disabled={isPending}>
       {isPending ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
       {isPending ? "Pakuję zdjęcia…" : "Pobierz surowe zdjęcia (ZIP)"}
     </Button>

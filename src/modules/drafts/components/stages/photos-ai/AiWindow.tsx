@@ -2,7 +2,8 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -11,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRunAction } from "@/hooks/useRunAction";
@@ -368,7 +368,6 @@ export default function AiWindow({
                     {/* Moving to another color and the thumbnail live in the usual window, also for the keyboard. */}
                     <Button
                       type="button"
-                      size="sm"
                       variant="outline"
                       onClick={() =>
                         shared.openDialog(aiPhotoId(subjectKey, version))

@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import type { StageProblem } from "@/modules/drafts/stages";
 import { focusField } from "../card/focusField";
 

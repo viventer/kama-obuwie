@@ -3,8 +3,8 @@
 import { Loader2Icon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";
 import { retrySizeOfferAction } from "../actions";
@@ -66,7 +66,6 @@ function RetryOffer({ offerId, size }: { offerId: string; size: string }) {
       </Badge>
       {/* `aria-disabled` and not `disabled`: the focus stays on the button. */}
       <Button
-        size="sm"
         variant="outline"
         onClick={retry}
         aria-disabled={isPending}

@@ -1,8 +1,8 @@
 "use client";
 
 import { Check, CircleAlert } from "lucide-react";
+import { Input } from "@/components/admin/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { isSameColor } from "@/modules/drafts/colors";

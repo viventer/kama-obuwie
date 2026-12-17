@@ -3,7 +3,7 @@
 import { Check, Clock, LoaderCircle, Pencil, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   clock,
   countLabel,
@@ -179,7 +179,7 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
         return (
           <>
             {item.fix && (
-              <Button asChild size="sm" variant="important">
+              <Button asChild variant="important">
                 <Link href={item.fix.href} aria-label={label(item.fix.label)}>
                   <Pencil aria-hidden />
                   {item.fix.label}
@@ -188,7 +188,6 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
             )}
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label("Ponów")}
@@ -203,7 +202,6 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
         return (
           <Button
             type="button"
-            size="sm"
             variant={ctx.manyTransient ? "outline" : "important"}
             disabled={busy}
             aria-label={label("Ponów")}
@@ -222,7 +220,6 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
             )}
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label("Wykonało się")}
@@ -242,7 +239,6 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label("Nie wykonało się, ponów")}
@@ -262,7 +258,6 @@ export function ItemRow({ item, ctx }: { item: ActionItem; ctx: RowContext }) {
         return item.warning ? (
           <Button
             type="button"
-            size="sm"
             variant="important"
             disabled={busy}
             aria-label={label(item.warning.buttonLabel)}
@@ -462,7 +457,7 @@ export function SharedReasonRow({
           </Status>
         ) : stillWrong ? (
           <>
-            <Button asChild size="sm" variant="important">
+            <Button asChild variant="important">
               <Link href={group.fix.href} aria-label={label(group.fix.label)}>
                 <Pencil aria-hidden />
                 {group.fix.label}
@@ -470,7 +465,6 @@ export function SharedReasonRow({
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               disabled={busy}
               aria-label={label(`Ponów poprawione (${failed.length})`)}

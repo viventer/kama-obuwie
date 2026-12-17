@@ -9,8 +9,8 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { DraftPhotoView } from "@/modules/drafts/types";
 import PhotoProcessing from "./PhotoProcessing";
 import type { Upload } from "./uploadStore";
@@ -66,11 +66,10 @@ export function UploadOverlay({
             {state.message}
           </span>
           <div className="flex gap-1">
-            <Button size="sm" className="h-6 px-2 text-xs" onClick={onRetry}>
+            <Button className="h-6 px-2 text-xs" onClick={onRetry}>
               Ponów
             </Button>
             <Button
-              size="sm"
               variant="ghost"
               className="h-6 px-2 text-xs"
               onClick={onDrop}
@@ -199,7 +198,7 @@ export default function PhotoTile({
       {!locked && (
         <>
           <Button
-            size="icon"
+            size="icon-sm"
             variant="ghost"
             className={`${corner} top-1 left-1 hover:text-destructive`}
             aria-label={`Usuń ${name}`}
@@ -210,7 +209,7 @@ export default function PhotoTile({
           </Button>
           {number > 1 && (
             <Button
-              size="icon"
+              size="icon-sm"
               variant="ghost"
               className={`${corner} top-1/2 left-1 -translate-y-1/2 hover:text-accent`}
               aria-label={`Przesuń wcześniej ${name}`}
@@ -221,7 +220,7 @@ export default function PhotoTile({
           )}
           {!isLast && (
             <Button
-              size="icon"
+              size="icon-sm"
               variant="ghost"
               className={`${corner} top-1/2 right-1 -translate-y-1/2 hover:text-accent`}
               aria-label={`Przesuń dalej ${name}`}

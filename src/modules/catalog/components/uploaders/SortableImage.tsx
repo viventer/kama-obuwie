@@ -3,7 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { TrashIcon } from "lucide-react";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import AiButton from "./AiButton";
 
 export default function SortableImage({
@@ -53,7 +53,7 @@ export default function SortableImage({
       {onRemove && (
         <Button
           variant={"ghost"}
-          size={"icon"}
+          size="icon-sm"
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();

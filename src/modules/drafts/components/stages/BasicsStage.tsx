@@ -2,7 +2,7 @@
 
 import { Lock, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -231,7 +231,6 @@ export default function BasicsStage(props: StageProps<"basics">) {
           )}
           {canFixTable && (
             <Button
-              size="sm"
               variant="important"
               className="self-start"
               onClick={() => setEditing(selected.id)}
@@ -268,7 +267,6 @@ export default function BasicsStage(props: StageProps<"basics">) {
             />
             {colors.length > 1 && !only && (
               <Button
-                size="sm"
                 variant="outline"
                 className="self-start"
                 onClick={basics.stockPerColor ? askJoin : split}

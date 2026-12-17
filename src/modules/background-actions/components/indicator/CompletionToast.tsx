@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, Download, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   countLabel,
   ITEM_FORMS,
@@ -68,13 +68,13 @@ function CompletionToast({
           : `gotowe, ${countLabel(action.total, noun)}`}
       </p>
       {failed ? (
-        <Button asChild size="sm" className="shrink-0">
+        <Button asChild className="shrink-0">
           <Link href={actionHref(action.id)} onClick={close}>
             Zobacz nieudane
           </Link>
         </Button>
       ) : action.result && succeeded > 0 ? (
-        <Button asChild size="sm" className="shrink-0">
+        <Button asChild className="shrink-0">
           <a href={action.result.href} onClick={close}>
             <Download />
             {resultButtonLabel(action.result, succeeded)}
@@ -82,7 +82,7 @@ function CompletionToast({
         </Button>
       ) : null}
       <Button
-        size="icon"
+        size="icon-sm"
         className="size-8"
         aria-label="Zamknij komunikat"
         onClick={close}

@@ -3,8 +3,9 @@
 import { Check } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { getImageUrl } from "@/lib/image-url";
 import { normalizeForSearch } from "@/lib/text";
 import { listProductsForDescriptionImportAction } from "@/modules/catalog/actions";
@@ -182,7 +182,6 @@ export default function ImportDialog({
               <span className="grow">{message}</span>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 onClick={() => void retry()}
               >

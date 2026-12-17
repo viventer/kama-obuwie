@@ -1,17 +1,17 @@
 "use client";
 
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Toggle } from "@/components/ui/toggle";
 import {
   type Filters,
@@ -41,7 +41,7 @@ export function ActionsToolbar({
       aria-label="Filtry akcji"
       className="mb-6 flex flex-wrap items-center gap-4"
     >
-      <fieldset className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xs bg-card px-1.5 py-1 tabular-nums">
+      <fieldset className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xs bg-card p-0.5 tabular-nums">
         <legend className="sr-only">Stan akcji</legend>
         {STATE_FILTERS.map(({ id, label }) => (
           <Toggle
@@ -71,10 +71,7 @@ export function ActionsToolbar({
           onChange({ ...filters, kind: kind === ALL_KINDS ? "" : kind })
         }
       >
-        <SelectTrigger
-          aria-label="Rodzaj akcji"
-          className="w-48 shrink-0 text-sm"
-        >
+        <SelectTrigger aria-label="Rodzaj akcji" className="w-48 shrink-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -97,7 +94,7 @@ export function ActionsToolbar({
         className="max-w-none min-w-32 flex-1 text-sm md:text-sm"
       />
       {hasFilters(filters) && (
-        <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+        <Button type="button" variant="ghost" onClick={onClear}>
           <X aria-hidden />
           Wyczyść filtry
         </Button>

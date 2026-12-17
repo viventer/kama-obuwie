@@ -2,8 +2,8 @@
 
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { useId } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
@@ -85,7 +85,6 @@ export default function SceneField({
       {!isMaking && !limit && (
         <Button
           type="button"
-          size="sm"
           variant="outline"
           className="self-start aria-disabled:opacity-50"
           aria-disabled={isOff || undefined}

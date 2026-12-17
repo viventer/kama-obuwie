@@ -2,8 +2,8 @@
 
 import { ImageOff, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -341,7 +341,6 @@ export default function ConfirmHighlightsDialog({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         disabled={sending}
                         aria-label={`${removed ? "Przywróć" : "Usuń z wyboru"}: ${row.name}`}
                         onClick={() => toggle(row.offerId)}

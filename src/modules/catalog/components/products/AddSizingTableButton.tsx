@@ -1,8 +1,8 @@
 "use client";
 
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/admin/ui/button";
 import { useDialogWindow } from "@/components/providers/DialogWindowProvider";
-import { Button } from "@/components/ui/button";
 import { Form, FormField } from "@/components/ui/form";
 import { useRunAction } from "@/hooks/useRunAction";
 import { useToast } from "@/hooks/useToast";

@@ -8,6 +8,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,7 +18,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { countLabel, ITEM_FORMS } from "@/modules/background-actions/format";
 import type {
@@ -173,7 +173,7 @@ const ServiceLink = ({
   item: ActionItem;
   variant: "ghost" | "important";
 }) => (
-  <Button asChild size="sm" variant={variant}>
+  <Button asChild variant={variant}>
     <a href={check.serviceHref} target="_blank" rel="noreferrer">
       {check.serviceLabel}
       <ExternalLink aria-hidden />
@@ -229,19 +229,12 @@ export function RepeatRiskDialog({
         {!notice && decision.error && <Refusal text={decision.error} />}
         <AlertDialogFooter className="sm:items-center">
           <ServiceLink check={check} item={item} variant="ghost" />
-          <Button
-            ref={close}
-            type="button"
-            size="sm"
-            onClick={onCancel}
-            autoFocus
-          >
+          <Button ref={close} type="button" onClick={onCancel} autoFocus>
             {notice ? "Zamknij" : "Anuluj"}
           </Button>
           <Button
             ref={submit}
             type="button"
-            size="sm"
             variant="destructive"
             disabled={decision.sending || Boolean(notice)}
             onClick={decision.start}
@@ -349,18 +342,12 @@ export function NumberDialog({
           {notice && <Notice text={notice} />}
           <DialogFooter className="sm:items-center">
             <ServiceLink check={check} item={item} variant="ghost" />
-            <Button
-              ref={closeButton}
-              type="button"
-              size="sm"
-              onClick={onCancel}
-            >
+            <Button ref={closeButton} type="button" onClick={onCancel}>
               {notice ? "Zamknij" : "Anuluj"}
             </Button>
             <Button
               ref={submitButton}
               type="submit"
-              size="sm"
               variant="important"
               disabled={sending || Boolean(notice)}
             >

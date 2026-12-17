@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -107,11 +107,7 @@ export default function RangeSizesFormItem({
                 </FormItem>
               </TableCell>
               <TableCell>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => removeRow(index)}
-                >
+                <Button variant="ghost" onClick={() => removeRow(index)}>
                   Usuń
                 </Button>
               </TableCell>

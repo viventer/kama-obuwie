@@ -4,7 +4,7 @@ import { ChevronLeft, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -99,7 +99,7 @@ export default function OpenModels({
       aria-label="Otwarte modele"
       className="flex flex-col gap-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto"
     >
-      <Button asChild variant="ghost" size="sm" className="self-start">
+      <Button asChild variant="ghost" className="self-start">
         <Link href={LIST}>
           <ChevronLeft aria-hidden /> Wszystkie wersje robocze
         </Link>
@@ -133,7 +133,7 @@ export default function OpenModels({
       {rest.length > 0 && (
         <Popover open={isPickerOpen} onOpenChange={setIsPickerOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="self-start">
+            <Button variant="outline" className="self-start">
               <Plus aria-hidden /> Otwórz kolejny model
             </Button>
           </PopoverTrigger>
@@ -205,7 +205,7 @@ function ModelHead({
         )}
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className="size-8"
           aria-label={`Zamknij kartę ${modelName(draft)}`}
           title="Zamknij kartę"

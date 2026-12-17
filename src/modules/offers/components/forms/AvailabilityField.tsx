@@ -2,8 +2,8 @@
 
 import { useFormContext } from "react-hook-form";
 import MiniLoader from "@/components/admin/MiniLoader";
+import { Input } from "@/components/admin/ui/input";
 import { FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 
 export default function AvailabilityField({
   sizes,

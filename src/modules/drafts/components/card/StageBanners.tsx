@@ -1,7 +1,7 @@
 import { CircleAlert, Lock, Pencil, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { variantName } from "@/modules/drafts/colors";
 import type { ReadOnlyReason } from "@/modules/drafts/hooks/useDraftCard";
 import { changedParameters } from "@/modules/drafts/parameters";
@@ -49,7 +49,7 @@ export default function StageBanners({
       : [];
 
   const toResult = onShowResult && (
-    <Button size="sm" variant="outline" onClick={onShowResult}>
+    <Button variant="outline" onClick={onShowResult}>
       Zobacz wynik
     </Button>
   );
@@ -59,20 +59,14 @@ export default function StageBanners({
       {status.kind === "conflict" && (
         <Banner icon={<CircleAlert aria-hidden />} variant="destructive">
           <span role="alert">{status.message}</span>
-          <Button size="sm" onClick={() => window.location.reload()}>
-            Odśwież
-          </Button>
+          <Button onClick={() => window.location.reload()}>Odśwież</Button>
         </Banner>
       )}
       {readOnly === "locked" && lock?.kind === "other" && (
         <Banner icon={<Lock aria-hidden />}>
           {lock.person.name} edytuje ten model. Będzie można go zmieniać, gdy
           zamknie kartę albo po 10 minutach bez zmian.
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => window.location.reload()}
-          >
+          <Button variant="outline" onClick={() => window.location.reload()}>
             Odśwież
           </Button>
         </Banner>

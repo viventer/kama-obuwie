@@ -5,7 +5,8 @@ import { FormEvent } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import FormWrapper from "@/components/admin/form/FormWrapper";
 import SingleSelect from "@/components/admin/form/SingleSelect";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Form,
   FormControl,
@@ -13,7 +14,6 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -217,7 +217,7 @@ export default function SizingTableEditForm({
                   </TableCell>
 
                   <TableCell>
-                    <Button variant="ghost" size="sm" onClick={() => remove(i)}>
+                    <Button variant="ghost" onClick={() => remove(i)}>
                       Usuń
                     </Button>
                   </TableCell>

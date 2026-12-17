@@ -9,7 +9,7 @@ import {
   Upload as UploadIcon,
 } from "lucide-react";
 import { useId, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -186,7 +186,6 @@ export default function PhotoDialog({
             {targets.map(({ id, name }) => (
               <Button
                 key={id}
-                size="sm"
                 variant="outline"
                 disabled={disabled}
                 onClick={() => onMove(id)}

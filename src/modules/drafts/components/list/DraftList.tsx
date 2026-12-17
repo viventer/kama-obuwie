@@ -4,9 +4,9 @@ import { Clock, Images, Trash2, Upload, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/admin/ui/button";
 import { useConfirmDialog } from "@/components/providers/ConfirmDialogProvider";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -244,12 +244,12 @@ export default function DraftList({
               {author.name}
               {lock?.kind === "other" && ` · edytuje ${lock.person.name}`}
             </p>
-            <Button asChild size="sm">
+            <Button asChild>
               <Link href={`${BASE}/import/${batch.id}`}>Wróć do importu</Link>
             </Button>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               className="size-8"
               disabled={lock?.kind === "other"}
               aria-label={`Usuń: ${name}`}
@@ -278,7 +278,6 @@ export default function DraftList({
               Wersje robocze ({data.drafts.length})
             </h2>
             <Button
-              size="sm"
               disabled={chosen.length === 0}
               onClick={() => {
                 for (const id of chosen) openModel(id);
@@ -451,7 +450,7 @@ function DraftRow({
         <span title={refusal ?? `Usuń ${name}`}>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className="size-8"
             disabled={refusal !== null}
             aria-label={refusal ? `Usuń ${name}: ${refusal}` : `Usuń ${name}`}

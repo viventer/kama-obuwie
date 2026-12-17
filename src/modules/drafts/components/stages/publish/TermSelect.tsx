@@ -1,13 +1,13 @@
 "use client";
 
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/admin/ui/select";
+import { Label } from "@/components/ui/label";
 import type { OptionList } from "@/modules/drafts/types";
 
 /** Radix does not take an empty value. */

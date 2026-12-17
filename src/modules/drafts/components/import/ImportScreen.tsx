@@ -14,9 +14,12 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { Button } from "@/components/admin/ui/button";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { PHOTO_TYPES } from "@/modules/drafts/action-schemas";
 import SaveState from "@/modules/drafts/components/card/SaveState";
 import { useCutoutPageOpen } from "@/modules/drafts/components/cutout/CutoutProvider";
@@ -285,19 +288,14 @@ export default function ImportScreen({ data }: { data: ImportData }) {
               aria-label="Wielkość zdjęć"
             >
               {Object.entries(TILE_SIZES).map(([value, { label }]) => (
-                <ToggleGroupItem
-                  key={value}
-                  value={value}
-                  variant="outline"
-                  size="sm"
-                >
+                <ToggleGroupItem key={value} value={value} variant="outline">
                   {label}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label="Usuń import"
               title="Usuń import"
               disabled={state.isReadOnly}
@@ -337,9 +335,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
         <Alert variant="destructive" className="flex-wrap">
           <CircleAlert aria-hidden />
           <span role="alert">{state.status.message}</span>
-          <Button size="sm" onClick={() => window.location.reload()}>
-            Odśwież
-          </Button>
+          <Button onClick={() => window.location.reload()}>Odśwież</Button>
         </Alert>
       )}
       {state.lock?.kind === "other" && (
@@ -349,9 +345,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
             {state.lock.person.name} edytuje ten import. Będzie można go
             zmieniać, gdy z niego wyjdzie albo po 10 minutach bez zmian.
           </span>
-          <Button size="sm" onClick={() => window.location.reload()}>
-            Odśwież
-          </Button>
+          <Button onClick={() => window.location.reload()}>Odśwież</Button>
         </Alert>
       )}
       {state.approvedCount > 0 && (
@@ -361,7 +355,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
             Zatwierdzono {modelsText(state.approvedCount)}. Tu zostały modele
             bez kompletu danych.
           </span>
-          <Button size="sm" asChild>
+          <Button asChild>
             <Link href={LIST}>Zobacz listę</Link>
           </Button>
         </Alert>
@@ -375,9 +369,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
             {state.skipped.some((name) => /\.hei[cf]$/i.test(name)) &&
               " Zdjęcia HEIC z iPhone’a zapisz najpierw jako JPEG."}
           </span>
-          <Button size="sm" onClick={state.hideSkipped}>
-            Ukryj
-          </Button>
+          <Button onClick={state.hideSkipped}>Ukryj</Button>
         </Alert>
       )}
 

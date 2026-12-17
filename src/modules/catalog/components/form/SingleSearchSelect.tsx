@@ -1,7 +1,7 @@
 import { Check, ChevronsUpDown, XIcon } from "lucide-react";
 import { useState } from "react";
 import IconButton from "@/components/admin/IconButton";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -105,8 +105,8 @@ export function SingleSearchBox({
               aria-label={ariaLabel}
               disabled={disabled}
               className={cn(
-                "justify-between w-full text-base bg-transparent border-primary focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal",
-                compact && "h-8 bg-card px-2 text-sm",
+                "justify-between w-full text-base md:text-sm bg-transparent border-primary focus-visible:border-secondary border hover:bg-primary/15 hover:cursor-pointer font-normal",
+                compact && "bg-card px-2",
               )}
             >
               <span
@@ -177,7 +177,6 @@ export function SingleSearchBox({
                 <div className="border-t p-1">
                   <Button
                     variant="ghost"
-                    size="sm"
                     onClick={() => {
                       setOpen(false);
                       footer.onSelect();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/admin/ui/button";
 import { publicationState } from "@/modules/drafts/publicationState";
 import type { DraftListItem } from "@/modules/drafts/types";
 import { useOpenModels } from "../card/openModels";

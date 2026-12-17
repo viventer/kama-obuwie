@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Input } from "@/components/admin/ui/input";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/admin/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { MultipleSearchBox } from "@/modules/catalog/components/form/MultipleSearchSelect";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
@@ -69,7 +72,6 @@ export default function ParameterControl(props: ControlProps) {
     <ToggleGroup
       type="multiple"
       variant="outline"
-      size="sm"
       value={chosen}
       onValueChange={onChange}
       disabled={disabled}

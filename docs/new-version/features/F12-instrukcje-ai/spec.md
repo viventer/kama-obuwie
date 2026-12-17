@@ -1,6 +1,6 @@
 # F12. Zasady AI w panelu
 
-Status: **do akceptacji** (etap 3, spec). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
+Status: **spec zaakceptowana 2026-12-17**, etap 4 (brief makiety). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
 Makieta: jeszcze nie ma (po akceptacji spec).
 
 ## 1. Cel i problem
@@ -87,14 +87,12 @@ Obszary (kolejność w menu strony) i ich pola:
 | | `own` | Własna sekcja | `F4.own` | `COMMANDS.own.rules` |
 | | `rewrite` | Poprawka tekstu | `F4.rewrite` | `COMMANDS.rewrite.rules` |
 | | `specification` | Specyfikacja | `F4.specification` | `SPECIFICATION_RULES` |
-| Zdjęcia | `allPhotos` | Wszystkie zdjęcia: realizm, naturalność póz, osoba, ubranie, światło, kompozycja | `F5.thumbnail`, `.inUse`, `.sameShot` | z F5 |
-| | `thumbnail` | Miniaturka | `F5.thumbnail` | z F5 |
-| | `inUse` | Zdjęcie w użyciu | `F5.inUse`, `.sameShot` | z F5 |
-| | `scenes` | Propozycje scen | `F5.scenes` | z F5 |
+| Zdjęcia | `thumbnail` | Miniaturka: realizm, poza, osoba, światło, kadr, wszystko, czego nie pilnuje reguła stała | `F5.thumbnail` | z F5 |
+| | `inUse` | Zdjęcie w użyciu: realizm, naturalność póz, osoba, ubranie, światło, nastrój, jakie sceny lubimy | `F5.inUse`, `F5.sameShot`, `F5.scenes` | z F5 |
 | Odpowiedzi | `tone` | Ton i sposób pisania | `F10.reply`, `F10.claim` | z F10 |
 | | `company` | Informacje o firmie | `F10.reply`, `F10.claim` | pusty (dawne `replyRules`) |
 
-Pole, które zniknęło z kodu, zostaje w zapisanych wersjach, ale strona go nie pokazuje i silnik go nie używa. Obszar pokazuje się, gdy istnieje choć jedno jego zadanie w rejestrze `src/modules/ai/server/tasks.ts`. Przed F5 i F10 strona ma trzy obszary. Pola zdjęć i odpowiedzi to propozycja: ostateczne klucze ustala koordynator F12 razem z kodem F5 i F10 (§9). Użytkownik prosił, żeby zdjęcia dało się zmieniać szerzej niż tylko scena, poza, ubranie i światło, stąd ogólne pole `allPhotos`.
+Pole, które zniknęło z kodu, zostaje w zapisanych wersjach, ale strona go nie pokazuje i silnik go nie używa. Obszar pokazuje się, gdy istnieje choć jedno jego zadanie w rejestrze `src/modules/ai/server/tasks.ts`. Przed F5 i F10 strona ma trzy obszary. Pola zdjęć i odpowiedzi to propozycja: ostateczne klucze ustala koordynator F12 razem z kodem F5 i F10 (§9). Zdjęcia mają po jednym polu na rodzaj zdjęcia (decyzja użytkownika), a każde obejmuje wszystko, czego nie pilnują reguły stałe, nie tylko scenę, pozę, ubranie i światło. Propozycje scen (`F5.scenes`) korzystają z pola „Zdjęcie w użyciu”, bo opisuje ono, jakie sceny lubimy.
 
 **Widok obszaru:**
 - nagłówek: nazwa obszaru, „Wersja 4 · zmienił Jan Kowalski, 17 grudnia, 14:02” albo „Wersja z kodu (jeszcze nie zmieniana w panelu)”,
@@ -255,7 +253,7 @@ Nowa opcja `--rules <plik.json>`: `{ "<pole>": "treść" }` podmienia pola obsza
 | Kto | Co zmienia | Kiedy |
 |---|---|---|
 | **Koordynator F12** | silnik F0 (`rules`, `system(rules)`, odczyt w workerze, `rulesVersion`), rejestr i strona w `src/modules/ai`, akcje zapisu i przywracania, grupa „Ustawienia” w menu, `ai-try --rules`. Przepina gotowe zadania F2, F3, F4 i F5 na `rules` z `_DEFAULT_RULES`, podbija ich `version`, aktualizuje snapshoty | start po scaleniu F5 do `feature/F1-wystawianie` i scaleniu wystawiania do `main`. Gałąź od `main` |
-| **F5** (w budowie albo zaraz) | nic nowego. Pisze `_RULES` i `_FIXED` jak dziś (układ z §3 starej spec). Dobrze, jeśli `_RULES` od razu dzieli na cztery stałe odpowiadające polom `allPhotos`, `thumbnail`, `inUse`, `scenes`, ale to nie warunek | bez zmian |
+| **F5** (w budowie albo zaraz) | nic nowego. Pisze `_RULES` i `_FIXED` jak dziś (układ z §3 starej spec). Dobrze, jeśli `_RULES` od razu dzieli na dwie stałe odpowiadające polom `thumbnail` i `inUse` (z tej drugiej korzystają też `F5.sameShot` i `F5.scenes`), ale to nie warunek | bez zmian |
 | **F10** | zamiast `replyRules/main` i strony „Zasady dla AI” używa obszaru `replies` z polami `tone` i `company`. Strona „Szablony odpowiedzi” zostaje. Zadania `F10.reply` i `F10.claim` od razu w układzie z §7.1 | start po F12 w `main` (F10 i tak czeka na etap 3) |
 | **F0 spec** | §5.1, §5.2: pole `rulesVersion`; §7.1: `rules` i `system(rules)`; §7.2: zasady z panelu | przy scaleniu tej spec |
 | **`AGENTS.md` (nowa wersja) §2** | „Prompty są w kodzie…”: reguły stałe w kodzie, zasady stylu w panelu (F12). Wyjątek `ai-try` zostaje | przy scaleniu tej spec |
@@ -304,7 +302,9 @@ Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `
 | 2026-12-17 | Zasady zmieniają ADMIN i VERIFIED, wszystkie obszary. Rekomendacja projektanta (styl tylko ADMIN) odrzucona | użytkownik |
 | 2026-12-17 | Bez próby w panelu. Zmianę sprawdza się na najbliższym prawdziwym generowaniu, zła zmiana: „Przywróć” | użytkownik |
 | 2026-12-17 | Szablony odpowiedzi F10 na osobnej stronie „Ustawienia › Szablony odpowiedzi”, jak w planie F10 | użytkownik |
-| 2026-12-17 | Zdjęcia: szerszy zakres niż scena, poza, ubranie i światło. Ogólne pole „Wszystkie zdjęcia” (np. „pozy bardziej naturalne”) obok miniaturki, zdjęcia w użyciu i scen | użytkownik |
+| 2026-12-17 | Zdjęcia: szerszy zakres niż scena, poza, ubranie i światło (np. „pozy bardziej naturalne”) | użytkownik |
+| 2026-12-17 | Zdjęcia: pole na każdy rodzaj zdjęcia, „Miniaturka” i „Zdjęcie w użyciu”, bez wspólnego pola „Wszystkie zdjęcia”. Propozycje scen korzystają z pola „Zdjęcie w użyciu” (dopowiedzenie projektanta, do weta) | użytkownik |
+| 2026-12-17 | Spec zaakceptowana ze zmianą pól zdjęć, razem z P1–P6 | użytkownik |
 | 2026-12-17 | Domyślne 1–11: strona „Ustawienia › Zasady AI”, obszary i pola jak w kodzie, historia wersji z porównaniem i „Przywróć”, `rulesVersion` w `aiProposals` i `aiUsage`, start z treści z kodu bez migracji (`_DEFAULT_RULES`), reguły stałe do odczytu, „Kopiuj dla agenta”, 6000 znaków na pole, konflikt przy dwóch zapisach, działanie od następnego wywołania bez pamięci podręcznej i bez powrotu do kodu przy błędzie odczytu, stara droga do wdrożenia F12 | użytkownik |
 | 2026-12-17 | P1. Wersja liczona na obszar, nie na pole. Zapis obszaru zapisuje wszystkie jego pola | projektant, do weta |
 | 2026-12-17 | P2. Historia w podkolekcji `aiRules/{area}/versions`, bez TTL | projektant, do weta |

@@ -53,6 +53,14 @@ it("gives the newest products of the brand and category, filled with the categor
     .collection("products")
     .doc("old")
     .update({ description: [{ elementsTypes: ["text"] }] });
+  // An old product with a malformed offer id is skipped, not a failure.
+  await adminDB
+    .collection("products")
+    .doc("malformed")
+    .set({
+      ...buildProduct({ brand: "Alfa", categoryId: "sandals" }),
+      offersIds: { AL1: ["offer-a1"], czarny: "" },
+    });
   // A draft has no offer, so no title to learn from.
   await adminDB
     .collection("products")

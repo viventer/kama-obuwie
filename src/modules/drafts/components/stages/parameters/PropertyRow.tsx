@@ -20,10 +20,12 @@ export default function PropertyRow({
     <div data-field={field} className="flex min-h-11 items-center gap-2">
       <Label
         htmlFor={id}
-        className="w-36 shrink-0 flex-col items-start gap-0 text-sm font-normal text-muted-foreground"
+        className="w-54 shrink-0 flex-col items-start gap-0 text-sm font-normal"
       >
         {name}
-        {isOptional && <span className="text-xs">opcjonalny</span>}
+        {isOptional && (
+          <span className="text-xs text-muted-foreground">opcjonalny</span>
+        )}
       </Label>
       <div className="min-w-0 grow">{children}</div>
     </div>

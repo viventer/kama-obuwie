@@ -143,7 +143,7 @@ export default function AiWindow({
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && shared.close()}>
       <DialogContent
-        className="max-h-[92svh]! overflow-y-auto md:max-w-6xl"
+        className="max-h-[92svh]! overflow-y-auto scrollbar scrollbar-track-transparent scrollbar-thumb-secondary md:max-w-6xl"
         // Events of a portal bubble to the color card, which takes dropped files.
         onDragOver={(event) => {
           event.preventDefault();
@@ -178,7 +178,7 @@ export default function AiWindow({
           <fieldset
             disabled={isBusy}
             aria-describedby={`${ids}-hint`}
-            className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto"
+            className="flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto scrollbar scrollbar-track-transparent scrollbar-thumb-secondary"
           >
             <legend className="text-sm font-medium">Zdjęcia buta</legend>
             <p id={`${ids}-hint`} className="text-xs text-muted-foreground">
@@ -262,7 +262,7 @@ export default function AiWindow({
         )}
 
         {/* Only the fields scroll: the pictures and the bar stay in view. */}
-        <div className="min-h-28 flex-auto overflow-y-auto px-1">
+        <div className="min-h-28 flex-auto overflow-y-auto scrollbar scrollbar-track-transparent scrollbar-thumb-secondary px-1">
           <fieldset
             disabled={isBusy}
             className="grid min-w-0 gap-4 md:grid-cols-2"

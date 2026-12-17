@@ -33,6 +33,8 @@ Rzeczy, które będą ważne później, a których nie widać w kodzie. Dla wszy
 - **Dane produkcji a schematy Zod** (2026-12-14, odczyt tylko do odczytu, bez wartości pól): `readDocument` tylko loguje rozjazd (raz na pole i proces), nie odrzuca dokumentu. Schematy blokują dopiero zapis fragmentu (`OrderSchema.partial().parse(patch)`), a do bazy trafia oryginalny `patch`, więc nic nie jest obcinane. Zamówienia: 3367 z 11722 nie przechodzi (stare `delivery.method` i `paymentType`, brak `buildingNumber`, `offer.size`/`offer.SKU`), produkty 6 z 476 (`offersIds.AL1` jako tablica, 2× `creationStage`), tabele rozmiarów 7 z 603 (`insoleLengths.*.size` jako liczba). Oferty, kategorie i `legacyProducts` przechodzą w całości. Ryzyko zostaje tam, gdzie patch kopiuje stary podobiekt (`markInvoiceAdded`, `messageToSeller`): stary, zły podobiekt zablokuje zapis. Liczby `z.number().int()` powyżej 2^53 są odrzucane.
 - **Allegro wymaga prefiksu kraju w telefonach** (od 2026-10-01, nadawca i odbiorca; https://github.com/allegro/allegro-api/issues/13890): bez `+48` odrzuca etykietę. Produkcja ma to naprawione hotfixem z 2026-12-14 (numer nadawcy w `lib/constants.ts`, właściciel sprawdził jedną etykietę), refaktor wysyła `+48664097737` w `src/modules/shipping/server/payloads.ts`.
 
+- **Statusy zamówień z Allegro Sales Center** (2026-12-17, hotfix dashboardu): od hotfixu sync słucha `FULFILLMENT_STATUS_CHANGED` i przejmuje status z Allegro. Starych zamówień AL1, które zostały w NEW albo PROCESSING, to nie poprawia. Po wdrożeniu hotfixu, za zgodą właściciela, uruchom `scripts/fix-allegro-order-statuses.ts`: najpierw bez flagi (tylko odczyt), potem z `--confirm`. Na produkcji 2026-12-17 było ok. 6760 NEW i 1947 PROCESSING. Po udanym przebiegu usuń skrypt i tę notatkę. Sandbox nie miał żadnych zdarzeń, więc zdarzenie sprawdzi dopiero pierwsza zmiana statusu w Sales Center na produkcji: zamówienie powinno zmienić status w panelu po najbliższym syncu.
+
 ## Płatności i zwroty
 
 - **Klient może opłacić zamówienie dwa razy** (2026-12-11, sprawdzone w sandboxie): wystarczy, że otworzy dwie strony P24 przed pierwszą wpłatą. Druga wpłata ma `isRedundant: true`, strona zamówienia obiecuje zwrot, a sklep wysyła właścicielowi tylko maila. Ważne przy funkcji zwrotów. Miejsce w kodzie: `reportUnappliedPayment` w `src/modules/checkout/server/unappliedPayment.ts`.
@@ -116,6 +118,9 @@ Właściciel odłożył wszystkie te poprawki: **nikt ich nie wprowadza bez jego
 - **Edycja oferty na Allegro nie może wysyłać pola `promotion`** (2026-12-15, zgłoszenie allegro-api#4458): `emphasized: false` wyłącza opłacone wyróżnienie. `CHANGE` po `REMOVE_WITH_END_OF_CYCLE` przywraca płatne odnowienie (sprawdzone). Ważne dla F1, F6 i F11. Szczegóły: F7 `api-notes.md`.
 
 ## Środowisko i testy
+
+- **Recharts 2 nie widzi serii we fragmencie React** (2026-12-17): jego `react-is` 18 nie rozpoznaje fragmentu React 19, więc `<Bar>`/`<Line>` w `<>…</>` znikają razem z osią Y i legendą. Serie dawaj jako bezpośrednie dzieci wykresu, warunki osobno przy każdej.
+- **Sandbox Allegro przyjmuje każdy `type` w `/order/events`** (2026-12-17): także zmyślony, więc nie potwierdza nazwy typu zdarzenia.
 
 - **Allegro cytuje token w treści błędu OAuth** (2026-12-11, sprawdzone w sandboxie): odmowa odświeżenia ma `error_description: "Invalid refresh token: <token>"`. Nie loguj i nie pokazuj `error_description` z Allegro, wystarczy pole `error`.
 - **Równoległe odświeżenie tokenu Allegro** (2026-12-11): w emulatorze odczyt w transakcji nie wstrzymuje drugiej instancji, obie pytają Allegro, a druga po odmowie bierze token z Firestore. Na prawdziwym Firestore niesprawdzone. Miejsce: `refreshInTransaction` w `src/integrations/allegro/auth.ts`.

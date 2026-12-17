@@ -21,7 +21,7 @@ type ControlProps = {
   value: ParameterValue | undefined;
   onChange(value: ParameterValue): void;
   disabled: boolean;
-  /** Of a list or a text field, not of the chips, which wrap at the row's width. */
+  /** Of the box (list, text field or chips), not of the clear button or unit beside it, so boxes in a column line up. */
   className?: string;
 };
 
@@ -43,16 +43,15 @@ export default function ParameterControl(props: ControlProps) {
 
   if (!parameter.restrictions?.multipleChoices)
     return (
-      <div className={className}>
-        <SingleSearchBox
-          id={id}
-          value={chosen[0] ?? ""}
-          options={options}
-          onChange={onChange}
-          disabled={disabled}
-          clearTitle={`Wyczyść: ${parameter.name}`}
-        />
-      </div>
+      <SingleSearchBox
+        className={className}
+        id={id}
+        value={chosen[0] ?? ""}
+        options={options}
+        onChange={onChange}
+        disabled={disabled}
+        clearTitle={`Wyczyść: ${parameter.name}`}
+      />
     );
 
   if (values.length > MAX_CHIPS)
@@ -76,7 +75,7 @@ export default function ParameterControl(props: ControlProps) {
       onValueChange={onChange}
       disabled={disabled}
       aria-label={parameter.name}
-      className="flex-wrap justify-start py-1"
+      className={cn("flex-wrap justify-start py-1", className)}
     >
       {values.map((one) => (
         <ToggleGroupItem key={one} value={one} className="px-3">
@@ -110,9 +109,10 @@ function TextValue({
   const text = typed.stored === stored ? typed.text : stored;
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
+    <div className="flex items-center gap-2">
       <Input
         id={id}
+        className={className}
         value={text}
         inputMode={
           parameter.type === "float"

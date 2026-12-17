@@ -60,6 +60,7 @@ export function SingleSearchBox({
   clear = "button",
   footer,
   compact = false,
+  className,
   "aria-label": ariaLabel,
 }: Omit<SingleSearchSelectProps, "label"> & {
   id?: string;
@@ -74,6 +75,8 @@ export function SingleSearchBox({
    * chosen row and also finds by letters that are not next to each other.
    */
   compact?: boolean;
+  /** Of the list's box, not of the clear button beside it, so boxes in a column end at one line. */
+  className?: string;
   "aria-label"?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -95,7 +98,7 @@ export function SingleSearchBox({
 
   return (
     <div className="flex items-center gap-2">
-      <div className={cn("flex-1", compact && "min-w-0")}>
+      <div className={cn("flex-1", compact && "min-w-0", className)}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button

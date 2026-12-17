@@ -97,8 +97,7 @@ export function SingleSearchBox({
   };
 
   return (
-    // Right-aligned when `className` narrows the box, so a column of boxes ends at one line.
-    <div className="flex items-center justify-end gap-2">
+    <div className="flex items-center gap-2">
       <div className={cn("flex-1", compact && "min-w-0", className)}>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>

@@ -7,7 +7,7 @@ import { isFieldDisabled } from "@/modules/drafts/stages";
 import type { StageProps } from "../types";
 import { valuesOf, withParameter } from "./categoryValues";
 import ParameterControl from "./ParameterControl";
-import PropertyRow from "./PropertyRow";
+import PropertyRow, { PROPERTY_GRID } from "./PropertyRow";
 
 /** The fields of the parameters that are not a question and not a proposal. */
 export default function ParametersCard({
@@ -35,7 +35,7 @@ export default function ParametersCard({
           <h2>{title}</h2>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={PROPERTY_GRID}>
         {definitions.map((parameter) => {
           const field = `parameter:${parameter.name}` as const;
           const controlId = `${id}-${parameter.id}`;

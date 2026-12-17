@@ -1,6 +1,6 @@
 # F12. Zasady AI w panelu
 
-Status: **gotowa do implementacji** (spec i makieta A zaakceptowane 2026-12-17, plan wdrożenia do akceptacji). Instrukcja dla agentów: [implementation.md](implementation.md). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
+Status: **gotowa do implementacji** (spec i makieta A zaakceptowane 2026-12-17, plan wdrożenia zaakceptowany). Instrukcja dla agentów: [implementation.md](implementation.md). Zastępuje spec z 2026-12-16 (opcja A: zasady w kodzie, zmienia je agent). Poprzednia wersja jest w historii Git (`ec04a8de`), jej decyzje są w §12 jako zmienione.
 Makieta: wariant A (`mockup/zasady-a.html`), **zaakceptowana 2026-12-17**. Jeden wariant z wyboru użytkownika, innych nie było.
 
 ## 1. Cel i problem
@@ -317,4 +317,5 @@ Gdy F10 wystartuje przed F12 (zmiana kolejności przez użytkownika), F10 robi `
 | 2026-12-17 | Makieta: jeden wariant | użytkownik |
 | 2026-12-17 | P7. Makieta A: obszary w kolumnie po lewej z numerem wersji, pola jedno pod drugim, stały pasek zapisu na dole strony, historia w panelu bocznym (Sheet), komunikat po zapisie jako powiadomienie (sonner) | projektant, do weta |
 | 2026-12-17 | P8. Konflikt ma przyciski „Kopiuj moje zmiany” i „Otwórz ponownie”. Nowe pole z kodu ma też informację nad polami, bo pole może być daleko w dół strony | projektant, do weta |
+| 2026-12-17 | Plan wdrożenia zaakceptowany. Zmiana: stronę (U1) pisze Grok 4.7 zamiast Sonnet 5.5 | użytkownik |
 | 2026-12-17 | Makieta A zaakceptowana z P7 i P8. Zmiana: przy za długim polu czerwona ramka tylko na karcie, nie na polu tekstowym | użytkownik |

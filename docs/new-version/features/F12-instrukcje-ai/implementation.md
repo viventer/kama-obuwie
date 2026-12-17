@@ -48,7 +48,7 @@ Brak. Wszystkie decyzje są w spec §12. Jedna sprawa do rozstrzygnięcia w kodz
 ```
 Fala 0   A1 kontrakty              1 agent, potem review kontraktu (R1)
 Fala 1   S1 silnik i zapis      ┐  2 agentów równolegle
-         U1 strona              ┘
+         U1 strona (Grok 4.7)   ┘
 Fala 2   scalenie                  koordynator
          R1 serwer, R2 ekran       2 recenzentów równolegle
          poprawki                  autor każdej części
@@ -60,7 +60,7 @@ Fala 3   odbiór                    użytkownik
 |---|---|---|
 | Koordynator, R1, R2, V1 | Opus 5.5 | `wdrozenie.md` §2 |
 | A1, S1 | Opus 5.5 (wyjątek z `wdrozenie.md` §2) | błąd w silniku zmienia prompt każdego płatnego wywołania AI albo kończy je płatnym „Błędem”, a błąd zapisu wersji gubi zasady bez śladu |
-| U1 | Sonnet 5.5 | zwykły kod ekranu |
+| U1 | Grok 4.7 (`delegate_task`, dostawca `cursor`, model `grok-4.7`) | zwykły kod ekranu. Wybór użytkownika 2026-12-17 zamiast Sonnet 5.5 z `wdrozenie.md` §2. Gdy model jest niedostępny, koordynator pyta użytkownika, nie zmienia go sam |
 
 **Gałęzie.** Główna `feature/F12-zasady-ai` od aktualnego `main`, agenci `feature/F12-<część>`, każdy w osobnym worktree. Fala 1 powstaje z gałęzi głównej **po scaleniu A1**. Bez push i bez PR.
 

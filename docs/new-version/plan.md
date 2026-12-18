@@ -40,7 +40,7 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 ### F1. Nowy proces wystawiania
 
 **User stories:**
-- Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
+- Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF) i wyglądzie (kolory zdjęcia). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
 - Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie i co zrobić dalej.
 - Jako osoba wystawiająca otwieram kilka modeli w kartach i przełączam się między nimi. Wewnątrz karty swobodnie przechodzę między etapami.
 - Nie tracę pracy: każda zmiana zapisuje się automatycznie.
@@ -49,7 +49,7 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 **Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
 1. Import zdjęć przez przeciągnięcie lub wybór plików. Usuwanie tła startuje od razu.
-2. Grupowanie po czasie wykonania (bez AI), na surowych zdjęciach.
+2. Grupowanie po czasie wykonania i wyglądzie (bez AI), na surowych zdjęciach.
 3. Grupy (warianty kolorystyczne) łączone w modele: marka i kod producenta dla modelu, kolor dla grupy.
 4. Utworzenie wersji roboczych.
 5. Lista wersji roboczych.

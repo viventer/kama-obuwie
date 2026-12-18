@@ -323,7 +323,7 @@ Ograniczenia sandboxa: oferty zostają nieaktywne. Synchronizacji ofert **nie ur
 
 **V1:** każdy stan z przełącznika „Stan” makiety, 1280 i 1440 px, oba motywy. Pełna ścieżka od zdjęć do ofert na sandboxie, nowy kolor wystawionego modelu, odłożony kolor, akcesorium w edycji po usunięciu starych ekranów (kryt. K30).
 
-**Odbiór:** użytkownik przechodzi prawdziwą sesję zdjęć. Przy okazji ustala się próg podziału po czasie (dziś 3 minuty).
+**Odbiór:** użytkownik przechodzi prawdziwą sesję zdjęć. Progi podziału (3 minuty przerwy, 0,18 różnicy wyglądu) ustalone 2026-12-18 na trzech sesjach właściciela, spec §2 krok 3.
 
 ### Przekazanie do odbioru (K1 i K2)
 

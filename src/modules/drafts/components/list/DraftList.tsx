@@ -195,7 +195,7 @@ export default function DraftList({
             <Images aria-hidden className="size-8 shrink-0" />
             <p>
               {isEmpty
-                ? "Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po czasie wykonania."
+                ? "Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po czasie wykonania i wyglądzie."
                 : "Przeciągnij zdjęcia z sesji w dowolne miejsce strony"}
               <span className="block text-xs text-muted-foreground">
                 {FILE_HINT}

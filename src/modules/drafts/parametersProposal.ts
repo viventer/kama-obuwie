@@ -89,6 +89,8 @@ export const parametersSubjectKey = (
 
 /** The brand is matched by the code, not by AI: its list is long and the draft knows it. */
 const BRAND = "Marka";
+/** The value of the Allegro list proposed for a model without a brand. */
+const NO_BRAND = "bez marki";
 /** Decided by the owner: they cannot be seen in a photo. A person fills them in as ordinary fields. */
 const NOT_FOR_AI = [BRAND, "Rozmiar US", "Rozmiar UK", "Tęgość"];
 const MAX_LIST_VALUES = 100;
@@ -234,7 +236,8 @@ function readField(
     ? { ...nothing, question: { text: null, candidates: [] } }
     : nothing;
   if (parameter.name === BRAND) {
-    const wanted = brand.trim().toLowerCase();
+    // An empty brand is a model without one: the field in Dane podstawowe is optional.
+    const wanted = brand.trim().toLowerCase() || NO_BRAND;
     const found = listOf(parameter).find(
       (value) => value.trim().toLowerCase() === wanted,
     );
@@ -384,7 +387,8 @@ export function recognizedNothing(version: {
     draft: NO_VALUES,
   });
   return (
-    proposals.length === 0 &&
+    // The brand comes from the code, not from the model.
+    proposals.every(({ name }) => name === BRAND) &&
     features.length === 0 &&
     questions.every(
       ({ text, candidates }) => text === null && candidates.length === 0,

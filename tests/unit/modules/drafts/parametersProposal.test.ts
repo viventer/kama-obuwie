@@ -5,6 +5,7 @@ import {
   type ParametersProposal,
   parametersOutput,
   readParametersProposal,
+  recognizedNothing,
   selectAiFields,
   selectAiPhotos,
 } from "@/modules/drafts/parametersProposal";
@@ -46,7 +47,7 @@ const PARAMETERS = [
     required: false,
     restrictions: many,
   }),
-  parameter("Marka", ["Nike", "Lavora"]),
+  parameter("Marka", ["Nike", "Lavora", "Bez marki"]),
   parameter("Zapięcie", ["sznurowane", "rzep", "klamra", "wsuwane", "zamek"]),
   parameter("Materiał zewnętrzny", ["skóra", "tkanina"]),
   parameter("Wysokość obcasa", [], { type: "float" }),
@@ -229,6 +230,15 @@ describe("reading a version of parameters", () => {
           ],
         },
       ],
+      [
+        "an empty brand",
+        "x",
+        draft({ brand: " " }),
+        {
+          proposals: [{ name: "Marka", value: "Bez marki" }],
+          questions: unanswered,
+        },
+      ],
     ];
 
     for (const [name, saved, values, expected] of cases)
@@ -240,6 +250,12 @@ describe("reading a version of parameters", () => {
         }),
         name,
       ).toMatchObject(expected);
+  });
+
+  it("recognizes nothing in a version with only the brand of the code", () => {
+    expect(recognizedNothing({ output: "x", parameters: PARAMETERS })).toBe(
+      true,
+    );
   });
 
   it("is finished when nothing waits, and edited when a proposed value was changed", () => {

@@ -16,6 +16,10 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 - Add a note when you learn something a later task will need and the code does not show it.
 - Delete a note in the same commit that makes it obsolete. Fix or delete notes you find outdated.
 
+## Task lists
+
+Record bugs, feature ideas and improvements (including agent findings) in `docs/tasks/`. Read `docs/tasks/AGENTS.md` before updating the lists or working on a listed task.
+
 ## Technical decisions
 
 - Application code lives in `src/` (`@/…` maps to `src/…`); `public`, `scripts`, `tests`, `dev`, `docs`, configuration and `.env*` stay in the root
@@ -44,7 +48,8 @@ New version (plan, AI features, mockups): read `docs/new-version/AGENTS.md` befo
 ## Coding conventions
 
 - TypeScript only
-- Code, comments, logs and test titles in English; texts for users and `docs/` in Polish
+- Write all new and updated repository content in English, including documentation, task lists, plans, mockup notes, file and directory names, code, comments, logs and test titles. This also applies when a skill defaults to the chat language.
+- Communicate in Polish in chat. Keep user-facing application copy in Polish, including UI text in mockups, messages and emails. Preserve exact external values and identifiers.
 - Zod validation
 - Server Actions when possible
 - No any types

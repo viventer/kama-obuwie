@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { acceptTitle, generateTitles } from "@/modules/drafts/server/service";
+import {
+  acceptTitle,
+  findSimilarTitles,
+  generateTitles,
+} from "@/modules/drafts/server/service";
 import { drafts } from "@/modules/drafts/server/store";
 import { titleSubjectKey } from "@/modules/drafts/titlesProposal";
 import type { Actor } from "@/server/auth/permissions";
@@ -182,6 +186,87 @@ describe("AI titles", () => {
     expect(await viewOf(anna, KEY)).toMatchObject({
       state: "ERROR",
       versions: [],
+    });
+  });
+});
+
+describe("Similar titles", () => {
+  /** An offered model of the category with the title of its only offer. */
+  async function model(
+    id: string,
+    title: string,
+    values: Record<string, string>,
+    categoryId = "category-boots",
+  ) {
+    await adminDB
+      .collection("offers")
+      .doc(`offer-${id}`)
+      .set(buildOffer({ title }));
+    await adminDB
+      .collection("products")
+      .doc(id)
+      .set(
+        buildProduct({
+          categoryId,
+          parameters: { required: values, optional: {} },
+          offersIds: { czarny: `offer-${id}` },
+        }),
+      );
+  }
+
+  it("offers the title of the joined model and the most similar models of the gender, and gives the AI the same ones", async () => {
+    await draftWithColors({
+      addsColorTo: "joined",
+      parameters: {
+        required: { "Materiał zewnętrzny": "filc", Płeć: "kobieta" },
+        optional: {},
+      },
+    });
+    await model("joined", "BOTKI DAMSKIE Tego Modelu", {
+      "Materiał zewnętrzny": "filc",
+      Płeć: "kobieta",
+    });
+    await model("same", "BOTKI DAMSKIE Filcowe Ciepłe", {
+      "Materiał zewnętrzny": "filc",
+      Płeć: "kobieta",
+    });
+    await model("other", "BOTKI DAMSKIE Skórzane Eleganckie", {
+      "Materiał zewnętrzny": "skóra naturalna",
+      Płeć: "kobieta",
+    });
+    await model("man", "BOTKI MĘSKIE Filcowe Ciepłe", {
+      "Materiał zewnętrzny": "filc",
+      Płeć: "mężczyzna",
+    });
+    await model(
+      "elsewhere",
+      "SANDAŁY DAMSKIE Filcowe",
+      { "Materiał zewnętrzny": "filc", Płeć: "kobieta" },
+      "category-sandals",
+    );
+
+    expect(
+      await findSimilarTitles(anna, { draftId: TARGET.draftId }),
+    ).toMatchObject({
+      categoryChosen: true,
+      modelTitle: { title: "BOTKI DAMSKIE Tego Modelu" },
+      similar: [
+        { title: "BOTKI DAMSKIE Filcowe Ciepłe" },
+        { title: "BOTKI DAMSKIE Skórzane Eleganckie" },
+      ],
+    });
+
+    await generate(GOOD);
+    const body = fake.aiRequests[0].body;
+    expect(JSON.stringify(body)).toContain("BOTKI DAMSKIE Filcowe Ciepłe");
+    expect(JSON.stringify(body)).not.toContain("BOTKI MĘSKIE");
+    expect(body).toMatchObject({ reasoning: "low" });
+  });
+
+  it("asks for the category first", async () => {
+    await draftWithColors({ categoryId: undefined });
+    expect(await findSimilarTitles(anna, { draftId: TARGET.draftId })).toEqual({
+      categoryChosen: false,
     });
   });
 });

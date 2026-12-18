@@ -31,7 +31,7 @@ Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem 
 
 Reguły stałe:
 - Podaj 8 różnych tytułów, od najlepszego.
-- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Policz znaki każdego tytułu, zanim go podasz: za krótki uzupełnij pasującym słowem, w za długim zamień albo usuń słowo. Tytuł poza granicami jest bezużyteczny.
+- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Tytuł poza granicami jest bezużyteczny. Nie licz znaków po kolei: tytuł w granicach ma zwykle 8–10 słów, jak przykłady.
 - Tylko litery polskiego alfabetu i spacje, w razie potrzeby łącznik. Bez cyfr, rozmiarów, cen, kodów, emotikonów i znaków ozdobnych.
 - Regulamin Allegro zakazuje w tytule haseł reklamowych i informacji o cenie: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit, bestseller, super cena i podobnych. Nie pisz też o wysyłce, dostawie ani fakturze.
 - Materiał (także zamsz i nubuk), ocieplenie, wodoodporność i nieprzemakalność, właściwości zdrowotne, ortopedyczne i antypoślizgowe oraz polskie pochodzenie podajesz tylko wtedy, gdy są w danych buta, w tytule innego koloru tego modelu albo w poleceniu użytkownika. Nigdy na podstawie zdjęcia ani podobnych tytułów. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
@@ -43,13 +43,15 @@ Reguły stałe:
 export const titlesTask = defineAiTask({
   id: "F3.titles",
   feature: "F3",
-  version: 2,
+  version: 3,
   model: "titles",
   kind: "text",
   zeroDataRetention: false,
   timeoutMs: 60_000,
-  // The models think before they answer.
+  // The models think before they answer. With the default reasoning Luna spent 2400 of 2650 tokens (27 s) on it,
+  // mostly counting characters, which the code checks anyway (F3 tech-notes.md).
   maxOutputTokens: 4000,
+  reasoning: "low",
   system: `${TITLES_FIXED}\n\nZasady sklepu:\n${TITLES_RULES}`,
   build: (input: TitlesInput) => ({
     prompt: [

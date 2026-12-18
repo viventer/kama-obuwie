@@ -1,3 +1,8 @@
+import {
+  APPEARANCE_SIDE,
+  type Appearance,
+  appearanceOf,
+} from "@/modules/drafts/photoGroups";
 import { createLimit } from "./limit";
 
 /** The longer side of the thumbnail that goes to Storage (F2 reads it). */
@@ -9,6 +14,8 @@ export type Thumbnail = {
   /** Of the photo itself, turned as its EXIF says. */
   width: number;
   height: number;
+  /** For splitting an import into colors. */
+  appearance: Appearance;
 };
 
 /** Decoding takes about 4 bytes of memory per pixel, so only two photos at a time. */
@@ -51,8 +58,21 @@ async function draw(file: Blob): Promise<Thumbnail> {
       canvas.toBlob(resolve, "image/jpeg", 0.85),
     );
     if (!blob) throw new Error("No thumbnail");
-    return { blob, width, height };
+    return { blob, width, height, appearance: appearanceFrom(canvas) };
   } finally {
     bitmap.close();
   }
+}
+
+function appearanceFrom(source: HTMLCanvasElement): Appearance {
+  const canvas = document.createElement("canvas");
+  canvas.width = APPEARANCE_SIDE;
+  canvas.height = APPEARANCE_SIDE;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("No canvas");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, 0, 0, APPEARANCE_SIDE, APPEARANCE_SIDE);
+  return appearanceOf(
+    context.getImageData(0, 0, APPEARANCE_SIDE, APPEARANCE_SIDE).data,
+  );
 }

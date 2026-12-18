@@ -134,8 +134,10 @@ Jedno zadanie automatyczne `quantity-discounts` o tytule „Rabaty ilościowe na
 ### 4.4. Kolejność ofert
 
 - Model i kolor z `external.id` oferty: sygnatura bez ostatniego słowa to model, ostatnie słowo to kolor. Bez czytania Firestore. Oferta bez czytelnego `external.id` jest osobnym modelem.
-- Runda bierze po jednej ofercie z każdego modelu. Kolory modelu zmieniają się w kolejnych rundach. Wewnątrz koloru pierwszy jest rozmiar z największym stanem.
-- Remisy rozstrzyga ID oferty, więc wynik jest powtarzalny.
+- Dostępność modelu to liczba rozmiarów na stanie: różnych numerów rozmiaru, więc ten sam rozmiar w dwóch kolorach liczy się raz. Oferta bez rozmiaru w `external.id` jest osobnym rozmiarem.
+- Runda bierze po jednej ofercie z każdego modelu, od modelu z największą dostępnością. Kolory modelu zmieniają się w kolejnych rundach, od koloru z największą liczbą rozmiarów na stanie. Wewnątrz koloru pierwszy jest rozmiar z największym stanem.
+- Modele z mniej niż 3 rozmiarami na stanie idą na koniec: po wszystkich rundach pozostałych modeli, w swoich rundach i w tej samej kolejności.
+- Remisy rozstrzyga suma par, potem ID oferty, więc wynik jest powtarzalny.
 - Sama zmiana kolejności, np. po zmianie stanów, nie wywołuje przebudowy.
 
 ### 4.5. Stany strony
@@ -204,7 +206,7 @@ Brak.
 - [ ] K8. Dwa równoczesne uruchomienia tworzą jeden rabat na kategorię.
 - [ ] K9. Zmiana procentu przebudowuje wszystkie rabaty zarządzane, wykluczenie kategorii usuwa jej rabat, wyłączony automat nic nie zmienia.
 - [ ] K10. Błąd jednej kategorii nie zatrzymuje pozostałych i trafia do „Akcji w tle”, a udany przebieg usuwa wpis.
-- [ ] K11. Kolejność: kolory modelu na zmianę, pierwsze miejsca zajmują różne modele, ten sam zestaw ofert daje ten sam wynik.
+- [ ] K11. Kolejność: kolory modelu na zmianę, pierwsze miejsca zajmują różne modele od najlepiej dostępnego, modele z mniej niż 3 rozmiarami są na końcu, ten sam zestaw ofert daje ten sam wynik.
 - [ ] K12. Kolumna „Następny przebieg” i przebieg korzystają z tej samej funkcji wyboru akcji.
 - [ ] K13. Strona i akcje wymagają `panel.access`, zadanie wymaga podpisu QStash.
 - [ ] K14. Oferta przeniesiona do innej kategorii trafia w jednym przebiegu do rabatu nowej kategorii.
@@ -244,5 +246,6 @@ Brak.
 | 2026-12-15 | Ustalenia agenta z testów i przeglądu: zamiar i ostatnia przyjęta lista zamiast kopii rabatu, własna blokada w Redis, model z `external.id` bez czytania Firestore, kategorie z przeniesioną ofertą najpierw, limit 4 min na przebieg | agent, do weta |
 | 2026-12-16 | Po review kontraktu: pola `takenOver`, `unchanged` i `error`; oferta zajęta przez inną kategorię jest pomijana, a nie blokuje kategorii; zamiar ważny 10 minut; mniej niż 2 przyjmowane oferty to „nic” z powodem, bez alarmu co noc | użytkownik |
 | 2026-12-16 | Po review kodu: bezpiecznik zatrzymujący przebudowy, gdy Allegro nie przyjmuje nowych rabatów; jedna próba na noc przy trwałej odmowie; osobne zdanie w oknie „Przejmij”, gdy rabat już się zgadza. Przy ofertach wskazywanych po jednej zostaje jedna powtórka | użytkownik |
+| 2026-12-18 | Kolejność według dostępności: modele i kolory od największej liczby rozmiarów na stanie (ten sam rozmiar w dwóch kolorach liczy się raz), remis suma par; modele z mniej niż 3 rozmiarami po wszystkich rundach pozostałych; zmiana stanów nadal nie przebudowuje rabatu | użytkownik |
 
 Otwartych pytań brak. Niesprawdzone zachowania Allegro: [api-notes.md](api-notes.md), „Niesprawdzone”.

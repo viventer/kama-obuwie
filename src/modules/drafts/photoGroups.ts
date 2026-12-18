@@ -1,23 +1,109 @@
 import { isSameColor, repeatedColorNames } from "./colors";
 import type { ImportCard, ImportGroup } from "./schemas";
 
-/** A longer break between two shots starts a new color (spec §2, step 3). To be tuned with the owner. */
+/** A longer break between two shots starts a new color (spec §2, step 3). */
 export const GROUP_BREAK_MS = 3 * 60_000;
 
-/** Splits the photos of a session by time. The groups and the photos in them are in the order of the shots. */
-export function groupByTime<T extends { takenAt: string }>(photos: T[]): T[][] {
+/**
+ * The colors of the middle of a shot: shares of 8 hues × 4 saturations × 4 brightnesses, summing to 1. Null when the
+ * photo could not be read.
+ */
+export type Appearance = number[];
+
+/** The side of the square the photo is scaled to, squeezed, before `appearanceOf`. */
+export const APPEARANCE_SIDE = 64;
+/** Left out on every side: the edges show mostly the background. */
+const MARGIN = 8;
+
+/** From the RGBA pixels of the photo scaled to `APPEARANCE_SIDE` × `APPEARANCE_SIDE`. */
+export function appearanceOf(rgba: ArrayLike<number>): Appearance {
+  const shares = new Array<number>(128).fill(0);
+  let count = 0;
+  for (let y = MARGIN; y < APPEARANCE_SIDE - MARGIN; y++)
+    for (let x = MARGIN; x < APPEARANCE_SIDE - MARGIN; x++) {
+      const at = (y * APPEARANCE_SIDE + x) * 4;
+      const [h, s, v] = hsv(
+        rgba[at] ?? 0,
+        rgba[at + 1] ?? 0,
+        rgba[at + 2] ?? 0,
+      );
+      shares[(h >> 5) * 16 + (s >> 6) * 4 + (v >> 6)] += 1;
+      count++;
+    }
+  return shares.map((share) => share / count);
+}
+
+/** Hue, saturation and value, each 0–255. */
+function hsv(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  if (range === 0) return [0, 0, max];
+  const sixths =
+    r === max
+      ? (g - b) / range
+      : g === max
+        ? 2 + (b - r) / range
+        : 4 + (r - g) / range;
+  const hue = (sixths / 6 + 1) % 1;
+  return [Math.floor(hue * 255), Math.floor((range / max) * 255), max];
+}
+
+/** 0 for the same colors, 1 for colors with nothing in common (Bhattacharyya). */
+export function appearanceDistance(a: Appearance, b: Appearance): number {
+  let common = 0;
+  for (let index = 0; index < a.length; index++)
+    common += Math.sqrt((a[index] ?? 0) * (b[index] ?? 0));
+  return 1 - common;
+}
+
+/**
+ * How unlike the shots on both sides of a place must be to start a new color there. Set on three sessions of the
+ * owner (2026-12-18, 201 photos, drawn in Chromium): every value from 0.16 to 0.22 split them the same way.
+ */
+export const APPEARANCE_BREAK = 0.18;
+/**
+ * Shots compared on each side. Only the most alike pair counts, so a shot of the sole just after a new model, which
+ * looks like no other, does not start a color: the next shot is like the one before the sole.
+ */
+const WINDOW = 3;
+
+/**
+ * Splits the photos of a session into colors: after a break in time, and where the shoe on the photos changes. The
+ * groups and the photos in them are in the order of the shots.
+ */
+export function groupShots<
+  T extends { takenAt: string; appearance: Appearance | null },
+>(photos: T[]): T[][] {
   const sorted = [...photos].sort(
     (a, b) => Date.parse(a.takenAt) - Date.parse(b.takenAt),
   );
   const groups: T[][] = [];
-  let previous = Number.NEGATIVE_INFINITY;
-  for (const photo of sorted) {
-    const time = Date.parse(photo.takenAt);
-    if (time - previous > GROUP_BREAK_MS) groups.push([]);
+  sorted.forEach((photo, index) => {
+    const previous = sorted[index - 1];
+    const breaks =
+      !previous ||
+      Date.parse(photo.takenAt) - Date.parse(previous.takenAt) >
+        GROUP_BREAK_MS ||
+      looksDifferent(groups.at(-1) ?? [], sorted.slice(index, index + WINDOW));
+    if (breaks) groups.push([]);
     groups.at(-1)?.push(photo);
-    previous = time;
-  }
+  });
   return groups;
+}
+
+function looksDifferent(
+  group: Array<{ appearance: Appearance | null }>,
+  next: Array<{ appearance: Appearance | null }>,
+): boolean {
+  const known = (shots: typeof group) =>
+    shots.flatMap(({ appearance }) => (appearance ? [appearance] : []));
+  const before = known(group.slice(-WINDOW));
+  const after = known(next);
+  if (before.length === 0 || after.length === 0) return false;
+  const closest = Math.min(
+    ...before.flatMap((a) => after.map((b) => appearanceDistance(a, b))),
+  );
+  return closest > APPEARANCE_BREAK;
 }
 
 // ---------- Arranging an import: every function returns new cards ----------
@@ -216,14 +302,18 @@ export const removePhotos = (cards: ImportCard[], photoIds: string[]) => {
   );
 };
 
-/** New photos: one model with one color for every break in time. */
+/** New photos: one model with one color for every break (`groupShots`). */
 export const addPhotos = (
   cards: ImportCard[],
-  photos: Array<{ id: string; takenAt: string }>,
+  photos: Array<{
+    id: string;
+    takenAt: string;
+    appearance: Appearance | null;
+  }>,
   newId: NewId,
 ): ImportCard[] => [
   ...cards,
-  ...groupByTime(photos).map((group) =>
+  ...groupShots(photos).map((group) =>
     emptyCard(newId(), [
       { id: newId(), color: "", photoIds: group.map(({ id }) => id) },
     ]),

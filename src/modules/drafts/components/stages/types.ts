@@ -40,7 +40,10 @@ export type StageProps<S extends CardStage> = {
    * `run("publish:" + actionId, (basis) => actions.publishDraft({ ...basis, draftId: draft.id, actionId }))`.
    */
   run: RunOperation;
-  actions: Pick<DraftCardActions, "postponeColor" | "publishDraft">;
+  actions: Pick<
+    DraftCardActions,
+    "postponeColor" | "publishDraft" | "findSimilarTitles"
+  >;
   /**
    * "Dołącz jako nowy kolor" in Dane podstawowe, after the changes that wait are saved. The message of a refusal, or null
    * when it worked: the card then opens the model that got the colors.

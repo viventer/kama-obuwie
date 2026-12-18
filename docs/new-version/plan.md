@@ -40,7 +40,7 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 ### F1. Nowy proces wystawiania
 
 **User stories:**
-- Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
+- Jako osoba od zdjęć wgrywam surowe zdjęcia całej sesji naraz. System dzieli je na grupy po czasie wykonania (EXIF) i wyglądzie (kolory zdjęcia). Poprawiam grupy (scal, podziel, przenieś zdjęcie) i łączę je w modele albo dołączam do istniejących modeli (nowy kolor).
 - Jako osoba wystawiająca widzę listę wersji roboczych z informacją, czego brakuje w każdym etapie i co zrobić dalej.
 - Jako osoba wystawiająca otwieram kilka modeli w kartach i przełączam się między nimi. Wewnątrz karty swobodnie przechodzę między etapami.
 - Nie tracę pracy: każda zmiana zapisuje się automatycznie.
@@ -49,7 +49,7 @@ AI generuje opis raz na model (zmienna `kolor` w opisie), tytuł per wariant, zd
 
 **Przepływ** (szczegóły: [spec F1](features/F1-wystawianie/spec.md)):
 1. Import zdjęć przez przeciągnięcie lub wybór plików. Usuwanie tła startuje od razu.
-2. Grupowanie po czasie wykonania (bez AI), na surowych zdjęciach.
+2. Grupowanie po czasie wykonania i wyglądzie (bez AI), na surowych zdjęciach.
 3. Grupy (warianty kolorystyczne) łączone w modele: marka i kod producenta dla modelu, kolor dla grupy.
 4. Utworzenie wersji roboczych.
 5. Lista wersji roboczych.
@@ -248,3 +248,4 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-18 | F7. W obu tabelach pod kolorem SKU wariantu z przyciskiem kopiowania. Odświeżanie zapisuje opcjonalne pole `sku` | Kopiowanie kodu bez zmiany zaznaczenia i dodatkowego pobierania ofert | właściciel |
 | 2026-12-18 | F7. [Progi punktowe i warunki propozycji](features/F7-wyroznienia/spec.md#21-warunki-obowiązkowe-poza-oceną) przy zachowaniu 100 pkt i progu 45 | Uwzględnienie typowych zapasów i ruchu oraz ograniczenie kolejnych wyróżnień tego samego koloru | właściciel |
 | 2026-12-18 | F7. Po płatnym włączeniu czekamy 90 s i sprawdzamy aktywację przed wyłączeniem odnowienia, a potem ponownie odczytujemy pakiet | W partii 14 ofert tylko 4 miały aktywny pakiet i opłatę. Przyczyna po stronie Allegro pozostaje niepotwierdzona | właściciel |
+| 2026-12-18 | F3: the stage Tytuł first offers titles of similar offered models to copy, ranked by parameters without AI; AI titles stay as an extra button, with low reasoning | Copying a similar title is how titles are written; AI took 27 s and still needed edits | użytkownik |

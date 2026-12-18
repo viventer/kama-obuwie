@@ -6,6 +6,7 @@ import { ProposalFixSchema } from "@/server/ai/schemas";
 import { findOtherColorName } from "./colors";
 import { SPECIFICATION_START, sectionText } from "./description";
 import { callsFakeLeatherReal } from "./leather";
+import { isNoBrand } from "./modelKey";
 import { hasValue } from "./parameters";
 import {
   type AnsweredFact,
@@ -425,7 +426,10 @@ export const canRewrite = (section: DraftSection): boolean =>
 
 // ---------- Data of the shoe ----------
 
-/** Values as texts, by name, required parameters first. Without empty ones and those the code fills in itself. */
+/**
+ * Values as texts, by name, required parameters first. Without empty ones, those the code fills in itself and "bez
+ * marki", which only Allegro needs: a description never names the lack of a brand.
+ */
 function filledParameters({
   parameters,
 }: Pick<ProductDraft, "parameters">): Map<string, string[]> {
@@ -434,7 +438,9 @@ function filledParameters({
       ...Object.entries(parameters.required),
       ...Object.entries(parameters.optional),
     ].flatMap(([name, value]) =>
-      !hasValue(value) || allegroParametersToSkip.includes(name)
+      !hasValue(value) ||
+      allegroParametersToSkip.includes(name) ||
+      (name === "Marka" && typeof value === "string" && isNoBrand(value))
         ? []
         : [
             [

@@ -1,7 +1,14 @@
 import { z } from "zod";
+import { allegroParametersToSkip } from "@/modules/catalog/constants";
 import { ProposalFixSchema } from "@/server/ai/schemas";
 import { hasOnlyFakeLeather, titleSaysLeather } from "./leather";
-import { type DraftColor, DraftIdSchema, type DraftPhoto } from "./schemas";
+import { hasValue } from "./parameters";
+import {
+  type DraftColor,
+  DraftIdSchema,
+  type DraftPhoto,
+  type ProductDraft,
+} from "./schemas";
 import {
   MIN_TITLE_LENGTH,
   type StageContext,
@@ -109,8 +116,31 @@ const NOT_ALLOWED = /[^a-ząćęłńóśźż \-/&,.]/i;
 const ADVERTISING =
   /(?<!\p{L})(?:tani|najta|okazj|nowoś|promocj|wyprzeda|przecen|obniżk|rabat|gratis|darmow|bestsel|wysyłk|dostaw|faktur|(?:hit|zł|cen[aęyąo]|cenie)(?!\p{L}))/iu;
 
+/** Each value of a multiple choice on its own: "naturalna" next to "ekologiczna" is not fake leather. */
+export function factsOf({
+  parameters,
+  features,
+}: Pick<ProductDraft, "parameters" | "features">): TitlesInput["facts"] {
+  const filled = [
+    ...Object.entries(parameters.required),
+    ...Object.entries(parameters.optional),
+  ];
+  return [
+    ...filled.flatMap(([name, value]) =>
+      !hasValue(value) || allegroParametersToSkip.includes(name)
+        ? []
+        : [value].flat().map((item) => ({
+            name,
+            value:
+              typeof item === "boolean" ? (item ? "tak" : "nie") : String(item),
+          })),
+    ),
+    ...features.map((value) => ({ name: "Cechy", value })),
+  ];
+}
+
 /** Stems of features that have to come from the data of the model, written as `plain` does. */
-const FEATURES = [
+export const FEATURES = [
   "skor",
   "zamsz",
   "nubuk",
@@ -125,7 +155,7 @@ const FEATURES = [
 ].map((stem) => ({ stem, said: new RegExp(`(?<!nie\\s?)${stem}`) }));
 
 /** Without Polish letters and hyphens, so "anty-poślizgowe" and "antyposlizgowe" are the same word. */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text
     .toLowerCase()
     .normalize("NFD")
@@ -154,7 +184,7 @@ function asksFor(
   return newest !== undefined && wants(plain(wishesOf(newest)));
 }
 
-const brandPattern = (brand: string, flags = "iu") =>
+export const brandPattern = (brand: string, flags = "iu") =>
   new RegExp(
     `(?<!\\p{L})${brand.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`,
     flags,
@@ -186,21 +216,28 @@ const tidy = (title: string): string =>
   title.normalize("NFC").trim().replace(/\s+/g, " ");
 
 /** The titles that keep every rule of spec §5, in the order of the model. */
-export function usableTitles(titles: string[], input: TitlesInput): string[] {
-  const { brand, mentionBrand, facts, patternTitle } = input;
-  const instructions = [
-    ...(input.instruction === null ? [] : [input.instruction]),
-    ...input.earlierInstructions,
-  ];
-  // "Wodoodporne: nie" is not a waterproof shoe.
-  const covered = plain(
+/** The facts and a title of the same model, as `plain` text the stems of `FEATURES` are looked for in. */
+export const coveredText = (
+  facts: TitlesInput["facts"],
+  patternTitle: string | null,
+): string =>
+  plain(
     [
+      // "Wodoodporne: nie" is not a waterproof shoe.
       ...facts
         .filter(({ value }) => !NEGATIVE.test(value.trim()))
         .flatMap(({ name, value }) => [name, value]),
       patternTitle ?? "",
     ].join("\n"),
   );
+
+export function usableTitles(titles: string[], input: TitlesInput): string[] {
+  const { brand, mentionBrand, facts, patternTitle } = input;
+  const instructions = [
+    ...(input.instruction === null ? [] : [input.instruction]),
+    ...input.earlierInstructions,
+  ];
+  const covered = coveredText(facts, patternTitle);
   const uncovered = FEATURES.filter(
     ({ stem, said }) =>
       !said.test(covered) &&

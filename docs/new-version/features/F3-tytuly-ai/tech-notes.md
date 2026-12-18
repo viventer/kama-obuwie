@@ -34,3 +34,22 @@ Jedyna próba na właściwych modelach. 5 wystawionych butów z produkcji (kapci
 - Kategorie mają nazwy bez „damskie”/„męskie” („kapcie”), więc do modelu idzie `getCategoryDisplayName`.
 
 **Niesprawdzone:** Luna i Sol przez AI Gateway, ze zdjęciami, prawdziwy czas i koszt, czy 4000 tokenów wystarcza na 8 tytułów.
+
+## Titles of similar models and the time of AI titles (2026-12-18)
+
+**Time of AI titles on production.** The only call so far (2026-12-18 08:28, `aiUsage`, read only with the owner's consent): Luna, 27.1 s, 4033 input and 2657 output tokens, 0.0018 USD, no retry and no fallback. Other Luna tasks write about 100 tokens a second too (F2 385 tokens in 4.4 s), so Luna is not slow: 8 titles are about 250 tokens, and about 2400 tokens were reasoning, mostly the counting of characters the prompt asked for. Prompt v3 drops the counting and sets `reasoning: "low"`. Not measured yet: the time and the share of `INVALID_OUTPUT` after the change.
+
+**Similar titles, measured on production** (read only with the owner's consent; 483 products, 1117 offers, 476 products with a title, 38 categories). Each product was compared with every other product of its category, also newer ones, so the numbers are a little optimistic. "Words to change" is the larger of the words only in one title and only in the other, without case and order.
+
+| Choice | At most 2 words | Identical title | Median |
+|---|---|---|---|
+| random title of the category | 28% | — | 4 |
+| 1 best by parameters, gender as a filter | 60% | 24% | 2 |
+| best of 5 by parameters, gender as a filter | 77% | 39% | 1 |
+| best title of the whole category (upper bound) | 82% | — | 1 |
+| another color of the same model | 96% | — | 0 |
+
+- Without identical titles (another product with the same title excluded) the best of 5 still needs at most 2 words in 67% of models.
+- Without the gender filter girls' shoes got "CHŁOPIĘCE" titles, hence the filter.
+- Every product has at least 2 compared parameters, median 5, so old products are not empty.
+- 224 of 476 products share their title with another product: copying is how titles are written today.

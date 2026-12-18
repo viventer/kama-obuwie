@@ -6,6 +6,7 @@ import {
   changeIdentityAction,
   discardFixAction,
   findExistingModelsAction,
+  findSimilarTitlesAction,
   getCategoryParametersAction,
   joinModelAction,
   lockDraftAction,
@@ -40,6 +41,7 @@ const ACTIONS: DraftCardActions = {
   lock: lockDraftAction,
   unlock: unlockDraftAction,
   loadParameters: getCategoryParametersAction,
+  findSimilarTitles: findSimilarTitlesAction,
 };
 
 const SERVICES: CardServices = {

@@ -19,6 +19,7 @@ import {
   unlockDraftAction,
 } from "@/modules/drafts/actions";
 import { takenAtOf } from "@/modules/drafts/client/exif";
+import { thumbnailOf } from "@/modules/drafts/client/thumbnail";
 import { cancelUploads, typeOf } from "@/modules/drafts/client/uploads";
 import {
   findImportProblems,
@@ -95,6 +96,8 @@ export function useImport(data: ImportData) {
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [lock, setLock] = useState(data.lock);
   const [skipped, setSkipped] = useState<string[]>([]);
+  /** Photos dropped whose thumbnails are being made: they join the cards together, split by `addPhotos`. */
+  const [preparing, setPreparing] = useState(0);
   const [approvedCount, setApprovedCount] = useState(0);
   const [isApproving, setApproving] = useState(false);
   const [confirmed, setConfirmed] = useState<DraftPhotoView[]>([]);
@@ -256,6 +259,7 @@ export function useImport(data: ImportData) {
     if (refused.length > 0)
       setSkipped((before) => [...before, ...refused.map(({ name }) => name)]);
     if (accepted.length === 0) return;
+    setPreparing((before) => before + accepted.length);
     const shots = await Promise.all(
       // Shots of the same second stay in the order of their names.
       accepted
@@ -264,8 +268,13 @@ export function useImport(data: ImportData) {
           id: newId(),
           file,
           takenAt: await takenAtOf(file),
+          // The upload sends the same thumbnail, so the photo is decoded once. Unreadable: split by time only.
+          appearance: await thumbnailOf(file).then(
+            ({ appearance }) => appearance,
+            () => null,
+          ),
         })),
-    );
+    ).finally(() => setPreparing((before) => before - accepted.length));
     // Left meanwhile: the next screen of this import takes them.
     if (!isOpen.current) return handOver(importId, accepted);
     sendPhotos(importId, shots);
@@ -424,6 +433,7 @@ export function useImport(data: ImportData) {
     isViewOnly,
     isReadOnly,
     skipped,
+    preparing,
     approvedCount,
     isApproving,
     canUndo: history.current.length > 0,

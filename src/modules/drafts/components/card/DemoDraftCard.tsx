@@ -5,6 +5,7 @@ import type {
   ProductDraft,
   ProductDraftWithId,
 } from "@/modules/drafts/schemas";
+import type { SimilarTitle } from "@/modules/drafts/similarTitles";
 import { stageContextOf } from "@/modules/drafts/stages";
 import { changeStage, markStage } from "@/modules/drafts/transitions";
 import type {
@@ -17,6 +18,22 @@ import { type CardServices, CardServicesContext } from "./cardServices";
 import DraftCard from "./DraftCard";
 
 const ANSWER_MS = 400;
+
+/** Titles of the pattern of our offers (F3 wzory-tytulow.md), with what marks their words. */
+const DEMO_SIMILAR_TITLES: SimilarTitle[] = [
+  {
+    title:
+      "BOTKI DAMSKIE Ocieplane Eleganckie Wysokie Na Obcasie Klocku Czarne",
+    brand: "",
+    colors: [{ color: "czarny" }],
+  },
+  {
+    title:
+      "BOTKI DAMSKIE Skórzane Na Płaskiej Podeszwie Wygodne Lavora Brązowe",
+    brand: "Lavora",
+    colors: [{ color: "brązowy" }],
+  },
+];
 
 const NOT_HERE = async () => ({
   ok: false as const,
@@ -87,6 +104,14 @@ function demoActions(data: DraftCardData): DraftCardActions {
     loadParameters: async ({ categoryId }) => ({
       ok: true,
       data: { categoryId, parameters: data.parameters?.parameters ?? null },
+    }),
+    findSimilarTitles: async () => ({
+      ok: true,
+      data: {
+        categoryChosen: true,
+        modelTitle: null,
+        similar: DEMO_SIMILAR_TITLES,
+      },
     }),
   };
 }

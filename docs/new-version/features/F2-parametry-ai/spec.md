@@ -60,7 +60,7 @@ Kategoria obuwia na Allegro ma wiele parametrów, każdy z listą wartości. Dzi
 - **Co czeka na decyzję, wynika z danych:** propozycja jest widoczna, gdy pokazana wersja ma wartość, a pole jest puste. Nie ma osobnego zapisu „odrzucone”. Skutek: wyczyszczone pole pokazuje propozycję z tej wersji jeszcze raz.
 - **Materiały zawsze jako pytanie.** Parametr, którego nazwa zawiera „materiał” albo „wkładk” (wielkość liter bez znaczenia), nigdy nie jest propozycją. AI podpowiada najwyżej cztery prawdopodobne wartości. Pilnuje tego kod, nie prompt.
 - **Liczby i teksty nie idą do AI.** Wysokości obcasa nie da się zmierzyć ze zdjęcia. Wymagane pole tego typu jest na liście pytań ze swoją nazwą i jednostką, opcjonalne jest zwykłym polem.
-- **Marka.** Kod szuka marki modelu na liście Allegro (bez różnicy wielkości liter i spacji na końcach) i pokazuje ją razem z propozycjami. Gdy jej nie ma na liście, pole jest pytaniem, a pełną listę przeszukuje człowiek.
+- **Marka.** Kod szuka marki modelu na liście Allegro (bez różnicy wielkości liter i spacji na końcach) i pokazuje ją razem z propozycjami. Gdy marka w danych podstawowych jest pusta, kod szuka tak samo wartości „bez marki”. Gdy jej nie ma na liście, pole jest pytaniem, a pełną listę przeszukuje człowiek.
 - **Cechy produktu.** AI może zaproponować tylko: „na co dzień”, „eleganckie”, „ocieplane”, „ciepłe”, „miękkie wnętrze”. Pozostałych 13 cech ze zdjęcia nie widać („wodoodporne”, „antypoślizgowe”, „zdrowotne”, „polski producent”, „lekkie” i inne), więc zaznacza je człowiek.
 - **Zmiana kategorii.** Wartości, których nowa kategoria nie ma, znikają (tak jak dziś). Propozycje należą do kategorii: po zmianie trzeba je wygenerować, a po powrocie do poprzedniej są z powrotem.
 - **Podobnych modeli z katalogu AI nie dostaje**, bo łatwo przeniosłaby cudzy błąd.
@@ -74,7 +74,7 @@ Układ etapu z góry na dół:
 1. karta „Kategoria”,
 2. karta „Potrzebne odpowiedzi”, gdy są pytania,
 3. pasek F0 z kartą „Propozycje do sprawdzenia” (zdjęcia po lewej, pola po prawej, jak w makiecie D),
-4. karta „Parametry”, a gdy wyżej coś czeka, „Uzupełnione”: wypełnione pola i puste pola opcjonalne,
+4. karta „Parametry”: wypełnione pola i puste pola opcjonalne,
 5. „Pozostałe dane” i wiersz „Znane z importu” z F1, bez zmian.
 
 ### Różnice względem makiety D

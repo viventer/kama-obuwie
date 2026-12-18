@@ -184,7 +184,7 @@ function SimilarRow({
     <li className="flex items-center gap-3 rounded-sm border px-3 py-2">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {ofSameModel && <Badge className="self-start">Ten model</Badge>}
-        <span className="wrap-anywhere">
+        <span className="wrap-anywhere text-base md:text-sm">
           {words.map(({ text, start, doubt }) =>
             doubt ? (
               <span

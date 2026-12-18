@@ -6,8 +6,7 @@ import {
   CURVES,
   MIN_AVAILABLE_SIZES,
   MIN_NEW_SEASON_INDEX,
-  NEW_QUEUE_CUTOFF,
-  NEW_WAIT_WARNING_AFTER_DAYS,
+  NEW_COLOUR_DAYS,
 } from "./config";
 import { daysBetween } from "./dates";
 import { seasonIndex } from "./season";
@@ -31,23 +30,19 @@ export type OfferScore = {
    * Includes a highlight already running on this offer. An offer with any of them is never proposed.
    */
   unmet: string[];
-  /**
-   * Why a new colour waits, a ready Polish sentence. `season`: it is not proposed until an order or the season.
-   * `overdue`: in season and waiting over 30 days; show it only when the colour is not among the proposals.
-   */
-  waiting: { reason: "season" | "overdue"; text: string } | null;
+  waiting: { reason: "season"; text: string } | null;
 };
 
 export const WAITING_FOR_SEASON = "Czeka na sezon: nowy kolor bez zamówień";
-export const WAITING_OVERDUE = `Nowy kolor czeka na wyróżnienie od ponad ${NEW_WAIT_WARNING_AFTER_DAYS} dni`;
 
 type Size = PromotionColour["sizes"][number];
 
-/** Never highlighted and listed after the start of the queue, minus the backlog allowed at the start (spec §8). */
-export const isNewColour = (colour: PromotionColour): boolean =>
-  colour.highlight === null &&
-  colour.createdOn !== null &&
-  colour.createdOn >= NEW_QUEUE_CUTOFF;
+/** The creation date counts as day one. */
+export const isNewColour = (colour: PromotionColour, date: string): boolean => {
+  if (colour.highlight !== null || colour.createdOn === null) return false;
+  const age = daysBetween(colour.createdOn, date);
+  return age >= 0 && age < NEW_COLOUR_DAYS;
+};
 
 const saturate = (value: number, half: number): number =>
   value / (value + half);
@@ -73,7 +68,6 @@ export type ColourFacts = {
   isNew: boolean;
   /** A new colour with no orders in a category out of season. */
   waitingForSeason: boolean;
-  daysSinceCreated: number | null;
 };
 
 export const colourFacts = (
@@ -81,15 +75,13 @@ export const colourFacts = (
   date: string,
 ): ColourFacts => {
   const season = seasonIndex(colour.category, date);
-  const isNew = isNewColour(colour);
+  const isNew = isNewColour(colour, date);
   return {
     availableSizes: colour.sizes.filter(isAvailable).length,
     season: season ?? 1,
     isNew,
     waitingForSeason:
       isNew && colour.orders === 0 && (season ?? 1) < MIN_NEW_SEASON_INDEX,
-    daysSinceCreated:
-      colour.createdOn === null ? null : daysBetween(colour.createdOn, date),
   };
 };
 
@@ -192,22 +184,13 @@ const scoreSize = (
   }));
   const total = criteria.reduce((sum, c) => sum + c.points, 0);
 
-  let waiting: OfferScore["waiting"] = null;
-  if (facts.waitingForSeason) {
-    waiting = { reason: "season", text: WAITING_FOR_SEASON };
-  } else if (
-    facts.isNew &&
-    facts.daysSinceCreated !== null &&
-    facts.daysSinceCreated > NEW_WAIT_WARNING_AFTER_DAYS
-  ) {
-    waiting = { reason: "overdue", text: WAITING_OVERDUE };
-  }
-
   return {
     score: Math.max(1, Math.round(total)),
     criteria,
     unmet: unmetConditions(colour, index, facts, date),
-    waiting,
+    waiting: facts.waitingForSeason
+      ? { reason: "season", text: WAITING_FOR_SEASON }
+      : null,
   };
 };
 

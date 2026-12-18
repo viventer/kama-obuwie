@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   CRITERIA,
   MIN_PROVEN_SCORE,
-  NEW_QUEUE_START,
   PROPOSAL_COUNT,
 } from "@/modules/promotions/rules/config";
 import {
@@ -46,11 +45,10 @@ const proposedOffers = (colours: PromotionColour[], date = TODAY) => {
   return [...fresh, ...proven];
 };
 
-/** A colour never highlighted, listed on the queue start day, so it is new on every test date. */
 const fresh = (id: string, orders = 1) =>
   colour(id, {
     highlight: null,
-    createdOn: NEW_QUEUE_START,
+    createdOn: TODAY,
     sizes: strongSizes(orders),
   });
 const proven = (id: string, orders = 1) =>
@@ -197,32 +195,16 @@ describe("thresholds", () => {
     }
   });
 
-  it("puts a new colour first from the 15th day of waiting", () => {
-    const waiting = colour("waiting", {
-      category: NO_SEASON,
-      highlight: null,
-      createdOn: NEW_QUEUE_START,
-      sizes: strongSizes(0),
+  it("moves a high-scoring colour to proven on its eighth calendar day", () => {
+    const item = fresh("item", 3);
+    expect(pickProposals([item], addDays(TODAY, 6))).toEqual({
+      fresh: ["item:38"],
+      proven: [],
     });
-    const stronger = (date: string) =>
-      colour("stronger", {
-        category: NO_SEASON,
-        highlight: null,
-        createdOn: addDays(date, -3),
-        sizes: strongSizes(3),
-      });
-    // [days the colour has waited, first in the queue]
-    const table: [number, string][] = [
-      [14, "stronger"],
-      [15, "waiting"],
-    ];
-    for (const [days, first] of table) {
-      const date = addDays(NEW_QUEUE_START, days);
-      expect(
-        pickProposals([stronger(date), waiting], date).fresh.map(colourOf)[0],
-        `${days} days`,
-      ).toBe(first);
-    }
+    expect(pickProposals([item], addDays(TODAY, 7))).toEqual({
+      fresh: [],
+      proven: ["item:38"],
+    });
   });
 });
 
@@ -386,12 +368,12 @@ describe("season", () => {
 });
 
 describe("new colours", () => {
-  it("waits for the season without orders and warns after 30 days in season", () => {
+  it("waits for the season without orders", () => {
     const sandals = (orders: number) =>
       colour("sandal", {
         category: SANDALS,
         highlight: null,
-        createdOn: NEW_QUEUE_START,
+        createdOn: TODAY,
         sizes: strongSizes(orders),
       });
     // Sandals in December: index 0.18, below 0.3.
@@ -400,19 +382,9 @@ describe("new colours", () => {
     // The first order unblocks the colour.
     expect(score(sandals(1), "38").waiting).toBeNull();
     expect(proposedOffers([sandals(1)])).toContain("sandal:38");
-
-    const inSeason = colour("season", {
-      category: NO_SEASON,
-      highlight: null,
-      createdOn: NEW_QUEUE_START,
-    });
-    const overdue = (days: number) =>
-      score(inSeason, "38", addDays(NEW_QUEUE_START, days)).waiting?.reason ??
-      null;
-    expect([overdue(30), overdue(31)]).toEqual([null, "overdue"]);
   });
 
-  it("starts the queue on the configured date and keeps new colours out of the score threshold", () => {
+  it("exempts only unhighlighted colours added in the last seven calendar days from the threshold", () => {
     const never = (id: string, createdOn: string | null) =>
       colour(id, {
         highlight: null,
@@ -424,14 +396,16 @@ describe("new colours", () => {
           size("39", 1, 0, 0, 0),
         ],
       });
-    const inQueue = never("in", addDays(NEW_QUEUE_START, -30));
-    const older = never("older", addDays(NEW_QUEUE_START, -31));
+    const inQueue = never("in", daysAgo(6));
+    const older = never("older", daysAgo(7));
 
-    expect([
-      isNewColour(inQueue),
-      isNewColour(older),
-      isNewColour(never("undated", null)),
-    ]).toEqual([true, false, false]);
+    expect(isNewColour(inQueue, TODAY)).toBe(true);
+    expect(isNewColour(older, TODAY)).toBe(false);
+    expect(isNewColour(never("undated", null), TODAY)).toBe(false);
+    expect(isNewColour(never("future", addDays(TODAY, 1)), TODAY)).toBe(false);
+    expect(isNewColour({ ...proven("used"), createdOn: TODAY }, TODAY)).toBe(
+      false,
+    );
     // Older colours never highlighted are proven, with no points (and no scaling) for the effect.
     const old = score(older, "38");
     const effect = old.criteria.find((c) => c.name === EFFECT);
@@ -464,12 +438,12 @@ describe("proposals", () => {
     expect(counts(many("n", 30, fresh))).toEqual([12, 0]);
   });
 
-  it("puts new colours waiting more than 14 days before the other new colours", () => {
-    const date = addDays(NEW_QUEUE_START, 20);
+  it("ranks new colours by score within the seven-day window", () => {
+    const date = addDays(TODAY, 6);
     const waiting = colour("waiting", {
       category: NO_SEASON,
       highlight: null,
-      createdOn: NEW_QUEUE_START,
+      createdOn: TODAY,
       sizes: strongSizes(0),
     });
     const stronger = colour("stronger", {
@@ -483,7 +457,7 @@ describe("proposals", () => {
     );
     expect(
       pickProposals([stronger, waiting], date).fresh.map(colourOf),
-    ).toEqual(["waiting", "stronger"]);
+    ).toEqual(["stronger", "waiting"]);
   });
 
   it("applies the one-colour-per-model rule separately in each group", () => {

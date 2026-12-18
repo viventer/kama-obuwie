@@ -203,7 +203,7 @@ function ColourRowView({
         (o.state === "data_error" || o.state === "transient_error"),
     );
   const untouched = all.every((o) => o.mark === "free");
-  const reasonTexts = [...new Set(shown.flatMap((o) => reasons(o, proposed)))];
+  const reasonTexts = [...new Set(shown.flatMap(reasons))];
   const freeCount = all.filter((o) => o.mark === "free").length;
   const multiple = choice?.multiple ?? false;
   const rank = (size: string) =>
@@ -396,7 +396,6 @@ function ColourRowView({
             all={all}
             shown={shown}
             chosen={view.chosen}
-            proposed={proposed}
             onSize={handlers.clickSize}
           />
           {checked && freeCount > 1 && (
@@ -421,7 +420,6 @@ function ColourRowView({
           id={detailsId}
           model={model}
           shown={shown}
-          proposed={proposed}
           onCollapse={() => handlers.toggleScore(colour.id, true)}
         />
       )}

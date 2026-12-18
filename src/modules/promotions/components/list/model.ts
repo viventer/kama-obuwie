@@ -37,7 +37,7 @@ export function buildModels(
       score,
     }));
     if (scored.length === 0) continue;
-    models.push({ colour, scored, isNew: isNewColour(colour) });
+    models.push({ colour, scored, isNew: isNewColour(colour, date) });
   }
   return models;
 }
@@ -215,12 +215,12 @@ export function rowView(
 }
 
 /** "Nie spełnia warunków: …" and the wait of a new colour, ready to show. Highlighted and busy sizes show their state. */
-export function reasons(offer: RowOffer, proposed: boolean): string[] {
+export function reasons(offer: RowOffer): string[] {
   if (offer.mark !== "free") return [];
   const { unmet, waiting } = offer.score;
   const texts: string[] = [];
   if (unmet.length > 0) texts.push(`Nie spełnia warunków: ${unmet.join("; ")}`);
-  if (waiting && !(waiting.reason === "overdue" && proposed)) {
+  if (waiting) {
     texts.push(waiting.text);
   }
   return texts;

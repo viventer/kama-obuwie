@@ -1,9 +1,8 @@
-import { NEW_QUEUE_START } from "@/modules/promotions/rules/config";
 import type { PromotionColour } from "@/modules/promotions/schemas";
-import { daysAgo, size } from "./build";
+import { daysAgo, size, TODAY } from "./build";
 
 // The example colours of docs/new-version/features/F7-wyroznienia/ocena/ocena.mts, the reference of the scoring.
-// Colours never highlighted are new: they are listed on the queue start day so they stay in the queue.
+// Colours never highlighted are new: they are listed on the test date.
 // Offer ids are "<model> <colour> <size>", the way the reference prints them.
 function sheetColour(
   id: string,
@@ -116,7 +115,7 @@ export const SHEET_COLOURS: PromotionColour[] = [
     "Śniegowce Yeti granatowy",
     "Śniegowce Yeti",
     { rootCategory: "obuwie dziecięce", name: "śniegowce" },
-    NEW_QUEUE_START,
+    TODAY,
     null,
     [
       size("27", 2, 0, 25, 2),
@@ -130,7 +129,7 @@ export const SHEET_COLOURS: PromotionColour[] = [
     "Kapcie Miś brązowy",
     "Kapcie Miś",
     { rootCategory: "obuwie męskie", name: "kapcie" },
-    NEW_QUEUE_START,
+    TODAY,
     null,
     [size("42", 3, 0, 8, 0), size("43", 4, 0, 11, 1), size("44", 3, 0, 6, 0)],
     null,
@@ -139,7 +138,7 @@ export const SHEET_COLOURS: PromotionColour[] = [
     "Półbuty Classic czarny",
     "Półbuty Classic",
     { rootCategory: "obuwie męskie", name: "półbuty" },
-    NEW_QUEUE_START,
+    TODAY,
     null,
     [
       size("41", 2, 0, 9, 0),
@@ -171,7 +170,7 @@ export const SHEET_COLOURS: PromotionColour[] = [
     "Espadryle Lato granatowy",
     "Espadryle Lato",
     { rootCategory: "obuwie damskie", name: "espadryle" },
-    NEW_QUEUE_START,
+    TODAY,
     null,
     [size("37", 3, 0, 4, 0), size("38", 3, 0, 6, 0), size("39", 3, 0, 3, 0)],
     null,

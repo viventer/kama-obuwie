@@ -1,21 +1,8 @@
-import { addDays } from "./dates";
-
 // Every point value and threshold of the highlight rules (spec F7 §2). Tune the rules here, nowhere else.
 // Dates are calendar dates in Europe/Warsaw, written as "YYYY-MM-DD".
 
-/** The day the queue of new colours starts. Set it to the deployment day (implementation.md §8 p. 3). */
-export const NEW_QUEUE_START = "2026-12-17";
-
-/**
- * At the start, only colours listed in the last N days before NEW_QUEUE_START may be new (spec §8, "Przy wdrożeniu").
- * Older colours that were never highlighted are proven colours without points for the highlight effect.
- */
-export const NEW_QUEUE_BACKLOG_DAYS = 30;
-/** The oldest listing date of a colour that may be new. */
-export const NEW_QUEUE_CUTOFF = addDays(
-  NEW_QUEUE_START,
-  -NEW_QUEUE_BACKLOG_DAYS,
-);
+/** Calendar days including today, in Europe/Warsaw (spec §2.5). */
+export const NEW_COLOUR_DAYS = 7;
 
 /** Default number of proposals and the part of them reserved for new colours (spec §2.4). */
 export const PROPOSAL_COUNT = 20;
@@ -29,12 +16,6 @@ export const MIN_NEW_SEASON_INDEX = 0.3;
 
 /** A colour whose last highlight sold nothing comes back after this many days (spec §2.1 p. 3). */
 export const COOLDOWN_DAYS = 7;
-
-/** New colours waiting longer than this go before the other new colours (spec §2.4 p. 3). */
-export const NEW_PRIORITY_AFTER_DAYS = 14;
-
-/** A new colour that could be highlighted but waits longer than this gets a warning (spec §2.5). */
-export const NEW_WAIT_WARNING_AFTER_DAYS = 30;
 
 /** A colour needs this many available sizes (spec §2.1 p. 2). */
 export const MIN_AVAILABLE_SIZES = 3;

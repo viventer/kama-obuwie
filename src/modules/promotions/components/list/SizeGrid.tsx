@@ -6,11 +6,7 @@ import { type RowOffer, reasons } from "./model";
 const LABELS = ["Rozmiar", "Zamówienia", "Pary", "Wizyty", "Ulubione", "Ocena"];
 
 /** Why a size cannot be chosen or what is wrong with it, short; also the title of the cell. */
-function note(
-  offer: RowOffer | undefined,
-  pairs: number,
-  proposed: boolean,
-): string {
+function note(offer: RowOffer | undefined, pairs: number): string {
   if (!offer) return pairs === 0 ? "brak par" : "brak aktywnej oferty";
   if (offer.mark === "highlighted") return "już wyróżniona";
   if (offer.mark === "busy") {
@@ -18,7 +14,7 @@ function note(
       ? "wymaga sprawdzenia"
       : "włączanie w tle";
   }
-  return reasons(offer, proposed).join(". ");
+  return reasons(offer).join(". ");
 }
 
 /** Every size of the colour with its numbers. A click chooses the size. */
@@ -27,14 +23,12 @@ export default function SizeGrid({
   all,
   shown,
   chosen,
-  proposed,
   onSize,
 }: {
   colour: PromotionColour;
   all: RowOffer[];
   shown: RowOffer[];
   chosen: ReadonlySet<string>;
-  proposed: boolean;
   onSize: (colour: PromotionColour, size: string) => void;
 }) {
   const bySize = new Map(all.map((o) => [o.offer.size, o]));
@@ -59,9 +53,8 @@ export default function SizeGrid({
         const isChosen = !!offer && chosen.has(offer.offer.offerId);
         const isShown =
           !!offer && shown.some((s) => s.offer.offerId === offer.offer.offerId);
-        const text = note(offer, size.pairs, proposed);
-        const warning =
-          !!offer && mark === "free" && reasons(offer, proposed).length > 0;
+        const text = note(offer, size.pairs);
+        const warning = !!offer && mark === "free" && reasons(offer).length > 0;
         const label = `Rozmiar ${size.size}, zamówienia ${size.orders}, pary ${size.pairs}, wizyty ${size.visits}, ulubione ${size.watchers}${offer ? `, ocena ${offer.score.score}` : ""}${text ? `, ${text}` : ""}`;
         return (
           <button

@@ -210,8 +210,7 @@ Scalenie do lokalnego `main` dopiero po akceptacji. Wtedy też aktualizacja `doc
 
 1. W aplikacji Allegro włączyć uprawnienie do rozliczeń i ponownie połączyć konto. Bez niego działa wszystko poza historią sprzed wdrożenia: efekt wcześniejszego wyróżnienia ma wtedy 0 punktów, a narasta dopiero z wyróżnień włączonych od tej pory. Czy kolor był kiedyś wyróżniony, wiadomo i tak. Gdy nie wiadomo, kiedy albo z jaką sprzedażą, przerwa 7 dni nie obowiązuje.
 2. Harmonogram QStash dla nocnego odświeżenia.
-3. Data startu kolejki nowych w `rules/config.ts` = dzień wdrożenia. Starsze, nigdy niewyróżnione kolory nie wchodzą do „Nowych”, tylko do „Sprawdzonych” bez punktów za efekt.
-4. **Test na prawdziwych danych:** przez pierwsze 2–3 sesje użytkownik porównuje propozycje z własnym wyborem i zapisuje różnice. Samo otwarcie strony niczego nie włącza. Na tej podstawie jeden agent poprawia `rules/config.ts`. Wcześniej się nie da, bo agenci nie mają dostępu do produkcji.
+3. **Test na prawdziwych danych:** przez pierwsze 2–3 sesje użytkownik porównuje propozycje z własnym wyborem i zapisuje różnice. Samo otwarcie strony niczego nie włącza. Na tej podstawie jeden agent poprawia `rules/config.ts`. Wcześniej się nie da, bo agenci nie mają dostępu do produkcji.
 
 ## 9. Zakazy i kiedy zapytać
 

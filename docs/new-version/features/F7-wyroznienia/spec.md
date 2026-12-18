@@ -38,7 +38,7 @@ Wagi 1–5 ocenił użytkownik, punkty są do nich proporcjonalne i sumują się
 | Ulubione | 1 | 3 | 4 → 1,5, 9 → 2,1 |
 | **Razem** | **33** | **100** | |
 
-**Nowe** (kolor nigdy niewyróżniony) nie mają efektu wyróżnienia, więc jego 15 punktów rozkłada się proporcjonalnie na resztę (× 100/85). Ich ocen nie porównujemy z ocenami sprawdzonych: to osobne listy.
+**Nowe** (kolory z ostatnich 7 dni bez historii wyróżnień) nie mają efektu wyróżnienia, więc jego 15 punktów rozkłada się proporcjonalnie na resztę (× 100/85). Ich ocen nie porównujemy z ocenami sprawdzonych: to osobne listy.
 
 Liczba par nie zmienia punktów za zamówienia. Rozmiar z 3 zamówieniami i ostatnią parą wygrywa więc z rozmiarem bez zamówień i z 6 parami. Ryzyko: po sprzedaży tej pary opłacone wyróżnienie nie działa.
 
@@ -68,15 +68,15 @@ Arkusz jest w kodzie jako dane, z mapą naszych kategorii. Nie ma ekranu do jego
 
 1. Domyślnie do **20 propozycji**. Osoba wyróżniająca wybiera z nich, ile chce.
 2. **Najpierw nowe**, do 60% miejsc (12 z 20). Pozostałe miejsca zajmują sprawdzone. Miejsca niewykorzystane przez nowe przechodzą na sprawdzone, odwrotnie nie.
-3. W każdej grupie od najwyższej oceny. Wyjątek: nowe czekające ponad 14 dni wchodzą przed pozostałymi nowymi (§2.5).
+3. W każdej grupie od najwyższej oceny.
 4. W każdej grupie **osobno** najpierw kolor z modelu, którego w tej grupie jeszcze nie ma, potem pozostałe kolory. Nowy kolor nie blokuje więc sprawdzonego z tego samego modelu. Kolory jednego modelu dostają w miarę możliwości różne rozmiary, także między grupami.
 5. Sprawdzone z oceną poniżej **45** nie są proponowane, nawet gdy zostają wolne miejsca. Próg wstępny, do sprawdzenia na prawdziwych danych.
 
-### 2.5. Nowe nie mogą przepaść
+### 2.5. Nowe kolory
 
-Kolor przestaje być nowy dopiero po pierwszym wyróżnieniu, nie po 7 dniach. Nowych nie odrzucamy za niską ocenę. Czeka tylko kolor **bez zamówień i ze wskaźnikiem sezonu poniżej 0,3**, a odblokowuje go pierwsze zamówienie albo początek sezonu.
+Nowy jest kolor bez historii wyróżnień dodany w systemie dzisiaj lub w ciągu 6 poprzednich dni kalendarzowych według czasu w Polsce. Data dodania to pierwszy dzień. Brak daty lub data przyszła wykluczają status nowego. Etykieta, ocena i propozycje korzystają z tej samej daty.
 
-Oczekujący są w pozostałych ofertach z powodem w wierszu (jak w makiecie D). Kolor w sezonie, który czeka ponad 30 dni, dostaje ostrzeżenie w tym samym miejscu.
+Nowych nie odrzucamy za niską ocenę. Kolor bez zamówień ze wskaźnikiem sezonu poniżej 0,3 czeka w pozostałych ofertach z powodem w wierszu. Odblokowuje go pierwsze zamówienie lub początek sezonu. Od ósmego dnia lub po pierwszym wyróżnieniu kolor podlega zwykłym zasadom, w tym progowi 45 pkt. Bez historii dostaje 0 pkt za efekt wyróżnienia.
 
 ## 3. Zakładka
 
@@ -149,8 +149,6 @@ Test na prawdziwych danych jest po wdrożeniu, bo agenci nie mają dostępu do p
 
 Wspólny moduł akcji w tle i zakładkę „Akcje w tle” daje F9. F7 dostarcza tylko swoją operację, sprawdzenie i teksty.
 
-**Przy wdrożeniu:** starsze kolory, nigdy niewyróżnione, zapchałyby kolejkę nowych. Na start wchodzą do niej tylko wystawione w ostatnich 30 dniach, a starsze trafiają do sprawdzonych bez punktów za efekt wyróżnienia.
-
 ### Kryteria akceptacji
 
 - [ ] Oferta niespełniająca §2.1 nigdy nie trafia do propozycji.
@@ -158,8 +156,8 @@ Wspólny moduł akcji w tle i zakładkę „Akcje w tle” daje F9. F7 dostarcza
 - [ ] Maksima punktów sumują się do 100.
 - [ ] Ocena każdej oferty daje się rozpisać na punkty za kryteria i jest powtarzalna.
 - [ ] Dwa kolory jednego modelu nie dostają tego samego rozmiaru, jeśli jest inny spełniający zasady.
-- [ ] Nowe są pierwsze i zajmują do 60% miejsc, a czekające ponad 14 dni wyprzedzają pozostałe nowe.
-- [ ] Nowy kolor w sezonie, spełniający warunki, jest proponowany albo ma ostrzeżenie po 30 dniach.
+- [ ] Nowe są pierwsze i zajmują do 60% miejsc.
+- [ ] Kolor bez wyróżnień jest nowy do siódmego dnia włącznie. Od ósmego obowiązuje próg 45 pkt.
 - [ ] Każde wyróżnienie włączone z panelu ma potwierdzone wygaśnięcie albo widoczne ostrzeżenie.
 - [ ] Nic nie jest włączane bez potwierdzenia. Podwójne kliknięcie nie wysyła dwóch żądań.
 - [ ] Kolor bez sprzedaży w ostatnim wyróżnieniu wraca do propozycji dopiero po 7 dniach od jego końca, a ze sprzedażą od razu.
@@ -219,6 +217,7 @@ Brak otwartych pytań przed kodem. Decyzje techniczne do potwierdzenia przy star
 | 2026-12-16 | Konwersja to zamówienia / wizyty, nie sztuki |
 | 2026-12-16 | Po przeładowaniu strony propozycje są znowu zaznaczone |
 | 2026-12-16 | Ostrzeżenie o odnowieniu włączonym poza panelem ma link do Sales Center |
+| 2026-12-18 | Nowość trwa do 7 dni, bez pierwszeństwa po 14 dniach i ostrzeżenia po 30 dniach |
 
 ## 12. Źródła
 

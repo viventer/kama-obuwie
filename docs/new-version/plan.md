@@ -242,3 +242,4 @@ Każda zmiana zakresu, przepływu albo decyzji technicznej trafia tutaj po akcep
 | 2026-12-15 | F5: bez porównania modeli zdjęć przed wdrożeniem. Start z modelem obrazów OpenAI, jakość oceniana na produkcji, w dev bez testów jakości | porównanie w dev nie jest potrzebne, każde zdjęcie i tak zatwierdza człowiek | użytkownik |
 | 2026-12-15 | F1b: bazą jest skrypt właściciela przepisany na TypeScript. Bez płatnych usług i bez generatywnego AI. Zastępuje porównanie technik i zapis, że skrypt nie jest bazą | skrypt wymaga tylko lekkiego dopracowania | użytkownik |
 | 2026-12-15 | F1b: wycinanie lokalnym modelem (BiRefNet ze skryptu albo lepszy), nie klasycznym algorytmem | skrypt już z niego korzysta, resztę błędów poprawia ręczna podmiana zdjęcia | użytkownik |
+| 2026-12-18 | F7. Nowe są wyłącznie kolory bez historii wyróżnień dodane w ostatnich 7 dniach kalendarzowych w Polsce | Starsze kolory bez wyróżnień zajmowały miejsca dla nowości | właściciel |

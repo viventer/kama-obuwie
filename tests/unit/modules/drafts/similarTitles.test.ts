@@ -114,8 +114,8 @@ describe("similar titles", () => {
       color: doubts("BUTY DAMSKIE Białe Czarne Lekkie", {
         colors: [{ color: "biały" }, { color: "czarny" }],
       }),
-      brand: doubts("BUTY DAMSKIE Lavora Torven", { brand: "Lavora" }),
-      feature: doubts("BUTY DAMSKIE Ocieplane Polskie Lekkie"),
+      brand: doubts("BUTY DAMSKIE „Lavora” Torven", { brand: "Lavora" }),
+      feature: doubts("BUTY DAMSKIE Ocieplane Polskie Nieocieplane"),
       featureOfSameModel: doubts(
         "BUTY DAMSKIE Ocieplane Polskie",
         {},
@@ -131,7 +131,7 @@ describe("similar titles", () => {
       fakeLeatherSaid: doubts("BUTY DAMSKIE Skóra Ekologiczna", {}, eco),
     }).toEqual({
       color: ["Białe"],
-      brand: ["Lavora"],
+      brand: ["„Lavora”"],
       feature: ["Ocieplane", "Polskie"],
       featureOfSameModel: [],
       featureInData: [],

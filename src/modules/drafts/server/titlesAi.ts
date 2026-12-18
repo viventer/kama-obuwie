@@ -86,9 +86,10 @@ export async function generateTitles(
       fix ? getProposalInstructions(actor, subjectKey, fix.basedOn) : [],
     ]);
   // The same titles the card offers to copy, so the AI follows the most similar models.
-  const similarTitles = rankSimilarTitles(draft, models).map(
-    ({ title }) => title,
-  );
+  const similarTitles = rankSimilarTitles(
+    draft,
+    models.filter(({ productId }) => productId !== draft.addsColorTo),
+  ).map(({ title }) => title);
   const instructions = fix ? [fix.instruction, ...earlierInstructions] : [];
 
   const input: TitlesInput = {

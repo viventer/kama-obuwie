@@ -199,7 +199,12 @@ export function markTitleWords(
     }
     const word = plain(text);
     let doubt: string | null = null;
-    if (brandMatches.has(start)) doubt = "Marka innego modelu.";
+    if (
+      Array.from(text, (_, offset) => start + offset).some((position) =>
+        brandMatches.has(position),
+      )
+    )
+      doubt = "Marka innego modelu.";
     else if (
       ownColors.length > 0 &&
       ownColors.every((own) => findOtherColorName(text, own, colors) !== null)
@@ -207,7 +212,8 @@ export function markTitleWords(
       doubt = "Kolor innego modelu.";
     else if (isFakeLeather && /sk[óo]r/i.test(text))
       doubt = "Skóra tego modelu jest ekologiczna.";
-    else if (uncovered.some(({ stem }) => word.includes(stem)))
+    // "Nieocieplane" says the shoe has no such feature.
+    else if (uncovered.some(({ said }) => said.test(word)))
       doubt = "Tego nie ma w parametrach ani cechach modelu.";
     words.push({ text, start, doubt });
   }

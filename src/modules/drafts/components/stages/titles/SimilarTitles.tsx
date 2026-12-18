@@ -94,9 +94,7 @@ function SimilarTitlesCard(props: StageProps<"titles">) {
     ...(result.modelTitle
       ? [{ similar: result.modelTitle, ofSameModel: true }]
       : []),
-    ...result.similar
-      .filter(({ title }) => title !== result.modelTitle?.title)
-      .map((similar) => ({ similar, ofSameModel: false })),
+    ...result.similar.map((similar) => ({ similar, ofSameModel: false })),
   ];
 
   return (

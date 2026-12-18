@@ -127,9 +127,9 @@ The owner writes a title by copying the title of a similar model and changing th
 
 | Reason | When |
 |---|---|
-| "Kolor innego modelu." | a color name of the model the title comes from that is no color of this draft (the same matching as "Popraw kolor") |
+| "Kolor innego modelu." | a color name of the model the title comes from that is no color of this draft, word by word with the inflection of "Popraw kolor". A name of two words ("złoty róż") is not marked; "Popraw kolor" still points at it after "Wstaw" |
 | "Marka innego modelu." | the brand of that model when it differs from the brand of this draft |
-| "Tego nie ma w parametrach ani cechach modelu." | a feature stem of §5 ("ociepl", "skór", "polsk"…) without cover in the parameters and features of this draft |
+| "Tego nie ma w parametrach ani cechach modelu." | a feature stem of §5 ("ociepl", "skór", "polsk"…) without cover in the parameters and features of this draft. "Nieocieplane" is not marked |
 | "Skóra tego modelu jest ekologiczna." | the title says leather and the only leather of this draft is ecological (rule of §5) |
 
 The title of the joined model is checked only for colors: its features are the features of this model.

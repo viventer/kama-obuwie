@@ -203,9 +203,7 @@ export async function getCategoryModels(
     .sort((a, b) => b.createTime.toMillis() - a.createTime.toMillis())
     .map((doc) => {
       const data = doc.data() as Partial<ProductWithId>;
-      const colors = Array.isArray(data.colorVariants)
-        ? data.colorVariants
-        : [];
+      const colors = colorsOf(data.colorVariants);
       const offersIds: Record<string, unknown> =
         data.offersIds && typeof data.offersIds === "object"
           ? data.offersIds
@@ -257,6 +255,21 @@ export async function getCategoryModels(
 }
 
 const OFFERS_PER_READ = 100;
+
+/** Only the color fields, and only of colors that have one: an old product may hold anything there. */
+export function colorsOf(value: unknown): ColorVariant[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item: unknown) => {
+    if (!item || typeof item !== "object") return [];
+    const { color, shade, additionalColor } = item as Record<string, unknown>;
+    if (typeof color !== "string" || !color) return [];
+    return {
+      color,
+      ...(typeof shade === "string" ? { shade } : {}),
+      ...(typeof additionalColor === "string" ? { additionalColor } : {}),
+    };
+  });
+}
 
 type Candidate = {
   offerId: string;

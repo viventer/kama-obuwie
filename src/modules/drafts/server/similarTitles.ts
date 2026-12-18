@@ -2,7 +2,11 @@ import "server-only";
 
 import { getColorVariantName } from "@/modules/catalog/colorVariants";
 import { getProduct } from "@/modules/catalog/server/queries";
-import { getCategoryModels, getOffer } from "@/modules/offers/server/queries";
+import {
+  colorsOf,
+  getCategoryModels,
+  getOffer,
+} from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import type { DraftColor, ProductDraft } from "../schemas";
@@ -25,7 +29,7 @@ async function offerTitle(
   const product = await getProduct(actor, productId);
   if (!product) return null;
   const offersIds = product.offersIds ?? {};
-  const colors = product.colorVariants ?? [];
+  const colors = colorsOf(product.colorVariants);
   // The map has no order of its own, the colors of the product have. An old product has a list instead of a map.
   const ids = [
     ...colors.flatMap(
@@ -51,7 +55,7 @@ export async function joinedModelTitle(
   const model = await readDraft(waitsForDraft);
   const title = firstTitle(model?.colors ?? []);
   return model && title
-    ? { title, brand: model.brand, colors: model.colors }
+    ? { title, brand: model.brand, colors: colorsOf(model.colors) }
     : null;
 }
 
@@ -75,9 +79,13 @@ export async function findSimilarTitles(
   return {
     categoryChosen: true,
     modelTitle,
+    // The joined model is shown first, so the five places go to other titles.
     similar: rankSimilarTitles(
       draft,
-      models.filter(({ productId }) => productId !== draft.addsColorTo),
+      models.filter(
+        ({ productId, title }) =>
+          productId !== draft.addsColorTo && title !== modelTitle?.title,
+      ),
     ),
   };
 }

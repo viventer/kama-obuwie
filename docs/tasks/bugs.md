@@ -1,12 +1,16 @@
 # Bugs
 
-Next ID: `B-056`. Add a title and a short description of the problem or desired outcome.
+Next ID: `B-057`. Add a title and a short description of the problem or desired outcome.
 
 Only implement tasks explicitly requested by the owner. The 2026-12-11 review predates stage 5 of the refactor. Its paths are relative to `src/` and may have changed. Short `server/…` paths for offers refer to `src/modules/offers/`.
 
 B23 and B24 are legacy references.
 
 ## Owner proposals
+
+### B-056 — Dev stack preview can show stale code
+
+On 2026-12-18 Turbopack in the app container compiled nothing after a source edit, so two page reloads showed the old code until the container was restarted (details in `docs/NOTES.md`, dev stack section). The owner requires the dev preview to always show the latest changes: if it happens again, find the cause and fix it, for example with a polling watcher or a restart hook, instead of restarting by hand.
 
 ## Owner-approved proposals
 

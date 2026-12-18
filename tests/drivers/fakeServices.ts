@@ -115,7 +115,10 @@ function initialState() {
     sizingTables: new Map<string, Record<string, unknown>>(),
     /** Highlights (`promo-options`) by Allegro offer id, and the one thing that costs money: a started cycle. */
     promo: {
-      offers: new Map<string, { active: boolean; base: PromoPackage | null }>(),
+      offers: new Map<
+        string,
+        { active: boolean; base: PromoPackage | null; pending?: PromoPackage }
+      >(),
       /** Offer ids, one for every paid cycle. */
       charges: [] as string[],
       fault: (
@@ -236,7 +239,9 @@ const promoOptionsOf = (id: string) => ({
   offerId: id,
   marketplaceId: "allegro-pl",
   basePackage: fake.promo.offers.get(id)?.base ?? null,
-  pendingChanges: null,
+  pendingChanges: fake.promo.offers.get(id)?.pending
+    ? { basePackage: fake.promo.offers.get(id)?.pending }
+    : null,
 });
 
 async function startFakeServices(): Promise<FakeServices> {

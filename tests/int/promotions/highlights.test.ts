@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invalidateAllegroTokenCacheInternal } from "@/integrations/allegro/tokenCache";
 import {
@@ -34,6 +35,11 @@ import {
 } from "../../drivers/fakeServices";
 import { connectFakeAllegro } from "../../drivers/orders";
 import { flushRedis } from "../../support/redis";
+
+vi.mock("node:timers/promises", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("node:timers/promises")>()),
+  setTimeout: vi.fn(async () => undefined),
+}));
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -149,6 +155,69 @@ function breakRequests(faults: [PromoRequest, PromoFault][]) {
 }
 
 describe("switching a highlight on", () => {
+  it("waits 90 seconds and reads the active package before and after removing renewal", async () => {
+    const key = allegroOffer();
+    const id = await start(key);
+    const events: string[] = [];
+    vi.mocked(delay).mockImplementationOnce(async (ms) => {
+      events.push(String(ms));
+    });
+    fake.promo.fault = (request) => {
+      events.push(request);
+      return request === REMOVE ? LOST_AFTER : undefined;
+    };
+    await deliver(id, key);
+    expect(events).toEqual(["GET", "CHANGE", "90000", "GET", REMOVE, "GET"]);
+    expect((await item(id, key)).state).toBe("succeeded");
+  });
+
+  it.each(["pending", "missing", "disappeared", "unreadable"])(
+    "never reports success or pays again for a %s package",
+    async (state) => {
+      const key = allegroOffer();
+      const id = await start(key);
+      let reads = 0;
+      fake.promo.fault = (request) => {
+        if (request !== "GET") return;
+        reads++;
+        if (reads !== (state === "disappeared" ? 3 : 2)) return;
+        if (state === "unreadable") return LOST_BEFORE;
+        const offer = fake.promo.offers.get(key);
+        if (!offer?.base) throw new Error("Missing test package");
+        if (state === "pending") offer.pending = offer.base;
+        offer.base = null;
+      };
+      await deliver(id, key);
+      moveClock(5 * MINUTE);
+      await deliver(id, key);
+      expect((await item(id, key)).state).toBe("data_error");
+      expect(await history(id, key)).toMatchObject({
+        state: "intent",
+        costGrosze: null,
+        expiryConfirmed: false,
+      });
+      expect(sent("CHANGE", key)).toBe(1);
+      expect(sent(REMOVE, key)).toBe(state === "disappeared" ? 1 : 0);
+    },
+  );
+
+  it("does not clear a renewal warning when the package has disappeared", async () => {
+    const key = allegroOffer();
+    const id = await start(key);
+    fake.promo.fault = (request) =>
+      request === REMOVE ? { carriedOut: false, reply: "ok" } : undefined;
+    await deliver(id, key);
+    expect(sent(REMOVE, key)).toBe(1);
+    expect((await item(id, key)).state).toBe("warning");
+    fake.promo.offers.set(key, { active: true, base: null });
+    await expect(
+      resolveWarning(kasia, { actionId: id, key }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await item(id, key)).state).toBe("warning");
+    expect((await history(id, key))?.expiryConfirmed).toBe(false);
+    expect(sent(REMOVE, key)).toBe(1);
+  });
+
   it("never pays twice and never leaves a silent renewal, whatever Allegro answers", async () => {
     type Case = {
       name: string;
@@ -323,6 +392,7 @@ describe("switching a highlight on", () => {
       { ageMs: 11 * DAY, decided: false, status: "unknown" },
       { ageMs: 11 * DAY, decided: true, status: "not_done" },
       { ageMs: 20_000, decided: true, status: "unknown" },
+      { ageMs: MINUTE, decided: false, status: "unknown" },
     ];
     for (const { ageMs, decided, status } of cases) {
       const key = allegroOffer();

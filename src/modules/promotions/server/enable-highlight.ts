@@ -1,5 +1,7 @@
 import "server-only";
 
+import { setTimeout as delay } from "node:timers/promises";
+
 import { getAllegroUserAccessToken } from "@/integrations/allegro/auth";
 import { AllegroError } from "@/integrations/allegro/client";
 import {
@@ -43,9 +45,8 @@ import {
  * Why the paid request is sent the way it is.
  *
  * The engine gives up on an attempt after 4 minutes and lets the next one start. A paid request that leaves after that
- * could follow a `verify` that said "not done", and the offer would be paid for twice. `allegroRequest` takes no
- * signal, and its timeout starts only after it has a token, while a token refresh has no limit on purpose (auth.ts). So
- * a request stuck on the token could leave at any time. Therefore, in this order:
+ * could follow a `verify` that said "not done", and the offer would be paid for twice. The HTTP timeout starts only
+ * after it has a token, while a token refresh has no limit on purpose (auth.ts). Therefore, in this order:
  *
  * 1. the token is fetched first, in a race with the signal. A lost race sends nothing,
  * 2. every wait before the paid request is in such a race, the last one is the save of the intent,
@@ -55,9 +56,8 @@ import {
  *
  * Any check that fails is a `RetryableError`: the paid request surely did not leave.
  *
- * The longest attempt: 105 s before the paid request (`verify` 30 s, our document 20 s, token 30 s, reads 15 s, intent
- * 10 s) and 110 s after it (CHANGE 20 s, a look after a lost answer 10 s, five times REMOVE 10 s with 10 s of pauses, a
- * last read 10 s, the history 10 s). The request does not leave with less than `AFTER_INTENT_MS` to the abort.
+ * Reserve 20 s for CHANGE, 90 s for activation, 10 s for a fresh read, up to 60 s for renewal and its
+ * verification, 10 s for history and 10 s of margin. Slow preparation can be retried before paying.
  *
  * A process that was frozen and wakes up late must not touch the document of a newer attempt either, so the intent and
  * "off" are saved only over the version of the document this attempt has seen.
@@ -68,13 +68,10 @@ const CHANGE_MS = 20_000;
 const STEP_MS = 10_000;
 const READ_MS = 15_000;
 const RENEWAL_ATTEMPTS = 5;
-const AFTER_INTENT_MS = 130_000;
+const ACTIVATION_MS = 90_000;
+const RENEWAL_MS = 60_000;
+const AFTER_INTENT_MS = 200_000;
 
-/**
- * A lost paid request may still be on its way. After this long without a package it surely did not buy one. Shorter
- * than the minute before the next attempt.
- */
-const SETTLED_AFTER_MS = 45_000;
 const HIGHLIGHT_MS = HIGHLIGHT_DAYS * 24 * 60 * 60_000;
 
 const NO_ANSWER = "Allegro nie odpowiedziało";
@@ -103,10 +100,6 @@ export const highlightOperation: BackgroundOperation<
     serviceFrom: "z Allegro",
   },
 
-  /**
-   * Once the highlight is on, this never throws: a renewal that could not be switched off is a success with a
-   * `warning`, because a failure or a retry would hide an offer that is already paid for.
-   */
   async perform(item, context) {
     const { signal } = context;
     const offerId = item.key;
@@ -123,7 +116,7 @@ export const highlightOperation: BackgroundOperation<
       const [read, activeIds] = await within(
         () =>
           Promise.all([
-            getPromoOptions(offerId, STEP_MS),
+            getPromoOptions(offerId, STEP_MS, signal),
             getActiveOfferIds([offerId], STEP_MS),
           ]),
         signal,
@@ -172,11 +165,12 @@ export const highlightOperation: BackgroundOperation<
       throw new RetryableError("Nie udało się zapisać wyróżnienia w panelu.");
     }
 
-    let bought: PromoOptions;
+    let acknowledged = false;
     try {
       refuseLateRequest(item, signal);
       // Nothing may come between the check above and this call, see the top of the file.
-      bought = await switchHighlightOn(offerId, CHANGE_MS);
+      await switchHighlightOn(offerId, CHANGE_MS, signal);
+      acknowledged = true;
     } catch (error) {
       const refusal =
         error instanceof RetryableError ? error : refusalOf(error, offerId);
@@ -185,22 +179,18 @@ export const highlightOperation: BackgroundOperation<
         throw refusal;
       }
       logError("promotions.highlight.change", error, ref.id);
-      // No answer, or a 5xx: look before anything else. Unreadable: the outcome is unknown and `verify` comes next.
-      bought = await within(
-        () => getPromoOptions(offerId, STEP_MS),
-        signal,
-        STEP_MS,
-      );
     }
-    // Still unknown, not "surely not bought": the request may finish later. The next attempt starts with `verify`.
-    if (!isOurPackage(bought))
-      throw new Error("Allegro does not show the highlight");
-    return finish(item, context, bought);
+    // A package in the POST response may still disappear. Never remove a pending package.
+    await delay(ACTIVATION_MS, undefined, { signal });
+    const activePackage = await readPackage(offerId, signal);
+    if (!acknowledged && (!activePackage || !isOurPackage(activePackage)))
+      throw new Error("Allegro did not confirm the paid request");
+    return finish(item, context, activePackage);
   },
 
   /**
    * The engine skips `perform` after "done", so with our own intent and a running package this must finish the job:
-   * switch the renewal off, save the history, and answer "done", with a `warning` when the renewal stays on.
+   * verify activation, switch renewal off and save the history. An inconclusive check must not authorize payment.
    */
   async verify(item, context) {
     const ref = highlightRef(context.actionId, item.key);
@@ -209,7 +199,7 @@ export const highlightOperation: BackgroundOperation<
     if (!own || own.data.state === "off") return { status: "not_done" };
 
     const options = await within(
-      () => getPromoOptions(item.key, STEP_MS),
+      () => getPromoOptions(item.key, STEP_MS, context.signal),
       context.signal,
       STEP_MS,
     ).catch((error) => {
@@ -228,7 +218,7 @@ export const highlightOperation: BackgroundOperation<
   async resolveWarning(item, { actionId, signal }) {
     const ref = highlightRef(actionId, item.key);
     const options = await within(
-      () => getPromoOptions(item.key, STEP_MS),
+      () => getPromoOptions(item.key, STEP_MS, signal),
       signal,
       STEP_MS,
     );
@@ -236,20 +226,18 @@ export const highlightOperation: BackgroundOperation<
   },
 };
 
-/**
- * Switches the renewal of our highlight off and saves that. Nothing of ours runs any more: there is nothing to renew.
- * Throws an AppError when Allegro does not confirm the end.
- */
+/** Only an active package with a confirmed end can clear the warning. */
 export async function confirmEnd(
   ref: HighlightRef,
   offerId: string,
   options: PromoOptions,
   signal: AbortSignal,
 ): Promise<void> {
-  if (!isOurPackage(options)) {
-    await save(ref, fieldsOf(options, true));
-    return;
-  }
+  if (!isActivePackage(options))
+    throw new AppError(
+      "CONFLICT",
+      "Allegro nie potwierdza aktywnego wyróżnienia. Sprawdź ofertę na Allegro.",
+    );
   const last = await endRenewal(offerId, options, signal);
   if (!endsWithoutRenewal(last))
     throw new AppError(
@@ -274,7 +262,7 @@ export const isSettled = (
   highlight: PromotionHighlight,
   decidedBy?: Person,
 ): boolean =>
-  ageOf(highlight) > SETTLED_AFTER_MS &&
+  ageOf(highlight) >= ACTIVATION_MS &&
   (!mayHaveEnded(highlight) || decidedBy !== undefined);
 
 /** The intent is so old that a highlight bought by it would be over. */
@@ -310,10 +298,7 @@ async function readHighlight(ref: HighlightRef): Promise<OwnHighlight | null> {
     : null;
 }
 
-/**
- * Finishes a highlight that an earlier attempt bought. Null: nothing shows that it did. `options` are null when Allegro
- * could not be read: a highlight already saved as `on` is bought all the same.
- */
+/** Resume an existing purchase without repeating CHANGE. */
 async function resume(
   item: ActionItem,
   context: Context,
@@ -322,59 +307,103 @@ async function resume(
 ): Promise<PerformResult | null> {
   if (own.state === "on" && own.expiryConfirmed)
     return resultOf(item.key, { endsAt: own.endsAt, confirmed: true });
-  if (options && isOurPackage(options)) return finish(item, context, options);
-  if (own.state !== "on") return null;
-  // Bought before, and it has ended or cannot be read now.
-  return options
-    ? resultOf(item.key, { endsAt: own.endsAt, confirmed: true })
-    : finish(item, context, null);
+  if (own.state !== "on" && (!options || !isOurPackage(options))) return null;
+  // A retry can arrive only one minute after a lost response. Wait out the remaining activation time.
+  const remaining = ACTIVATION_MS - ageOf(own);
+  if (remaining > 0) {
+    await delay(remaining, undefined, { signal: context.signal });
+    options = await readPackage(item.key, context.signal);
+  }
+  return finish(item, context, options);
 }
 
-/** The highlight is on and paid for: from here on nothing throws. */
+function isActivePackage(
+  options: PromoOptions | null,
+): options is PromoOptions & {
+  basePackage: { id: typeof HIGHLIGHT_PACKAGE_ID };
+} {
+  return options?.basePackage?.id === HIGHLIGHT_PACKAGE_ID;
+}
+
+async function readPackage(offerId: string, signal: AbortSignal) {
+  try {
+    return await within(
+      () => getPromoOptions(offerId, STEP_MS, signal),
+      signal,
+      STEP_MS,
+    );
+  } catch (error) {
+    logError("promotions.highlight.read", error, offerId);
+    return null;
+  }
+}
+
 async function finish(
   item: ActionItem,
   context: Context,
   seen: PromoOptions | null,
 ): Promise<PerformResult> {
-  const last = await endRenewal(item.key, seen, context.signal);
+  const last = isActivePackage(seen)
+    ? await endRenewal(item.key, seen, context.signal)
+    : seen;
+  if (!isActivePackage(last)) {
+    logError(
+      "promotions.highlight.activation",
+      new Error(
+        `Unconfirmed package: stage=${isActivePackage(seen) ? "after-remove" : "after-change"}, response=${last !== null}, base=${last?.basePackage?.id ?? "-"}, pending=${last?.pendingPackage?.id ?? "-"}`,
+      ),
+      item.key,
+    );
+    // A normal exception would allow the engine to send another paid CHANGE.
+    throw new DataError(
+      "Allegro nie potwierdza aktywnego wyróżnienia. Sprawdź ofertę i rozliczenia przed ponowieniem.",
+      fixOnAllegro(item.key),
+    );
+  }
   const confirmed = endsWithoutRenewal(last);
   await save(highlightRef(context.actionId, item.key), {
     ...fieldsOf(last, confirmed),
     decidedBy: context.decidedBy ?? null,
   });
   return resultOf(item.key, {
-    endsAt: last?.basePackage?.validTo ?? null,
-    renewsAt: last?.basePackage?.nextCycleDate ?? null,
+    endsAt: last.basePackage.validTo ?? null,
+    renewsAt: last.basePackage.nextCycleDate ?? null,
     confirmed,
   });
 }
 
-/** Repeats the end of the renewal until Allegro confirms it. Never throws: returns the last state it saw. */
+/** Retry only a failed request and only after a fresh read still shows a paid renewal. */
 async function endRenewal(
   offerId: string,
-  seen: PromoOptions | null,
+  seen: PromoOptions,
   signal: AbortSignal,
 ): Promise<PromoOptions | null> {
-  let last = seen;
-  for (let tries = 0; tries < RENEWAL_ATTEMPTS; tries++) {
-    if (endsWithoutRenewal(last) || signal.aborted) return last;
-    if (tries > 0)
-      await new Promise((resolve) => setTimeout(resolve, tries * 1000));
+  if (endsWithoutRenewal(seen)) return seen;
+  const deadline = Date.now() + RENEWAL_MS;
+  for (let tries = 0; ; tries++) {
+    let failed = false;
     try {
-      last = await within(
-        () => switchRenewalOff(offerId, STEP_MS),
+      await within(
+        () => switchRenewalOff(offerId, STEP_MS, signal),
         signal,
         STEP_MS,
       );
     } catch (error) {
+      failed = true;
       logError("promotions.highlight.renewal", error, offerId);
     }
+    const last = await readPackage(offerId, signal);
+    const pause = (tries + 1) * 1000;
+    if (
+      !failed ||
+      !isActivePackage(last) ||
+      !last.basePackage.nextCycleDate ||
+      tries + 1 >= RENEWAL_ATTEMPTS ||
+      Date.now() + pause + 2 * STEP_MS > deadline
+    )
+      return last;
+    await delay(pause, undefined, { signal });
   }
-  if (endsWithoutRenewal(last)) return last;
-  // The answers may be lost although the renewal is off.
-  return within(() => getPromoOptions(offerId, STEP_MS), signal, STEP_MS).catch(
-    () => last,
-  );
 }
 
 function resultOf(

@@ -38,6 +38,7 @@ import Notices, {
 } from "./Notices";
 import PageBar from "./PageBar";
 import RemainingOffers from "./RemainingOffers";
+import { sizeColumnWidth } from "./SizeGrid";
 import Toolbar, { type First } from "./Toolbar";
 
 /** While a refresh runs the page reads itself again, never more often than this. */
@@ -116,10 +117,7 @@ export default function HighlightsScreen({
     () => new Map(models.map((model) => [model.colour.id, model])),
     [models],
   );
-  const maxSizes = useMemo(
-    () => Math.max(0, ...models.map(({ colour }) => colour.sizes.length)),
-    [models],
-  );
+  const sizeWidth = useMemo(() => sizeColumnWidth(models), [models]);
   const colourOfOffer = useMemo(() => {
     const map = new Map<string, string>();
     for (const { colour } of models) {
@@ -277,7 +275,7 @@ export default function HighlightsScreen({
     markProposed: first === "chosen",
     expandedId,
     date: view.date,
-    maxSizes,
+    sizeWidth,
     handlers: rowHandlers,
   };
 
@@ -397,7 +395,10 @@ export default function HighlightsScreen({
   }
 
   return (
-    <div style={{ "--bar-h": "3.5rem" } as CSSProperties}>
+    <div
+      className="@container"
+      style={{ "--bar-h": "3.5rem" } as CSSProperties}
+    >
       <PageBar
         list={!noData}
         firstLabel={first === "chosen" ? "Wybrane" : "Propozycje"}

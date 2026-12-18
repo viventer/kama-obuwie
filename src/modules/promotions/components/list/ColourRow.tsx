@@ -259,10 +259,13 @@ function ColourRowView({
         >
           <div className="flex min-w-0 gap-2">
             <Photo url={colour.imageUrl} />
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <div className="font-medium">{colour.model}</div>
               <div>{colour.colour}</div>
-              <div className="truncate text-xs text-muted-foreground first-letter:uppercase">
+              <div
+                title={colour.name}
+                className="truncate text-xs text-muted-foreground first-letter:uppercase"
+              >
                 {colour.name}
               </div>
               {colour.createdOn && (

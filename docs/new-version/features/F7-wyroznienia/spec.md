@@ -84,6 +84,7 @@ Oferty → Wyróżnienia. Zasady przepływu i zakres makiet: [mockup-plan.md](mo
 
 - Jedna strona: u góry do 20 zaznaczonych propozycji (§2.4), najpierw „Nowe”, potem „Sprawdzone”. Niżej wszystkie pozostałe aktywne oferty.
 - Jeden wiersz to kolor z wybraną ofertą i wszystkimi rozmiarami obok. Statystyki oferty są najważniejsze i widoczne bez klikania. Ocena 1–100 jest zawsze widoczna, a jej rozbicie na kryteria i niespełnione warunki po kliknięciu.
+- Kolumna „Rozmiary koloru” poszerza się kosztem nazwy produktu zależnie od liczby i długości oznaczeń. Rozmiary podwójne (np. 35-36) pozostają oddzielone od sąsiednich. Gdy zabraknie miejsca, przewijają się tylko rozmiary z wartościami, a etykiety wierszy pozostają widoczne.
 - Nad całą listą: pole „Minimum zamówień oferty” i „Pokaż najpierw” proponowane albo wybrane. Gdy filtr ukrywa wybrane oferty, widać ile.
 - Pozostałe oferty: domyślnie od najnowszych, sortowanie także po ocenie i statystykach, oznaczenia „ma zamówienie” i „nowy, bez wyróżnień”.
 - Ocena to podpowiedź. Decyduje osoba, która dobiera oferty: może odznaczyć każdą propozycję i dodać każdą aktywną ofertę.

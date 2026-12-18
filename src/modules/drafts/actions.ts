@@ -53,6 +53,7 @@ import {
   discardFix,
   dismissPhotoError,
   findExistingModels,
+  findSimilarTitles,
   generateDescription,
   generateParameters,
   generatePhoto,
@@ -73,6 +74,7 @@ import {
   suggestScenes,
   unlockDraft,
 } from "./server/service";
+import { FindSimilarTitlesSchema } from "./similarTitles";
 import { AcceptTitleSchema, GenerateTitlesSchema } from "./titlesProposal";
 
 // Autosaves, the lock and uploads do not refresh the page: they run while somebody types, and the card keeps its own
@@ -240,6 +242,13 @@ export const deleteDraftAction = createAction(
     await deleteDraft(actor, input);
     refresh();
   },
+);
+
+/** Titles of similar models to copy (F3 spec §3a). Reads only. */
+export const findSimilarTitlesAction = createAction(
+  "drafts.findSimilarTitles",
+  FindSimilarTitlesSchema,
+  findSimilarTitles,
 );
 
 // ---------- AI ----------

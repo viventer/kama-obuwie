@@ -74,7 +74,7 @@ Układ etapu z góry na dół:
 1. karta „Kategoria”,
 2. karta „Potrzebne odpowiedzi”, gdy są pytania,
 3. pasek F0 z kartą „Propozycje do sprawdzenia” (zdjęcia po lewej, pola po prawej, jak w makiecie D),
-4. karta „Parametry”, a gdy wyżej coś czeka, „Uzupełnione”: wypełnione pola i puste pola opcjonalne,
+4. karta „Parametry”: wypełnione pola i puste pola opcjonalne,
 5. „Pozostałe dane” i wiersz „Znane z importu” z F1, bez zmian.
 
 ### Różnice względem makiety D

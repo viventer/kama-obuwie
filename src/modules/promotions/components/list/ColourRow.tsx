@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  Copy,
   ImageOff,
   LoaderCircle,
   TriangleAlert,
@@ -10,6 +11,7 @@ import { Fragment, memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/useToast";
 import { getImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { addDays, daysBetween } from "@/modules/promotions/rules/dates";
@@ -75,6 +77,39 @@ const number = (value: number, className: string) => (
     {value}
   </span>
 );
+
+function VariantSku({ sku }: { sku?: string }) {
+  const { showToast } = useToast();
+  if (!sku) return <div className="text-xs text-muted-foreground">—</div>;
+
+  return (
+    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <span className="truncate" title={sku}>
+        {sku}
+      </span>
+      <button
+        type="button"
+        aria-label={`Kopiuj SKU ${sku}`}
+        title="Kopiuj SKU"
+        className="grid size-6 shrink-0 cursor-pointer place-items-center rounded hover:bg-muted hover:text-foreground"
+        onClick={async (event) => {
+          event.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(sku);
+            showToast("Skopiowano SKU", "success", 1500);
+          } catch {
+            showToast(
+              "Nie udało się skopiować SKU. Zaznacz kod i skopiuj go ręcznie.",
+              "error",
+            );
+          }
+        }}
+      >
+        <Copy aria-hidden="true" className="size-3.5" />
+      </button>
+    </div>
+  );
+}
 
 function Photo({ url }: { url: string | null }) {
   return (
@@ -262,12 +297,7 @@ function ColourRowView({
             <div className="min-w-0 wrap-anywhere">
               <div className="font-medium">{colour.model}</div>
               <div>{colour.colour}</div>
-              <div
-                title={colour.name}
-                className="truncate text-xs text-muted-foreground first-letter:uppercase"
-              >
-                {colour.name}
-              </div>
+              <VariantSku sku={colour.sku} />
               {colour.createdOn && (
                 <div className="text-xs text-muted-foreground">
                   dodano {dayLabel(colour.createdOn)}

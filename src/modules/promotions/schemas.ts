@@ -63,8 +63,9 @@ export const PromotionColourSchema = z.object({
   id: z.string(),
   /** Brand and manufacturer code. The same string in every colour of the model: the rules group by it. */
   model: z.string(),
-  /** Shown under the colour, e.g. "Botki damskie". */
+  /** Category label for background actions. */
   name: z.string(),
+  sku: z.string().optional(),
   colour: z.string(),
   imageUrl: z.string().nullable(),
   /** Our category. Null when the product has none. `rules` map it to the season. */

@@ -84,6 +84,7 @@ Oferty → Wyróżnienia. Zasady przepływu i zakres makiet: [mockup-plan.md](mo
 
 - Jedna strona: u góry do 20 zaznaczonych propozycji (§2.4), najpierw „Nowe”, potem „Sprawdzone”. Niżej wszystkie pozostałe aktywne oferty.
 - Jeden wiersz to kolor z wybraną ofertą i wszystkimi rozmiarami obok. Statystyki oferty są najważniejsze i widoczne bez klikania. Ocena 1–100 jest zawsze widoczna, a jej rozbicie na kryteria i niespełnione warunki po kliknięciu.
+- W obu tabelach pod kolorem widać SKU wariantu zamiast kategorii. Przycisk kopiuje sam kod bez zmiany zaznaczenia i kosztu. Przy braku SKU lub w starszym zapisie widać „—” bez przycisku.
 - Kolumna „Rozmiary koloru” poszerza się kosztem nazwy produktu zależnie od liczby i długości oznaczeń. Rozmiary podwójne (np. 35-36) pozostają oddzielone od sąsiednich. Gdy zabraknie miejsca, przewijają się tylko rozmiary z wartościami, a etykiety wierszy pozostają widoczne.
 - Nad całą listą: pole „Minimum zamówień oferty” i „Pokaż najpierw” proponowane albo wybrane. Gdy filtr ukrywa wybrane oferty, widać ile.
 - Pozostałe oferty: domyślnie od najnowszych, sortowanie także po ocenie i statystykach, oznaczenia „ma zamówienie” i „nowy, bez wyróżnień”.
@@ -91,6 +92,8 @@ Oferty → Wyróżnienia. Zasady przepływu i zakres makiet: [mockup-plan.md](mo
 - Odznaczenie dotyczy tylko bieżącej sesji. Punktów nie edytuje się w panelu.
 - Włączenie zaznaczonych po potwierdzeniu kosztu. W oknie potwierdzenia można usunąć pojedynczą ofertę.
 - Włączanie to akcja w tle według [AGENTS.md](../../AGENTS.md) §6: można wyjść ze strony, wynik jest dla każdej oferty osobno.
+
+Odświeżanie zapisuje opcjonalne pole `sku` koloru w `promotionSnapshots` z `offer.SKU` już odczytanego przez `getOffers`. Nie wymaga migracji ani kolejnego pobrania ofert. Kategoria pozostaje do punktacji i opisu akcji w tle.
 
 ## 4. Dane z API Allegro (sprawdzone 2026-12-11)
 

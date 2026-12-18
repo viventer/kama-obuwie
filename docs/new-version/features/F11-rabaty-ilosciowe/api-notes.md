@@ -7,7 +7,7 @@ Sprawdzone na sandboxie 2026-12-15, konto AL1, 11 własnych ofert `[TEST F11]` w
 | Pytanie | Wynik |
 |---|---|
 | Czy 15% na 2. przedmiot przechodzi | **tak**. 14% i ułamki: 412. Na 3. przedmiot minimum to 30%. Treść błędu mówi „większa niż 15”, ale 15 działa |
-| Czy `GET` zachowuje kolejność ofert | **tak**, w szczegółach i na liście, także po zakończeniu i wznowieniu oferty. Kolejności na stronie Allegro nie sprawdzono |
+| Czy `GET` zachowuje kolejność ofert | **tak**, w szczegółach i na liście, także po zakończeniu i wznowieniu oferty. Strona oferty na Allegro pokazuje tę samą kolejność (sprawdził właściciel na produkcji 2026-12-18) |
 | Czy oferta może być w dwóch rabatach | **nie**: 412 `MultipackAlreadyDefinedException` z listą zajętych ofert. Wyjątek: reguła 3 |
 | Co robi zakończenie i wznowienie oferty | zakończona znika z rabatu, wznowiona sama wraca na swoje miejsce (reguły 5 i 6) |
 | Ile trwa przerwa między `DELETE` a `POST` | **173–211 ms**, a pierwszy `POST` udał się 12 na 12 razy. Rabat miał 6 ofert, dla setek czas jest nieznany |
@@ -42,7 +42,6 @@ Sprawdzone na sandboxie 2026-12-15, konto AL1, 11 własnych ofert `[TEST F11]` w
 | Czego nie wiadomo | Co zakładamy | Kiedy się wyjaśni |
 |---|---|---|
 | Co robi `POST` z ofertą ze Strefy Okazji (dokumentacja: „nie dodasz”) | odrzuca całe żądanie, może bez wskazania oferty (spec §4.2) | pierwsza taka oferta na produkcji |
-| Czy strona Allegro pokazuje oferty w naszej kolejności | tak | pierwszy rabat obejrzany na stronie oferty |
 | Czas `POST` i `DELETE` przy setkach ofert | poniżej 15 s | pierwsze uruchomienie na produkcji |
 | Ile jest aktywnych ofert, kategorii i ręcznych rabatów na produkcji | do kilku tysięcy ofert, najwyżej kilkadziesiąt kategorii | pierwsze otwarcie strony w panelu |
 | Jak rabat łączy się z zestawami (F6), monetami i kampaniami | nic nie zakładamy | obserwacja po wdrożeniu F6 |

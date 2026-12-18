@@ -35,7 +35,7 @@ import SizeGrid from "./SizeGrid";
 
 /** Stable functions of the page, so that a click in one row does not render the others. */
 export type RowHandlers = {
-  toggleColour(colour: PromotionColour, fallbackSize: string | undefined): void;
+  toggleColour(colour: PromotionColour, shownSizes: string[]): void;
   clickSize(colour: PromotionColour, size: string): void;
   setMultiple(
     colour: PromotionColour,
@@ -244,7 +244,7 @@ function ColourRowView({
   const rank = (size: string) =>
     model.scored.find((s) => s.offer.size === size)?.score.score ?? 0;
   const clickable = !view.blocked;
-  const toggle = () => handlers.toggleColour(colour, view.fallbackSize);
+  const toggle = () => handlers.toggleColour(colour, view.shownSizes);
   const pick = (event: React.MouseEvent) => {
     // A drag over the name selects text to copy: it must not change the choice.
     if (clickable && window.getSelection()?.isCollapsed !== false) toggle();

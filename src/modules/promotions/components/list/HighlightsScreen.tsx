@@ -11,6 +11,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useRunAction } from "@/hooks/useRunAction";
 import { refreshPromotionsAction } from "@/modules/promotions/actions";
 import ConfirmHighlightsDialog from "@/modules/promotions/components/action/ConfirmHighlightsDialog";
@@ -25,10 +26,12 @@ import { momentLabel } from "./format";
 import {
   buildModels,
   DEFAULT_SORT,
+  filterRemaining,
   meetsMinimum,
   type Sort,
   type SortField,
   sortModels,
+  visibleRemaining,
 } from "./model";
 import Notices, {
   EmptyState,
@@ -89,6 +92,7 @@ export default function HighlightsScreen({
     offerStates,
   );
   const [confirming, setConfirming] = useState(false);
+  const [showUnmet, setShowUnmet] = useState(false);
   const [filter, setFilter] = useState("");
   const [first, setFirst] = useState<First>("proposed");
   /** The colours at the top while it starts with the chosen ones: they do not move until "Ułóż ponownie". */
@@ -218,12 +222,16 @@ export default function HighlightsScreen({
     }))
     .filter((group) => group.models.length > 0);
 
-  const remaining = useMemo(() => {
-    const rest = models.filter(
-      (model) => !topIds.has(model.colour.id) && meetsMinimum(model, minimum),
+  const sortedRemaining = useMemo(() => {
+    const rest = filterRemaining(
+      models.filter((model) => !topIds.has(model.colour.id)),
+      minimum,
+      offerStates,
+      showUnmet,
     );
     return sortModels(rest, sort, minimum, (id) => statesByColour.get(id));
-  }, [models, topIds, minimum, sort, statesByColour]);
+  }, [models, topIds, minimum, sort, statesByColour, offerStates, showUnmet]);
+  const remaining = visibleRemaining(sortedRemaining, new Set(chosenColours));
 
   const anchor = useRef<{ id: string; top: number; focus: boolean } | null>(
     null,
@@ -363,7 +371,20 @@ export default function HighlightsScreen({
           <EmptyState title={topEmpty.title} description={topEmpty.text} />
         )}
         <div id="pozostale" className="mt-14 scroll-mt-[var(--bar-h)] pb-2">
-          <h2 className="text-lg font-medium">Pozostałe oferty</h2>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <h2 className="text-lg font-medium">Pozostałe oferty</h2>
+            <label
+              htmlFor="show-unmet"
+              className="inline-flex cursor-pointer items-center gap-2 text-sm"
+            >
+              <Switch
+                id="show-unmet"
+                checked={showUnmet}
+                onCheckedChange={setShowUnmet}
+              />
+              Pokaż oferty niespełniające warunków
+            </label>
+          </div>
           {first === "proposed" && proposedIds.size > 0 && (
             <p className="text-sm text-muted-foreground">
               Kolory bez propozycji. Inne rozmiary proponowanych kolorów są
@@ -373,11 +394,16 @@ export default function HighlightsScreen({
         </div>
         {remaining.length > 0 ? (
           <RemainingOffers
-            resetKey={`${sort.field}-${sort.ascending}-${minimum}-${first}`}
+            resetKey={`${sort.field}-${sort.ascending}-${minimum}-${first}-${showUnmet}`}
             models={remaining}
             sort={sort}
             onSort={sortBy}
             context={context}
+          />
+        ) : sortedRemaining.length > 0 ? (
+          <EmptyState
+            title="Brak ofert spełniających warunki"
+            description="Włącz „Pokaż oferty niespełniające warunków”, aby zobaczyć pozostałe oferty."
           />
         ) : minimum > 0 ? (
           <EmptyState

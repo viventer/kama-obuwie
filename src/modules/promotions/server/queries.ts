@@ -6,7 +6,7 @@ import { getActiveItems } from "@/server/background-actions/service";
 import { getDocumentsFromAdminDB } from "@/server/firestore";
 import { warsawDate } from "../rules/dates";
 import { pickProposals } from "../rules/proposals";
-import { seasonIndex } from "../rules/season";
+import { seasonFor } from "../rules/season";
 import {
   HIGHLIGHT_COST_GROSZE,
   HIGHLIGHT_DAYS,
@@ -225,7 +225,7 @@ function categoriesWithoutSeason(
   const names = new Set<string>();
   for (const { category } of colours) {
     if (!category) names.add("Bez kategorii");
-    else if (seasonIndex(category, date) === null) {
+    else if (seasonFor(category, date) === null) {
       names.add(`${category.name} (${category.rootCategory})`);
     }
   }

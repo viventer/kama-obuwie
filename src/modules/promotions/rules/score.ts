@@ -4,12 +4,17 @@ import {
   CRITERIA,
   type CriterionKey,
   CURVES,
+  FAVOURITE_THRESHOLDS,
+  MAX_ACTIVE_HIGHLIGHTS,
   MIN_AVAILABLE_SIZES,
   MIN_NEW_SEASON_INDEX,
+  MIN_SIZES_BETWEEN_HIGHLIGHTS,
   NEW_COLOUR_DAYS,
+  SECOND_HIGHLIGHT_MIN_SIZES,
+  VISIT_THRESHOLDS,
 } from "./config";
 import { daysBetween } from "./dates";
-import { seasonIndex } from "./season";
+import { seasonFor } from "./season";
 
 export type CriterionScore = {
   /** In Polish: "Zamówienia tej oferty". */
@@ -63,8 +68,8 @@ const plural = (n: number, one: string, few: string, many: string): string => {
 /** What is true of the whole colour, computed once per colour and date. */
 export type ColourFacts = {
   availableSizes: number;
-  /** 1 when the category is not in the sheet. */
-  season: number;
+  seasonShare: number;
+  highlightedIndices: number[];
   isNew: boolean;
   /** A new colour with no orders in a category out of season. */
   waitingForSeason: boolean;
@@ -74,14 +79,19 @@ export const colourFacts = (
   colour: PromotionColour,
   date: string,
 ): ColourFacts => {
-  const season = seasonIndex(colour.category, date);
+  const season = seasonFor(colour.category, date);
   const isNew = isNewColour(colour, date);
   return {
     availableSizes: colour.sizes.filter(isAvailable).length,
-    season: season ?? 1,
+    seasonShare: season?.share ?? 0.5,
+    highlightedIndices: colour.sizes.flatMap((s, i) =>
+      s.highlighted ? [i] : [],
+    ),
     isNew,
     waitingForSeason:
-      isNew && colour.orders === 0 && (season ?? 1) < MIN_NEW_SEASON_INDEX,
+      isNew &&
+      colour.orders === 0 &&
+      (season?.index ?? 1) < MIN_NEW_SEASON_INDEX,
   };
 };
 
@@ -105,7 +115,32 @@ const unmetConditions = (
       `w kolorze ${plural(n, "dostępny", "dostępne", "dostępnych")} tylko ${n} ${plural(n, "rozmiar", "rozmiary", "rozmiarów")}`,
     );
   }
-  if (neighbours(colour, index) === 0) unmet.push("brak sąsiednich rozmiarów");
+  const count = neighbours(colour, index);
+  if (count === 0) unmet.push("brak sąsiednich rozmiarów");
+  else if (facts.availableSizes === 3 && count !== 2) {
+    unmet.push("przy 3 rozmiarach dostępne muszą być oba sąsiednie rozmiary");
+  } else if (facts.availableSizes === 4 && count === 1) {
+    const direction = isAvailable(colour.sizes[index - 1]) ? -1 : 1;
+    if (!isAvailable(colour.sizes[index + 2 * direction])) {
+      unmet.push(
+        "rozmiar nie należy do grupy 3 kolejnych dostępnych rozmiarów",
+      );
+    }
+  }
+
+  const active = facts.highlightedIndices;
+  if (active.length >= MAX_ACTIVE_HIGHLIGHTS) {
+    unmet.push("w kolorze trwają już co najmniej 2 wyróżnienia");
+  } else if (active.length === 1 && !size.highlighted) {
+    if (facts.availableSizes < SECOND_HIGHLIGHT_MIN_SIZES) {
+      unmet.push(
+        "drugie wyróżnienie wymaga co najmniej 5 dostępnych rozmiarów",
+      );
+    }
+    if (Math.abs(active[0] - index) <= MIN_SIZES_BETWEEN_HIGHLIGHTS) {
+      unmet.push("między wyróżnieniami muszą być co najmniej 2 rozmiary");
+    }
+  }
   const { highlight } = colour;
   if (
     highlight?.state === "ended" &&
@@ -141,6 +176,9 @@ const effectShare = (
   return saturate(highlight.sales, CURVES.effectHalf) * freshness;
 };
 
+const stepShare = (value: number, thresholds: number[]): number =>
+  thresholds.filter((min) => value >= min).length / thresholds.length;
+
 const scoreSize = (
   colour: PromotionColour,
   index: number,
@@ -152,14 +190,9 @@ const scoreSize = (
     orders: () => saturate(size.orders, CURVES.ordersHalf),
     effect: () => effectShare(colour.highlight, date),
     noActive: () => Number(colour.highlight?.state !== "running"),
-    season: () =>
-      Math.min(facts.season, CURVES.seasonFullIndex) / CURVES.seasonFullIndex,
+    season: () => facts.seasonShare,
     colourOrders: () => saturate(colour.orders, CURVES.colourOrdersHalf),
-    pairs: () =>
-      Math.max(
-        0,
-        (Math.min(size.pairs, CURVES.pairsFull) - 1) / (CURVES.pairsFull - 1),
-      ),
+    pairs: () => Math.min(size.pairs / CURVES.pairsFull, 1),
     neighbours: () => Number(neighbours(colour, index) === 2),
     // Smoothed: a few visits with one order must not look like a 20% conversion.
     conversion: () =>
@@ -170,8 +203,8 @@ const scoreSize = (
           (colour.visits + CURVES.conversionPriorVisits) /
           (2 * CURVES.averageConversion),
       ),
-    visits: () => saturate(size.visits, CURVES.visitsHalf),
-    favourites: () => saturate(size.watchers, CURVES.favouritesHalf),
+    visits: () => stepShare(size.visits, VISIT_THRESHOLDS),
+    favourites: () => stepShare(size.watchers, FAVOURITE_THRESHOLDS),
   };
 
   // A new colour has no highlight effect: its points are spread over the other criteria in proportion.

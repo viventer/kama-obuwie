@@ -19,6 +19,17 @@ export const COOLDOWN_DAYS = 7;
 
 /** A colour needs this many available sizes (spec §2.1 p. 2). */
 export const MIN_AVAILABLE_SIZES = 3;
+export const SECOND_HIGHLIGHT_MIN_SIZES = 5;
+export const MIN_SIZES_BETWEEN_HIGHLIGHTS = 2;
+export const MAX_ACTIVE_HIGHLIGHTS = 2;
+
+/** Inclusive lower bounds for each successive point. */
+export const VISIT_THRESHOLDS = [3, 8, 15, 26, 41, 71];
+export const FAVOURITE_THRESHOLDS = [1, 3, 6];
+
+/** Each index threshold earns a quarter of the maximum. Peak takes precedence. */
+export const SEASON_THRESHOLDS = [0.2, 0.6, 1.15];
+export const SEASON_PEAK = 0.8;
 
 /** Maximum points per criterion, in the order of the breakdown. They add up to 100 (spec §2.2). */
 export const CRITERIA = [
@@ -53,13 +64,8 @@ export const CURVES = {
   effectZeroDays: 90,
   /** Orders of the whole colour. */
   colourOrdersHalf: 2,
-  /** 1 pair = 0 points, this many pairs or more = all points. */
-  pairsFull: 6,
-  /** Season index at which the season criterion gives all points (1 = average month). */
-  seasonFullIndex: 2,
+  pairsFull: 3,
   /** Conversion is smoothed with this many visits at the average conversion, so few visits do not inflate it. */
   conversionPriorVisits: 100,
   averageConversion: 0.015,
-  visitsHalf: 60,
-  favouritesHalf: 4,
 } as const;

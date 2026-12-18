@@ -21,7 +21,7 @@ import {
   scoreOffer,
   WAITING_FOR_SEASON,
 } from "@/modules/promotions/rules/score";
-import { seasonIndex } from "@/modules/promotions/rules/season";
+import { seasonFor } from "@/modules/promotions/rules/season";
 import type { PromotionColour } from "@/modules/promotions/schemas";
 import {
   BOOTS,
@@ -143,7 +143,7 @@ describe("mandatory conditions", () => {
 describe("thresholds", () => {
   const ended = (days: number) =>
     colour("edge", {
-      sizes: strongSizes(0).map((s) => ({ ...s, visits: 60 })),
+      sizes: strongSizes(0).map((s) => ({ ...s, visits: 10, watchers: 0 })),
       orders: 0,
       highlight: { state: "ended", endedOn: daysAgo(days), sales: 3 },
     });
@@ -161,10 +161,10 @@ describe("thresholds", () => {
   });
 
   it("proposes a proven colour from the score of 45", () => {
-    // Taken from the same colour: the effect fades with the days, so the score falls by steps (45 on day 75, 44 on day 76).
+    // Taken from the same colour: the effect fades with the days, so the score falls by steps (45 on day 87, 44 on day 88).
     const table: [number, number, boolean][] = [
-      [75, 45, true],
-      [76, 44, false],
+      [87, 45, true],
+      [88, 44, false],
     ];
     for (const [days, expectedScore, proposed] of table) {
       const c = ended(days);
@@ -187,7 +187,7 @@ describe("thresholds", () => {
       ["2027-01-27", 0.3, false],
     ];
     for (const [date, index, waiting] of table) {
-      expect(seasonIndex(SANDALS, date), date).toBeCloseTo(index, 9);
+      expect(seasonFor(SANDALS, date)?.index, date).toBeCloseTo(index, 9);
       expect(
         score(sandals(date), "38", date).waiting?.reason === "season",
         date,
@@ -209,6 +209,52 @@ describe("thresholds", () => {
 });
 
 describe("score", () => {
+  it("awards whole base points at the stock, visit and watcher thresholds before scaling new colours", () => {
+    const cases = [
+      [0, 0, 0, 0, 0, 0],
+      [1, 2, 1, 3, 0, 1],
+      [2, 3, 2, 6, 1, 1],
+      [3, 7, 3, 9, 1, 2],
+      [4, 8, 5, 9, 2, 2],
+      [1, 14, 6, 3, 2, 3],
+      [1, 15, 7, 3, 3, 3],
+      [1, 25, 0, 3, 3, 0],
+      [1, 26, 0, 3, 4, 0],
+      [1, 40, 0, 3, 4, 0],
+      [1, 41, 0, 3, 5, 0],
+      [1, 70, 0, 3, 5, 0],
+      [1, 71, 0, 3, 6, 0],
+    ];
+    for (const [
+      pairs,
+      visits,
+      watchers,
+      stockPoints,
+      visitPoints,
+      favouritePoints,
+    ] of cases) {
+      for (const createdOn of [TODAY, daysAgo(7)]) {
+        const c = colour("steps", {
+          createdOn,
+          highlight: null,
+          sizes: [size("38", pairs, 0, visits, watchers)],
+        });
+        const scale = createdOn === TODAY ? 100 / 85 : 1;
+        const { criteria } = score(c, "38");
+        for (const [name, points] of Object.entries({
+          "Dostępne pary": stockPoints,
+          Wizyty: visitPoints,
+          Ulubione: favouritePoints,
+        })) {
+          expect(
+            criteria.find((p) => p.name === name)?.points,
+            name,
+          ).toBeCloseTo(points * scale, 9);
+        }
+      }
+    }
+  });
+
   it("ranks 3 orders above none even when it is the last pair", () => {
     const c = colour("pairs", {
       sizes: [
@@ -267,7 +313,7 @@ describe("score", () => {
       category: { rootCategory: "obuwie dziecięce", name: "komunijne" },
       highlight: { state: "running", endsOn: null, sales: 0 },
       visits: 10_000_000,
-      sizes: [size("37", 1, 0, 0, 0), size("38", 0, 0, 0, 0)],
+      sizes: [size("37", 0, 0, 0, 0), size("38", 0, 0, 0, 0)],
     });
     const lowest = score(floor, "37");
     expect(lowest.criteria.reduce((sum, c) => sum + c.points, 0)).toBeLessThan(
@@ -296,6 +342,32 @@ describe("score", () => {
 });
 
 describe("season", () => {
+  it("scores the ten-day window against the annual mean with priority for the category peak", () => {
+    const cases: [string, string, number][] = [
+      ["sandałki", "2026-12-18", 0],
+      ["sportowe", "2026-12-18", 3],
+      ["baleriny", "2026-12-18", 6],
+      ["zimowe", "2026-12-18", 9],
+      ["zimowe", "2026-12-28", 6],
+      ["baleriny", "2026-05-01", 9],
+      ["baleriny", "2026-04-30", 12],
+    ];
+    for (const [name, date, expected] of cases) {
+      const c = colour("season", {
+        category: { rootCategory: "obuwie dziecięce", name },
+      });
+      expect(
+        score(c, "38", date).criteria.find((p) => p.name === "Sezon")?.points,
+        name + date,
+      ).toBe(expected);
+    }
+    expect(
+      score(colour("missing", { category: null }), "38").criteria.find(
+        (p) => p.name === "Sezon",
+      )?.points,
+    ).toBe(6);
+  });
+
   it("turns the popularity sheet into an index and assigns our categories to its rows", () => {
     const botki = 57 / (423 / 12);
     // [category, date, index]; null = the category has no assignment (the score counts 1)
@@ -320,10 +392,10 @@ describe("season", () => {
       [null, TODAY, null],
     ];
     for (const [category, date, expected] of table) {
-      const got = seasonIndex(category, date);
+      const got = seasonFor(category, date);
       const label = `${category?.name} ${date}`;
       if (expected === null) expect(got, label).toBeNull();
-      else expect(got, label).toBeCloseTo(expected, 9);
+      else expect(got?.index, label).toBeCloseTo(expected, 9);
     }
 
     expect(POPULARITY).toHaveLength(39);

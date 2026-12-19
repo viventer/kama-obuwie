@@ -18,8 +18,12 @@ Zasady sklepu:
 - Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp i rozmycia ruchu.
 - Ubranie stonowane, dopasowane do wieku, sezonu i rodzaju buta, bez widocznych marek. Nogawki układają się naturalnie, nie zasłaniają detali i nie wyglądają na sztucznie podwinięte.
 - Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.
-- Miniaturka: miękkie światło studyjne podkreślające fakturę, delikatny cień przy podłożu. Pozę dobierasz do buta: oprócz boku pokaż drugą stopą to, co pomaga go ocenić, np. bieżnik przy butach zimowych albo nosek lub obcas przy czółenkach.
 - Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, naturalne ułożenie nóg eksponujące buty, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
+
+Propozycje scen:
+- Typowe, codzienne sytuacje, np. spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
+- Miejsce spokojne, bez tłumu i napisów.
+- Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.
 
 [prompt]
 Wykonaj zdjęcie w użyciu: te buty na nogach w codziennej scenie.

@@ -30,6 +30,21 @@ const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 const proposals = () => adminDB.collection("aiProposals");
 
+/** A stored document as the types say: versions saved before F12 have no `rulesVersion`. */
+export function storedProposal(
+  data: FirebaseFirestore.DocumentData | undefined,
+): AiProposal | undefined {
+  if (!data) return undefined;
+  const proposal = data as AiProposal;
+  return {
+    ...proposal,
+    versions: proposal.versions.map((version) => ({
+      ...version,
+      rulesVersion: version.rulesVersion ?? null,
+    })),
+  };
+}
+
 /** The generation in progress. Past its time it is a failed one. */
 export function runningGeneration(
   proposal: AiProposal | null,
@@ -52,7 +67,7 @@ async function change(
   const ref = proposals().doc(subjectKey);
   await adminDB.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
-    const next = update((snapshot.data() as AiProposal | undefined) ?? null);
+    const next = update(storedProposal(snapshot.data()) ?? null);
     if (!next) return;
     const now = new Date();
     transaction.set(
@@ -128,7 +143,7 @@ export async function cancelGenerating(
     const ref = proposals().doc(subjectKey);
     await adminDB.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
-      const current = snapshot.data() as AiProposal | undefined;
+      const current = storedProposal(snapshot.data());
       if (current?.generating?.jobId === jobId && current.versions.length === 0)
         transaction.delete(ref);
     });
@@ -262,10 +277,7 @@ export async function readProposals(
     ...unique.map((key) => proposals().doc(key)),
   );
   const byKey = new Map(
-    snapshots.map((snapshot) => [
-      snapshot.id,
-      snapshot.data() as AiProposal | undefined,
-    ]),
+    snapshots.map((snapshot) => [snapshot.id, storedProposal(snapshot.data())]),
   );
   return subjectKeys.map((key) => byKey.get(key) ?? null);
 }

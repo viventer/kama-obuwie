@@ -1,6 +1,6 @@
 # Bugs
 
-Next ID: `B-057`. Add a title and a short description of the problem or desired outcome.
+Next ID: `B-058`. Add a title and a short description of the problem or desired outcome.
 
 Only implement tasks explicitly requested by the owner. The 2026-12-11 review predates stage 5 of the refactor. Its paths are relative to `src/` and may have changed. Short `server/…` paths for offers refer to `src/modules/offers/`.
 
@@ -742,3 +742,7 @@ The time-dependent estimate can remain cached for 24 hours.
 Unconfirmed on 2026-12-11. Compare the same page before and after 13:00.
 
 </details>
+
+### B-057 — Store cookie banner covers panel controls
+
+The storefront cookie banner comes from `src/app/layout.tsx`, so it also opens in the admin panel and covers sticky bars, for example „Zapisz” in „Zasady AI”, until someone answers it.

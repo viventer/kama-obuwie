@@ -753,7 +753,7 @@ export function AiRulesEditor({
             />
           ))}
           <FixedRules fixed={view.fixed} />
-          <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-xs border bg-card p-3 shadow-[0_6px_24px_rgb(0_0_0/0.25)]">
+          <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-xs border border-primary bg-card p-3 shadow-[0_6px_24px_rgb(0_0_0/0.25)]">
             <span
               className={`flex min-w-56 items-center gap-1.5 text-sm ${
                 state.dirty || draft.saving ? "" : "text-muted-foreground"

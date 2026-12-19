@@ -48,10 +48,7 @@ export default function ParameterCards(
     !inheritsModel(draft) &&
     only === null &&
     !(disabled && draft.publication !== undefined);
-  if (!usesAi)
-    return (
-      <ParametersCard {...stage} title="Parametry" definitions={definitions} />
-    );
+  if (!usesAi) return <ParametersCard {...stage} definitions={definitions} />;
 
   const subjectKey = parametersSubjectKey(draft.id, draft.categoryId);
   return (

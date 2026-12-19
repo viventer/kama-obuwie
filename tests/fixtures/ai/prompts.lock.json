@@ -8,8 +8,8 @@
     "sha256": "c7cbd46abcd545fc1cd44b6a8f7bdb492a21bf08ac5d64bc5383176e31c8e358"
   },
   "F3.titles": {
-    "version": 2,
-    "sha256": "77998f220a21d0c675f2233c3d119b39c0943cc9b136a22318c330db65086439"
+    "version": 3,
+    "sha256": "d5f50d1a60162ce94c8f042ecc6c2d6d35cc537b8ae2b2eff7e14086f6352cd9"
   },
   "F4.sales": {
     "version": 6,
@@ -32,20 +32,20 @@
     "sha256": "e3ec85c9e0d36a5eec4289133ddca3c237828455aeaa7548fa413568ba217466"
   },
   "F5.thumbnail": {
-    "version": 1,
-    "sha256": "2c93eb5c945a3e4199066cb7f9ab7564ec33e36d561e1f59ac831de0c74b5477"
+    "version": 2,
+    "sha256": "c92cf1963250ec13bd0889c64feb01630dbc0871c40f06ad8edede7b17a5b360"
   },
   "F5.inUse": {
-    "version": 1,
-    "sha256": "2b96f651de9e0b3b332f16eefaea9a10ad9eb8d0f50121b0c69623e91f822a63"
+    "version": 2,
+    "sha256": "fb30bb0e734388df55f58aedf3d6cc96179130b502c9215b23b64622875098dc"
   },
   "F5.sameShot": {
-    "version": 1,
-    "sha256": "cda10bd765e4e93a3ec754cc2905aa5380519fca9d04a48929b95bfe01803f3a"
+    "version": 2,
+    "sha256": "35d7e619cb0027ccf0247d344136908941d38c01fc204025ffd4385074041352"
   },
   "F5.scenes": {
-    "version": 1,
-    "sha256": "ec1c73444315f1190ce6b8ab135d45408a21642adaf5765a1fb795edf8ab663c"
+    "version": 2,
+    "sha256": "9a31eae10990e8922f249feca82a474397cff3ff55dd50e227a613d63df4ca05"
   },
   "F4.questions": {
     "version": 2,

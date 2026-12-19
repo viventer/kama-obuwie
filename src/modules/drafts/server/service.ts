@@ -56,6 +56,7 @@ export {
 } from "./photoTasks";
 export { closeDraft, publishDraft } from "./publish";
 export { createRawPhotosArchive } from "./rawArchive";
+export { findSimilarTitles } from "./similarTitles";
 export { acceptTitle, generateTitles } from "./titlesAi";
 export { titlesTask } from "./titlesTask";
 export {

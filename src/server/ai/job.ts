@@ -191,6 +191,7 @@ async function callModel(
       ...call,
       schema: task.output(job.input),
       maxOutputTokens: task.maxOutputTokens,
+      reasoning: task.reasoning,
     });
     if (result.status === "invalid")
       return { outcome: "INVALID_OUTPUT", message: null, usage: result.usage };

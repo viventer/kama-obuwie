@@ -29,6 +29,7 @@ import type {
   PhotoImportWithId,
   ProductDraftWithId,
 } from "./schemas";
+import type { SimilarTitles } from "./similarTitles";
 
 /** own: this person holds the lock, in this or another window. Null: nobody edits. */
 export type LockState =
@@ -179,4 +180,8 @@ export type DraftCardActions = {
   loadParameters(input: {
     categoryId: string;
   }): Promise<ActionResult<CategoryParameters>>;
+  /** Titles of similar models to copy in the stage Tytuł (F3 spec §3a). */
+  findSimilarTitles(input: {
+    draftId: string;
+  }): Promise<ActionResult<SimilarTitles>>;
 };

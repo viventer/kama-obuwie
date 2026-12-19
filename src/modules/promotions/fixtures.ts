@@ -60,6 +60,7 @@ function colour(
     id,
     model,
     name,
+    ...(id === "k1" ? {} : { sku: `SKU-${id}` }),
     colour: colourName,
     imageUrl: null,
     category: { rootCategory, name: category },

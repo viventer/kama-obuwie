@@ -45,6 +45,10 @@ describe("AI photos", () => {
       sameShotTask,
       input({ basePhotoId: "ai-base" }, "drafts/ai-base/versions/ai.jpg"),
     );
-    expectPromptSnapshot(scenesTask, { shoe: SHOE, images: IMAGES });
+    expectPromptSnapshot(scenesTask, {
+      shoe: SHOE,
+      images: IMAGES,
+      today: "18 grudnia 2026",
+    });
   });
 });

@@ -4,13 +4,17 @@ import {
   CRITERIA,
   type CriterionKey,
   CURVES,
+  FAVOURITE_THRESHOLDS,
+  MAX_ACTIVE_HIGHLIGHTS,
   MIN_AVAILABLE_SIZES,
   MIN_NEW_SEASON_INDEX,
-  NEW_QUEUE_CUTOFF,
-  NEW_WAIT_WARNING_AFTER_DAYS,
+  MIN_SIZES_BETWEEN_HIGHLIGHTS,
+  NEW_COLOUR_DAYS,
+  SECOND_HIGHLIGHT_MIN_SIZES,
+  VISIT_THRESHOLDS,
 } from "./config";
 import { daysBetween } from "./dates";
-import { seasonIndex } from "./season";
+import { seasonFor } from "./season";
 
 export type CriterionScore = {
   /** In Polish: "Zamówienia tej oferty". */
@@ -31,23 +35,19 @@ export type OfferScore = {
    * Includes a highlight already running on this offer. An offer with any of them is never proposed.
    */
   unmet: string[];
-  /**
-   * Why a new colour waits, a ready Polish sentence. `season`: it is not proposed until an order or the season.
-   * `overdue`: in season and waiting over 30 days; show it only when the colour is not among the proposals.
-   */
-  waiting: { reason: "season" | "overdue"; text: string } | null;
+  waiting: { reason: "season"; text: string } | null;
 };
 
 export const WAITING_FOR_SEASON = "Czeka na sezon: nowy kolor bez zamówień";
-export const WAITING_OVERDUE = `Nowy kolor czeka na wyróżnienie od ponad ${NEW_WAIT_WARNING_AFTER_DAYS} dni`;
 
 type Size = PromotionColour["sizes"][number];
 
-/** Never highlighted and listed after the start of the queue, minus the backlog allowed at the start (spec §8). */
-export const isNewColour = (colour: PromotionColour): boolean =>
-  colour.highlight === null &&
-  colour.createdOn !== null &&
-  colour.createdOn >= NEW_QUEUE_CUTOFF;
+/** The creation date counts as day one. */
+export const isNewColour = (colour: PromotionColour, date: string): boolean => {
+  if (colour.highlight !== null || colour.createdOn === null) return false;
+  const age = daysBetween(colour.createdOn, date);
+  return age >= 0 && age < NEW_COLOUR_DAYS;
+};
 
 const saturate = (value: number, half: number): number =>
   value / (value + half);
@@ -68,28 +68,30 @@ const plural = (n: number, one: string, few: string, many: string): string => {
 /** What is true of the whole colour, computed once per colour and date. */
 export type ColourFacts = {
   availableSizes: number;
-  /** 1 when the category is not in the sheet. */
-  season: number;
+  seasonShare: number;
+  highlightedIndices: number[];
   isNew: boolean;
   /** A new colour with no orders in a category out of season. */
   waitingForSeason: boolean;
-  daysSinceCreated: number | null;
 };
 
 export const colourFacts = (
   colour: PromotionColour,
   date: string,
 ): ColourFacts => {
-  const season = seasonIndex(colour.category, date);
-  const isNew = isNewColour(colour);
+  const season = seasonFor(colour.category, date);
+  const isNew = isNewColour(colour, date);
   return {
     availableSizes: colour.sizes.filter(isAvailable).length,
-    season: season ?? 1,
+    seasonShare: season?.share ?? 0.5,
+    highlightedIndices: colour.sizes.flatMap((s, i) =>
+      s.highlighted ? [i] : [],
+    ),
     isNew,
     waitingForSeason:
-      isNew && colour.orders === 0 && (season ?? 1) < MIN_NEW_SEASON_INDEX,
-    daysSinceCreated:
-      colour.createdOn === null ? null : daysBetween(colour.createdOn, date),
+      isNew &&
+      colour.orders === 0 &&
+      (season?.index ?? 1) < MIN_NEW_SEASON_INDEX,
   };
 };
 
@@ -113,7 +115,32 @@ const unmetConditions = (
       `w kolorze ${plural(n, "dostępny", "dostępne", "dostępnych")} tylko ${n} ${plural(n, "rozmiar", "rozmiary", "rozmiarów")}`,
     );
   }
-  if (neighbours(colour, index) === 0) unmet.push("brak sąsiednich rozmiarów");
+  const count = neighbours(colour, index);
+  if (count === 0) unmet.push("brak sąsiednich rozmiarów");
+  else if (facts.availableSizes === 3 && count !== 2) {
+    unmet.push("przy 3 rozmiarach dostępne muszą być oba sąsiednie rozmiary");
+  } else if (facts.availableSizes === 4 && count === 1) {
+    const direction = isAvailable(colour.sizes[index - 1]) ? -1 : 1;
+    if (!isAvailable(colour.sizes[index + 2 * direction])) {
+      unmet.push(
+        "rozmiar nie należy do grupy 3 kolejnych dostępnych rozmiarów",
+      );
+    }
+  }
+
+  const active = facts.highlightedIndices;
+  if (active.length >= MAX_ACTIVE_HIGHLIGHTS) {
+    unmet.push("w kolorze trwają już co najmniej 2 wyróżnienia");
+  } else if (active.length === 1 && !size.highlighted) {
+    if (facts.availableSizes < SECOND_HIGHLIGHT_MIN_SIZES) {
+      unmet.push(
+        "drugie wyróżnienie wymaga co najmniej 5 dostępnych rozmiarów",
+      );
+    }
+    if (Math.abs(active[0] - index) <= MIN_SIZES_BETWEEN_HIGHLIGHTS) {
+      unmet.push("między wyróżnieniami muszą być co najmniej 2 rozmiary");
+    }
+  }
   const { highlight } = colour;
   if (
     highlight?.state === "ended" &&
@@ -149,6 +176,9 @@ const effectShare = (
   return saturate(highlight.sales, CURVES.effectHalf) * freshness;
 };
 
+const stepShare = (value: number, thresholds: number[]): number =>
+  thresholds.filter((min) => value >= min).length / thresholds.length;
+
 const scoreSize = (
   colour: PromotionColour,
   index: number,
@@ -160,14 +190,9 @@ const scoreSize = (
     orders: () => saturate(size.orders, CURVES.ordersHalf),
     effect: () => effectShare(colour.highlight, date),
     noActive: () => Number(colour.highlight?.state !== "running"),
-    season: () =>
-      Math.min(facts.season, CURVES.seasonFullIndex) / CURVES.seasonFullIndex,
+    season: () => facts.seasonShare,
     colourOrders: () => saturate(colour.orders, CURVES.colourOrdersHalf),
-    pairs: () =>
-      Math.max(
-        0,
-        (Math.min(size.pairs, CURVES.pairsFull) - 1) / (CURVES.pairsFull - 1),
-      ),
+    pairs: () => Math.min(size.pairs / CURVES.pairsFull, 1),
     neighbours: () => Number(neighbours(colour, index) === 2),
     // Smoothed: a few visits with one order must not look like a 20% conversion.
     conversion: () =>
@@ -178,8 +203,8 @@ const scoreSize = (
           (colour.visits + CURVES.conversionPriorVisits) /
           (2 * CURVES.averageConversion),
       ),
-    visits: () => saturate(size.visits, CURVES.visitsHalf),
-    favourites: () => saturate(size.watchers, CURVES.favouritesHalf),
+    visits: () => stepShare(size.visits, VISIT_THRESHOLDS),
+    favourites: () => stepShare(size.watchers, FAVOURITE_THRESHOLDS),
   };
 
   // A new colour has no highlight effect: its points are spread over the other criteria in proportion.
@@ -192,22 +217,13 @@ const scoreSize = (
   }));
   const total = criteria.reduce((sum, c) => sum + c.points, 0);
 
-  let waiting: OfferScore["waiting"] = null;
-  if (facts.waitingForSeason) {
-    waiting = { reason: "season", text: WAITING_FOR_SEASON };
-  } else if (
-    facts.isNew &&
-    facts.daysSinceCreated !== null &&
-    facts.daysSinceCreated > NEW_WAIT_WARNING_AFTER_DAYS
-  ) {
-    waiting = { reason: "overdue", text: WAITING_OVERDUE };
-  }
-
   return {
     score: Math.max(1, Math.round(total)),
     criteria,
     unmet: unmetConditions(colour, index, facts, date),
-    waiting,
+    waiting: facts.waitingForSeason
+      ? { reason: "season", text: WAITING_FOR_SEASON }
+      : null,
   };
 };
 

@@ -15,11 +15,9 @@ export default function ParametersCard({
   save,
   disabled,
   only,
-  title,
   definitions,
   onTouch,
 }: StageProps<"parameters"> & {
-  title: "Parametry" | "Uzupełnione";
   definitions: AllegroProductParameter[];
   /** The person changes a field of this card. */
   onTouch?(name: string): void;
@@ -32,7 +30,7 @@ export default function ParametersCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>{title}</h2>
+          <h2>Parametry</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className={PROPERTY_GRID}>

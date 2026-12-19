@@ -74,7 +74,7 @@ Są dwa rodzaje: **miniaturka** (buty na nogach, białe tło) i **zdjęcie w uż
 
 - **Wierność buta jest ważniejsza od sceny.** Kształt, kolor, faktura, zapięcia i podeszwa jak na zdjęciach, prawidłowa para lewy i prawy, różnice między bokami zachowane.
 - **Miniaturka:** białe tło, delikatny cień, bez rekwizytów. Ciasny kadr, buty na większości szerokości, przynajmniej jeden bok dobrze widoczny. Pozę dobiera AI.
-- **W użyciu:** oba buty w całości i czyste, żadnych scen sugerujących niepotwierdzone cechy (np. stanie w wodzie).
+- **W użyciu:** buty czyste, naturalne ułożenie nóg eksponujące buty, żadnych scen sugerujących niepotwierdzone cechy (np. stanie w wodzie).
 - **Oba:** naturalna poza, stonowane ubranie do sezonu, bez napisów, ramek i znaków wodnych.
 - **Najwyżej jedno zdjęcie AI każdego rodzaju na kolor.** Przyjęcie innej wersji zastępuje poprzednią w tym samym miejscu.
 - **Oznaczenie AI jest automatyczne** i nie da się go wyłączyć. Zdjęcie AI nie ma „Podmień plikiem”, bo inny plik miałby to samo, nieprawdziwe oznaczenie.
@@ -119,7 +119,7 @@ Okno: po lewej zdjęcia buta do zaznaczenia, po prawej propozycja, pod nimi pola
 | Od 80% budżetu zdjęć (28 USD) | – | „Budżet na zdjęcia AI na grudzień: zostało 6,80 USD.” |
 | Cudza blokada, poprawka po publikacji | bez „Dodaj z AI” i propozycji | zwykłe okno zdjęcia |
 
-**Sceny** mają własny stan w oknie: „Szukam pomysłów…”, lista albo „Nie udało się zaproponować scen. Opisz scenę samodzielnie.” Nie zatrzymują generowania.
+**Sceny** mają pod polem własny pasek AI z F0 (wersje, „Co poprawić?”, „Generuj ponownie”, błąd i limit), a propozycje to pola jednokrotnego wyboru. Nie zatrzymują generowania.
 
 - Przy limicie wcześniejsze wersje nadal da się przyjąć.
 - Po odświeżeniu strony okno odtwarza dane z pokazanej wersji. Dane wpisane, ale jeszcze niewysłane, przepadają. Po błędzie pierwszej próby także.
@@ -215,7 +215,7 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 - Polecenie mówi, który obraz jest czym: najpierw wzór ujęcia (gdy jest), potem zdjęcia buta, na końcu poprzednia wersja (dodaje ją F0). Nie mówi, który bok jest który: AI rozpoznaje to samo.
 - Przy poprawce zdjęcia buta idą jeszcze raz, żeby but nie oddalał się od oryginału z każdą poprawką.
 - Opis buta i scena to polecenie użytkownika. Dane z katalogu idą przez `untrusted`.
-- `F5.scenes` dostaje opis buta i podglądy wybranych zdjęć. Każda scena to jedno zdanie do 200 znaków z miejscem i pozą.
+- `F5.scenes` dostaje opis buta, podglądy wybranych zdjęć i dzisiejszą datę (Europe/Warsaw). Każda scena to jedno zdanie do 200 znaków z miejscem i pozą. Porę roku AI ustala najpierw z buta, a but na kilka pór pokazuje w porze dzisiejszej albo najbliższej nadchodzącej. Gdy pasują dwie pory (np. koniec października), sceny je mieszają, a polecana jest w lepiej pasującej. Każda scena nazywa swoją porę wprost. Pora z polecenia poprawki wygrywa.
 - `zeroDataRetention: false`. Testy promptów według F0 §7.2.
 
 ## 8. Kryteria akceptacji
@@ -290,6 +290,8 @@ To szacunki. Fala 0 mierzy prawdziwy koszt i wpisuje go do konfiguracji.
 | 2026-12-17 | Nieudane wywołanie zdjęcia kosztuje w liczniku całą rezerwację (0,20 USD), jak w F0 | użytkownik |
 | 2026-12-17 | Po usunięciu przyjętego zdjęcia AI wersja wraca jako „Do akceptacji” na 30 dni, do ponownego przyjęcia bez płacenia | użytkownik |
 | 2026-12-17 | Kafelek „Nie udało się” ma „Anuluj”: błąd znika, wraca poprzedni stan (bez wersji „Dodaj z AI”). Silnik F0 dostaje wspólną funkcję zamknięcia błędu | użytkownik (odbiór) |
+| 2026-12-18 | Sceny: pasek AI z poprawką jak przy innych propozycjach, data w poleceniu, pora roku z buta, a dla butów na kilka pór obecna albo nadchodząca. Z przykładu scen usunięty „jesienny” spacer. Przy dwóch pasujących porach sceny je mieszają | użytkownik |
+| 2026-12-18 | Każde zdjęcie: kadr nie przycina żadnego buta, ale jeden but albo noga może częściowo zasłaniać drugi. Bez wymogu pełnej widoczności i bez zakazu skrzyżowań nóg. Sceny nic nie mówią o widoczności butów. Zdjęcie w użyciu: naturalne ułożenie nóg eksponujące buty | użytkownik |
 
 Otwartych pytań nie ma. Niewiadome techniczne rozstrzyga fala 0.
 

@@ -213,8 +213,6 @@ export default function ParametersAi(
   };
   const waiting =
     reading.proposals.length + (reading.features.length > 0 ? 1 : 0);
-  const isWaiting =
-    waiting > 0 || questions.some(({ value }) => !hasValue(value));
 
   useEffect(() => {
     setHint(
@@ -433,7 +431,6 @@ export default function ParametersAi(
       )}
       <ParametersCard
         {...stage}
-        title={isWaiting ? "Uzupełnione" : "Parametry"}
         definitions={definitions.filter(({ name }) => !above.has(name))}
         onTouch={(name) =>
           setKept({ n: version?.n, names: [...keptNames, name] })

@@ -2,6 +2,7 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  Copy,
   ImageOff,
   LoaderCircle,
   TriangleAlert,
@@ -10,6 +11,7 @@ import { Fragment, memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/useToast";
 import { getImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { addDays, daysBetween } from "@/modules/promotions/rules/dates";
@@ -33,7 +35,7 @@ import SizeGrid from "./SizeGrid";
 
 /** Stable functions of the page, so that a click in one row does not render the others. */
 export type RowHandlers = {
-  toggleColour(colour: PromotionColour, fallbackSize: string | undefined): void;
+  toggleColour(colour: PromotionColour, shownSizes: string[]): void;
   clickSize(colour: PromotionColour, size: string): void;
   setMultiple(
     colour: PromotionColour,
@@ -75,6 +77,39 @@ const number = (value: number, className: string) => (
     {value}
   </span>
 );
+
+function VariantSku({ sku }: { sku?: string }) {
+  const { showToast } = useToast();
+  if (!sku) return <div className="text-xs text-muted-foreground">—</div>;
+
+  return (
+    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+      <span className="truncate" title={sku}>
+        {sku}
+      </span>
+      <button
+        type="button"
+        aria-label={`Kopiuj SKU ${sku}`}
+        title="Kopiuj SKU"
+        className="grid size-6 shrink-0 cursor-pointer place-items-center rounded hover:bg-muted hover:text-foreground"
+        onClick={async (event) => {
+          event.stopPropagation();
+          try {
+            await navigator.clipboard.writeText(sku);
+            showToast("Skopiowano SKU", "success", 1500);
+          } catch {
+            showToast(
+              "Nie udało się skopiować SKU. Zaznacz kod i skopiuj go ręcznie.",
+              "error",
+            );
+          }
+        }}
+      >
+        <Copy aria-hidden="true" className="size-3.5" />
+      </button>
+    </div>
+  );
+}
 
 function Photo({ url }: { url: string | null }) {
   return (
@@ -203,13 +238,13 @@ function ColourRowView({
         (o.state === "data_error" || o.state === "transient_error"),
     );
   const untouched = all.every((o) => o.mark === "free");
-  const reasonTexts = [...new Set(shown.flatMap((o) => reasons(o, proposed)))];
+  const reasonTexts = [...new Set(shown.flatMap(reasons))];
   const freeCount = all.filter((o) => o.mark === "free").length;
   const multiple = choice?.multiple ?? false;
   const rank = (size: string) =>
     model.scored.find((s) => s.offer.size === size)?.score.score ?? 0;
   const clickable = !view.blocked;
-  const toggle = () => handlers.toggleColour(colour, view.fallbackSize);
+  const toggle = () => handlers.toggleColour(colour, view.shownSizes);
   const pick = (event: React.MouseEvent) => {
     // A drag over the name selects text to copy: it must not change the choice.
     if (clickable && window.getSelection()?.isCollapsed !== false) toggle();
@@ -259,12 +294,10 @@ function ColourRowView({
         >
           <div className="flex min-w-0 gap-2">
             <Photo url={colour.imageUrl} />
-            <div className="min-w-0">
+            <div className="min-w-0 wrap-anywhere">
               <div className="font-medium">{colour.model}</div>
               <div>{colour.colour}</div>
-              <div className="truncate text-xs text-muted-foreground first-letter:uppercase">
-                {colour.name}
-              </div>
+              <VariantSku sku={colour.sku} />
               {colour.createdOn && (
                 <div className="text-xs text-muted-foreground">
                   dodano {dayLabel(colour.createdOn)}
@@ -396,7 +429,6 @@ function ColourRowView({
             all={all}
             shown={shown}
             chosen={view.chosen}
-            proposed={proposed}
             onSize={handlers.clickSize}
           />
           {checked && freeCount > 1 && (
@@ -421,7 +453,6 @@ function ColourRowView({
           id={detailsId}
           model={model}
           shown={shown}
-          proposed={proposed}
           onCollapse={() => handlers.toggleScore(colour.id, true)}
         />
       )}

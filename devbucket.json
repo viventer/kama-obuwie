@@ -14,7 +14,7 @@
   },
   "web": "web",
   "typicalMemory": "3g",
-  "address": { "mode": "local" },
+  "address": { "mode": "domain", "pattern": "{name}-dev.kama-obuwie.pl" },
   "env": {
     "source": ".env.dev",
     "files": [

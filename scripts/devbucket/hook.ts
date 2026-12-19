@@ -15,9 +15,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { z } from "zod";
+import { databaseToDelete, ownDatabaseId } from "./database";
 
-const STACK_ID = /^dvb-kama-obuwie-[a-z0-9]+$/;
-const DATABASE_ID = /^e2e-[a-z0-9-]+$/;
 const DEV_HOST = /^[a-z0-9-]+-dev\.kama-obuwie\.pl$/;
 const FIREBASE_KEYS = [
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
@@ -28,7 +27,7 @@ const FIREBASE_KEYS = [
 
 const inputSchema = z.object({
   event: z.enum(["beforeUp", "addressChanged", "destroy"]),
-  stackId: z.string().regex(STACK_ID),
+  stackId: z.string(),
   url: z.string().nullable(),
   previousUrl: z.string().nullable(),
   paths: z.object({
@@ -86,10 +85,18 @@ function hostOf(url: string | null): string | null {
   return url ? new URL(url).hostname : null;
 }
 
-function ownDatabaseId(stackId: string): string {
-  const id = `e2e-${stackId}`;
-  if (!DATABASE_ID.test(id)) throw new Refusal(`Invalid database id ${id}.`);
-  return id;
+/**
+ * Makes the current address the only one this stack has in Firebase Auth. A rename that failed halfway leaves the
+ * saved host different from the current one, so `up` repairs it too.
+ */
+function allowCurrentHost(input: Input): string | null {
+  const previous = input.data.authorizedHost ?? null;
+  const host = hostOf(input.url);
+  const next = host && DEV_HOST.test(host) ? host : null;
+  if (next) run(input, "authorized-domains.ts", ["add", next]);
+  if (previous && previous !== next)
+    run(input, "authorized-domains.ts", ["remove", previous]);
+  return next;
 }
 
 function beforeUp(input: Input): Output {
@@ -107,15 +114,11 @@ function beforeUp(input: Input): Output {
     data.databaseId = databaseId;
     notes.push(`Database: ${databaseId} (own), ready in ${seconds} s.`);
   }
-  const host = hostOf(input.url);
-  if (host && DEV_HOST.test(host)) {
-    run(input, "authorized-domains.ts", ["add", host]);
-    data.authorizedHost = host;
-  } else {
+  data.authorizedHost = allowCurrentHost(input);
+  if (!data.authorizedHost)
     notes.push(
-      `Google sign-in is not allowed on ${host ?? "this address"}: only *-dev.kama-obuwie.pl hosts are added to Firebase Auth.`,
+      `Google sign-in is not allowed on ${input.url ?? "this address"}: only *-dev.kama-obuwie.pl hosts are added to Firebase Auth.`,
     );
-  }
   return {
     env: { ".env.local": { FIRESTORE_DATABASE_ID: databaseId } },
     data,
@@ -124,24 +127,13 @@ function beforeUp(input: Input): Output {
 }
 
 function addressChanged(input: Input): Output {
-  const previous = input.data.authorizedHost ?? null;
-  const host = hostOf(input.url);
-  const next = host && DEV_HOST.test(host) ? host : null;
-  if (next) run(input, "authorized-domains.ts", ["add", next]);
-  if (previous && previous !== next)
-    run(input, "authorized-domains.ts", ["remove", previous]);
-  return { data: { authorizedHost: next } };
+  return { data: { authorizedHost: allowCurrentHost(input) } };
 }
 
 function destroy(input: Input): Output {
   const notes: string[] = [];
-  const databaseId = input.data.databaseId;
+  const databaseId = databaseToDelete(input.stackId, input.data.databaseId);
   if (databaseId) {
-    // Only the database this stack created: never (default) or another stack's e2e-*.
-    if (databaseId !== ownDatabaseId(input.stackId))
-      throw new Refusal(
-        `Refusing to delete ${databaseId}: this stack created ${ownDatabaseId(input.stackId)}.`,
-      );
     run(input, "own-db.ts", ["delete", databaseId]);
     notes.push(`Deleted database ${databaseId}.`);
   }

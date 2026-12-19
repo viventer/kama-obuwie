@@ -118,14 +118,14 @@ Mutations go through Server Actions. Route Handlers cover what Server Actions ca
 
 ## Tests
 
-Node 22 and Docker are required.
+Node 22, Docker and `TEST_SLOT=<0..15>` (different for every parallel run) are required.
 
 - `npm run check`: types, lint, test-file checks, unit and integration tests, build.
 - `npm run lint`: Biome (`biome check`: lint, format, import order); `npm run format` fixes formatting. To hide the formatting commit from `git blame`: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 - `npm run test:unit`: unit tests.
 - `npm run test:int`: integration tests.
 - `npm run test:sandbox`: tests against the Allegro, Przelewy24, InPost, Google Merchant Center and Resend sandboxes.
-- `npm run test:e2e`: end-to-end tests against this worktree's running dev stack (`scripts/dev-stack.sh up --own-db`), using its own `e2e-*` Firestore database.
+- `npm run test:e2e`: end-to-end tests against this worktree's running dev stack (`devbucket up`), using its own `e2e-*` Firestore database.
 
 See `docs/architecture.md` for the code structure, `docs/testing.md` for the tests and `docs/dev-stack.md` for the dev stacks.
 

@@ -2,7 +2,7 @@
 # Runs a test layer: Node 22 check, infrastructure, per-worktree lock, then the runner.
 #   run.sh int|sandbox [vitest args]     run.sh e2e [playwright args]   (e2e needs this worktree's dev stack running)
 #   run.sh exec <command...>             any command under the same guards (used to prove the infra)
-# Slot comes from TEST_SLOT, else DEV_SLOT in the worktree .env; with neither the run is refused.
+# TEST_SLOT (0..15) is required and must differ between parallel runs.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
@@ -14,9 +14,8 @@ node_major="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$node_major" = 22 ] || { echo "run.sh: Node 22 required, found $(node -v)" >&2; exit 1; }
 
 slot="${TEST_SLOT:-}"
-if [ -z "$slot" ] && [ -f .env ]; then slot="$(sed -n 's/^DEV_SLOT=//p' .env | head -1)"; fi
 if [ -z "$slot" ]; then
-  echo "run.sh: this worktree has no DEV_SLOT in .env and TEST_SLOT is not set. Refusing to run: slot 0 would collide with other worktrees. Set TEST_SLOT=<0..15> explicitly." >&2
+  echo "run.sh: TEST_SLOT is not set. Set TEST_SLOT=<0..15>, a different one for every agent working in parallel." >&2
   exit 1
 fi
 [[ "$slot" =~ ^([0-9]|1[0-5])$ ]] || { echo "run.sh: slot must be 0..15, got '$slot'" >&2; exit 1; }

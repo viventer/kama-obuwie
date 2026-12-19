@@ -39,6 +39,18 @@ export const AiErrorReasonSchema = z.enum([
   "TIMEOUT",
 ]);
 
+/**
+ * The version of `aiRules/{area}` the call used (F12 spec §6.3): 0 for the defaults from code, null for a task without
+ * rules. Entries saved before F12 have no field: `storedProposal` and `storedUsage` read it as null, and a rewritten
+ * proposal document gets it.
+ */
+const RulesVersionUsedSchema = z
+  .number()
+  .int()
+  .nonnegative()
+  .nullable()
+  .default(null);
+
 export const AiProposalVersionSchema = z.object({
   /** 1, 2, 3… Never used again, also after old versions are removed. */
   n: z.number().int().positive(),
@@ -51,6 +63,7 @@ export const AiProposalVersionSchema = z.object({
   basedOn: z.number().int().nullable(),
   taskId: z.string(),
   promptVersion: z.number().int(),
+  rulesVersion: RulesVersionUsedSchema,
   model: z.string(),
   costUsd: z.number(),
   /** A user id or "system". */
@@ -102,6 +115,7 @@ export const AiUsageSchema = z.object({
   feature: AiFeatureSchema,
   taskId: z.string(),
   promptVersion: z.number().int(),
+  rulesVersion: RulesVersionUsedSchema,
   /** The model that answered, also a fallback one. */
   model: z.string(),
   generationId: z.string().nullable(),
@@ -116,9 +130,47 @@ export const AiUsageSchema = z.object({
   expireAt: z.date(),
 });
 
+// ---------- Rules of AI tasks (F12) ----------
+
+/** Areas of "Ustawienia › Zasady AI", in the order of the page (F12 spec §4.2). */
+export const AiRulesAreaSchema = z.enum([
+  "parameters",
+  "titles",
+  "descriptions",
+  "photos",
+  "replies",
+]);
+
+/** The most characters of one field of the rules, and of "Co zmieniono?". */
+export const AI_RULES_FIELD_MAX = 6000;
+export const AI_RULES_NOTE_MAX = 200;
+
+/**
+ * Firestore `aiRules/{area}`: the current version of an area, and `aiRules/{area}/versions/{version}`: the same content,
+ * written once and never changed (F12 spec §6.1, §6.2). No document is version 0, the defaults from code.
+ */
+export const AiRulesVersionSchema = z.object({
+  area: AiRulesAreaSchema,
+  version: z.number().int().positive(),
+  /** Every field of the area at the time of the save, also unchanged ones and those taken from code. */
+  fields: z.record(z.string(), z.string().max(AI_RULES_FIELD_MAX)),
+  /** "Co zmieniono?" */
+  note: z.string().max(AI_RULES_NOTE_MAX).nullable(),
+  /** The restored version, 0 for the defaults from code. */
+  restoredFrom: z.number().int().nonnegative().nullable(),
+  /** Keys of the fields that differ from the previous version, for the history list. */
+  changedFields: z.array(z.string()),
+  /** A user id and the name from the profile. */
+  updatedBy: z.string(),
+  updatedByName: z.string(),
+  updatedAt: z.string(),
+});
+
 export type ProposalFix = z.output<typeof ProposalFixSchema>;
 export type AiFeature = z.output<typeof AiFeatureSchema>;
 export type AiErrorReason = z.output<typeof AiErrorReasonSchema>;
 export type AiProposalVersion = z.output<typeof AiProposalVersionSchema>;
 export type AiProposal = z.output<typeof AiProposalSchema>;
 export type AiUsage = z.output<typeof AiUsageSchema>;
+export type AiRulesArea = z.output<typeof AiRulesAreaSchema>;
+export type AiRulesVersion = z.output<typeof AiRulesVersionSchema>;

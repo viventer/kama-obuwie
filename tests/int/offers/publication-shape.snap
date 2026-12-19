@@ -16,6 +16,7 @@
         }
       },
       "colorVariantName": "czarny-biały",
+      "createdAt": "<date>",
       "EAN": {},
       "id": "<offer czarny-biały>",
       "impliedWarranty": {
@@ -81,6 +82,7 @@
         }
       },
       "colorVariantName": "piaskowy",
+      "createdAt": "<date>",
       "EAN": {},
       "id": "<offer piaskowy>",
       "impliedWarranty": {

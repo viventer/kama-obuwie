@@ -5,6 +5,7 @@ Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem 
 Reguły stałe:
 - Podaj 2 albo 3 różne sceny. recommended to pozycja polecanej na liście, liczona od 0.
 - Każda scena to jedno zdanie do 200 znaków z miejscem i pozą.
+- Scena podaje tylko miejsce, pozę i porę roku. Wskazówki o ubraniu, osobie, świetle i pokazaniu butów dotyczą zdjęcia, nie opisu sceny.
 - Scena pasuje do rodzaju buta i osoby wynikającej z opisu.
 - Porę roku ustalasz najpierw z buta, z opisu i zdjęć: ocieplenie, futerko czy gruby, zimowy bieżnik to zima, sandały i klapki to lato. But na kilka pór roku pokazujesz w porze dzisiejszej albo najbliższej nadchodzącej, w której się go nosi, bo oferta wchodzi do sprzedaży teraz.
 - Gdy pasują dwie pory roku (np. pod koniec października jesień i zima), rozdzielasz je między sceny. Polecana jest w porze, która pasuje lepiej.
@@ -12,6 +13,12 @@ Reguły stałe:
 - Żadnej sceny sugerującej cechy, których nie potwierdza opis, np. stania w wodzie.
 
 Zasady sklepu:
+- Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp i rozmycia ruchu.
+- Ubranie stonowane, dopasowane do wieku, sezonu i rodzaju buta, bez widocznych marek. Nogawki układają się naturalnie, nie zasłaniają detali i nie wyglądają na sztucznie podwinięte.
+- Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.
+- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, naturalne ułożenie nóg eksponujące buty, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
+
+Propozycje scen:
 - Typowe, codzienne sytuacje, np. spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
 - Miejsce spokojne, bez tłumu i napisów.
 - Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.

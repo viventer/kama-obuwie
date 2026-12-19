@@ -5,12 +5,14 @@ import { getProposals } from "@/modules/ai/server/queries";
 import { executeJob } from "@/server/ai/job";
 import { AI_LIMITS, periodOf } from "@/server/ai/limits";
 import type { AiProposal, AiUsage } from "@/server/ai/schemas";
+import { storedProposal } from "@/server/ai/store";
 import type {
   AiProposalView,
   AiReservation,
   AiTask,
   RequestProposalResult,
 } from "@/server/ai/types";
+import { storedUsage } from "@/server/ai/usage";
 import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 import { signedQstashRequest } from "../support/qstash";
@@ -75,6 +77,7 @@ export async function pastUsage(
       feature: "DEMO",
       taskId: "DEMO.past",
       promptVersion: 1,
+      rulesVersion: null,
       model: "test/model",
       generationId: null,
       tokensIn: 1,
@@ -93,13 +96,13 @@ export async function pastUsage(
 export async function usageLog(): Promise<AiUsage[]> {
   const { docs } = await adminDB.collection("aiUsage").get();
   return docs
-    .map((doc) => doc.data() as AiUsage)
+    .map((doc) => storedUsage(doc.data()))
     .filter((entry) => entry.taskId !== "DEMO.past");
 }
 
 export async function stored(subjectKey: string): Promise<AiProposal> {
   const doc = await adminDB.collection("aiProposals").doc(subjectKey).get();
-  return doc.data() as AiProposal;
+  return storedProposal(doc.data()) as AiProposal;
 }
 
 export async function viewOf(

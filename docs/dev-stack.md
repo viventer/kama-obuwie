@@ -1,68 +1,77 @@
-# Środowiska deweloperskie dla wątków
+# Dev environments for threads
 
-Każdy wątek w T3 Code pracuje we własnym worktree (`~/.t3/worktrees/kama-obuwie/...`) i może uruchomić własny stack Docker pod adresem `https://<slug>-dev.kama-obuwie.pl`.
+Every T3 Code thread works in its own worktree (`~/.t3/worktrees/kama-obuwie/...`) and can run its own Docker stack at `https://<name>-dev.kama-obuwie.pl`. The stacks are run by the `devbucket` command, configured in `devbucket.json` and `compose.devbucket.yaml`. Agents use the devbucket skill (`~/.claude/skills/devbucket/SKILL.md`).
 
 ```text
-https://<slug>-dev.kama-obuwie.pl
+https://<name>-dev.kama-obuwie.pl
   → Cloudflare (DNS, TLS, Access)
-  → cloudflared (dev/tunnel)  → Traefik (dev/proxy)  → app tego worktree
+  → DevBucket tunnel and proxy  → app of this worktree
 ```
 
-| Element | Gdzie | Wspólny czy osobny |
+| Part | Where | Shared or separate |
 |---|---|---|
-| Next.js dev | kontener `app` | osobny |
-| Redis (API zgodne z Upstash) | `redis` + `redis-http` | osobny |
-| QStash | `qstash dev` | osobny |
-| Firestore, Auth, Storage | projekt Firebase dev | wspólny |
-| Allegro (tylko AL1), Przelewy24, InPost | sandboxy | wspólne |
+| Next.js dev | container `app` | separate |
+| Redis (Upstash-compatible API) | `redis` + `redis-http` | separate |
+| QStash | `qstash dev` | separate |
+| Firestore | Firebase dev project | worktree: own database `e2e-<stackId>`; main checkout: shared `(default)` |
+| Auth, Storage | Firebase dev project | shared |
+| Allegro (AL1 only), Przelewy24, InPost | sandboxes | shared |
 
-## Jednorazowa konfiguracja maszyny
+## Daily work
 
-1. **Klucze sandboxów.** Skopiuj `.env.dev.example` do `.env.dev` w głównym checkoucie repo (ignorowany przez git) i uzupełnij. Tylko projekt Firebase dev i sandboxy. Przy `DEV_STACK=1` serwer nie wystartuje z produkcyjną konfiguracją (`src/lib/devStackGuard.ts`).
-2. **Tunel Cloudflare** (Zero Trust → Networks → Tunnels):
-   - utwórz tunel typu `cloudflared`, skopiuj token do `.env.tunnel` w głównym checkoucie repo jako `TUNNEL_TOKEN=<token>`,
-   - tunel jest zarządzany lokalnie: nie ma reguł „Public hostnames” w panelu, a `dev/tunnel/compose.yaml` uruchamia go z `--url http://traefik:80`, więc cały ruch trafia do Traefika, który wybiera stack po nazwie hosta.
-3. **Cloudflare Access — przed rekordem DNS**, żeby żadne środowisko nie było publiczne nawet przez chwilę (Zero Trust → Access → Applications):
-   - aplikacja „Self-hosted” dla hosta `*-dev.kama-obuwie.pl` z polityką „Allow” dla Twojego adresu e-mail,
-   - druga aplikacja dla `*-dev.kama-obuwie.pl` ze ścieżką `/api/p24/status` i polityką „Bypass” (webhook P24),
-   - **nie** używaj `*.kama-obuwie.pl`: Access działa po nazwie hosta, nie po rekordach DNS, więc objąłby też inne proxowane adresy domeny. Jeśli panel nie przyjmie `*-dev`, dodawaj środowiska pojedynczo albo użyj osobnej poddomeny,
-   - po konfiguracji sprawdź w oknie incognito, że `kama-obuwie.pl` otwiera się bez logowania.
-4. **Rekord DNS** (Domains → `kama-obuwie.pl` → DNS → Records), dopiero po Access:
-   - Type `CNAME`, Name `*`, Target `<ID tunelu>.cfargotunnel.com`, Proxy status **Proxied**,
-   - rekordy jawne (`dev`, poczta itd.) mają pierwszeństwo przed `*`, więc istniejące adresy działają jak dotąd.
-   - rekord `*` kieruje do tunelu także adresy spoza wzorca `*-dev` (np. `foo.kama-obuwie.pl`), które nie są objęte Access. Traefik zwraca dla nich 404, bo routuje tylko hosty z etykietą `dev.host`, a `dev-stack.sh` nadaje wyłącznie nazwy `<slug>-dev`. Nie dodawaj do sieci `dev-proxy` kontenerów z innymi hostami.
-5. **Konto serwisowe projektu dev** musi mieć prawo zmiany konfiguracji Firebase Auth (rola „Firebase Authentication Admin”), bo skrypt dodaje domenę środowiska do „Authorized domains”.
-6. **Autoryzacja Allegro AL1 (raz dla wszystkich środowisk).** Token sandboxa leży we wspólnym Firestore (`allegroAuthData/tokens`). Autoryzuj ze stacka głównego checkoutu: `https://main-dev.kama-obuwie.pl` (slot 0, branch `main`). W aplikacji sandbox Allegro AL1 musi być zarejestrowany redirect URI `https://main-dev.kama-obuwie.pl/api/auth/allegro/callback?account=AL1`. Autoryzacja z innych środowisk się nie uda, bo ich adresów nie ma w Allegro. Środowiska korzystają z niego wspólnie; odświeżanie odbywa się w transakcji, więc nie unieważniają sobie tokenu.
-
-## Codzienna praca
-
-Przyciski w T3 Code odpowiadają komendom:
-
-| Komenda | Co robi |
+| Command | What it does |
 |---|---|
-| `scripts/dev-stack.sh setup` | Uruchamiane automatycznie przy tworzeniu worktree: slot portów, `.env`, `.env.local`, `npm ci`. Bez Dockera. Wypisuje używaną bazę. |
-| `scripts/dev-stack.sh up` | Proxy i tunel, domena w Firebase Auth, budowa i start stacka. Adres liczony z aktualnej nazwy brancha. Baza bez zmian (patrz niżej). |
-| `scripts/dev-stack.sh up --own-db [id]` | Jak `up`, a stack dostaje własną bazę `e2e-<slug>` (albo podane `id`): tworzy ją, jeśli trzeba, i stosuje indeksy z `firestore.indexes.json`. |
-| `scripts/dev-stack.sh up --shared-db` | Jak `up`, ale wraca do wspólnej bazy `(default)`. Własna baza `e2e-*` zostaje, nie jest usuwana. Działa też z `setup`. |
-| `scripts/dev-stack.sh allegro-token` | Dzierżawi token dostępowy AL1 do bazy `e2e-*` tego stacka. Slot z `TEST_SLOT`, a bez niego z `DEV_SLOT` w `.env` (0–15). |
-| `scripts/dev-stack.sh info` | Adres, porty, projekt Firebase i baza. |
-| `scripts/dev-stack.sh down` | Zatrzymuje stack, dane Redis zostają. |
-| `scripts/dev-stack.sh destroy [--own-db [id]]` | Usuwa stack, wolumeny i domenę z Firebase Auth. Wspólnego Firestore nie dotyka. Z `--own-db` usuwa też bazę `e2e-*` (użytkowników Auth i obiekty Storage tej bazy również). |
-| `scripts/dev-stack.sh prune` | Usuwa stacki, których worktree już nie istnieje. Potem wypisuje bazy `e2e-*`, których nie używa żaden worktree (bez usuwania). Brak sieci kończy się ostrzeżeniem. |
+| `devbucket setup` | Runs when a worktree is created: `.env`, `.env.local`, `npm ci`. No Docker |
+| `devbucket up` | Creates the database with indexes, allows the address in Firebase Auth, builds and starts the stack. The first run takes about 6 minutes, 5 of them for the database; later ones about 20 s |
+| `devbucket status` | State, address, ports, merged or not |
+| `devbucket down` | Stops the stack, data stays |
+| `devbucket rename` | New address after a branch rename, same data |
+| `devbucket destroy` | After confirmation deletes the stack, its volumes, its database (with its Storage files and e2e user) and its Firebase Auth address. The worktree and branch stay |
+| `devbucket finish` | After a merge and confirmation: `destroy`, then the worktree and the local branch |
+| `devbucket prune` | Lists merged and abandoned stacks to delete, deletes after confirmation |
+| `devbucket doctor` | Checks the machine and the configuration |
 
-- Slug pochodzi z nazwy brancha bez prefiksu `t3/`, `feature/`, `fix/`, `chore/`: `t3/fix-checkout` → `https://fix-checkout-dev.kama-obuwie.pl`. T3 nadaje branchowi nazwę po pierwszej wiadomości, więc `up` uruchamiaj po niej.
-- Bezpośredni dostęp bez tunelu: `http://localhost:<APP_PORT>` (porty od `21000`, po 10 na slot). Logowanie Google działa tylko pod domeną.
-- `CUTOUT_SERVICE_URL` w `.env.dev` to adres usługi usuwania tła w projekcie dev, wspólnej dla wszystkich stacków. Bez niego zdjęcia są od razu gotowe jako surowe. Pierwsze zdjęcie po przerwie trwa ok. minuty.
-- `.env.local` jest nadpisywany z `.env.dev` (główny checkout) przy każdym `setup`/`up`. Trwałe zmiany rób w `.env.dev`. Wyjątek: `FIRESTORE_DATABASE_ID` zaczynające się od `e2e-` jest zachowywane, więc zwykłe `up` po restarcie nie wraca po cichu do wspólnej bazy. Skrypt zawsze wypisuje, której bazy używa. Powrót do wspólnej: `up --shared-db`.
-- Po zmergowaniu brancha: `destroy`, potem usunięcie wątku. Raz na jakiś czas `prune`.
+- The name comes from the branch without `t3/`, `feature/`, `fix/`, `chore/` or `docs/`. T3 renames the branch after the first message, so run `up` after it.
+- Without the tunnel: `http://localhost:<DEVBUCKET_PORT_WEB>` (port in `.env`). Google sign-in works only on the public address.
+- `setup` and `up` overwrite `.env.local` from `.env.dev` of the main checkout. Make lasting changes in `.env.dev`. A new key that could point at production needs a guard rule in `devbucket.json`.
+- `CUTOUT_SERVICE_URL` in `.env.dev` is the background removal service of the dev project, shared by all stacks. Without it photos are ready at once as raw ones. The first photo after a break takes about a minute.
+- The local QStash calls workers over the Docker network (`INTERNAL_BASE_URL=http://app:3000`). The Allegro order sync schedule is not created; start a sync by hand from the panel. QStash port: `devbucket status`.
 
-## Synchronizacje (QStash)
+## First entry to the panel on a worktree's own database
 
-Lokalny QStash woła workery przez sieć Dockera (`INTERNAL_BASE_URL=http://app:3000`), więc nie trzeba niczego rejestrować w Upstash. Harmonogram synchronizacji zamówień Allegro nie jest tworzony automatycznie: kilka środowisk synchronizowałoby ten sam sandbox do tej samej bazy. Sync uruchamiasz ręcznie z panelu. UI lokalnego QStash: `http://localhost:<QSTASH_PORT>`.
+The database starts empty, so two things are missing:
 
-## Ograniczenia
+1. **Allegro token.** The panel does not open without it. On Node 22: `TEST_SLOT=<0..15> node --import tsx scripts/test/allegro-token-lease.ts --target firestore --database <FIRESTORE_DATABASE_ID from .env.local>`. It copies only the access token, valid for a few hours.
+2. **Role.** The first Google sign-in creates `users/{uid}` with the role `UNVERIFIED`. Set `role` to `VERIFIED` in that database only. An E2E run clears the database, so this has to be repeated after it.
 
-- Wszystkie środowiska piszą do jednej bazy Firestore w projekcie dev. Zmiany schematu, statystyk sprzedaży i synchronizacji mogą wpływać na inne środowiska. Gdy to problem, środowisko może dostać własną nazwaną bazę `e2e-*` (`up --own-db`; tworzenie i indeksy są zautomatyzowane). Seed i relay OAuth Allegro nie są; token Allegro dzierżawi `allegro-token`.
-- Allegro jest jednokontowe (AL1). Konto AL2 zostało usunięte z aplikacji; sandbox AL2 nie jest potrzebny.
-- Środowiska działają tylko, gdy ta maszyna jest włączona.
-- **Pamięć Dockera.** Docker Desktop na tej maszynie ma limit 7,5 GB (Settings → Resources), niezależnie od 31 GB RAM hosta. Kompilacja tras w `next dev` potrzebuje 1,5–2 GB; gdy limit jest zajęty przez inne stacki (np. yt-comments), kontener `app` ginie z OOM (`docker inspect ... --format '{{.State.OOMKilled}}'`). Podnieś limit albo zatrzymuj nieużywane stacki.
+## Main checkout and the Allegro connection
+
+The main checkout gets the name `main` (`https://main-dev.kama-obuwie.pl`) and the shared `(default)` database. Allegro has only `https://main-dev.kama-obuwie.pl/api/auth/allegro/callback?account=AL1` registered, so AL1 can be connected only there ("Połącz Allegro").
+
+- A connection overwrites `allegroAuthData/tokens` in `(default)`, the source of every leased token. It is not known whether Allegro then revokes the old token, so do it when nobody is testing Allegro.
+- Never run E2E on this stack: the tests clear the database (they refuse `(default)`).
+- Do not run `scripts/dev-stack.sh` in the main checkout: it replaces `COMPOSE_PROJECT_NAME` in DevBucket's block of `.env`.
+
+## Memory
+
+The `app` container has a 5 GB limit and DevBucket counts 4 GB per stack before `up`. Docker Desktop has about 12 GB. At most two stacks at once, and not with both under E2E load.
+
+## Known risks
+
+- Firebase "Authorized domains" is read and written as a whole, without a lock. Two `up` or `rename` runs at the same moment can lose an entry: Google sign-in then fails with `auth/unauthorized-domain`. Fix: `devbucket up` again.
+- `rename` removes the old address from Firebase before the containers start. If something fails later, the stack returns to the old address without Google sign-in until the next `up`.
+- The environments work only while this machine is on.
+
+## Machine setup (once)
+
+1. **Sandbox keys.** Copy `.env.dev.example` to `.env.dev` in the main checkout (ignored by git) and fill it in. Only the Firebase dev project and sandboxes. With `DEV_STACK=1` the server refuses to start on production settings (`src/lib/devStackGuard.ts`), and the guard rules in `devbucket.json` stop `up` earlier.
+2. **DevBucket** with its own Cloudflare tunnel, see its README (`~/devbucket/README.md`).
+3. **Cloudflare** for `kama-obuwie.pl`:
+   - Access application for `*-dev.kama-obuwie.pl` with an Allow policy, and a second one with Bypass only for the path `/api/p24/status` (Przelewy24 webhook). Not `*.kama-obuwie.pl`, which would cover the shop too,
+   - the `*` DNS record points at the DevBucket tunnel since 2026-12-19. Explicit records win over it. Way back: point it at the old tunnel.
+4. **Service account of the dev project** needs the role "Firebase Authentication Admin", because the hook edits "Authorized domains".
+5. **T3 Code**: import `t3.json` again after every change of it: Settings → Projects → kama-obuwie → Actions → Import scripts.
+
+## Old script
+
+`scripts/dev-stack.sh`, `compose.yaml`, `dev/proxy` and `dev/tunnel` are only for worktrees created before the switch (2026-12-19) and go away once those are cleaned up. Their stacks have no public address, only `http://localhost:<APP_PORT>`. `scripts/dev-stack/own-db.ts` and `authorized-domains.ts` stay: the DevBucket hooks use them.

@@ -57,7 +57,7 @@ The store learns about an Allegro sale only when the order is imported, so until
 <details>
 <summary>Context and previous findings</summary>
 
-Owner decision, 2026-12-19: the risk is accepted for now and should be improved later. The production import ran every hour on that day. Running it more often shortens the window without a code change.
+Owner decision, 2026-12-19: the risk is accepted for now and should be improved later. The production import runs every 15 minutes since that day (every hour before), so the window is about 15 minutes.
 
 Two store customers can no longer buy the same last pair: `createOrder` checks and takes the stock in the transaction that saves the order.
 

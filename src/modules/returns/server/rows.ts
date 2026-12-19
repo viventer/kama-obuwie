@@ -21,6 +21,7 @@ const PROBLEM_DETAILS: Record<ReturnRowProblem, string> = {
   REFUND_UNKNOWN: "P24 nie odpowiada",
   REFUND_REFUSED: "wpłata niezwrócona",
   STOCK: "stan nie wrócił",
+  STOCK_CHECK: "sprawdź stan ręcznie",
   DOCUMENT: "brak dokumentu",
   EMAIL: "e-mail nie wysłany",
 };
@@ -30,10 +31,10 @@ export function toShopRow(
   storeReturn: StoredStoreReturn,
   order: StoredOrder | undefined,
   returns: StoredStoreReturn[],
+  now: Date,
 ): ReturnRow {
   const { customer, items, refund, inpost } = storeReturn;
-  const parcel = inpost.at(-1);
-  const problem = getRowProblem(storeReturn);
+  const problem = getRowProblem(storeReturn, now);
   return {
     source: "SHOP",
     id: storeReturn.id,
@@ -66,7 +67,7 @@ export function toShopRow(
       : storeReturn.status === "HELD"
         ? "czeka na klienta"
         : null,
-    code: parcel?.code ?? null,
+    codes: inpost.map(({ code }) => code),
     createdAt: storeReturn.createdAt,
     ...getParcelMoves(storeReturn),
     statusChangedAt: storeReturn.statusChangedAt,
@@ -88,10 +89,12 @@ export function getParcelMoves({ inpost }: Pick<StoredStoreReturn, "inpost">): {
 
 function getRowProblem(
   storeReturn: StoredStoreReturn,
+  now: Date,
 ): ReturnRowProblem | null {
   if (storeReturn.problem) return storeReturn.problem;
-  const steps = getResultSteps(storeReturn);
+  const steps = getResultSteps(storeReturn, now);
   if (steps?.stock === "FAILED") return "STOCK";
+  if (steps?.stock === "CHECK") return "STOCK_CHECK";
   if (steps?.document === "FAILED") return "DOCUMENT";
   if (steps?.email === "FAILED") return "EMAIL";
   return null;
@@ -158,7 +161,7 @@ export function toAllegroRow(allegroReturn: ReturnWithOrder): ReturnRow {
         : (ALLEGRO_STATUS[status] ?? "NEEDS_CHECK"),
     problem: null,
     detail: ALLEGRO_DETAILS[status] ?? null,
-    code: null,
+    codes: [],
     createdAt: allegroReturn.createdAt,
     sentAt,
     // Allegro does not give the day of the delivery.

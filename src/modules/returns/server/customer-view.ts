@@ -101,7 +101,7 @@ function getReportedState(
     };
   }
   if (status === "EXPIRED" || status === "CREATED") {
-    // The job marks an expired return a few hours later.
+    // The code stops working at once, but the job marks the return two days later (`runReturnsJob`).
     const expired =
       status === "EXPIRED" ||
       (codeExpiresAt !== null && new Date(codeExpiresAt) < now);
@@ -123,10 +123,10 @@ export function toCustomerReturn(
   storeReturn: StoredStoreReturn,
   order: StoredOrder,
   returns: StoredStoreReturn[],
+  now: Date,
 ): CustomerReturn {
-  // A parcel that is already on its way has no use for the code.
-  const parcel =
-    storeReturn.status === "CREATED" ? storeReturn.inpost.at(-1) : undefined;
+  const reported = getReportedState(storeReturn, now);
+  const state = storeReturn.status === "DONE" ? "REFUNDED" : reported.state;
   const lines = getPricedLines(order, returns, storeReturn.id);
   const { products, delivery } = suggestRefund(
     lines,
@@ -137,8 +137,9 @@ export function toCustomerReturn(
     id: storeReturn.id,
     orderNumber: storeReturn.orderNumber,
     email: storeReturn.customer.email,
-    code: parcel?.code ?? null,
-    codeExpiresAt: parcel?.expiresAt ?? null,
+    state,
+    code: state === "CODE" ? (storeReturn.inpost.at(-1)?.code ?? null) : null,
+    codeExpiresAt: reported.codeExpiresAt,
     items: storeReturn.items.flatMap(({ lineItemId, quantity }) => {
       const line = lines.find((item) => item.lineItemId === lineItemId);
       return line

@@ -1,10 +1,12 @@
 /**
  * Fills `buyerEmailLower` in orders from before F8, so the customer finds them in the return form by e-mail.
  * By default it only counts. It refuses any project outside the dev one, so the production run needs a decision and a
- * change here.
+ * change here. `(default)` of the dev project is shared by the main checkout and old stacks, so writing to it needs the
+ * owner's consent and one more flag.
  *
  *   npm run backfill-order-emails            # preview
  *   npm run backfill-order-emails -- --write
+ *   npm run backfill-order-emails -- --write --shared-database
  */
 import {
   FieldPath,
@@ -17,13 +19,22 @@ const PAGE_SIZE = 300;
 
 async function main() {
   const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
-  if (
-    !DEV_FIREBASE_PROJECT_IDS.includes(project) &&
-    !process.env.FIRESTORE_EMULATOR_HOST
-  ) {
+  const database = process.env.FIRESTORE_DATABASE_ID || "(default)";
+  const emulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+  if (!DEV_FIREBASE_PROJECT_IDS.includes(project) && !emulator) {
     throw new Error(`Refusing: "${project}" is not the dev project.`);
   }
   const write = process.argv.includes("--write");
+  if (
+    write &&
+    database === "(default)" &&
+    !emulator &&
+    !process.argv.includes("--shared-database")
+  ) {
+    throw new Error(
+      "Refusing: (default) is shared by other dev environments. Add --shared-database only with the owner's consent.",
+    );
+  }
 
   let scanned = 0;
   let missing = 0;
@@ -64,7 +75,7 @@ async function main() {
   console.log(
     JSON.stringify({
       project,
-      database: process.env.FIRESTORE_DATABASE_ID || "(default)",
+      database,
       mode: write ? "written" : "preview, nothing written",
       scanned,
       missing,

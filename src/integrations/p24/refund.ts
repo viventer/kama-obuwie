@@ -21,6 +21,8 @@ export type P24RefundRequest = {
 export type P24RefundResult =
   /** P24 took the order. The money is confirmed only by the notification or by `getRefunds`. */
   | { status: "accepted" }
+  /** P24 has this request already, so the first one arrived. Not a refusal and not a result: ask `getRefunds`. */
+  | { status: "exists" }
   /** No money moves. `reason` is the text of P24, in English, for the log and for the Polish one in the panel. */
   | { status: "refused"; reason: string };
 
@@ -28,7 +30,8 @@ export type P24RefundResult =
  * POST /transaction/refund: `{ requestId, refunds: [{ orderId, sessionId, amount, description }], refundsUuid,
  * urlStatus }`, no `sign`. 201 answers with `data[].status` true or false. Refusals: 400 (`error` is a text) and 409
  * (`error` is a list), e.g. "Insufficient funds available" or "The amount of refund exceeds available amount for the
- * transaction". `urlStatus` is `${NEXT_PUBLIC_BASE_URL}/api/p24/refund`. "Request already exists" means that this `requestId` was taken before: not a refusal, ask `getRefunds`.
+ * transaction". `urlStatus` is `${NEXT_PUBLIC_BASE_URL}/api/p24/refund`. Two texts of a 400 are "exists", not "refused":
+ * "Request already exists" and "Concurent call" (their spelling).
  * Throws P24Error when the result is not known: no answer, 5xx or an unexpected body.
  */
 export async function refundTransaction(

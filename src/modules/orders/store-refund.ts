@@ -13,9 +13,27 @@ export function getReservedRefund(
   );
 }
 
+/** Pairs per order line in refunds that were made or may have been made. A refused one frees its pairs. */
+export function getReservedPairs(
+  refund: Refund | undefined,
+  exceptReturnId?: string,
+): Map<string, number> {
+  const pairs = new Map<string, number>();
+  for (const [returnId, { status, lines }] of Object.entries(
+    refund?.storeRefunds ?? {},
+  )) {
+    if (returnId === exceptReturnId || status === "REFUSED") continue;
+    for (const { id, quantity } of lines) {
+      pairs.set(id, (pairs.get(id) ?? 0) + quantity);
+    }
+  }
+  return pairs;
+}
+
 /**
  * The order's `refund` after one store return changed. `type` and `amount` count only refunds that are DONE: FULL when
- * every pair of the order was returned, NONE while nothing is paid back.
+ * every pair of the order was returned, NONE while nothing is paid back. The order keeps its status also after FULL and
+ * stays in the sales statistics: it was sold (owner, 2026-12-19).
  */
 export function withStoreRefund(
   order: Pick<StoredOrder, "refund" | "lineItems">,

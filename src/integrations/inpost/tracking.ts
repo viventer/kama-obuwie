@@ -18,12 +18,15 @@ export type ParcelDates = {
 };
 
 /**
- * GET /tracking/v1/parcels?trackingNumbers=… (header `x-inpost-event-version`) for at most 10 numbers. The keys of the
- * answer are tracking numbers. A number that is missing has no events yet: a code that was not used gives 200 with an
- * empty list. Throws InpostError when InPost cannot be read.
+ * GET /tracking/v1/parcels?trackingNumbers=…&trackingNumbers=… (header `x-inpost-event-version`) for at most 10 numbers.
+ * InPost answers `{ parcels: [{ trackingNumber, events: [{ eventCode, eventTimestamp }] }] }`. The keys of the result are
+ * tracking numbers. A number that is missing has no events yet: a code that was not used gives 200 with an empty list.
+ * `timeoutMs` covers the whole call with the token: a guest who waits for a page passes a short one. Throws InpostError
+ * when InPost cannot be read in time.
  */
 export async function getParcelDates(
   _trackingNumbers: string[],
+  _options: { timeoutMs?: number } = {},
 ): Promise<Map<string, ParcelDates>> {
   throw new Error("Not implemented: inpost.getParcelDates");
 }

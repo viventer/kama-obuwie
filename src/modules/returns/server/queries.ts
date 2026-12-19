@@ -136,11 +136,13 @@ async function getShopRows(actor: Actor): Promise<ReturnRow[]> {
   const orders = new Map(
     (await getOrdersByIds(actor, ids)).map((order) => [order.id, order]),
   );
+  const now = new Date();
   return returns.map((storeReturn) =>
     toShopRow(
       storeReturn,
       orders.get(storeReturn.orderId),
       returns.filter(({ orderId }) => orderId === storeReturn.orderId),
+      now,
     ),
   );
 }
@@ -226,5 +228,6 @@ export async function getCustomerReturn(
     storeReturn,
     order,
     returns.filter(({ orderId }) => orderId === order.id),
+    new Date(),
   );
 }

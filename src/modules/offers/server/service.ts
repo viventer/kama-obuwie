@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SalesChannel } from "@/lib/constants";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { type StockItem, syncOffersAvailabilityInternal } from "./availability";
+import {
+  type ReturnedStock,
+  returnStock,
+  type StockItem,
+} from "./availability";
 
 // Operations of this module that other modules use.
 
@@ -12,7 +16,7 @@ export {
   linkAllegroOffers,
   type Slot,
 } from "./allegroLinks";
-export { syncOffersAvailabilityInternal } from "./availability";
+export { publishSoldStock, takeStock } from "./availability";
 export { editOffer, setAvailability } from "./edit-offer";
 export { addToMerchantCenter } from "./merchant-center";
 export {
@@ -29,21 +33,13 @@ export { syncGmcBatch } from "./sync/syncGmc";
 export { syncAllegroOffers } from "./sync/syncOffers";
 
 /**
- * Lowers the stock after an order or raises it after a return, here, on Google and on Allegro. `warnings` name the
- * items whose stock could not be changed somewhere.
+ * Raises the stock after a return. `warnings` name the items whose stock could not be changed somewhere. `stock` says
+ * for each item, in the order of `items`, whether our own stock was saved.
  */
 export async function changeAvailability(
   actor: Actor,
-  {
-    items,
-    salesChannel,
-    eventType,
-  }: {
-    items: StockItem[];
-    salesChannel: SalesChannel;
-    eventType: "order" | "return";
-  },
-): Promise<{ warnings: string[] }> {
+  { items, salesChannel }: { items: StockItem[]; salesChannel: SalesChannel },
+): Promise<{ warnings: string[]; stock: ReturnedStock[] }> {
   authorize(actor, "panel.access");
-  return syncOffersAvailabilityInternal(items, salesChannel, eventType);
+  return returnStock(items, salesChannel);
 }

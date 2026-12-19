@@ -17,7 +17,7 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 - **Status refresh:** the job follows `src/app/api/jobs/promotions-refresh/route.ts`. Extra files: `AUTOMATIC_TASKS` in `src/server/background-actions/system-tasks.ts` and `systemTasks` in `src/modules/background-actions/server/system-tasks.ts`. The schedule needs the Polish time zone.
 - **Panel:** controls from `@/components/admin/ui` (32 px, Biome rule), 2 px corners, also where the mockup differs. `src/components/ui/alert.tsx` already exists.
 - **Refund data:** an order holds one `refund`, and `getRefundMethod` refuses the next one. Keep each store refund in `returns` and the total in the order.
-- **Delivery date:** nothing stores it for shop orders. Proposal: ask InPost when the return is submitted and fall back to the send date (spec §3.2). Not tested.
+- **Delivery date:** nothing stores it for shop orders. InPost is asked when the guest opens the order or the link, with a short timeout, and the send date is the fallback (spec §3.2). Not tested.
 - **Old bugs from the end of spec §9:** the refund link and matching items by ID are already fixed in code (read, not run). Missing Allegro reason translations (e.g. `TOO_SMALL`) remain.
 - **Sales stats:** `reconcileOrderSale` counts an order by its status only, so a partial refund does not lower revenue.
 
@@ -39,10 +39,10 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 
 ## Open questions from wave 0
 
-1. Should a store order that was fully paid back change its status (RETURNED, which also takes the sale out of the statistics)? Today only its `refund` changes.
-2. When to delete the account number of a return that was rejected or expired? Spec §6 counts 30 days from a refund, and these never have one.
+1. Deciding about a parcel that came after the code expired or without any code ("Mam tę paczkę u siebie"): allowed in the contract, the owner is being asked. One list switches it off: `DECISIONS_WITHOUT_LIVE_CODE` in `returns/status.ts`.
+2. A stock step that was interrupted says "sprawdź stan ręcznie" (`STOCK_CHECK`) and keeps the return in "Do zrobienia", but no operation closes it after the check. Needs a decision before P2 builds the card.
 3. `checkPendingRefunds` in the job is an addition: without it a lost P24 notification leaves a return in "Zwrot wpłaty w toku".
-4. Fields of `returns` beyond spec §6: `problem`, `hold`, `rejection`, `refund.lines` and its amounts, `stockRestoreStartedAt`, `refundEmailSentAt`. `orders.refund.storeRefunds` keeps each refund by return id.
+4. Fields of `returns` beyond spec §6: `problem`, `hold`, `rejection`, `refund.lines` and its amounts, `stockRestoreStartedAt`, `stockRestoredLineIds`, `stockFailedLineIds`, `refund.attempts[].result`, `refundEmailSentAt`. `orders.refund.storeRefunds` keeps each refund by return id.
 
 Not verified: the P24 refund API in the sandbox; whether P24 repeats a refund notification; whether InPost tracking knows our outbound parcels made in ShipX (without it the 60 days count from sending); the header with the client's IP address on App Hosting (`x-fah-client-ip`, known only from a third party).
 
@@ -82,7 +82,7 @@ At most two worktree stacks next to `main`. E2E in one stack at a time, through 
 
 | Part | State | Branch |
 |---|---|---|
-| Wave 0 | merged; R1 found defects M1-M10 in the contract, being fixed | `feature/F8-fundament`, fixes on `feature/F8-fundament-r1` |
+| Wave 0 | merged; R1 found defects M1-M10 in the contract, fixed, waiting for the re-check | `feature/F8-fundament`, fixes on `feature/F8-fundament-r1` |
 | Z1, Z2, Z3, K1, K2, P1, P2 | after the fixes and a re-check | `feature/F8-<part>` |
 
 ## Next step

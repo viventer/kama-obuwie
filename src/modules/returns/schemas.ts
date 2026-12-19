@@ -282,7 +282,17 @@ const ReturnedLineSchema = z.object({
 const RefundAttemptSchema = z.object({
   requestId: z.string().min(1).max(45),
   refundsUuid: z.string().min(1).max(35),
+  /** When it was last sent. Sending it again with the same ids moves this time. */
   startedAt: isoDate,
+  /**
+   * It decides whether a retry may use new ids, so it never says more than we know:
+   * - SENT: accepted or without an answer, the result is not known yet,
+   * - REJECTED: P24 refused it explicitly or lists it as rejected. Only now new ids are safe,
+   * - UNCONFIRMED: P24 does not list it long after `startedAt`, or an employee said that no money came back. It may
+   *   still arrive at P24, so a retry repeats the same `requestId`, which P24 takes once,
+   * - DONE: the money was sent.
+   */
+  result: z.enum(["SENT", "REJECTED", "UNCONFIRMED", "DONE"]),
 });
 
 const StoreReturnRefundSchema = z.object({
@@ -323,7 +333,10 @@ export const StoreReturnSchema = z.object({
   history: z.array(HistoryEntrySchema).min(1),
   /** Newest last. Empty until InPost gives the first code. */
   inpost: z.array(ReturnParcelSchema),
-  /** Cash on delivery only. Deleted 30 days after the refund. Never in logs, history or e-mails. */
+  /**
+   * Cash on delivery only. Deleted 30 days after the refund, the rejection or the expiry (`runReturnsJob`). Never in
+   * logs, history or e-mails.
+   */
   bankAccount: z
     .object({
       number: z.string().refine(isValidBankAccount),
@@ -339,8 +352,13 @@ export const StoreReturnSchema = z.object({
     })
     .optional(),
   refund: StoreReturnRefundSchema.optional(),
-  /** Set before the stock is changed, so a second click cannot restore it twice. */
+  /** Set in the transaction that approves the return, before the stock changes. A retry of the stock moves it. */
   stockRestoreStartedAt: isoDate.optional(),
+  /** Lines whose pairs are back on our stock. They are never restored again. */
+  stockRestoredLineIds: z.array(z.string()).optional(),
+  /** Lines whose pairs are certainly not back. Only these can be repeated. */
+  stockFailedLineIds: z.array(z.string()).optional(),
+  /** Every line with `restock` is in `stockRestoredLineIds`. */
   stockRestoredAt: isoDate.optional(),
   refundDocument: z.object({ filePath: z.string().min(1) }).optional(),
   refundEmailSentAt: isoDate.optional(),
@@ -406,7 +424,10 @@ export const SubmitReturnSchema = z.object({
 
 export const ReturnIdSchema = z.object({ returnId: z.string().min(1) });
 
-/** "Mam tę paczkę u siebie": required while InPost has not reported the parcel as delivered. */
+/**
+ * "Mam tę paczkę u siebie": has to be true while InPost has not reported the parcel as delivered, so in CREATED, SENT,
+ * EXPIRED and NEEDS_CHECK with NO_CODE.
+ */
 const parcelAtHand = z.boolean();
 
 export const ApproveReturnSchema = ReturnIdSchema.extend({
@@ -528,8 +549,11 @@ export type CustomerReturn = {
   id: string;
   orderNumber: string;
   email: string;
-  /** Null while InPost has not given the code. */
+  /** The page can be opened again at any time, so it has to show what happened to the return since. */
+  state: ReportedState;
+  /** Only for CODE. */
   code: string | null;
+  /** Only for CODE and EXPIRED. */
   codeExpiresAt: string | null;
   items: {
     name: string;
@@ -542,8 +566,16 @@ export type CustomerReturn = {
   delivery: number;
 };
 
-/** A reason the row is in "Do zrobienia", also for a finished return with a missing step. */
-export type ReturnRowProblem = ReturnProblem | "STOCK" | "DOCUMENT" | "EMAIL";
+/**
+ * A reason the row is in "Do zrobienia", also for a finished return with a missing step. STOCK can be repeated,
+ * STOCK_CHECK has to be compared with the offer by hand.
+ */
+export type ReturnRowProblem =
+  | ReturnProblem
+  | "STOCK"
+  | "STOCK_CHECK"
+  | "DOCUMENT"
+  | "EMAIL";
 
 type ReturnRowBase = {
   id: string;
@@ -570,8 +602,8 @@ type ReturnRowBase = {
   problem: ReturnRowProblem | null;
   /** Extra text under the status, in Polish. */
   detail: string | null;
-  /** Of the newest parcel, for the search. */
-  code: string | null;
+  /** Of every parcel, newest last, for the search: the customer may use an older code. */
+  codes: string[];
   createdAt: string;
   sentAt: string | null;
   deliveredAt: string | null;

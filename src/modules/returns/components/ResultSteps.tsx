@@ -1,4 +1,11 @@
-import { Ban, Check, CircleAlert, Clock, type LucideIcon } from "lucide-react";
+import {
+  Ban,
+  Check,
+  CircleAlert,
+  Clock,
+  type LucideIcon,
+  TriangleAlert,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { StepState } from "../result-steps";
@@ -16,6 +23,11 @@ const ICONS: Record<
   FAILED: {
     Icon: CircleAlert,
     label: "Nie udało się",
+    className: "text-destructive",
+  },
+  CHECK: {
+    Icon: TriangleAlert,
+    label: "Sprawdź ręcznie",
     className: "text-destructive",
   },
   SKIPPED: {

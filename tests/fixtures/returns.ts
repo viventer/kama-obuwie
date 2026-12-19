@@ -19,6 +19,14 @@ import { buildOrder, type OrderOverrides } from "./order";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The result of the one attempt, for a refund in each status. */
+const ATTEMPT_RESULTS = {
+  PENDING: "SENT",
+  UNKNOWN: "SENT",
+  REFUSED: "REJECTED",
+  DONE: "DONE",
+} as const;
+
 type Item = {
   id: string;
   name: string;
@@ -219,6 +227,11 @@ export function buildMockupReturns(now = new Date()): {
     returns.push(storeReturn);
     const { refund } = storeReturn;
     if (refund) {
+      if (storeReturn.stockRestoredAt) {
+        storeReturn.stockRestoredLineIds = refund.lines
+          .filter(({ restock }) => restock > 0)
+          .map(({ lineItemId }) => lineItemId);
+      }
       order.refund = withStoreRefund(order, id, {
         status: refund.status,
         amount: refund.amount,
@@ -252,7 +265,14 @@ export function buildMockupReturns(now = new Date()): {
         restock: quantity,
       })),
       status: "DONE",
-      attempts: [{ requestId: uuid, refundsUuid: uuid, startedAt: ago(days) }],
+      attempts: [
+        {
+          requestId: uuid,
+          refundsUuid: uuid,
+          startedAt: ago(days),
+          result: ATTEMPT_RESULTS[overrides.status ?? "DONE"],
+        },
+      ],
       refundsUuids: [uuid],
       refundedAt: ago(days),
       ...overrides,
@@ -527,7 +547,7 @@ export function buildMockupReturns(now = new Date()): {
     price: "199.99",
   });
   addReturn({
-    number: "F6XPU88", // paid back, but the stock did not change
+    number: "F6XPU88", // paid back, but the save of our stock failed: "Ponów"
     filed: 8,
     sent: 7,
     arrived: 4,
@@ -538,6 +558,7 @@ export function buildMockupReturns(now = new Date()): {
       refund: refundOf("F6XPU88", 1),
       ...finished("F6XPU88", 1),
       stockRestoredAt: undefined,
+      stockFailedLineIds: ["F6XPU88-1"],
     },
   });
   single("A9HUF35", person("Lena Mazur", "lena.mazur", "600100210"), {

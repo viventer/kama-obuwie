@@ -36,7 +36,7 @@ const Flag = ({
   warn = false,
   children,
 }: {
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   warn?: boolean;
   children: React.ReactNode;
 }) => (
@@ -111,6 +111,13 @@ function Flags({
     );
   else {
     const failed = failures.length > 0;
+    // The nightly automation leaves a corrected proposal to its person.
+    if (proposal.edited)
+      flags.push(
+        <Flag key="edited">
+          Poprawiono ręcznie · Automat pominie ten model
+        </Flag>,
+      );
     for (const { number, reason } of failures)
       flags.push(
         <Flag

@@ -10,10 +10,18 @@ import type {
   ActionSummary,
   BackgroundActionsResponse,
 } from "@/server/background-actions/types";
-import { CHECK_OPERATION_TYPE, PUBLISH_OPERATION_TYPE } from "../schemas";
+import {
+  CHECK_OPERATION_TYPE,
+  isAutomationAction,
+  PUBLISH_OPERATION_TYPE,
+} from "../schemas";
 
 export const isPublishAction = (action: ActionSummary): boolean =>
   action.type === PUBLISH_OPERATION_TYPE;
+
+/** A publishing started in the panel. The automation shows its own progress and failures itself. */
+export const isManualPublishAction = (action: ActionSummary): boolean =>
+  isPublishAction(action) && !isAutomationAction(action.id);
 
 const isBundleAction = (action: ActionSummary): boolean =>
   action.type === CHECK_OPERATION_TYPE || isPublishAction(action);

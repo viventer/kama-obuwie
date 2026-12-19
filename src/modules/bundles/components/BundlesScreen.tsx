@@ -24,8 +24,11 @@ import { useToast } from "@/hooks/useToast";
 import { succeededItems } from "@/modules/background-actions/components/indicator/logic";
 import { SEASONS, type Season } from "@/modules/catalog/schemas";
 import { startCheckAction } from "../actions";
+import { useAutomation } from "../hooks/useAutomation";
+import { useAutomationDialog } from "../hooks/useAutomationDialog";
 import {
   failedCheckItem,
+  isManualPublishAction,
   isPublishAction,
   useBundleActions,
 } from "../hooks/useBundleActions";
@@ -34,11 +37,15 @@ import { useResolvedItems } from "../hooks/useResolvedItems";
 import { useSelection } from "../hooks/useSelection";
 import { useWindowFocus } from "../hooks/useWindowFocus";
 import type {
+  BundleAutomationView,
   BundlesView,
   Candidate,
   Proposal,
   StartCheckInput,
 } from "../schemas";
+import AutomationBar from "./AutomationBar";
+import AutomationDialogs from "./AutomationDialogs";
+import AutomationNotices from "./AutomationNotices";
 import BundleStatus, { STATUS_ID } from "./BundleStatus";
 import {
   ConfirmPublishDialog,
@@ -90,10 +97,13 @@ const STALE_PROPOSAL =
 /** The whole page. It holds the tab, the open rows and the windows. */
 export default function BundlesScreen({
   view,
+  automation,
   readAt,
 }: {
   view: BundlesView;
-  /** When the server read `view`. */
+  /** The part about the nightly automation. */
+  automation: BundleAutomationView;
+  /** When the server read `view` and `automation`. */
   readAt: number;
 }) {
   const source = useBundleActions(readAt);
@@ -117,8 +127,11 @@ export default function BundlesScreen({
 
   const actions = source.data?.actions.filter(isPublishAction) ?? [];
   const checkedAt = check ? Date.parse(check.finishedAt) : 0;
+  // The failures of the automation are shown only by its own part: its parts are numbered by its own snapshot.
   const sinceCheck = actions
-    .filter((action) => action.startedAt > checkedAt)
+    .filter(
+      (action) => isManualPublishAction(action) && action.startedAt > checkedAt,
+    )
     .sort((a, b) => b.startedAt - a.startedAt);
   const failures = publishFailures(
     proposals,
@@ -162,12 +175,6 @@ export default function BundlesScreen({
   const [message, setMessage] = useState("");
   const [starting, setStarting] = useState(false);
   const startingNow = useRef(false);
-  const blocked = publishing
-    ? "Poczekaj na koniec publikacji"
-    : checking || starting
-      ? "Trwa sprawdzanie"
-      : undefined;
-
   /** Where the focus goes once the next render is on the screen, when the element that had it is gone. */
   const [focusRequest, setFocusRequest] = useState<{
     id: string;
@@ -251,18 +258,22 @@ export default function BundlesScreen({
     null,
   );
 
+  /** Opens the row of a model. False: it is not on the list. */
+  const showModel = (key: string): boolean => {
+    const proposal = proposals.find((item) => item.key === key);
+    setHighlighted(proposal ? key : null);
+    if (!proposal) return false;
+    setTab(proposal.list);
+    setExpanded((now) => new Set(now).add(key));
+    setReveal({ key, focus: true });
+    return true;
+  };
+
   // "Popraw propozycję". The parameter is taken out of the address, so the same link works again.
   const requested = useSearchParams().get("model");
   useEffect(() => {
     if (!requested) return;
-    const proposal = proposals.find((item) => item.key === requested);
-    setMissing(!proposal);
-    setHighlighted(proposal ? requested : null);
-    if (proposal) {
-      setTab(proposal.list);
-      setExpanded((now) => new Set(now).add(requested));
-      setReveal({ key: requested, focus: true });
-    }
+    setMissing(!showModel(requested));
     // A tick later: on the first load the router of Next patches `history` in an effect that runs after this one.
     const timer = setTimeout(() =>
       window.history.replaceState(null, "", window.location.pathname),
@@ -329,7 +340,10 @@ export default function BundlesScreen({
   /** Tabs that showed proposals during this visit: empty now, they were published. */
   const filled = useRef(new Set<Proposal["list"]>());
   for (const proposal of proposals) filled.current.add(proposal.list);
-  const published = sinceCheck.some((action) => succeededItems(action) > 0);
+  // A proposal that the automation published has left the list too.
+  const published = actions.some(
+    (action) => action.startedAt > checkedAt && succeededItems(action) > 0,
+  );
 
   // ---------- The window of a model ----------
 
@@ -438,7 +452,7 @@ export default function BundlesScreen({
   } | null>(null);
 
   const openConfirm = () => {
-    if (!check || !canPublish) return;
+    if (!check || !canPublish || publishBlocked) return;
     focus.remember();
     setConfirm({
       open: true,
@@ -458,6 +472,31 @@ export default function BundlesScreen({
   };
   const closeConfirm = () =>
     setConfirm((now) => now && { ...now, open: false });
+
+  // ---------- The automation ----------
+
+  const listShown = !checking && !!check && proposals.length > 0;
+  const automationDialog = useAutomationDialog();
+  const auto = useAutomation({
+    view: automation,
+    dialog: automationDialog,
+    otherWindowOpen: !!picker?.open || !!confirm?.open || again.open,
+    say: setMessage,
+    showModel: (key) => {
+      if (!listShown) return false;
+      setMissing(false);
+      return showModel(key);
+    },
+  });
+  // The automation works on the same bundles: the manual start waits, editing of proposals does not.
+  const blocked =
+    auto.manualBlocked ??
+    (publishing
+      ? "Poczekaj na koniec publikacji"
+      : checking || starting
+        ? "Trwa sprawdzanie"
+        : undefined);
+  const publishBlocked = auto.manualBlocked;
 
   // ---------- The page ----------
 
@@ -508,13 +547,22 @@ export default function BundlesScreen({
               type="button"
               variant="important"
               className="aria-disabled:cursor-default aria-disabled:opacity-50"
-              aria-disabled={!canPublish}
+              aria-disabled={!canPublish || !!publishBlocked}
+              aria-describedby={
+                publishBlocked ? "bundle-publish-blocked" : undefined
+              }
+              title={publishBlocked}
               onClick={openConfirm}
             >
               {sets > 0
                 ? `Opublikuj ${sets} ${pluralForm(sets, SET_FORMS)}`
                 : "Opublikuj"}
             </Button>
+            {publishBlocked && (
+              <span id="bundle-publish-blocked" className="sr-only">
+                {publishBlocked}
+              </span>
+            )}
           </div>
         </div>
         {TABS.map(({ list }) => (
@@ -560,88 +608,117 @@ export default function BundlesScreen({
     );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1
-            id={HEADING_ID}
-            tabIndex={-1}
-            className="w-fit text-2xl font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Zestawy obuwia
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Modele, w których nie wyświetla się żaden Wasz zestaw.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            id="bundle-season-label"
-            className="text-sm text-muted-foreground"
-          >
-            Sezon
-          </span>
-          <Select
-            value={season}
-            onValueChange={(value) => setSeason(value as Season)}
-          >
-            <SelectTrigger
-              className="w-36"
-              aria-labelledby="bundle-season-label"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SEASONS.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {seasonLabel(value)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button asChild variant="ghost">
-            <Link href={SEASONS_PAGE}>Sezony kategorii</Link>
-          </Button>
-          <Button
-            type="button"
-            className="aria-disabled:cursor-default aria-disabled:opacity-50"
-            aria-disabled={!!blocked}
-            aria-describedby={blocked ? "bundle-blocked" : undefined}
-            title={blocked}
-            onClick={() => prepare(season)}
-          >
-            <RefreshCw aria-hidden />
-            Przygotuj propozycje
-          </Button>
-          {blocked && (
-            <span id="bundle-blocked" className="sr-only">
-              {blocked}
-            </span>
-          )}
-        </div>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1
+          id={HEADING_ID}
+          tabIndex={-1}
+          className="w-fit text-2xl font-medium outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Zestawy obuwia
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Modele, w których nie wyświetla się żaden Wasz zestaw.
+        </p>
       </div>
 
-      {check && !checking && season !== check.season && <SeasonChangedNotice />}
-      {missing && (
-        <p role="status" className="rounded-xs border px-4 py-3 text-sm">
-          Tej propozycji nie ma już na liście.
-        </p>
-      )}
-      {listed && checkState.status === "failed" && (
-        <CheckFailedNotice
-          failure={failure}
-          checkedAt={momentLabel(listed.finishedAt, readAt)}
-          onRetry={() => prepare(checkState.season)}
+      <AutomationNotices
+        view={automation}
+        readAt={readAt}
+        rereading={auto.rereading}
+        fallbackId={HEADING_ID}
+        onRetry={auto.retry}
+        onCheckModel={auto.checkModel}
+      />
+      {automation.settings && (
+        <AutomationBar
+          view={automation}
+          enabled={auto.enabled}
+          checking={auto.checking}
+          locked={auto.locked}
+          justFinished={auto.justFinished}
+          readAt={readAt}
+          onToggle={auto.toggle}
+          onRun={auto.start}
+          onSeeChanges={auto.seeChanges}
+          onShowSkipped={auto.showSkipped}
         />
       )}
-      {listed && (
-        <>
-          <MissingSeasonsNotice categories={listed.categoriesWithoutSeason} />
-          <BrokenBundlesNotice bundles={listed.brokenBundles} />
-        </>
-      )}
-      <BundleStatus source={source} />
-      {main}
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 className="text-lg font-medium">Propozycje ręczne</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              id="bundle-season-label"
+              className="text-sm text-muted-foreground"
+            >
+              Sezon
+            </span>
+            <Select
+              value={season}
+              onValueChange={(value) => setSeason(value as Season)}
+            >
+              <SelectTrigger
+                className="w-36"
+                aria-labelledby="bundle-season-label"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SEASONS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {seasonLabel(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button asChild variant="ghost">
+              <Link href={SEASONS_PAGE}>Sezony kategorii</Link>
+            </Button>
+            <Button
+              type="button"
+              className="aria-disabled:cursor-default aria-disabled:opacity-50"
+              aria-disabled={!!blocked}
+              aria-describedby={blocked ? "bundle-blocked" : undefined}
+              title={blocked}
+              onClick={() => prepare(season)}
+            >
+              <RefreshCw aria-hidden />
+              Przygotuj propozycje
+            </Button>
+            {blocked && (
+              <span id="bundle-blocked" className="sr-only">
+                {blocked}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {check && !checking && season !== check.season && (
+          <SeasonChangedNotice />
+        )}
+        {missing && (
+          <p role="status" className="rounded-xs border px-4 py-3 text-sm">
+            Tej propozycji nie ma już na liście.
+          </p>
+        )}
+        {listed && checkState.status === "failed" && (
+          <CheckFailedNotice
+            failure={failure}
+            checkedAt={momentLabel(listed.finishedAt, readAt)}
+            onRetry={() => prepare(checkState.season)}
+          />
+        )}
+        {listed && (
+          <>
+            <MissingSeasonsNotice categories={listed.categoriesWithoutSeason} />
+            <BrokenBundlesNotice bundles={listed.brokenBundles} />
+          </>
+        )}
+        <BundleStatus source={source} />
+        {main}
+      </div>
 
       <p role="status" className="sr-only">
         {message}
@@ -686,6 +763,12 @@ export default function BundlesScreen({
           }}
         />
       )}
+      <AutomationDialogs
+        dialog={automationDialog}
+        onEnable={() => auto.save(true)}
+        onConfirmRun={auto.confirmRun}
+        onCancelRun={(runId) => void auto.cancelRun(runId)}
+      />
       <PrepareAgainDialog
         open={again.open}
         models={again.edits.map(({ name }) => name)}

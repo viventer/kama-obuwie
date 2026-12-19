@@ -27,6 +27,7 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 - The [authentication page](https://developers.inpost-group.com/authentication) lists the scopes `api:returns:read`, `api:returns:write` and `api:tracking:read`, but not how the portal assigns them. Stage and production keys are separate.
 - `organizationId` is a UUID in the [specification](https://developers.inpost-group.com/openapi/returns-v1.json). The [plugin guide](https://developers.inpost-group.com/plugins/woocommerce/connect-your-inpost-account) requires the brand ID from onboarding in Poland, and a wrong one gives HTTP 403 only when a shipment is created. No page says where the portal shows it, or whether the Returns API follows the same rule.
 - Price: not published. Still open: scopes, `organizationId`, contract, price.
+- **Checked with stage keys on 2026-12-19:** the login works (Client Credentials Flow, token valid 599 s), but all eight `api:*` scopes from the documentation return `invalid_scope`, each requested alone. The portal does not offer scopes when an application is created. The keys are in `.env.dev` in the main checkout as `INPOST_GLOBAL_*`, without `INPOST_GLOBAL_ORGANIZATION_ID`.
 - With stage keys, check in this order: a token with all three scopes, one created return (proves the ID), a second return for the same order number, tracking of the return number.
 
 ## Task lists
@@ -50,4 +51,4 @@ Questions for the lawyer:
 
 ## Next step
 
-The owner creates stage keys and sends the open questions to InPost. Keys only through `request_secret`, and only once the owner says they exist. Then the checks above, and the decision about the start.
+InPost (or a setting in the portal) grants the three scopes to the stage application, and the owner gets answers to the open questions. Then the checks above, and the decision about the start.

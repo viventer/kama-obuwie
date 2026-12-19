@@ -348,5 +348,8 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 | 2026-12-19 | InPost access confirmed on stage. The build may start after the DevBucket migration. Deployment needs a separate approval | owner |
 | 2026-12-19 | Button labels stay as in the mockup ("Zgłoś zwrot", "Potwierdzam zwrot"), knowing that Directive (EU) 2023/2673 may require clearer ones | owner |
 | 2026-12-19 | F8 fixes the VAT on the refund confirmation (B-009), also for new Allegro documents. Documents already issued stay | owner |
+| 2026-12-19 | A returned order was still sold: after a full return the order keeps its status and stays in the sales statistics. Allegro orders do not change | owner |
+| 2026-12-19 | The account number is also deleted 30 days after a rejection or after the code expired | owner |
+| 2026-12-19 | Extra fields in `returns` and `orders` beyond §6 (problem, hold, rejection, refund details, step times, list of store refunds in the order) | owner |
 
 **Otwarte:** ostateczna treść maili (§7), wybierana przy wdrażaniu.

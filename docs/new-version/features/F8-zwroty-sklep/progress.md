@@ -65,13 +65,18 @@ Questions for the lawyer:
 6. Is the delivery cost due when the rest of an order is returned after a partial return?
 7. Are the proposed regulations changes and the withdrawal form template correct?
 
+## Decisions of the coordinator
+
+- The job at 12:00, 14:00 and 16:00 reads the result of P24 refunds that have waited over an hour (`checkPendingRefunds`). It only reads and never sends money.
+- The customer form shows delivery in the sum when the rest of the order was already reported, as in mockup D. The refund itself follows `suggestRefund`.
+
 ## Parts
 
 | Part | State | Branch |
 |---|---|---|
-| Wave 0 | ready for the review of R1 | `feature/F8-fundament` |
-| Z1, Z2, Z3, K1, K2, P1, P2 | after wave 0 | `feature/F8-<part>` |
+| Wave 0 | merged; R1 found defects M1-M10 in the contract, being fixed | `feature/F8-fundament`, fixes on `feature/F8-fundament-r1` |
+| Z1, Z2, Z3, K1, K2, P1, P2 | after the fixes and a re-check | `feature/F8-<part>` |
 
 ## Next step
 
-Review the wave 0 contracts (R1), `npm run check`, merge, then start wave 1. B-009 belongs to Z2.
+Merge the R1 fixes, re-check them, `npm run check`, start wave 1.

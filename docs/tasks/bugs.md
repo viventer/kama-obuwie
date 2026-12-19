@@ -34,6 +34,10 @@ A failed import can permanently skip an Allegro order, a cancellation or a whole
 <details>
 <summary>Context and previous findings</summary>
 
+Production logs, read with the owner's consent on 2026-12-19, cover 2026-11-19 to 2026-12-19: the sync ran every hour without a failed run, and one import failed (2026-11-30, no answer from Allegro). The log shows no later import of that order. Logs do not show a sync that stopped without an error.
+
+The owner does not handle orders in the admin panel yet (2026-12-19) so with a single failure in 30 days the fix waits for the rework of order handling. The accepted behavior for that fix: an order cancelled before its first import is saved as cancelled (B-053) and takes the stock like any other cancelled order.
+
 Confirmed in code on 2026-12-19, not reproduced. In `src/modules/orders/server/allegroOrders.ts`, `takeAllegroOrderEvents` moves the Redis cursor `allegro:lastEventId` (line 53) before anything is imported.
 
 - One order: any error while reading the order or its offers, or while saving, is only logged (lines 126-129 and 147-149). An Allegro timeout is enough, and so is an offer without images (line 238). The sync still succeeds, so background actions show nothing.
@@ -57,7 +61,7 @@ Owner decision, 2026-12-19: the window between the store and Allegro is accepted
 
 Confirmed in code on 2026-12-19, not reproduced. `buildOrder.ts:32-33` reads the stock outside a transaction, `createOrder.ts:22` saves the order, and only then does `saveStock` (`availability.ts:102-121`) decrement. Its transaction prevents lost decrements but `Math.max(0, …)` (line 114) hides the shortage: the second order is not refused and no warning is logged.
 
-Between two store customers the window is short, from the read to the decrement. Between the store and Allegro it lasts until the Allegro order is imported, because checkout does not ask Allegro for the current stock. The length depends on the production sync schedule, which is not in the repository.
+Between two store customers the window is short, from the read to the decrement. Between the store and Allegro it lasts until the Allegro order is imported, because checkout does not ask Allegro for the current stock. The production sync runs every hour (logs, 2026-12-19), so this window lasts up to about an hour.
 
 Simplest fix for the store: check and decrement all lines in the same transaction that saves the order, then update Allegro and Google. Sum lines of the same offer and size there (B-003). A P24 payment in progress needs no special handling, because the stock is taken before the payment starts. The Allegro window needs a separate decision: accept it, sync more often or check the Allegro stock at checkout. Coordinate with B-058.
 

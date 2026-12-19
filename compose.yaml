@@ -1,3 +1,4 @@
+# Only for worktrees created before the switch to DevBucket (docs/dev-stack.md); goes away once they are cleaned up.
 # Dev stack of one worktree. Start it with scripts/dev-stack.sh, which writes .env
 # with the Compose project name, host ports and the public hostname, so stacks of
 # different worktrees do not collide. Data lives in the shared Firebase dev project;

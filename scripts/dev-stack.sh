@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs a separate Docker Compose stack for the current git worktree.
+# Only for worktrees created before the switch to DevBucket (docs/dev-stack.md); goes away once they are cleaned up.
 #
 #   scripts/dev-stack.sh setup [--shared-db]           pick a port slot, write .env and .env.local, npm ci (no Docker)
 #   scripts/dev-stack.sh up [--own-db [id]|--shared-db]  setup, start proxy and tunnel, start the stack, authorize the domain

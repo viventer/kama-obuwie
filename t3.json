@@ -5,43 +5,51 @@
     {
       "id": "stack-setup",
       "name": "Prepare stack",
-      "command": "./scripts/dev-stack.sh setup",
+      "command": "devbucket setup",
       "icon": "configure",
-      "runOnWorktreeCreate": true
+      "runOnWorktreeCreate": true,
+      "async": false
     },
     {
       "id": "stack-up",
       "name": "Start stack",
-      "command": "./scripts/dev-stack.sh up",
+      "command": "devbucket up",
       "icon": "play",
       "runOnWorktreeCreate": false,
       "async": true
     },
     {
       "id": "stack-info",
-      "name": "Stack info",
-      "command": "./scripts/dev-stack.sh info",
+      "name": "Stack status",
+      "command": "devbucket status",
       "icon": "debug",
       "runOnWorktreeCreate": false
     },
     {
       "id": "stack-down",
       "name": "Stop stack",
-      "command": "./scripts/dev-stack.sh down",
+      "command": "devbucket down",
       "icon": "configure",
       "runOnWorktreeCreate": false
     },
     {
       "id": "stack-destroy",
       "name": "Remove stack",
-      "command": "./scripts/dev-stack.sh destroy",
+      "command": "devbucket destroy",
+      "icon": "build",
+      "runOnWorktreeCreate": false
+    },
+    {
+      "id": "stack-finish",
+      "name": "Finish feature",
+      "command": "devbucket finish",
       "icon": "build",
       "runOnWorktreeCreate": false
     },
     {
       "id": "stack-prune",
       "name": "Prune stacks",
-      "command": "./scripts/dev-stack.sh prune",
+      "command": "devbucket prune",
       "icon": "build",
       "runOnWorktreeCreate": false
     }

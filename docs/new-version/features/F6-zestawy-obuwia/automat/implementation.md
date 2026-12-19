@@ -108,7 +108,7 @@ Do tego wpis trasy w `tests/int/auth-matrix/policy.ts` i test jednostkowy wyboru
 
 Przeczytaj `AGENTS.md`, `docs/architecture.md`, `docs/testing.md`, ten plik, spec.md i makietę. Zmieniaj tylko swoje pliki. Potrzebna zmiana w cudzym pliku: napisz do koordynatora. Kod, komentarze, logi i tytuły testów po angielsku, teksty panelu po polsku. Commituj na swojej gałęzi. Raport: co działa i czym to sprawdzono, czego nie sprawdzono, odstępstwa od spec i makiety.
 
-Ograniczenia: Node 22 i Docker, osobny `TEST_SLOT` dla każdego agenta, ciężkie polecenia (`typecheck`, `check`, testy int, build) przez `flock /tmp/kama-heavy.lock`, jeden dev-stack na całą funkcję i najwyżej dwa na maszynie. Adres stacka: `scripts/dev-stack.sh info`.
+Ograniczenia: Node 22 i Docker, osobny `TEST_SLOT` dla każdego agenta, ciężkie polecenia (`typecheck`, `check`, testy int, build) przez `flock /tmp/kama-heavy.lock`, jeden dev-stack na całą funkcję i najwyżej dwa na maszynie. Adres stacka: `devbucket status`.
 
 ## 10. Odbiór i uruchomienie
 
@@ -146,7 +146,7 @@ Pracuj na gałęzi feature/F6-automat od aktualnego main, według implementation
 Gdy warunek z §2 oznaczony „stop” nie jest spełniony, zatrzymaj się i powiedz, czego brakuje.
 
 Zgadzam się na: subagentów w osobnych worktree (S1 i review Opus, U1 Sonnet), lokalne commity i scalenia
-na gałęziach roboczych, jeden dev-stack z własną bazą (--own-db), oferty [TEST F6] w sandboxie Allegro.
+na gałęziach roboczych, jeden dev-stack z własną bazą (devbucket up), oferty [TEST F6] w sandboxie Allegro.
 Nie zgadzam się na: push, wdrożenie, scalenie do main, odczyt i zmianę danych produkcyjnych.
 
 Istotnych decyzji spoza specyfikacji nie podejmuj sam, zbierz pytania w jeden formularz.

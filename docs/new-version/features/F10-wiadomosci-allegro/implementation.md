@@ -33,7 +33,7 @@ Niespełniony warunek 1–4 oznacza stop i informację dla użytkownika.
 3. Jeśli coś zmieniłeś, połącz konto sandboxowe w panelu dev ponownie, żeby nowy token miał te zakresy.
 4. Wpisz wynik w prompcie: „zakresy były” albo „dodałem i połączyłem ponownie”.
 
-**Panel nie otworzy się bez połączenia z Allegro.** Na stacku z własną bazą token daje `scripts/dev-stack.sh allegro-token`. Kopia jest ważna kilka godzin, więc przed V1 i odbiorem trzeba ją odnowić.
+**Panel nie otworzy się bez połączenia z Allegro.** Na stacku z własną bazą token daje dzierżawa (`docs/dev-stack.md`, „First entry to the panel”). Kopia jest ważna kilka godzin, więc przed V1 i odbiorem trzeba ją odnowić.
 
 **Folder funkcji musi być w `main`.** Nowy wątek startuje w świeżym worktree, gdzie niezacommitowanych plików nie ma.
 
@@ -82,8 +82,8 @@ Fala 3   odbiór                    użytkownik
 - `export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock TEST_SLOT=<własny, 0..15>`, w nowym worktree `npm ci --prefer-offline`.
 - `typecheck`, `build`, `check` i testy int przez wspólną blokadę: `flock /tmp/kama-heavy.lock <polecenie>`. Biome i testy unit bez blokady.
 - Agenci uruchamiają `typecheck`, `lint`, `test:unit` i swoje pliki int. Pełne `npm run check` i E2E tylko koordynator.
-- Działa **jeden** dev-stack z własną bazą (`scripts/dev-stack.sh up --own-db`), na gałęzi głównej: w fali 0 dla A1, potem od fali 2. F10 dodaje kolekcje, więc wspólna baza dev odpada. Przed `up` sprawdź, co już działa (`docs/dev-stack.md`), i nie zatrzymuj cudzych stacków bez pytania.
-- `TEST_SLOT`: koordynator prosi orkiestratora o cztery wolne numery ([wdrozenie.md](../../wdrozenie.md) §3). Numer nie może się powtarzać między agentami ani z `DEV_SLOT` innych działających worktree.
+- Działa **jeden** dev-stack z własną bazą (`devbucket up`), na gałęzi głównej: w fali 0 dla A1, potem od fali 2. F10 dodaje kolekcje, więc wspólna baza dev odpada. Przed `up` sprawdź, co już działa (`docs/dev-stack.md`), i nie zatrzymuj cudzych stacków bez pytania.
+- `TEST_SLOT`: koordynator prosi orkiestratora o cztery wolne numery ([wdrozenie.md](../../wdrozenie.md) §3). Numer nie może się powtarzać między agentami.
 - **Sandbox Allegro jest wspólny.** Wolno: czytać wątki i sprawy, pisać w wątkach i sprawach utworzonych do testów F10, uznawać reklamacje testowe. Nie wolno: operacji na ofertach, masowych operacji, synchronizacji ofert (zeruje stany, `docs/NOTES.md`).
 - **Płatne wywołania AI** tylko kluczem dev i tylko: A1 jedno sprawdzające i V1. Razem najwyżej 1 USD. Testy int i unit używają udawanego Gateway z F0 (`tests/drivers/fakeServices.ts`).
 - E2E czyści bazę `e2e-*` i Redis stacka. Uruchamiaj je przed przygotowaniem danych do V1 i odbioru, nie po.
@@ -246,8 +246,8 @@ recenzenci i sprawdzenie w aplikacji.
 Zgadzam się na:
 - uruchamianie agentów równolegle, każdy w osobnym worktree, z modelami z §4,
 - lokalne commity i scalanie na gałęziach feature/F10-*,
-- jeden dev-stack z własną bazą (scripts/dev-stack.sh up --own-db) i kopię tokenu Allegro
-  (scripts/dev-stack.sh allegro-token),
+- jeden dev-stack z własną bazą (devbucket up) i kopię tokenu Allegro
+  (docs/dev-stack.md, "First entry to the panel"),
 - na sandboxie Allegro: odczyt wątków i spraw, zakładanie testowych wątków, dyskusji
   i reklamacji, odpowiedzi, prośby o odesłanie i uznania w tych testowych sprawach,
 - płatne wywołania AI przez F0, tylko kluczem dev, razem najwyżej 1 USD.

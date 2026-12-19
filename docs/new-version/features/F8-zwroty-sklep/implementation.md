@@ -235,7 +235,7 @@ czego brakuje.
 Zgadzam się na:
 - uruchamianie agentów równolegle, każdy w osobnym worktree, z modelami z §4,
 - lokalne commity i scalanie na gałęziach feature/F8-*,
-- jeden dev-stack z własną bazą (scripts/dev-stack.sh up --own-db),
+- jeden dev-stack z własną bazą (devbucket up),
 - testowe zakupy i zwroty w sandboxie Przelewy24 oraz testowe zwroty InPost.
 
 Nie zgadzam się na push, wdrożenie ani scalenie do main bez mojej akceptacji.

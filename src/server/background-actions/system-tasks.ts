@@ -29,6 +29,10 @@ export const AUTOMATIC_TASKS = {
     key: "quantity-discounts",
     title: "Rabaty ilościowe na Allegro",
   },
+  returnsRefresh: {
+    key: "returns-refresh",
+    title: "Statusy zwrotów ze sklepu",
+  },
 } as const;
 
 /**

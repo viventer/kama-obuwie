@@ -19,6 +19,7 @@ export { syncAllegroOrders } from "./allegroOrders";
 export { createOrder } from "./createOrder";
 export { sendOrderEmail } from "./orderEmails";
 export { syncOrderSaleStats } from "./saleStats";
+export { saveDeliveryDate, saveStoreRefund } from "./storeReturns";
 
 /** What the user reads when a step after the saved status fails. */
 const STATUS_WARNINGS = {

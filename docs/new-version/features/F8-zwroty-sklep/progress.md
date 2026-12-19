@@ -1,6 +1,6 @@
 # F8 progress
 
-State on 2026-12-19. No application code yet. Removed when F8 is merged to `main` (implementation.md §10).
+State on 2026-12-19. Wave 0 is written, its operations throw "Not implemented". Removed when F8 is merged to `main` (implementation.md §10).
 
 ## Blocked by
 
@@ -37,6 +37,15 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
   - Tracking of a code that was not used yet answers 200 with an empty `parcels` list. That means "no events", not an error.
 - **Not verified:** event codes of a real return (`FMD.1001`, `EOL.1001`). Stage has no parcel movement, so the first real return has to be watched. The return address comes from the account settings, so check it in the production portal before the launch.
 
+## Open questions from wave 0
+
+1. Should a store order that was fully paid back change its status (RETURNED, which also takes the sale out of the statistics)? Today only its `refund` changes.
+2. When to delete the account number of a return that was rejected or expired? Spec §6 counts 30 days from a refund, and these never have one.
+3. `checkPendingRefunds` in the job is an addition: without it a lost P24 notification leaves a return in "Zwrot wpłaty w toku".
+4. Fields of `returns` beyond spec §6: `problem`, `hold`, `rejection`, `refund.lines` and its amounts, `stockRestoreStartedAt`, `refundEmailSentAt`. `orders.refund.storeRefunds` keeps each refund by return id.
+
+Not verified: the P24 refund API in the sandbox; whether P24 repeats a refund notification; whether InPost tracking knows our outbound parcels made in ShipX (without it the 60 days count from sending); the header with the client's IP address on App Hosting (`x-fah-client-ip`, known only from a third party).
+
 ## Task lists
 
 - Solved by F8: B-009 (the refund document is shared, so Allegro documents change too) and only the returns page part of B-034.
@@ -60,7 +69,7 @@ Questions for the lawyer:
 
 | Part | State | Branch |
 |---|---|---|
-| Wave 0 | in progress | `feature/F8-fundament` |
+| Wave 0 | ready for the review of R1 | `feature/F8-fundament` |
 | Z1, Z2, Z3, K1, K2, P1, P2 | after wave 0 | `feature/F8-<part>` |
 
 ## Next step

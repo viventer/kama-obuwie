@@ -13,6 +13,12 @@ export const policy: Record<string, Access> = {
   "POST /api/orders": "PUBLIC", // guest checkout
   "POST /api/p24/register": "PUBLIC", // the amount comes from the order
   "POST /api/p24/status": "PUBLIC", // P24 webhook, checked by its signature
+  "POST /api/p24/refund": "PUBLIC", // P24 webhook, checked by its signature
+  // The store return form (F8). Rate limited; without the InPost keys 404.
+  "POST /api/returns/order": "PUBLIC", // the order number with the e-mail is the proof
+  "POST /api/returns/link": "PUBLIC", // always the same answer
+  "POST /api/returns/link/open": "PUBLIC", // the one-time token is the proof
+  "POST /api/returns": "PUBLIC", // the service takes only orders of the guest session
   "GET /api/offers/[id]": "PUBLIC", // stock and prices for the storefront, no other fields
   "GET /api/store/search": "PUBLIC",
   "GET /api/inpost/geowidget/token": "PUBLIC",
@@ -29,4 +35,5 @@ export const policy: Record<string, Access> = {
   "POST /api/jobs/promotions-refresh": "QSTASH",
   "POST /api/jobs/quantity-discounts": "QSTASH",
   "POST /api/jobs/ai-proposals": "QSTASH",
+  "POST /api/jobs/returns-refresh": "QSTASH",
 };

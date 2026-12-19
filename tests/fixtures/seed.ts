@@ -6,6 +6,7 @@ import type {
 } from "@/modules/catalog/schemas";
 import type { OfferSchema } from "@/modules/offers/schemas";
 import type { OrderSchema } from "@/modules/orders/schemas";
+import type { StoreReturnSchema } from "@/modules/returns/schemas";
 import type { UserSchema } from "@/server/auth/user-schema";
 import { nextId } from "./build";
 
@@ -32,6 +33,8 @@ export const seedSizingTable = (s: z.output<typeof SizingTableSchema>) =>
   seed("sizingTables", "sizing", s);
 export const seedOrder = (o: z.output<typeof OrderSchema>) =>
   seed("orders", "order", o);
+export const seedStoreReturn = (r: z.output<typeof StoreReturnSchema>) =>
+  seed("returns", "return", r);
 /** A user document without an Auth account; for sessions use `asRole` (tests/support/session.ts). */
 export const seedUser = (u: z.output<typeof UserSchema> & { id: string }) =>
   seed("users", "user", u);

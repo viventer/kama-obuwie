@@ -12,6 +12,7 @@ import { syncOrderSaleStats } from "./saleStats";
 export const createOrder = async (newOrder: Order) => {
   const orderToSave: Order = {
     ...newOrder,
+    buyerEmailLower: newOrder.buyer.email.toLowerCase(),
     statusChangedAt: new Date().toISOString(),
   };
 

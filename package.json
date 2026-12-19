@@ -13,6 +13,8 @@
     "email": "email dev --dir ./src/modules/orders/emails",
     "rebuild-sales-daily": "node --env-file=.env.local --conditions=react-server --import tsx scripts/rebuild-sales-daily.ts",
     "background-actions-demo": "node --env-file=.env.local --conditions=react-server --import tsx scripts/background-actions-demo.ts",
+    "backfill-order-emails": "node --env-file=.env.local --conditions=react-server --import tsx scripts/backfill-order-emails.ts",
+    "seed-returns": "node --env-file=.env.local --conditions=react-server --import tsx scripts/seed-returns.ts",
     "ai-try": "node --env-file=.env.local --conditions=react-server --import tsx scripts/ai-try.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "vitest run --project unit",

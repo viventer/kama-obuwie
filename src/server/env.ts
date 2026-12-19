@@ -84,6 +84,14 @@ const inpostSchema = z.object({
   INPOST_GEOWIDGET: text,
 });
 
+// Returns and Tracking API of InPost (F8), with other keys than ShipX.
+const inpostGlobalSchema = z.object({
+  INPOST_GLOBAL_BASE_URL: text,
+  INPOST_GLOBAL_CLIENT_ID: text,
+  INPOST_GLOBAL_CLIENT_SECRET: text,
+  INPOST_GLOBAL_ORGANIZATION_ID: text,
+});
+
 const gmcSchema = z.object({
   GOOGLE_MERCHANT_ID: text,
   GOOGLE_MERCHANT_PRIVATE_KEY: text,
@@ -178,6 +186,7 @@ const allegro = createGroup("allegro", allegroSchema);
 const qstash = createGroup("qstash", qstashSchema);
 const resend = createGroup("resend", resendSchema);
 const inpost = createGroup("inpost", inpostSchema);
+const inpostGlobal = createGroup("inpostGlobal", inpostGlobalSchema);
 const gmc = createGroup("gmc", gmcSchema);
 const ai = createGroup("ai", aiSchema);
 const cutout = createGroup("cutout", cutoutSchema);
@@ -190,8 +199,18 @@ export const getAllegroEnv = allegro.get;
 export const getQstashEnv = qstash.get;
 export const getResendEnv = resend.get;
 export const getInpostEnv = inpost.get;
+export const getInpostGlobalEnv = inpostGlobal.get;
 export const getGmcEnv = gmc.get;
 export const getAiEnv = ai.get;
+
+/** False without the keys: the customer's return form is then closed. */
+export const isInpostGlobalConfigured = (): boolean => inpostGlobal.check().ok;
+
+/** The one optional group: all four variables are missing, or all are set. A part of them is a mistake. */
+const isInpostGlobalUnset = (): boolean =>
+  Object.values(readEnv(Object.keys(inpostGlobalSchema.shape))).every(
+    (value) => !value,
+  );
 
 /** Problems of every group, one line per group. Empty when all variables are set. */
 export function validateAllEnv(): string[] {
@@ -203,6 +222,7 @@ export function validateAllEnv(): string[] {
     qstash,
     resend,
     inpost,
+    ...(isInpostGlobalUnset() ? [] : [inpostGlobal]),
     gmc,
     ai,
     cutout,

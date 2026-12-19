@@ -104,13 +104,15 @@ Powstaje najmniej, ile trzeba, żeby siedmiu agentów mogło pracować bez czeka
 
 **Koniec fali 0:** `npm run check` przechodzi, recenzent R1 sprawdził kontrakty, commit na gałęzi głównej. Późniejsza zmiana kontraktu przechodzi przez koordynatora, który informuje wszystkich, których dotyczy.
 
+**Done on 2026-12-19.** Differences from the list above: `eligibility.ts` and `refund-amount.ts` are in the module root and already work, because the reads and the browser need them too. Reads, rate limits, the guest session and changes of a return (`changeReturn`) also work. Firestore needs no new composite index: every query filters or sorts by one field. Test data: `tests/fixtures/returns.ts`, in a stack `npm run seed-returns`. The guest form is at `/info/returns/form` until the launch.
+
 ### Fala 1: serwer
 
 | Agent | Zakres | Pliki |
 |---|---|---|
-| **Z1. Zgłoszenie i dostęp** | Numer i e-mail, jednorazowy link na 30 minut, limity, jednakowa odpowiedź dla nieznanego e-maila. Zasady z §3.2, 60 dni, ilości, blokada drugiego zgłoszenia. Zapis zwrotu i wywołanie utworzenia kodu. Link zużywa się dopiero po wejściu przeglądarki, nie przy pobraniu adresu przez skrzynkę pocztową | `server/access.ts`, `server/submit.ts`, `server/eligibility.ts`, testy |
-| **Z2. Pieniądze i decyzje** | Kwota według §4, zwrot w P24, potwierdzenie z P24, pobranie („Wpłata została zwrócona”), stan magazynowy, dokument zwrotu, wstrzymanie, odrzucenie, wyjście z „Wymaga sprawdzenia” | `server/refund.ts`, `server/refund-amount.ts`, `server/decision.ts`, `integrations/p24` (zwrot), route powiadomienia P24 o zwrocie, testy |
-| **Z3. InPost i zadania cykliczne** | Utworzenie zwrotu z kodem, nowy kod, śledzenie po 10 numerów, obie paczki po nowym kodzie, wygasanie, „Odśwież statusy”, cron 12:00, 14:00 i 16:00 czasu polskiego, usuwanie numeru konta po 30 dniach | `server/shipment.ts`, `server/maintenance.ts`, `integrations/inpost` (zwroty, śledzenie), route crona z podpisem QStash, testy |
+| **Z1. Zgłoszenie i dostęp** | Numer i e-mail, jednorazowy link na 30 minut, limity, jednakowa odpowiedź dla nieznanego e-maila. Zasady z §3.2, 60 dni, ilości, blokada drugiego zgłoszenia. Zapis zwrotu i wywołanie utworzenia kodu. Link zużywa się dopiero po wejściu przeglądarki, nie przy pobraniu adresu przez skrzynkę pocztową | `src/modules/returns/server/{access,submit,session,form-guard,customer-view}.ts`, `src/modules/returns/eligibility.ts`, `src/app/api/returns/**`, `tests/int/returns/{access,submit}.test.ts` |
+| **Z2. Pieniądze i decyzje** | Kwota według §4, zwrot w P24, potwierdzenie z P24, pobranie („Wpłata została zwrócona”), stan magazynowy, dokument zwrotu, wstrzymanie, odrzucenie, wyjście z „Wymaga sprawdzenia” | `src/modules/returns/server/{refund,decision,documents,pdf,order-lines}.ts`, `src/modules/returns/{refund-amount,result-steps}.ts`, `src/integrations/p24/{refund,client}.ts`, `src/app/api/p24/refund/route.ts`, `src/modules/orders/store-refund.ts`, `src/modules/orders/server/storeReturns.ts`, `tests/int/returns/{store-refund,decision}.test.ts` |
+| **Z3. InPost i zadania cykliczne** | Utworzenie zwrotu z kodem, nowy kod, śledzenie po 10 numerów, obie paczki po nowym kodzie, wygasanie, „Odśwież statusy”, cron 12:00, 14:00 i 16:00 czasu polskiego, usuwanie numeru konta po 30 dniach | `src/modules/returns/server/{shipment,maintenance,refresh-state}.ts`, `src/integrations/inpost/{returns,tracking}.ts` and a new client beside them, `src/app/api/jobs/returns-refresh/route.ts`, `tests/int/returns/{shipment,maintenance}.test.ts` |
 
 Z2 wpisuje identyfikator żądania do bazy **przed** wywołaniem P24. Z3 nie ponawia utworzenia kodu po braku odpowiedzi. `defineJob` wypadł z refaktoru, więc cron to zwykły route, jak obecne zadanie zamówień Allegro.
 
@@ -118,17 +120,19 @@ Z2 wpisuje identyfikator żądania do bazy **przed** wywołaniem P24. Z3 nie pon
 
 | Agent | Zakres | Pliki |
 |---|---|---|
-| **K1. Formularz** | Wszystkie ekrany `klient-d.html` poza „Zwroty” i „E-maile”: potwierdzenie zamówienia, brak numeru, wybór zamówienia, produkty z podsumowaniem, kod nadania i wszystkie stany z przełącznika makiety | strony formularza w `app/(store)`, `modules/returns/components/store/*` |
-| **K2. Maile i treści** | Osiem maili: link, potwierdzenie z kodem, potwierdzenie bez kodu (awaria InPost), nowy kod, wstrzymanie, odrzucenie, wpłata zwrócona, wpłata zwrócona w niższej kwocie. Odrzucenie ma wersję bez pytania o paczkę (§3.5). **Trzy wersje treści każdego maila do wyboru.** Do tego ekran „Zwroty” i propozycja zmian regulaminu z §9 | szablony i wysyłka maili zwrotów, a na osobnej gałęzi `feature/F8-uruchomienie`: `/info/returns` i regulamin |
+| **K1. Formularz** | Wszystkie ekrany `klient-d.html` poza „Zwroty” i „E-maile”: potwierdzenie zamówienia, brak numeru, wybór zamówienia, produkty z podsumowaniem, kod nadania i wszystkie stany z przełącznika makiety | `src/app/(store)/info/returns/form/**`, `src/modules/returns/components/store/*` |
+| **K2. Maile i treści** | Osiem maili: link, potwierdzenie z kodem, potwierdzenie bez kodu (awaria InPost), nowy kod, wstrzymanie, odrzucenie, wpłata zwrócona, wpłata zwrócona w niższej kwocie. Odrzucenie ma wersję bez pytania o paczkę (§3.5). **Trzy wersje treści każdego maila do wyboru.** Do tego ekran „Zwroty” i propozycja zmian regulaminu z §9 | `src/modules/returns/server/emails.ts`, `src/modules/returns/emails/*` (new), and on the separate branch `feature/F8-uruchomienie`: `src/app/(store)/info/{returns,regulations}/page.tsx` |
 
 ### Fala 1: panel administracyjny
 
 | Agent | Zakres | Pliki |
 |---|---|---|
-| **P1. Lista** | Wspólna tabela, filtry źródła i statusu, „Do zrobienia”, „Odśwież statusy”, ostrzeżenie przy awarii Allegro, kafelek na pulpicie. Trzy zastane błędy z końca spec §9, najpierw potwierdzone testem albo w aplikacji | strona zwrotów w panelu, `modules/returns/components/panel/list/*`, adapter Allegro w `modules/returns/server`, kafelek pulpitu, tłumaczenia powodów |
-| **P2. Karta zwrotu** | Szczegóły, zatwierdzenie z kwotą i stanem na parę, pobranie, błędy i ponawianie, historia, wstrzymanie, odrzucenie, nowy kod | `modules/returns/components/panel/card/*` |
+| **P1. Lista** | Wspólna tabela, filtry źródła i statusu, „Do zrobienia”, „Odśwież statusy”, ostrzeżenie przy awarii Allegro, kafelek na pulpicie. Trzy zastane błędy z końca spec §9, najpierw potwierdzone testem albo w aplikacji | `src/modules/returns/components/panel/list/*`, `src/modules/returns/components/tables/*`, `src/modules/returns/server/rows.ts`, `src/modules/returns/{constants,return-tabs}.ts`, `src/modules/stats/**` (dashboard tile) |
+| **P2. Karta zwrotu** | Szczegóły, zatwierdzenie z kwotą i stanem na parę, pobranie, błędy i ponawianie, historia, wstrzymanie, odrzucenie, nowy kod | `src/modules/returns/components/panel/card/*`, `src/modules/returns/components/ResultSteps.tsx` |
 
-P1 i P2 łączy jeden props: ID otwartego zwrotu. Ustala go fala 0.
+P1 and P2 share one thing: the open store return is in the address, `/admin-panel/returns?return=<id>`. P1 links to it, P2 closes the card by removing it.
+
+**Frozen contract (wave 0), changed only through the coordinator:** `src/modules/returns/{schemas,status,bank-account,actions}.ts`, `src/modules/returns/server/{service,queries,return-document}.ts`, `src/modules/orders/schemas.ts`, `src/app/admin-panel/(sale)/returns/page.tsx`, `src/server/**`, `tests/fixtures/**`, `tests/drivers/**`, `tests/int/auth-matrix/policy.ts`, `package.json`. `server/allegroReturns.ts` is the old Allegro flow and has no owner: Z2 touches only its document call, for B-009. What each operation does, guarantees and refuses is in the comment above it in `server/*.ts`.
 
 ### Brief dla każdego agenta
 

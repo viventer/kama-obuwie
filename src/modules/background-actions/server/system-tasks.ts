@@ -63,4 +63,12 @@ export const systemTasks: SystemTask[] = [
     // The same as "Uruchom teraz": takes the lock and refuses when a run works.
     rerun: (actor: Actor) => startRun(actor),
   },
+  {
+    ...AUTOMATIC_TASKS.returnsRefresh,
+    // Two runs at once do no harm: every step checks the current state.
+    async rerun(actor: Actor) {
+      authorize(actor, "panel.access");
+      await publishToRoute("/api/jobs/returns-refresh", {});
+    },
+  },
 ];

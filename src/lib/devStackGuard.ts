@@ -44,6 +44,11 @@ const CHECKS: Check[] = [
     hint: "musi wskazywać sandbox InPost albo być pusty",
   },
   {
+    name: "INPOST_GLOBAL_BASE_URL",
+    ok: (value) => !value || value === "https://stage-api.inpost-group.com",
+    hint: "musi wskazywać środowisko testowe InPost albo być pusty",
+  },
+  {
     name: "UPSTASH_REDIS_URL",
     ok: (value) => !!value && !/upstash\.io/i.test(value),
     hint: "musi wskazywać lokalny Redis stacka",

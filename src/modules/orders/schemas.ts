@@ -213,6 +213,21 @@ export const RefundDocumentSchema = z.object({
   filePath: z.string().optional(),
 });
 
+/** One return from the store (F8): its refund as the order sees it. The details are in the `returns` document. */
+export const StoreRefundSchema = z.object({
+  /** Only DONE means that the customer got the money. UNKNOWN: P24 did not answer. */
+  status: z.enum(["PENDING", "UNKNOWN", "REFUSED", "DONE"]),
+  /** In grosze, with the delivery. */
+  amount: z.number().int().nonnegative(),
+  delivery: z.number().int().nonnegative(),
+  lines: z.array(
+    z.object({
+      id: z.string(), // line item id
+      quantity: z.number().int().min(1),
+    }),
+  ),
+});
+
 export const RefundSchema = z.object({
   type: z.enum(["PARTIAL", "FULL", "NONE"]),
   amount: PriceSchema.optional(),
@@ -221,6 +236,11 @@ export const RefundSchema = z.object({
   delivery: PriceSchema.optional(),
   sellerComment: z.string().max(250).optional(),
   refundDocument: RefundDocumentSchema.optional(),
+  /**
+   * Refunds of returns from the store by return id, never set for Allegro. `type` and `amount` are then their total,
+   * counted only from DONE by `withStoreRefund`, so a refund that failed does not mark the order as returned.
+   */
+  storeRefunds: z.record(z.string(), StoreRefundSchema).optional(),
 });
 
 export const OrderShipmentSchema = z.object({
@@ -290,6 +310,13 @@ export const OrderSchema = z.object({
   refund: RefundSchema.optional(),
   shipment: OrderShipmentSchema.optional(),
   returnDocumentFilePath: z.string().optional(),
+  /**
+   * When the customer got the parcel, UTC ISO. Written by `saveDeliveryDate` when a return from the store is submitted
+   * and InPost tracking knows the date. Missing means unknown, and the send date counts instead.
+   */
+  deliveredAt: z.string().optional(),
+  /** `buyer.email` in lower case, only for searching. Set by `createOrder`; older orders: `npm run backfill-order-emails`. */
+  buyerEmailLower: z.string().optional(),
 });
 
 export const AllegroOrderItemSchema = z.object({
@@ -382,6 +409,7 @@ export type OrderWithId = Order & { id: string };
 export type AllegroOrder = z.infer<typeof AllegroOrderSchema>;
 export type OrderPhase = z.infer<typeof OrderPhaseSchema>;
 export type Refund = z.infer<typeof RefundSchema>;
+export type StoreRefund = z.infer<typeof StoreRefundSchema>;
 export type OrderItemType = z.infer<typeof OrderItemSchema>;
 export type AllegroDeliveryData = z.infer<typeof AllegroDeliveryDataSchema>;
 export type OrderDeliveryData = z.infer<typeof OrderDeliveryDataSchema>;

@@ -3,6 +3,7 @@ import {
   assertEmulatorsOnlyWithDemoProject,
   getFirebaseEnv,
   getP24Env,
+  isInpostGlobalConfigured,
   validateAllEnv,
 } from "@/server/env";
 
@@ -98,6 +99,33 @@ describe("env groups", () => {
     expect(problems.some((line) => line.startsWith("core: "))).toBe(true);
     expect(problems.some((line) => line.startsWith("p24: "))).toBe(true);
     expect(problems.some((line) => line.startsWith("gmc: "))).toBe(true);
+  });
+});
+
+describe("InPost Returns API keys (F8)", () => {
+  const names = [
+    "INPOST_GLOBAL_BASE_URL",
+    "INPOST_GLOBAL_CLIENT_ID",
+    "INPOST_GLOBAL_CLIENT_SECRET",
+    "INPOST_GLOBAL_ORGANIZATION_ID",
+  ];
+  const problems = () =>
+    validateAllEnv().filter((line) => line.startsWith("inpostGlobal"));
+
+  it("may all be missing, but a part of them is a problem", () => {
+    setEnv(Object.fromEntries(names.map((name) => [name, undefined])));
+    expect(problems()).toEqual([]);
+    expect(isInpostGlobalConfigured()).toBe(false);
+
+    setEnv({ INPOST_GLOBAL_CLIENT_ID: "secret-id" });
+    expect(problems()).toEqual([
+      "inpostGlobal: INPOST_GLOBAL_BASE_URL, INPOST_GLOBAL_CLIENT_SECRET, INPOST_GLOBAL_ORGANIZATION_ID",
+    ]);
+    expect(isInpostGlobalConfigured()).toBe(false);
+
+    setEnv(Object.fromEntries(names.map((name) => [name, "value"])));
+    expect(problems()).toEqual([]);
+    expect(isInpostGlobalConfigured()).toBe(true);
   });
 });
 

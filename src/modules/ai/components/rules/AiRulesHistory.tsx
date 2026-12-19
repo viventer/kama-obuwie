@@ -229,7 +229,7 @@ export function AiRulesHistory({
           </SheetDescription>
         </SheetHeader>
         <div
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-6 pb-6"
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto scrollbar scrollbar-track-transparent scrollbar-thumb-secondary px-6 pb-6"
           aria-busy={waiting || pending}
         >
           {error ? (

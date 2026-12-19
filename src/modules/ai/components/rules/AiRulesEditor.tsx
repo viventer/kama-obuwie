@@ -64,7 +64,7 @@ import {
 } from "./rulesText";
 
 const TEXTAREA =
-  "field-sizing-fixed min-h-28 resize-y text-[0.8125rem] leading-5 md:text-[0.8125rem] aria-invalid:border-input aria-invalid:ring-ring/50 dark:aria-invalid:ring-ring/50";
+  "scrollbar scrollbar-track-transparent scrollbar-thumb-secondary field-sizing-fixed min-h-28 resize-y text-[0.8125rem] leading-5 md:text-[0.8125rem] aria-invalid:border-input aria-invalid:ring-ring/50 dark:aria-invalid:ring-ring/50";
 
 /**
  * `* { font-family: "Ubuntu" }` in globals.css sits outside every layer, so it
@@ -239,7 +239,7 @@ function FixedRules({ fixed }: { fixed: AiRulesPageView["fixed"] }) {
         {fixed.map((task) => (
           <div key={task.name}>
             <h3 className="mb-1.5 text-[0.8125rem] font-medium">{task.name}</h3>
-            <div className="max-h-88 overflow-auto rounded-xs bg-muted p-3 font-mono text-xs leading-tight whitespace-pre-wrap text-muted-foreground">
+            <div className="max-h-88 overflow-auto scrollbar scrollbar-track-transparent scrollbar-thumb-secondary rounded-xs bg-muted p-3 font-mono text-xs leading-tight whitespace-pre-wrap text-muted-foreground">
               {task.text.split(/(‹zasady: [^›]+›)/g).map((part, index) =>
                 part.startsWith("‹zasady:") ? (
                   <span

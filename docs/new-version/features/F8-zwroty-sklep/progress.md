@@ -5,7 +5,7 @@ State on 2026-12-19. Wave 0 is written, its operations throw "Not implemented". 
 ## Blocked by
 
 1. ~~InPost access~~ confirmed on the stage environment on 2026-12-19, see below. The owner knows the price of a return and does not want to ask InPost anything more. Production keys are a separate step before the deployment.
-2. ~~DevBucket migration~~ finished, `main` merged into the F8 branch on 2026-12-19. One F8 stack through `devbucket`, never `scripts/dev-stack.sh`. No Allegro sandbox tests until the owner confirms that Allegro is connected again on `main-dev`.
+2. ~~DevBucket migration~~ finished, `main` merged into the F8 branch on 2026-12-19. One F8 stack through `devbucket`, never `scripts/dev-stack.sh`.
 3. ~~The owner's approval of the start~~ given on 2026-12-19, valid once the migration is finished (spec §12).
 
 ## Plan refresh: what differs from implementation.md (2026-12-11)
@@ -70,13 +70,13 @@ Questions for the lawyer:
 - The job at 12:00, 14:00 and 16:00 reads the result of P24 refunds that have waited over an hour (`checkPendingRefunds`). It only reads and never sends money.
 - The customer form shows delivery in the sum when the rest of the order was already reported, as in mockup D. The refund itself follows `suggestRefund`.
 
-## Coming from outside: `fix/stock-oversell` (5e3c4a74)
+## Stock fix from `main` (63ee97cc)
 
-Not in `main` yet. Do not merge it until the orchestrator says it is there. Keep its new behaviour when resolving conflicts:
+Being merged on `feature/F8-fundament-r1`, with main's behaviour kept: `changeAvailability(actor, { items, salesChannel })` serves returns only, and `createOrder` takes the stock in its transaction (F8 writes come after `takeStock`). The per-item stock report (R1, M5) goes on top of it. After the merge run the returns and checkout tests.
 
-- `changeAvailability(actor, { items, salesChannel })` loses `eventType` and serves returns only. `syncOffersAvailabilityInternal` goes away.
-- `createOrder` saves the order and takes the stock in one transaction. `takeStock` only reads before its first write, so every F8 write in `createOrder` comes after it.
-- Our return code moved to `returns/server/allegroReturns.ts`: remove `eventType: "return"` there. The per-item stock report (R1, M5) has to be re-applied in `returnStock` and `returnItem`.
+## Stack rules since 2026-12-19
+
+At most two worktree stacks next to `main`. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. The Allegro sandbox works: only own test offers, no bulk operations.
 
 ## Parts
 

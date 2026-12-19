@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as openOrderRoute } from "@/app/api/returns/order/route";
+import type { StoreRefund } from "@/modules/orders/schemas";
+import { createOrder, saveStoreRefund } from "@/modules/orders/server/service";
+import {
+  getCustomerOrders,
+  getCustomerReturn,
+  getReturnCard,
+  getReturnsList,
+} from "@/modules/returns/server/queries";
+import { changeReturn } from "@/modules/returns/server/return-document";
+import { openSession } from "@/modules/returns/server/session";
+import { readOrder } from "../../drivers/orders";
+import { buildOrder } from "../../fixtures/order";
+import { buildMockupReturns } from "../../fixtures/returns";
+import { seedOrder, seedStoreReturn } from "../../fixtures/seed";
+import { isolateTests } from "../../support/intTests";
+import { callRoute, type RouteHandler } from "../../support/route";
+import { asAnonymous } from "../../support/session";
+
+isolateTests();
+
+const panelUser = { kind: "user", userId: "u1", role: "VERIFIED" } as const;
+
+async function seedMockups() {
+  const { orders, returns } = buildMockupReturns();
+  await Promise.all([
+    ...orders.map((order) =>
+      seedOrder(order as Parameters<typeof seedOrder>[0]),
+    ),
+    ...returns.map((item) => seedStoreReturn(JSON.parse(JSON.stringify(item)))),
+  ]);
+  return { orders, returns };
+}
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("orders", () => {
+  it("every new order gets the e-mail in lower case, the typed one stays", async () => {
+    const order = buildOrder("COD");
+    const id = await createOrder({
+      ...order,
+      buyer: { ...order.buyer, email: "Jan.Kowalski@Test.local" },
+    });
+    expect(await readOrder(id)).toMatchObject({
+      buyerEmailLower: "jan.kowalski@test.local",
+      buyer: { email: "Jan.Kowalski@Test.local" },
+    });
+  });
+
+  it("two returns of one order at the same time cannot pay back more than the payment", async () => {
+    const id = await seedOrder(buildOrder("COD")); // 199.00
+    const refund = (amount: number): StoreRefund => ({
+      status: "PENDING",
+      amount,
+      delivery: 0,
+      lines: [{ id: "x", quantity: 1 }],
+    });
+    const results = await Promise.allSettled([
+      saveStoreRefund(id, "r1", refund(15000)),
+      saveStoreRefund(id, "r2", refund(15000)),
+    ]);
+    expect(results.map(({ status }) => status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    // Nothing is confirmed, so the order is not marked as returned.
+    expect((await readOrder(id))?.refund?.type).toBe("NONE");
+  });
+});
+
+it("two decisions at the same time: one wins, the other gets CONFLICT", async () => {
+  await seedMockups();
+  const start = () =>
+    changeReturn("demo-return-B4TRW94", () => ({ status: "REFUND_PENDING" }));
+  const results = await Promise.allSettled([start(), start()]);
+  expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(
+    1,
+  );
+  expect(results.find(({ status }) => status === "rejected")).toMatchObject({
+    reason: { code: "CONFLICT" },
+  });
+});
+
+describe("panel", () => {
+  it("shows store returns also when Allegro does not answer", async () => {
+    const { returns } = await seedMockups();
+    // No Allegro account is connected here.
+    const list = await getReturnsList(panelUser);
+    expect(list.allegroFailed).toBe(true);
+    expect(list.rows).toHaveLength(returns.length);
+    expect(list.rows.find(({ number }) => number === "F6XPU88")).toMatchObject({
+      status: "DONE",
+      problem: "STOCK",
+      amount: 19999,
+    });
+  });
+
+  it("the card of the rest of an order knows the earlier refund and suggests the delivery", async () => {
+    await seedMockups();
+    const card = await getReturnCard(panelUser, "demo-return-S7PAR56-2");
+    expect(card.order).toMatchObject({ delivery: 999, maxRefund: 2998 });
+    expect(
+      card.lines.map(({ lineItemId, declared, refunded }) => [
+        lineItemId,
+        declared,
+        refunded,
+      ]),
+    ).toEqual([
+      ["s1", 0, 1],
+      ["s2", 1, 0],
+    ]);
+  });
+});
+
+describe("customer's form", () => {
+  const post = (body: unknown, ip = "10.0.0.1") =>
+    callRoute(openOrderRoute as RouteHandler, {
+      method: "POST",
+      path: "/api/returns/order",
+      headers: { "x-fah-client-ip": ip },
+      body,
+    });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("shows only the orders of the session, without private data", async () => {
+    await seedMockups();
+    await asAnonymous(async () => {
+      expect(await getCustomerOrders()).toBeNull();
+      await openSession({
+        email: "tomasz.zielinski@example.com",
+        orderIds: ["demo-order-H9DQS64"],
+      });
+      const orders = await getCustomerOrders();
+      expect(orders?.map(({ number }) => number)).toEqual(["H9DQS64"]);
+      // The account number and the phone stay in the panel.
+      expect(JSON.stringify(orders)).not.toMatch(/46999900|600100202/);
+      expect(await getCustomerReturn("demo-return-B4TRW94")).toBeNull();
+      const own = await getCustomerReturn("demo-return-H9DQS64");
+      expect(own?.orderNumber).toBe("H9DQS64");
+    });
+  });
+
+  it("is closed without the InPost keys and limits the tries per e-mail and per IP address", async () => {
+    const body = (email: string) => ({ orderNumber: "K7M-PX24", email });
+    expect((await post(body("a@example.com"))).status).toBe(404);
+
+    for (const name of ["BASE_URL", "CLIENT_ID", "CLIENT_SECRET"]) {
+      vi.stubEnv(`INPOST_GLOBAL_${name}`, "test");
+    }
+    vi.stubEnv("INPOST_GLOBAL_ORGANIZATION_ID", "test");
+    expect((await post({ orderNumber: "1", email: "x" })).status).toBe(400);
+
+    // Another address each time: the typed e-mail alone has to stop it, whatever the case of its letters.
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const email = i % 2 ? "Victim@example.com" : "victim@example.com";
+      statuses.push((await post(body(email), `10.0.1.${i}`)).status);
+    }
+    expect(statuses.slice(0, 5)).not.toContain(429);
+    expect(statuses[5]).toBe(429);
+
+    const perIp: number[] = [];
+    for (let i = 0; i < 31; i += 1) {
+      perIp.push((await post(body(`u${i}@example.com`), "10.0.2.1")).status);
+    }
+    expect(perIp.indexOf(429)).toBe(30);
+  });
+});

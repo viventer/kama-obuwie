@@ -4,6 +4,7 @@ export type ErrorCode =
   | "INVALID"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "LIMIT"
   | "EXTERNAL";
 
 /** An expected failure. The message is shown to the user, so it is in Polish and holds no internal details. */

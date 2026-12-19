@@ -132,6 +132,13 @@ Route handler powstaje tylko dla: gościa w sklepie, webhooka, OAuth i zadania Q
 
 Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts`): ciało `{ message }`, status z kodu `AppError`, reszta to log i 500. Trasy zadań QStash tego nie robią: odpowiadają zawsze 500, żeby QStash ponowił zadanie.
 
+### Returns from the store (F8)
+
+- **A guest without an account** proves an order with its number and e-mail, or with a link from an e-mail. `openSession` (`returns/server/session.ts`) then keeps the allowed order ids in Redis under a cookie. Queries and services of the form take orders only from `readSession`, and `server/customer-view.ts` picks every field that leaves the server.
+- **Change a store return only with `changeReturn`** (`returns/server/return-document.ts`): one transaction, the allowed changes of status from `returns/status.ts`, and the history. It is also what stops a second click.
+- **Money:** `changeReturn`, then `saveStoreRefund` in `orders` as the reservation (the sum of refunds cannot exceed the payment), then P24. The order keeps every store refund in `refund.storeRefunds`, and its `type` and `amount` count only the confirmed ones.
+- The form routes use `returnFormRoute` (404 without the InPost keys) and `limitFormUse`. A refused limit is `AppError("LIMIT")`, 429.
+
 ## Odczyt
 
 - Strona panelu woła `requirePageUser()` przed odczytem danych, potem `queries`. Layout nie wystarcza: renderuje się równolegle ze stroną.

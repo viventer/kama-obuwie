@@ -7,6 +7,7 @@ const STATUS: Record<ErrorCode, number> = {
   INVALID: 400,
   NOT_FOUND: 400,
   CONFLICT: 409,
+  LIMIT: 429,
   EXTERNAL: 503,
 };
 

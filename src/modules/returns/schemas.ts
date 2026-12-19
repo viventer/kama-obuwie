@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { RefundSchema } from "@/modules/orders/schemas";
+import { isValidBankAccount, normalizeBankAccount } from "./bank-account";
 import type { RefundMethod } from "./refund-method";
+import {
+  type ReturnProblem,
+  ReturnProblemSchema,
+  type StoreReturnStatus,
+  StoreReturnStatusSchema,
+} from "./status";
 
 const returnStatusSchema = z.enum([
   "CREATED",
@@ -172,11 +179,447 @@ export type RefundResult = {
 export type ReturnWithOrder = AllegroReturn & {
   order: {
     id: string;
+    buyerName: string | null;
     refundMethod: RefundMethod;
     offers: {
       allegroId: string | null;
+      size: string | null;
       thumbnail: string;
       signature: string;
     }[];
   } | null;
+};
+
+// --- Returns from the store (F8). Amounts are whole grosze, dates are UTC ISO strings. ---
+
+export const CUSTOMER_REASON_LABELS = {
+  TOO_SMALL: "Za małe",
+  TOO_LARGE: "Za duże",
+  NOT_AS_EXPECTED: "Wyglądają inaczej, niż się spodziewałem(-am)",
+  DONT_LIKE_IT: "Nie podobają mi się",
+  ORDERED_FOR_COMPARISON: "Zamówione do porównania",
+  MISTAKE: "Zamówione przez pomyłkę",
+  DIFFERENT: "Przyszły inne buty",
+  DAMAGED: "Uszkodzone lub z wadą",
+  OVERDUE_DELIVERY: "Dostawa trwała za długo",
+  OTHER: "Inny powód",
+  NONE: "Nie chcę podawać",
+} as const;
+
+export type CustomerReason = keyof typeof CUSTOMER_REASON_LABELS;
+
+const CustomerReasonSchema = z.enum(
+  Object.keys(CUSTOMER_REASON_LABELS) as [CustomerReason, ...CustomerReason[]],
+);
+
+export const REJECTION_REASON_LABELS = {
+  NOT_OUR_SHOES: "To nie są nasze buty",
+  EMPTY_PARCEL: "Pusta albo niekompletna paczka",
+  DAMAGED_OR_WORN: "Buty uszkodzone lub noszone",
+  OTHER_ORDER: "Zwrot zgłoszony do innego zamówienia",
+  OTHER: "Inny powód",
+} as const;
+
+export type RejectionReason = keyof typeof REJECTION_REASON_LABELS;
+
+const RejectionReasonSchema = z.enum(
+  Object.keys(REJECTION_REASON_LABELS) as [
+    RejectionReason,
+    ...RejectionReason[],
+  ],
+);
+
+/** Nothing to send back (spec §3.5), so the e-mail does not ask what to do with the parcel. */
+export const asksAboutParcel = (reason: RejectionReason): boolean =>
+  reason !== "EMPTY_PARCEL" && reason !== "OTHER_ORDER";
+
+const grosze = z.number().int().nonnegative();
+const isoDate = z.iso.datetime({ offset: true });
+const quantity = z.number().int().min(1);
+
+const StoreReturnItemSchema = z.object({
+  /** `lineItems[].id` of the order. One entry per line. */
+  lineItemId: z.string().min(1),
+  quantity,
+  reason: CustomerReasonSchema,
+});
+
+/** One code from InPost. A new code adds a parcel, the old one stays and is tracked too (spec §3.7). */
+const ReturnParcelSchema = z.object({
+  shipmentId: z.string().min(1),
+  /** The 10-digit `dropOffCode`. */
+  code: z.string().min(1),
+  trackingNumber: z.string().min(1),
+  /** The date InPost answered with, not the one we asked for. */
+  expiresAt: isoDate,
+  createdAt: isoDate,
+  sentAt: isoDate.optional(),
+  deliveredAt: isoDate.optional(),
+});
+
+const HistoryActorSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("USER"), userId: z.string(), name: z.string() }),
+  z.object({ kind: z.enum(["CUSTOMER", "SYSTEM"]) }),
+]);
+
+const HistoryEntrySchema = z.object({
+  at: isoDate,
+  by: HistoryActorSchema,
+  status: StoreReturnStatusSchema,
+  /** In Polish, for the panel. Never an account number. */
+  text: z.string().min(1),
+});
+
+/** A line that came back. The employee can add one the customer did not declare. */
+const ReturnedLineSchema = z.object({
+  lineItemId: z.string().min(1),
+  quantity,
+  /** How many go back on stock, at most `quantity`. It does not change the amount. */
+  restock: z.number().int().min(0),
+});
+
+/** One request to P24, saved before it is sent. P24 limits: requestId 45 characters, refundsUuid 35. */
+const RefundAttemptSchema = z.object({
+  requestId: z.string().min(1).max(45),
+  refundsUuid: z.string().min(1).max(35),
+  startedAt: isoDate,
+});
+
+const StoreReturnRefundSchema = z.object({
+  method: z.enum(["P24", "TRANSFER"]),
+  /** What the customer gets. Lower than products + delivery when the employee changed it. */
+  amount: grosze,
+  products: grosze,
+  delivery: grosze,
+  /** Why the amount was changed. The customer sees it. */
+  changeReason: z.string().optional(),
+  lines: z.array(ReturnedLineSchema).min(1),
+  status: z.enum(["PENDING", "UNKNOWN", "REFUSED", "DONE"]),
+  /** Why P24 refused, in Polish. */
+  refusal: z.string().optional(),
+  /** Newest last. Empty for a transfer. */
+  attempts: z.array(RefundAttemptSchema),
+  /** `refundsUuid` of every attempt, to find the return of a P24 notification. */
+  refundsUuids: z.array(z.string()),
+  refundedAt: isoDate.optional(),
+});
+
+/** A document of the `returns` collection: returns from the store only, Allegro is read from its API. */
+export const StoreReturnSchema = z.object({
+  id: z.string().optional(),
+  orderId: z.string().min(1),
+  orderNumber: z.string().min(1),
+  customer: z.object({
+    email: z.email(),
+    name: z.string().min(1),
+    phoneNumber: z.string().nullable(),
+  }),
+  items: z.array(StoreReturnItemSchema).min(1),
+  description: z.string().max(500).optional(),
+  status: StoreReturnStatusSchema,
+  problem: ReturnProblemSchema.nullable(),
+  statusChangedAt: isoDate,
+  createdAt: isoDate,
+  history: z.array(HistoryEntrySchema).min(1),
+  /** Newest last. Empty until InPost gives the first code. */
+  inpost: z.array(ReturnParcelSchema),
+  /** Cash on delivery only. Deleted 30 days after the refund. Never in logs, history or e-mails. */
+  bankAccount: z
+    .object({
+      number: z.string().refine(isValidBankAccount),
+      owner: z.string().min(1),
+    })
+    .optional(),
+  hold: z.object({ text: z.string().min(1), at: isoDate }).optional(),
+  rejection: z
+    .object({
+      reason: RejectionReasonSchema,
+      message: z.string().min(1),
+      at: isoDate,
+    })
+    .optional(),
+  refund: StoreReturnRefundSchema.optional(),
+  /** Set before the stock is changed, so a second click cannot restore it twice. */
+  stockRestoreStartedAt: isoDate.optional(),
+  stockRestoredAt: isoDate.optional(),
+  refundDocument: z.object({ filePath: z.string().min(1) }).optional(),
+  refundEmailSentAt: isoDate.optional(),
+});
+
+export type StoreReturn = z.infer<typeof StoreReturnSchema>;
+export type StoredStoreReturn = StoreReturn & { id: string };
+export type ReturnParcel = z.infer<typeof ReturnParcelSchema>;
+export type ReturnedLine = z.infer<typeof ReturnedLineSchema>;
+export type HistoryActor = z.infer<typeof HistoryActorSchema>;
+export type HistoryEntry = z.infer<typeof HistoryEntrySchema>;
+
+// Inputs of the store guest.
+
+/** Case, spaces and dashes do not matter: "k7m-px24" is K7MPX24. */
+const OrderNumberSchema = z
+  .string()
+  .max(20)
+  .transform((value) => value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+  .pipe(z.string().length(7));
+
+const CustomerEmailSchema = z
+  .string()
+  .max(254)
+  .transform((value) => value.trim().toLowerCase())
+  .pipe(z.email());
+
+export const OpenOrderSchema = z.object({
+  orderNumber: OrderNumberSchema,
+  email: CustomerEmailSchema,
+});
+
+export const RequestLinkSchema = z.object({ email: CustomerEmailSchema });
+
+export const OpenLinkSchema = z.object({ token: z.string().min(20).max(200) });
+
+export const SubmitReturnSchema = z.object({
+  orderId: z.string().min(1).max(128),
+  items: z
+    .array(StoreReturnItemSchema)
+    .min(1)
+    .max(100)
+    .refine(
+      (items) =>
+        new Set(items.map(({ lineItemId }) => lineItemId)).size ===
+        items.length,
+    ),
+  description: z.string().trim().max(500).optional(),
+  /** Required for cash on delivery and refused for other orders. The service checks it. */
+  bankAccount: z
+    .object({
+      number: z
+        .string()
+        .max(60)
+        .transform(normalizeBankAccount)
+        .refine(isValidBankAccount),
+      owner: z.string().trim().min(3).max(100),
+    })
+    .optional(),
+});
+
+// Inputs of the panel.
+
+export const ReturnIdSchema = z.object({ returnId: z.string().min(1) });
+
+/** "Mam tę paczkę u siebie": required while InPost has not reported the parcel as delivered. */
+const parcelAtHand = z.boolean();
+
+export const ApproveReturnSchema = ReturnIdSchema.extend({
+  parcelAtHand,
+  lines: z
+    .array(
+      ReturnedLineSchema.refine(({ quantity, restock }) => restock <= quantity),
+    )
+    .min(1)
+    .refine(
+      (lines) =>
+        new Set(lines.map(({ lineItemId }) => lineItemId)).size ===
+        lines.length,
+    ),
+  /** The amount shown on the button, in grosze. */
+  amount: z.number().int().positive(),
+  /** Required when `amount` is not the suggested one. The service compares them. */
+  changeReason: z.string().trim().min(3).max(200).optional(),
+});
+
+export const HoldReturnSchema = ReturnIdSchema.extend({
+  parcelAtHand,
+  text: z.string().trim().min(3).max(300),
+});
+
+export const RejectReturnSchema = ReturnIdSchema.extend({
+  parcelAtHand,
+  reason: RejectionReasonSchema,
+  message: z.string().trim().min(3).max(300),
+});
+
+export const SettleRefundSchema = ReturnIdSchema.extend({
+  /** What the employee saw in the P24 panel. */
+  refunded: z.boolean(),
+});
+
+export const RetryStepSchema = ReturnIdSchema.extend({
+  step: z.enum(["STOCK", "DOCUMENT", "EMAIL"]),
+});
+
+export type OpenOrder = z.infer<typeof OpenOrderSchema>;
+export type RequestLink = z.infer<typeof RequestLinkSchema>;
+export type OpenLink = z.infer<typeof OpenLinkSchema>;
+export type SubmitReturn = z.infer<typeof SubmitReturnSchema>;
+export type ApproveReturn = z.infer<typeof ApproveReturnSchema>;
+export type HoldReturn = z.infer<typeof HoldReturnSchema>;
+export type RejectReturn = z.infer<typeof RejectReturnSchema>;
+export type SettleRefund = z.infer<typeof SettleRefundSchema>;
+export type RetryStep = z.infer<typeof RetryStepSchema>;
+
+/** The result of every panel operation on a store return. The card reads the rest again. */
+export type ReturnOperationResult = {
+  status: StoreReturnStatus;
+  /** In Polish: what failed after the change was saved. */
+  warnings: string[];
+};
+
+// What the screens read.
+
+/** What the customer sees about shoes that were already reported. */
+export type ReportedState =
+  | "CODE"
+  | "NO_CODE"
+  | "EXPIRED"
+  | "IN_PROGRESS"
+  | "REFUNDED"
+  | "REJECTED";
+
+export type CustomerReportedItem = {
+  returnId: string;
+  quantity: number;
+  state: ReportedState;
+  /** The day of the report, of the refund or of the rejection. */
+  date: string;
+  /** Only for CODE and EXPIRED. */
+  codeExpiresAt: string | null;
+};
+
+/** Why nothing from the order can be returned, or null when something can. */
+export type OrderRefusal =
+  | "NOT_SENT"
+  | "CANCELLED"
+  | "TOO_LATE"
+  | "ALL_REPORTED";
+
+/** An order in the customer's form. It holds no address, phone or note: only what the screens show. */
+export type CustomerOrder = {
+  id: string;
+  number: string;
+  /** Proposed as the account owner. */
+  customerName: string;
+  email: string;
+  /** Null when only the send date is known. */
+  deliveredAt: string | null;
+  /** The last day of the 30 days from the page, null before sending. */
+  returnUntil: string | null;
+  cashOnDelivery: boolean;
+  /** Paid for delivery, in grosze. */
+  delivery: number;
+  refusal: OrderRefusal | null;
+  items: {
+    lineItemId: string;
+    name: string;
+    size: string | null;
+    thumbnail: string;
+    /** Of one pair, in grosze. */
+    price: number;
+    ordered: number;
+    /** How many can still be reported. */
+    available: number;
+    /** How many the shop has already paid back. The refund suggestion needs it. */
+    refunded: number;
+    reported: CustomerReportedItem[];
+  }[];
+};
+
+/** The screen after submitting, also opened with "Pokaż kod". */
+export type CustomerReturn = {
+  id: string;
+  orderNumber: string;
+  email: string;
+  /** Null while InPost has not given the code. */
+  code: string | null;
+  codeExpiresAt: string | null;
+  items: {
+    name: string;
+    size: string | null;
+    quantity: number;
+    /** Of the whole line, in grosze. */
+    value: number;
+  }[];
+  products: number;
+  delivery: number;
+};
+
+/** A reason the row is in "Do zrobienia", also for a finished return with a missing step. */
+export type ReturnRowProblem = ReturnProblem | "STOCK" | "DOCUMENT" | "EMAIL";
+
+type ReturnRowBase = {
+  id: string;
+  /** Our order number, or the Allegro reference number. */
+  number: string;
+  customer: {
+    name: string | null;
+    email: string;
+    login: string | null;
+    phoneNumber: string | null;
+  };
+  items: {
+    name: string;
+    size: string | null;
+    thumbnail: string | null;
+    quantity: number;
+    /** In Polish. */
+    reason: string | null;
+  }[];
+  /** In grosze: the refund, or its suggestion. */
+  amount: number;
+  payment: "P24" | "COD" | "ALLEGRO";
+  status: StoreReturnStatus;
+  problem: ReturnRowProblem | null;
+  /** Extra text under the status, in Polish. */
+  detail: string | null;
+  /** Of the newest parcel, for the search. */
+  code: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
+  /** When the return got its status, as far as we know. */
+  statusChangedAt: string;
+};
+
+/** One row of the panel table, for both sources. */
+export type ReturnRow =
+  | (ReturnRowBase & { source: "SHOP" })
+  | (ReturnRowBase & { source: "ALLEGRO"; allegroReturn: ReturnWithOrder });
+
+export type ReturnsList = {
+  /** Newest first. */
+  rows: ReturnRow[];
+  /** Allegro did not answer: only store returns are in `rows`. */
+  allegroFailed: boolean;
+  /** The last refresh of parcel statuses. */
+  refreshedAt: string | null;
+};
+
+/** Everything the panel card shows. Amounts are suggested by `suggestRefund` from `lines` and `order.delivery`. */
+export type ReturnCard = {
+  return: StoredStoreReturn;
+  order: {
+    id: string;
+    payment: "P24" | "COD";
+    delivery: number;
+    /** Most that can still be paid back for this order. */
+    maxRefund: number;
+    deliveredAt: string | null;
+    sentAt: string | null;
+  };
+  /** Days between the 30-day deadline and the report. 0 when it was in time. */
+  daysLate: number;
+  /** Every line of the order, also the ones the customer did not declare. */
+  lines: {
+    lineItemId: string;
+    name: string;
+    size: string | null;
+    thumbnail: string;
+    /** Of one pair, in grosze. */
+    price: number;
+    ordered: number;
+    declared: number;
+    reason: CustomerReason | null;
+    /** Already paid back in other returns of this order. */
+    refunded: number;
+    refundedAt: string | null;
+  }[];
 };

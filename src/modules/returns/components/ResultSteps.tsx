@@ -40,8 +40,8 @@ const ICONS: Record<
 export type ResultStep = {
   key: string;
   state: StepState;
-  text: string;
-  /** "Ponów" or "Pobierz". */
+  text: ReactNode;
+  /** "Ponów", "Pobierz" or "Sprawdzone". */
   action?: ReactNode;
 };
 
@@ -52,7 +52,10 @@ export default function ResultSteps({ steps }: { steps: ResultStep[] }) {
       {steps.map(({ key, state, text, action }) => {
         const { Icon, label, className } = ICONS[state];
         return (
-          <li key={key} className="flex min-h-11 items-center gap-3 px-3 py-1">
+          <li
+            key={key}
+            className="flex min-h-13 items-center gap-3 px-3 py-1.5"
+          >
             <Icon
               role="img"
               aria-label={label}

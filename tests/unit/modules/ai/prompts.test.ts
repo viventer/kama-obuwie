@@ -43,6 +43,8 @@ describe("prompt guard", () => {
           : "save the prompt";
       }
     };
+    if (typeof testTask.system !== "string")
+      throw new Error("The test task has a constant system");
     const changed = { ...testTask, system: `${testTask.system} Krócej.` };
     const raised = { ...changed, version: 2 };
     try {

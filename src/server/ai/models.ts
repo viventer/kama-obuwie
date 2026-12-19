@@ -1,7 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
-import { buildTaskMessage } from "./task";
+import { buildTaskMessage, rulesAtLimit } from "./task";
 import type { AiCorrection, AiTask } from "./types";
 
 /**
@@ -124,7 +124,8 @@ export function estimateCost<Input>(
   if (config.kind === "image" || task.kind === "image")
     throw new Error(`AI task ${task.id} has a model of another kind`);
 
-  const message = buildTaskMessage(task, input, correction);
+  // The rules of the panel are read only by the worker: the estimate counts every field at its limit.
+  const message = buildTaskMessage(task, input, correction, rulesAtLimit(task));
   // The AI SDK sends this schema with the prompt, in the same form.
   const schema = z.toJSONSchema(task.output(input), {
     target: "draft-7",

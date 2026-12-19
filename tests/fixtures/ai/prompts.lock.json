@@ -4,51 +4,51 @@
     "sha256": "ec23f6e59f152886645b57f077f50b5627238ac44e0ebb28f40462b63ed2d7d8"
   },
   "F2.parameters": {
-    "version": 2,
+    "version": 3,
     "sha256": "c7cbd46abcd545fc1cd44b6a8f7bdb492a21bf08ac5d64bc5383176e31c8e358"
   },
   "F3.titles": {
-    "version": 3,
-    "sha256": "d5f50d1a60162ce94c8f042ecc6c2d6d35cc537b8ae2b2eff7e14086f6352cd9"
+    "version": 5,
+    "sha256": "dceb94ff29ef819cad6eca737f85f9381598a723b73cc776c6f21fe8bdd85e98"
   },
   "F4.sales": {
-    "version": 6,
+    "version": 7,
     "sha256": "83d080fd7ab34e1392a79af98c6485477a32d13543459cbe541df4f5c2b7eac5"
   },
   "F4.advantages": {
-    "version": 6,
+    "version": 7,
     "sha256": "2086379f9b7c8500c3f9f21f7a8ff510aae1edee9a6aa74f9f62c7368413b048"
   },
   "F4.own": {
-    "version": 6,
+    "version": 7,
     "sha256": "12ee169cbdd6758866bf75f0c8ba92795f9f43dc41b6500239cd578c62b21cf6"
   },
   "F4.rewrite": {
-    "version": 6,
+    "version": 7,
     "sha256": "17ddcbccacab355cfc39cfba327210d19b3a3102f3f168c4d9e4cfb4b1424447"
   },
   "F4.specification": {
-    "version": 1,
+    "version": 2,
     "sha256": "e3ec85c9e0d36a5eec4289133ddca3c237828455aeaa7548fa413568ba217466"
   },
   "F5.thumbnail": {
-    "version": 2,
-    "sha256": "c92cf1963250ec13bd0889c64feb01630dbc0871c40f06ad8edede7b17a5b360"
+    "version": 3,
+    "sha256": "d000250edcb503ce5eacd39bcfb2ffa614074c5c6bdcc181225c2165558250b4"
   },
   "F5.inUse": {
-    "version": 2,
-    "sha256": "fb30bb0e734388df55f58aedf3d6cc96179130b502c9215b23b64622875098dc"
+    "version": 3,
+    "sha256": "c0e392b7e2e07db48bb5bb1b9130cd4466340e9fa98b13d98de5ea310ef2e302"
   },
   "F5.sameShot": {
-    "version": 2,
-    "sha256": "35d7e619cb0027ccf0247d344136908941d38c01fc204025ffd4385074041352"
+    "version": 3,
+    "sha256": "a03f388d84f6581d8bcd94764f46a3e9a08abdbe7e1b83eff6f09553001b0145"
   },
   "F5.scenes": {
-    "version": 2,
-    "sha256": "9a31eae10990e8922f249feca82a474397cff3ff55dd50e227a613d63df4ca05"
+    "version": 4,
+    "sha256": "e62487a0da9be78ccc4e775e56b315d8f6a414bb98d3793d4f64a9ec4d8efdd1"
   },
   "F4.questions": {
-    "version": 2,
+    "version": 3,
     "sha256": "174269729e13e181fcb582fa1e58f8313481835485a6a855a7440b0a1d34f956"
   }
 }

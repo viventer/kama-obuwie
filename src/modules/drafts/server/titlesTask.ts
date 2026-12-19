@@ -4,8 +4,12 @@ import { defineAiTask } from "@/server/ai/task";
 import { untrusted } from "@/server/ai/untrusted";
 import { type TitlesInput, titlesOutput } from "../titlesProposal";
 
-/** Rules the owner changes (F12): style, words, examples. Nothing here may repeat or soften a fixed rule. */
-export const TITLES_RULES = `
+/**
+ * The initial value of the field "Tytuły" of "Ustawienia › Zasady AI" (F12): style, words, examples. Nothing here may
+ * repeat or soften a fixed rule. Only an initial value and the state of the prompt tests: in production, after the
+ * first save of the area in the panel, the panel decides and a change here changes nothing.
+ */
+export const TITLES_DEFAULT_RULES = `
 - Budowa: RODZAJ BUTA I DLA KOGO wielkimi literami (2–4 słowa, np. „KAPCIE MĘSKIE”), potem inne nazwy tego buta, potem cechy, na końcu przeznaczenie (np. „Na Prezent”, „Do Szkoły”), pora roku albo styl. Reszta tytułu zwykłymi literami, każde słowo może zaczynać się wielką.
 - Najważniejsze słowa, po których kupujący szukają buta, są na początku.
 - Tytuł to ciąg słów kluczowych bez przecinków i kropek, a nie zdanie.
@@ -31,7 +35,7 @@ Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem 
 
 Reguły stałe:
 - Podaj 8 różnych tytułów, od najlepszego.
-- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Tytuł poza granicami jest bezużyteczny. Nie licz znaków po kolei: tytuł w granicach ma zwykle 8–10 słów, jak przykłady.
+- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Tytuł poza granicami jest bezużyteczny. Nie licz znaków po kolei: tytuł w granicach ma zwykle 8–10 słów.
 - Tylko litery polskiego alfabetu i spacje, w razie potrzeby łącznik. Bez cyfr, rozmiarów, cen, kodów, emotikonów i znaków ozdobnych.
 - Regulamin Allegro zakazuje w tytule haseł reklamowych i informacji o cenie: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit, bestseller, super cena i podobnych. Nie pisz też o wysyłce, dostawie ani fakturze.
 - Materiał (także zamsz i nubuk), ocieplenie, wodoodporność i nieprzemakalność, właściwości zdrowotne, ortopedyczne i antypoślizgowe oraz polskie pochodzenie podajesz tylko wtedy, gdy są w danych buta, w tytule innego koloru tego modelu albo w poleceniu użytkownika. Nigdy na podstawie zdjęcia ani podobnych tytułów. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
@@ -43,7 +47,7 @@ Reguły stałe:
 export const titlesTask = defineAiTask({
   id: "F3.titles",
   feature: "F3",
-  version: 3,
+  version: 5,
   model: "titles",
   kind: "text",
   zeroDataRetention: false,
@@ -52,7 +56,17 @@ export const titlesTask = defineAiTask({
   // mostly counting characters, which the code checks anyway (F3 tech-notes.md).
   maxOutputTokens: 4000,
   reasoning: "low",
-  system: `${TITLES_FIXED}\n\nZasady sklepu:\n${TITLES_RULES}`,
+  rules: {
+    area: "titles",
+    fields: {
+      titles: {
+        label: "Tytuły",
+        hint: "Budowa tytułu, słowa, przykłady. Długość 60–69 znaków i zakazane słowa pilnuje kod.",
+        default: TITLES_DEFAULT_RULES,
+      },
+    },
+  },
+  system: (rules) => `${TITLES_FIXED}\n\nZasady sklepu:\n${rules.titles}`,
   build: (input: TitlesInput) => ({
     prompt: [
       "Przygotuj tytuły dla tego buta.",

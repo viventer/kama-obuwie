@@ -10,6 +10,7 @@ import { logError } from "@/server/errors";
 import { withoutMessage } from "./errors";
 import { release, settle } from "./limits";
 import { type AiModelConfig, modelOf, tokensCost, toMicroUsd } from "./models";
+import { type LoadedRules, loadRules } from "./rules";
 import type { AiErrorReason, AiProposal, AiUsage } from "./schemas";
 import {
   readImage,
@@ -62,7 +63,7 @@ export async function executeJob(
   const answer = await callModel(job, prepared);
   const cost = costOf(answer, job, modelOf(task));
   await step("ai.writeUsage", jobId, () =>
-    writeUsage(jobId, usageEntry(job, task, answer, cost, startedAt)),
+    writeUsage(jobId, usageEntry(job, prepared, answer, cost, startedAt)),
   );
   await step("ai.settle", jobId, () =>
     settle(job.reservation, toMicroUsd(cost.costUsd)),
@@ -81,6 +82,7 @@ export async function executeJob(
       basedOn: job.fix?.basedOn ?? null,
       taskId: task.id,
       promptVersion: task.version,
+      rulesVersion: prepared.rules?.version ?? null,
       model: usage.model,
       costUsd: cost.costUsd,
       createdBy: job.reservation.actorId,
@@ -97,6 +99,8 @@ type Prepared = {
   images: Uint8Array[];
   /** Image tasks: `size` and `record` of the task, worked out before the call so a throwing task costs nothing. */
   image: { size: AiImageSize; record: unknown } | null;
+  /** The rules of "Zasady AI" read for this call. Null for a task without them. */
+  rules: LoadedRules | null;
 };
 
 /** Everything before the model is called. Null: the field no longer waits for this job. */
@@ -107,10 +111,16 @@ async function prepare(
   const [proposal] = await readProposals([job.subjectKey]);
   if (proposal?.generating?.jobId !== job.jobId) return null;
   if (!task) throw new Error("Unknown AI task");
+  // Read here, so a failed read ends the job as an error before the model is called and frees the reservation
+  // (F12 spec §7.2). Never the defaults instead: nobody would see which rules made the result.
+  const rules = task.rules
+    ? await loadRules(task.rules.area, task.rules.fields)
+    : null;
   const message = buildTaskMessage(
     task,
     job.input,
     correctionOf(job, proposal),
+    rules?.values,
   );
   const images = await Promise.all((message.images ?? []).map(readImage));
   const image =
@@ -121,7 +131,7 @@ async function prepare(
           record: JSON.parse(JSON.stringify(task.record(job.input) ?? null)),
         }
       : null;
-  return { task, message, images, image };
+  return { task, message, images, image, rules };
 }
 
 function correctionOf({ fix }: AiJob, proposal: AiProposal) {
@@ -259,7 +269,7 @@ function costOf(answer: Answer, job: AiJob, config: AiModelConfig): Cost {
 
 function usageEntry(
   { reservation }: AiJob,
-  task: AiTask,
+  { task, rules }: Prepared,
   { outcome, usage, ...answer }: Answer,
   cost: Cost,
   startedAt: number,
@@ -275,6 +285,7 @@ function usageEntry(
     feature: task.feature,
     taskId: task.id,
     promptVersion: task.version,
+    rulesVersion: rules?.version ?? null,
     model: usage?.model ?? modelOf(task).model,
     generationId: usage?.generationId ?? null,
     tokensIn: usage?.tokensIn ?? 0,

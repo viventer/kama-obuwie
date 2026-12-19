@@ -10,7 +10,7 @@ Read this first after a break. Plan: [implementation.md](implementation.md). Coo
 | S1, server (Opus) | `feature/F6-automat-s1` (`285561b9`) | merged |
 | U1, screen (Sonnet) | `feature/F6-automat-u1` (`6974bdcb`) | merged |
 | Review (Opus) | `feature/F6-automat` | done: no blockers, 7 should fix, 8 minor; all fixed but one (below) |
-| Wave 3, running application | – | allowed after wave 2 (orchestrator, 2026-12-19): merge local `main`, then `devbucket status --all`; start one stack only when at most one worktree stack runs, otherwise write to the orchestrator. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. Sandbox: only own `[TEST F6]` offers |
+| Wave 3, running application | `feature/F6-automat` | done, waits for the owner's acceptance |
 
 Must not be switched on before: the `createdAt` fix is on production, and the production trial with an ALLEGRO bundle is confirmed (implementation.md §2).
 
@@ -36,6 +36,15 @@ Must not be switched on before: the `createdAt` fix is on production, and the pr
 - A model with any part in another action is left out whole, because the numbers of its parts can differ between the two lists.
 - `removed` counts only what this run deleted, not the bundles that were gone already.
 - Not fixed from the review (finding 13): rare and harmless, it closes itself at the next check.
+
+## Checked in the running application (2026-12-19)
+
+- All states and windows of the mockup in both themes at 1280 and 390 px, from the fixtures. No console errors.
+- Sandbox, own `[TEST F6]` offers: a night while off does nothing; "Uruchom teraz" with "Anuluj" writes nothing; with "Uruchom" it makes a bundle displayed in the offer; a size ended after the check is left out; a model with all sizes ended fails with its reason, and the next night makes the bundle and closes the problem; a night with nothing new.
+- The check took about 250 ms with 23 active offers and 2 bundles. This says little about production.
+- Found and fixed: after "Uruchom" the page waited up to a minute for the result.
+- Not checked: deleting ALLEGRO bundles (the sandbox has none), the QStash schedule, production scale.
+- Left for the acceptance: 11 `[TEST F6]` offers are active on the sandbox (`7782722370`, `371`, `382`, `383`, `384`, `515`, `7782727118`, `119`, `121`, `122`, `123`). End them after it and delete the bundles made from the new models. Two older bundles, `2943b1df-…` and `e0f13500-…`, are not from this work: they come back whenever their ended offers are active again.
 
 ## Answers of the owner
 

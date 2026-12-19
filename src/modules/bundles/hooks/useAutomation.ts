@@ -42,6 +42,7 @@ export function useAutomation({
   view,
   dialog,
   otherWindowOpen,
+  readActions,
   say,
   showModel,
 }: {
@@ -49,6 +50,8 @@ export function useAutomation({
   dialog: ReturnType<typeof useAutomationDialog>;
   /** A window of the manual part is open: a check that ends now does not open a second one. */
   otherWindowOpen: boolean;
+  /** Reads the background actions now: while none is known to run, their poll comes only once a minute. */
+  readActions: () => void;
   /** The one line of the page for screen readers. */
   say: (text: string) => void;
   /** Opens the row of a model on the manual list. False: it is not there. */
@@ -146,6 +149,8 @@ export function useAutomation({
     const result = await confirmAutomationRunAction({ runId }).catch(
       () => null,
     );
+    // Also after a lost answer: the publishing may have started.
+    readActions();
     if (result?.ok) {
       say("Uruchomienie rozpoczęte, działa w tle.");
       return { ok: true };

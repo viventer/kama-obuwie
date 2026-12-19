@@ -481,6 +481,7 @@ export default function BundlesScreen({
     view: automation,
     dialog: automationDialog,
     otherWindowOpen: !!picker?.open || !!confirm?.open || again.open,
+    readActions: () => source.refresh({ now: true }),
     say: setMessage,
     showModel: (key) => {
       if (!listShown) return false;

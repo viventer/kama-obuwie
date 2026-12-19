@@ -53,6 +53,8 @@ Two checkouts can both pass the stock check before either reserves the pair, and
 <details>
 <summary>Context and previous findings</summary>
 
+Owner decision, 2026-12-19: the window between the store and Allegro is accepted for now and should be improved later.
+
 Confirmed in code on 2026-12-19, not reproduced. `buildOrder.ts:32-33` reads the stock outside a transaction, `createOrder.ts:22` saves the order, and only then does `saveStock` (`availability.ts:102-121`) decrement. Its transaction prevents lost decrements but `Math.max(0, …)` (line 114) hides the shortage: the second order is not refused and no warning is logged.
 
 Between two store customers the window is short, from the read to the decrement. Between the store and Allegro it lasts until the Allegro order is imported, because checkout does not ask Allegro for the current stock. The length depends on the production sync schedule, which is not in the repository.
@@ -78,6 +80,8 @@ Decide when a cancelled pair should return to stock and prevent double restockin
 
 <details>
 <summary>Context and previous findings</summary>
+
+Owner decision, 2026-12-19: a cancellation must not restore stock, because it usually means that the pair is missing. The current behavior is intended.
 
 Code review found that `changeOrderStatus` in `src/modules/orders/server/service.ts` and imported Allegro cancellations only adjust statistics. Only `finishRefund` restores stock. Confirm the intended behavior with the owner and check what Allegro restores.
 
@@ -123,6 +127,8 @@ Every label for a cash-on-delivery order asks the courier to collect the full or
 <details>
 <summary>Context and previous findings</summary>
 
+Owner decision, 2026-12-19: a second parcel is very rare and usually replaces an undelivered one, so it must collect the full amount again. Keep COD on every label. The remaining risk is an order really split into two delivered parcels.
+
 Confirmed in code on 2026-12-19. Whether Allegro refuses a second full amount is unknown and needs a sandbox check.
 
 - Neither `createInpostShipment` nor `createAllegroShipment` (`src/modules/shipping/server/service.ts:56` and `90`) checks `order.shipment`. `payloads.ts:58-62` and `153-158` always send `summary.totalToPay`.
@@ -132,7 +138,7 @@ Confirmed in code on 2026-12-19. Whether Allegro refuses a second full amount is
 
 The customer is charged twice only when both parcels are really sent and delivered, not when a new label replaces an unused one.
 
-Simplest fix: the server sends the second and later shipments of an order without COD, and the form says so. Let the user choose COD explicitly when the new label replaces the first one, otherwise nothing would be collected. InPost requires COD insurance to equal the amount, so the second parcel needs its own insurance value.
+No change to the amount is needed. At most, the form could remind the user that the new label collects the full amount again.
 
 </details>
 
@@ -398,16 +404,18 @@ Checkout deducts stock before P24 payment, potentially ending an Allegro offer a
 <details>
 <summary>Context and previous findings</summary>
 
+Owner decision, 2026-12-19: accepted for now, to be improved later.
+
 Review of 2026-12-11, item 1. Confirmed in code on 2026-12-19. The reviewer recommended prioritizing this item. The number of affected production orders is unknown.
 
 - `buildOrder.ts:87` creates a P24 order as `UNPAID`, and `createOrder.ts:24` takes the stock at once. At zero, `getStockPatch` (`availability.ts:92-99`) ends the Allegro offer.
 - No panel page reads `UNPAID` orders, `useOrderActions.ts:238` gives them no actions and no job expires them.
-- Cancelling would not help yet: `changeOrderStatus` leaves the stock unchanged (B-004), and only `finishRefund` restores it, which refuses store orders (`refund-method.ts:27`).
+- Cancelling does not help: `changeOrderStatus` leaves the stock unchanged by design (B-004), and only `finishRefund` restores it, which refuses store orders (`refund-method.ts:27`).
 - A failed payment start (B-035) makes it worse: the customer orders again and takes another pair.
 
 Original estimate: M, medium risk, immediate.
 
-Simplest fix: list unpaid orders in the panel with a manual cancellation that restores the stock once, using a marker saved on the order in the same transaction. Automatic expiry can follow with the same operation. Before cancelling, ask P24 about every session of the order, because a paid order can still be `UNPAID` when the notification was lost. A payment after the cancellation is already reported to the shop by e-mail (`recordPayment.ts`). Deduct the stock again when a cancelled order is resumed. Agree on B-004 first.
+Simplest fix: list unpaid orders in the panel with a separate action for abandoned payments that restores the stock once (the pair is still in the shop, unlike in an ordinary cancellation, see B-004), using a marker saved on the order in the same transaction. Automatic expiry can follow with the same operation. Before cancelling, ask P24 about every session of the order, because a paid order can still be `UNPAID` when the notification was lost. A payment after the cancellation is already reported to the shop by e-mail (`recordPayment.ts`). Deduct the stock again when such an order is resumed.
 
 </details>
 

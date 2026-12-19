@@ -133,17 +133,6 @@ No change to the amount is needed. At most, the form could remind the user that 
 
 </details>
 
-### B-009 — Incorrect VAT on refund confirmations
-
-For PLN 123 gross, the document shows PLN 28.29 VAT and PLN 94.71 net instead of PLN 23 and PLN 100.
-
-<details>
-<summary>Context and previous findings</summary>
-
-The owner confirmed this on 2026-12-11. In `src/modules/returns/server/documents.ts`, `refundDocumentHtml` takes 23% of gross instead of 23/123. The document supplies the VAT reduction amount. Ask the accountant about previously issued documents.
-
-</details>
-
 ### B-010 — Withdrawal form ignores quantity
 
 Two pairs at PLN 100 each produce a total of PLN 100.

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { z } from "zod";
 import { getCurrentDateTimeInPoland } from "@/lib/datetime";
+import { toGrosze } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import type { RefundDocumentItemSchema } from "@/modules/orders/schemas";
 import { reasonTranslations } from "@/modules/returns/constants";
@@ -29,32 +30,39 @@ const ENTITIES: Record<string, string> = {
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"]/g, (char) => ENTITIES[char]);
 
-/** `value` of an item is the refund for the whole line, not for one piece. */
-export function refundDocumentHtml(items: RefundDocumentItem[]): string {
-  let totalBrutto = 0;
+/** In grosze. The gross amount holds the 23% tax, so it is 23/123 of it. */
+export const vatOf = (gross: number): number => Math.round((gross * 23) / 123);
+
+const zloty = (grosze: number): string => (grosze / 100).toFixed(2);
+
+/**
+ * `value` of an item is the refund for the whole line, not for one piece. The document of an Allegro refund leaves the
+ * names empty, as before. The one of a store return needs them: a line can be the delivery or a changed amount.
+ */
+export function refundDocumentHtml(
+  items: RefundDocumentItem[],
+  source: "ALLEGRO" | "SHOP",
+): string {
+  let totalGross = 0;
   let totalVat = 0;
-  let totalNetto = 0;
 
   const tableRows = items
-    .map((item, i) => {
-      const wartoscBrutto = Number(item.value);
-      const cenaJednostkowa = wartoscBrutto / item.quantity;
-      const vat = +(wartoscBrutto * 0.23).toFixed(2);
-      const netto = +(wartoscBrutto - vat).toFixed(2);
-      totalBrutto += wartoscBrutto;
+    .map(({ name, quantity, value }, i) => {
+      const gross = toGrosze(value);
+      const vat = vatOf(gross);
+      totalGross += gross;
       totalVat += vat;
-      totalNetto += netto;
 
       return `
         <tr>
           <td>${i + 1}</td>
-          <td></td>
-          <td>${item.quantity}</td>
-          <td>${cenaJednostkowa.toFixed(2)} zł</td>
-          <td>${wartoscBrutto.toFixed(2)} zł</td>
+          <td>${source === "SHOP" ? escapeHtml(name) : ""}</td>
+          <td>${quantity}</td>
+          <td>${zloty(gross / quantity)} zł</td>
+          <td>${zloty(gross)} zł</td>
           <td>23%</td>
-          <td>${vat.toFixed(2)} zł</td>
-          <td>${netto.toFixed(2)} zł</td>
+          <td>${zloty(vat)} zł</td>
+          <td>${zloty(gross - vat)} zł</td>
         </tr>
       `;
     })
@@ -165,17 +173,15 @@ export function refundDocumentHtml(items: RefundDocumentItem[]): string {
   </table>
   
   <div class="summary">
-    <div><strong>Łączna wartość protokołu: ${totalBrutto.toFixed(
-      2,
-    )} zł</strong></div>
-    <div>Zmniejszenie sprzedaży brutto: ${totalBrutto.toFixed(2)} zł</div>
-    <div>Zmniejszenie kwoty podatku PTU: ${totalVat.toFixed(2)} zł</div>
-    <div>Zmniejszenie sprzedaży netto: ${totalNetto.toFixed(2)} zł</div>
+    <div><strong>Łączna wartość protokołu: ${zloty(totalGross)} zł</strong></div>
+    <div>Zmniejszenie sprzedaży brutto: ${zloty(totalGross)} zł</div>
+    <div>Zmniejszenie kwoty podatku PTU: ${zloty(totalVat)} zł</div>
+    <div>Zmniejszenie sprzedaży netto: ${zloty(totalGross - totalVat)} zł</div>
   </div>
   
   <div class="form-fields">
     <div>Załączono paragon nr: <span class="underline">&nbsp;</span></div>
-    <div>Przyczyna anulowania paragonu: zwrot allegro</div>
+    <div>Przyczyna anulowania paragonu: ${source === "SHOP" ? "zwrot ze sklepu internetowego" : "zwrot allegro"}</div>
     <div style="margin-top: 30px;">
       Imię i nazwisko oraz podpis osoby sporządzającej protokół: <span class="signature-line">&nbsp;</span>
     </div>

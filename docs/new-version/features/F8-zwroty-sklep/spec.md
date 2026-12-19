@@ -351,5 +351,6 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 | 2026-12-19 | A returned order was still sold: after a full return the order keeps its status and stays in the sales statistics. Allegro orders do not change | owner |
 | 2026-12-19 | The account number is also deleted 30 days after a rejection or after the code expired | owner |
 | 2026-12-19 | Extra fields in `returns` and `orders` beyond §6 (problem, hold, rejection, refund details, step times, list of store refunds in the order) | owner |
+| 2026-12-19 | A return with an expired code can be approved, held or rejected after "Mam tę paczkę u siebie" is ticked. Not in the panel mockup | owner |
 
 **Otwarte:** ostateczna treść maili (§7), wybierana przy wdrażaniu.

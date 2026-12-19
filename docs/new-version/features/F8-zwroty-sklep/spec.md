@@ -345,5 +345,8 @@ Znalezione podczas czytania kodu, niesprawdzone w działającej aplikacji:
 | 2026-12-11 | Panel pracownika: wariant A | użytkownik |
 | 2026-12-11 | Bez zwrotu wpłaty z zamówienia i przy jego odrzucaniu. Zastępuje wcześniejsze ustalenie | użytkownik |
 | 2026-12-16 | Wdrożenie F8 nie rusza przed odpowiedzią InPost w sprawie dostępu do Returns API. Zastępuje start bez kluczy | użytkownik |
+| 2026-12-19 | InPost access confirmed on stage. The build may start after the DevBucket migration. Deployment needs a separate approval | owner |
+| 2026-12-19 | Button labels stay as in the mockup ("Zgłoś zwrot", "Potwierdzam zwrot"), knowing that Directive (EU) 2023/2673 may require clearer ones | owner |
+| 2026-12-19 | F8 fixes the VAT on the refund confirmation (B-009), also for new Allegro documents. Documents already issued stay | owner |
 
 **Otwarte:** ostateczna treść maili (§7), wybierana przy wdrażaniu.

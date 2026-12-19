@@ -6,7 +6,7 @@ State on 2026-12-19. No application code yet. Removed when F8 is merged to `main
 
 1. ~~InPost access~~ confirmed on the stage environment on 2026-12-19, see below. The owner knows the price of a return and does not want to ask InPost anything more. Production keys are a separate step before the deployment.
 2. **DevBucket migration.** The owner paused new work. No dev stack and no build until the owner or the orchestrator says the migration is finished.
-3. **The owner's approval of the start**, after the comparison from point 1.
+3. ~~The owner's approval of the start~~ given on 2026-12-19, valid once the migration is finished (spec §12).
 
 ## Plan refresh: what differs from implementation.md (2026-12-11)
 
@@ -58,4 +58,4 @@ Questions for the lawyer:
 
 ## Next step
 
-The owner's decision about the start, then wait for the end of the DevBucket migration.
+Wait until the owner or the orchestrator says the DevBucket migration is finished. Then merge `main`, check the start conditions of implementation.md §1 and how a dev stack is started now, and run wave 0. B-009 belongs to Z2.

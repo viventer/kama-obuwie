@@ -1,6 +1,6 @@
 # Improvements to existing features
 
-Next ID: `U-019`. Add a title and a short description of the problem or desired outcome.
+Next ID: `U-021`. Add a title and a short description of the problem or desired outcome.
 
 Only implement tasks explicitly requested by the owner. The 2026-12-11 review predates stage 5 of the refactor. Its paths are relative to `src/` and may have changed. Short `server/…` paths for offers refer to `src/modules/offers/`.
 
@@ -269,3 +269,11 @@ Review of 2026-12-11, item 30. Needs verification.
 The review rated each item small and low risk. Check hardcoded ngrok links in four `modules/orders/emails/order/` templates, commented code in `CheckoutForms.tsx:152-166`, `AppSidebar` and `OrdersDataTable.tsx:144`, and unfinished order table copy. Check duplicate status notifications in `useOrderActions.ts:99` and `155`, repeated `view_cart` events in `ShoppingCartPage.tsx:66-94`, and remaining `any` uses in `server/helpers.ts` and `InPostSelector.tsx:16` (127 Biome warnings at review time). Verify Upstash schedules before removing apparently unused `/api/sync/allegro-offers` and `/api/sync/gmc/availability` routes that the app appears to bypass.
 
 </details>
+
+### U-019 — Polish label of the sheet close button
+
+Screen readers announce „Close” in every side sheet (`src/components/ui/sheet.tsx`). It should be „Zamknij”.
+
+### U-020 — Count the style rules in the photo cost reservation
+
+The reservation of 0.20 USD per image does not count the rules from „Ustawienia › Zasady AI”. A full field of 6000 characters adds about 0.0085 USD. Check it against the real cost of F5 photos on production before changing anything.

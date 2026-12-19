@@ -5,7 +5,7 @@ State on 2026-12-19. No application code yet. Removed when F8 is merged to `main
 ## Blocked by
 
 1. ~~InPost access~~ confirmed on the stage environment on 2026-12-19, see below. The owner knows the price of a return and does not want to ask InPost anything more. Production keys are a separate step before the deployment.
-2. **DevBucket migration.** The owner paused new work. No dev stack and no build until the owner or the orchestrator says the migration is finished.
+2. ~~DevBucket migration~~ finished, `main` merged into the F8 branch on 2026-12-19. One F8 stack through `devbucket`, never `scripts/dev-stack.sh`. No Allegro sandbox tests until the owner confirms that Allegro is connected again on `main-dev`.
 3. ~~The owner's approval of the start~~ given on 2026-12-19, valid once the migration is finished (spec §12).
 
 ## Plan refresh: what differs from implementation.md (2026-12-11)
@@ -56,6 +56,13 @@ Questions for the lawyer:
 6. Is the delivery cost due when the rest of an order is returned after a partial return?
 7. Are the proposed regulations changes and the withdrawal form template correct?
 
+## Parts
+
+| Part | State | Branch |
+|---|---|---|
+| Wave 0 | in progress | `feature/F8-fundament` |
+| Z1, Z2, Z3, K1, K2, P1, P2 | after wave 0 | `feature/F8-<part>` |
+
 ## Next step
 
-Wait until the owner or the orchestrator says the DevBucket migration is finished. Then merge `main`, check the start conditions of implementation.md §1 and how a dev stack is started now, and run wave 0. B-009 belongs to Z2.
+Review the wave 0 contracts (R1), `npm run check`, merge, then start wave 1. B-009 belongs to Z2.

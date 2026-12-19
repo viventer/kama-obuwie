@@ -24,6 +24,12 @@ import {
 import { checkOperation } from "./check";
 import { readBundles, readCheckId, saveProposal } from "./store";
 
+export {
+  cancelAutomationRun,
+  confirmAutomationRun,
+  setBundleAutomation,
+  startAutomationRun,
+} from "./automation";
 export { checkOperation } from "./check";
 export { publishOperation } from "./publish";
 export { startPublish } from "./start-publish";

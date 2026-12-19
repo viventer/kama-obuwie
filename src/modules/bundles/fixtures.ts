@@ -13,7 +13,10 @@ import type {
   ItemState,
 } from "@/server/background-actions/types";
 import {
+  type AutomationIssue,
+  type AutomationRun,
   type BrokenBundle,
+  type BundleAutomationView,
   type BundleCategory,
   type BundlesView,
   type Candidate,
@@ -533,3 +536,168 @@ export const bundlesViews = {
     },
   },
 } satisfies Record<string, BundlesView>;
+
+// ---------- The automation (mockup/automat-a.html) ----------
+
+const NIGHT_RUN = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
+const OLDER_RUN = "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e";
+const PANEL_RUN = "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f";
+
+const NO_SKIPPED = { edited: 0, partial: 0, categories: 0, active: 0 };
+
+const night: AutomationRun = {
+  runId: NIGHT_RUN,
+  trigger: "night",
+  startedAt: "2026-12-18T04:00:00+01:00",
+  finishedAt: "2026-12-18T04:03:10+01:00",
+  season: "zima",
+  status: "done",
+  created: 12,
+  removed: 8,
+  unpublishedModels: 0,
+  skipped: { edited: 1, partial: 1, categories: 1, active: 0 },
+  skippedModels: [
+    { name: "Norvik 820", reason: "edited" },
+    { name: "Lavora 2301", reason: "partial" },
+    { name: "Halwin 12", reason: "categories" },
+  ],
+  error: null,
+};
+const unchanged = { ...night, created: 0, removed: 0 };
+
+const luna: AutomationIssue = {
+  key: "m00000000000000a1",
+  name: "Śniegowce Luna",
+  failedAt: "2026-12-17T04:02:00+01:00",
+  runId: OLDER_RUN,
+  kind: "failed",
+  reasons: [
+    "Allegro nie przyjęło zestawu. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu.",
+  ],
+  next: "too_old",
+  href: "https://allegro.pl/oferta/17500009001",
+};
+const mira: AutomationIssue = {
+  key: "m00000000000000a2",
+  name: "Botki Mira",
+  failedAt: "2026-12-18T04:02:00+01:00",
+  runId: NIGHT_RUN,
+  kind: "failed",
+  reasons: [
+    "Oferta „Kozaki Lavora Nela 38” zakończyła się w trakcie publikacji. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu.",
+  ],
+  next: "night",
+  href: "https://allegro.pl/oferta/17500009002",
+};
+const atlas: AutomationIssue = {
+  key: "m00000000000000a3",
+  name: "Trzewiki Atlas",
+  failedAt: "2026-12-18T04:02:30+01:00",
+  runId: NIGHT_RUN,
+  kind: "unconfirmed",
+  reasons: ["Allegro nie odpowiada. Nie wiadomo, czy zestaw powstał."],
+  next: "night",
+  href: "https://allegro.pl/oferta/17500009003",
+};
+const hidden: AutomationIssue = {
+  ...atlas,
+  key: "m00000000000000a4",
+  name: "Trzewiki Boran",
+  kind: "warning",
+  reasons: ["Zestaw powstał, ale nie wyświetla się w rozmiarze 38."],
+  next: "manual",
+};
+
+const idle: BundleAutomationView = {
+  season: "zima",
+  nextNight: "tomorrow",
+  settings: { enabled: true, lastRun: night },
+  state: { status: "idle" },
+  issues: [luna],
+};
+const withRun = (
+  lastRun: AutomationRun | null,
+  change: Partial<BundleAutomationView> = {},
+): BundleAutomationView => ({
+  ...idle,
+  settings: { enabled: true, lastRun },
+  ...change,
+});
+
+/** The automation in every state of its mockup. The open list of models and the windows are states of the page. */
+export const automationViews = {
+  idle,
+  first: {
+    ...idle,
+    settings: { enabled: false, lastRun: null },
+    issues: [],
+  },
+  off: {
+    ...idle,
+    settings: { enabled: false, lastRun: night },
+    issues: [luna, { ...mira, runId: OLDER_RUN, next: "off" }],
+  },
+  checking: { ...idle, state: { status: "checking" } },
+  ready: {
+    ...idle,
+    state: {
+      status: "ready",
+      preview: {
+        runId: PANEL_RUN,
+        bundles: 6,
+        models: 5,
+        removals: 4,
+        otherModels: [
+          "Trzewiki męskie Norvik 812",
+          "Botki damskie Lavora 2098",
+        ],
+        skipped: 3,
+      },
+    },
+  },
+  expired: { ...idle, state: { status: "expired" } },
+  publishing: withRun(
+    {
+      ...night,
+      runId: PANEL_RUN,
+      trigger: "panel",
+      startedAt: "2026-12-18T09:20:00+01:00",
+      finishedAt: null,
+      status: "running",
+      created: 2,
+      removed: 1,
+    },
+    { state: { status: "publishing", finished: 2, total: 6 } },
+  ),
+  manualPublishing: { ...idle, state: { status: "manual", work: "publish" } },
+  manualCheck: { ...idle, state: { status: "manual", work: "check" } },
+  nothingNew: withRun({
+    ...unchanged,
+    skipped: NO_SKIPPED,
+    skippedModels: [],
+  }),
+  allSkipped: withRun(unchanged),
+  partial: withRun(
+    { ...night, status: "partial", created: 11, unpublishedModels: 1 },
+    { issues: [mira, luna] },
+  ),
+  unconfirmed: withRun(
+    { ...night, status: "partial", created: 11, unpublishedModels: 1 },
+    { issues: [atlas, luna] },
+  ),
+  warning: withRun(night, { issues: [hidden] }),
+  failed: withRun({
+    ...night,
+    status: "failed",
+    created: null,
+    removed: null,
+    unpublishedModels: null,
+    skipped: null,
+    skippedModels: [],
+    error: "Nie udało się pobrać wszystkich zestawów z Allegro.",
+  }),
+  /** Switched on, but "Akcje w tle" cannot be read. */
+  issuesUnknown: { ...idle, state: null, issues: null },
+  oneFixed: withRun({ ...night, created: 1, removed: 0 }),
+  settingsUnknown: { ...idle, settings: null },
+} satisfies Record<string, BundleAutomationView>;

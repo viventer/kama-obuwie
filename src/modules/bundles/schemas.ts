@@ -270,6 +270,8 @@ export const PublishSettingsSchema = z.object({
   versions: z.record(ModelKeySchema, z.number().int().min(1)),
   /** Keys of the proposals with automatic bundles to delete: still known when the proposals are gone. */
   withAutomatic: z.array(ModelKeySchema),
+  /** A run of the automation: the proposals are in its snapshot and `checkId` is the same id. None: the panel list. */
+  runId: z.uuid().optional(),
 });
 
 /** The key of an item of `bundle-publish`: one part of one proposal. */
@@ -288,6 +290,157 @@ export function parsePartItemKey(itemKey: string): {
 /** The page with the row of one model opened: "Popraw propozycję" and the link of an item. */
 export const proposalHref = (key: string): string =>
   `/admin-panel/offers/bundles?model=${key}`;
+
+// ---------- The nightly automation (automat/spec.md, automat/implementation.md §5) ----------
+
+const TimeSchema = z.iso.datetime({ offset: true });
+
+/** The id of the `bundle-publish` action of a run. The same run has one action, however many times it is started. */
+const AUTOMATION_ACTION_PREFIX = "auto-";
+export const automationActionId = (runId: string): string =>
+  `${AUTOMATION_ACTION_PREFIX}${runId}`;
+export const isAutomationAction = (actionId: string): boolean =>
+  actionId.startsWith(AUTOMATION_ACTION_PREFIX);
+
+/** A preview or a snapshot older than this publishes nothing. */
+export const MAX_RUN_AGE_MS = 24 * 60 * 60_000;
+export const MAX_SKIPPED_MODELS = 100;
+
+/** Why a model young enough for the automation was left out. One model has one reason, the first that fits. */
+export const SkipReasonSchema = z.enum([
+  /** A correction waits on the list of the panel. */
+  "edited",
+  /** Some sizes display our bundle already. */
+  "partial",
+  /** Fewer than `MIN_CATEGORIES` from the season. */
+  "categories",
+  /** One of its parts is in another background action. */
+  "active",
+]);
+
+/** A number that is not known is null, never 0. */
+export const AutomationRunSchema = z.object({
+  runId: z.uuid(),
+  trigger: z.enum(["night", "panel"]),
+  startedAt: TimeSchema,
+  /** Null: it works. */
+  finishedAt: TimeSchema.nullable(),
+  season: SeasonSchema,
+  /** `partial`: some models got no bundle. `failed`: the whole run, see `error`. */
+  status: z.enum(["running", "done", "partial", "failed"]),
+  /** Bundles created. */
+  created: CountSchema.nullable(),
+  /** Automatic bundles of Allegro deleted. */
+  removed: CountSchema.nullable(),
+  /** Models with a part that was not published. */
+  unpublishedModels: CountSchema.nullable(),
+  /** Models by the reason. All zeros and nothing created: there were no new models. */
+  skipped: z.record(SkipReasonSchema, CountSchema).nullable(),
+  /** The first `MAX_SKIPPED_MODELS`, for the window "Modele pominięte". */
+  skippedModels: z
+    .array(z.object({ name: z.string(), reason: SkipReasonSchema }))
+    .max(MAX_SKIPPED_MODELS),
+  /** Why the run failed as a whole, a Polish sentence. */
+  error: z.string().nullable(),
+});
+
+/** Firestore `bundleAutomation/AL1`. Each writer sets only its own fields. No document: switched off, never run. */
+export const BundleAutomationSchema = z.object({
+  enabled: z.boolean().default(false),
+  updatedAt: TimeSchema.nullable().default(null),
+  /** The id of the user. */
+  updatedBy: z.string().nullable().default(null),
+  lastRun: AutomationRunSchema.nullable().default(null),
+});
+
+/** What a confirmed run will do. Counted from its snapshot. */
+export const AutomationPreviewSchema = z.object({
+  runId: z.uuid(),
+  /** Bundles to create. */
+  bundles: CountSchema.min(1),
+  models: CountSchema.min(1),
+  /** Automatic bundles to delete, each counted once. */
+  removals: CountSchema,
+  /** Names of the models outside the run that lose an automatic bundle too. */
+  otherModels: z.array(z.string()),
+  skipped: CountSchema,
+});
+
+/** What the automation does now. Only `checking`, `publishing` and `manual` lock the switch and "Uruchom teraz". */
+export const AutomationStateSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("idle") }),
+  /** Reads Allegro or waits in the queue for it. Not an action of F9: the page has to read itself again. */
+  z.object({ status: z.literal("checking") }),
+  /** Waits for a person. "Uruchom teraz" opens the same confirmation. */
+  z.object({ status: z.literal("ready"), preview: AutomationPreviewSchema }),
+  /** The preview is too old: a newer publishing or another day. */
+  z.object({ status: z.literal("expired") }),
+  /** Bundles finished and all of the action. */
+  z.object({
+    status: z.literal("publishing"),
+    finished: CountSchema,
+    total: CountSchema,
+  }),
+  /** Work of the panel that excludes a run. */
+  z.object({
+    status: z.literal("manual"),
+    work: z.enum(["publish", "check"]),
+  }),
+]);
+
+/** One model with unresolved items of F9 in the actions of the automation. */
+export const AutomationIssueSchema = z.object({
+  key: ModelKeySchema,
+  name: z.string(),
+  /** When it failed last. */
+  failedAt: TimeSchema,
+  /** The run of the newest failure: the title tells those of the last run from the older ones. */
+  runId: z.uuid(),
+  /**
+   * `failed`: no bundle was created. `unconfirmed`: Allegro did not say whether it was. `warning`: it was created but
+   * some sizes do not display it.
+   */
+  kind: z.enum(["failed", "unconfirmed", "warning"]),
+  /** Polish sentences, each once. */
+  reasons: z.array(z.string()).min(1),
+  /**
+   * What the automation does about it, counted now and not saved: tries at the next night, or not any more because the
+   * model is too old for that night or the automation is off. `manual`: a warning, only a person can settle it.
+   */
+  next: z.enum(["night", "too_old", "off", "manual"]),
+  /** "Otwórz w Allegro" of an offer of the model. Null when not known. */
+  href: z.url().nullable(),
+});
+
+/** Null: that part could not be read. The page then says so and never shows "nothing". */
+export const BundleAutomationViewSchema = z.object({
+  /** By the calendar in Warsaw. */
+  season: SeasonSchema,
+  /** The day of the next 4:00. */
+  nextNight: z.enum(["today", "tomorrow"]),
+  settings: BundleAutomationSchema.pick({
+    enabled: true,
+    lastRun: true,
+  }).nullable(),
+  state: AutomationStateSchema.nullable(),
+  /** The newest failure first. */
+  issues: z.array(AutomationIssueSchema).nullable(),
+});
+
+export const SetBundleAutomationSchema = z.object({ enabled: z.boolean() });
+export const AutomationRunInputSchema = z.object({ runId: z.uuid() });
+
+export type SkipReason = z.infer<typeof SkipReasonSchema>;
+export type AutomationRun = z.infer<typeof AutomationRunSchema>;
+export type BundleAutomation = z.infer<typeof BundleAutomationSchema>;
+export type AutomationPreview = z.infer<typeof AutomationPreviewSchema>;
+export type AutomationState = z.infer<typeof AutomationStateSchema>;
+export type AutomationIssue = z.infer<typeof AutomationIssueSchema>;
+export type BundleAutomationView = z.infer<typeof BundleAutomationViewSchema>;
+export type SetBundleAutomationInput = z.output<
+  typeof SetBundleAutomationSchema
+>;
+export type AutomationRunInput = z.output<typeof AutomationRunInputSchema>;
 
 export type BundleCategory = z.infer<typeof BundleCategorySchema>;
 export type BundleModel = z.infer<typeof BundleModelSchema>;

@@ -701,14 +701,21 @@ export type DecisionClaim =
   | { status: "stale"; item: ActionItem }
   | { status: "missing" };
 
+/** The final states that a person, or the feature with a proof, can turn into a success. */
+export type SettledState =
+  | "needs_check"
+  | "warning"
+  | "data_error"
+  | "transient_error";
+
 /**
- * Before a person's decision calls the service ("Wykonało się", the warning button): the item in `state` is claimed
+ * Before a person's decision calls the service ("Wykonało się", the warning button) or `settleItem` closes a failure: the item in `state` is claimed
  * until `deadline`, so a second click of anyone gets `busy` and the service is called once. The state does not change.
  */
 export function claimDecision(
   ref: ActionRef,
   key: string,
-  state: "needs_check" | "warning",
+  state: SettledState,
   claim: { now: number; deadline: number; claimId: string; by: Person },
 ): Promise<DecisionClaim> {
   return run<DecisionClaim>(

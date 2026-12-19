@@ -1,0 +1,33 @@
+# F6 nightly automation: progress
+
+Read this first after a break. Plan: [implementation.md](implementation.md). Coordinator branch: `feature/F6-automat`.
+
+## State (2026-12-19)
+
+| Part | Branch | State |
+|---|---|---|
+| Wave 0, contracts | `feature/F6-automat` | done |
+| S1, server (Opus) | – | next |
+| U1, screen (Sonnet) | – | next |
+| Review (Opus) | – | after the merge |
+| Wave 3, running application | – | blocked: stop and ask the orchestrator before `devbucket up` and any sandbox use |
+
+Must not be switched on before: the `createdAt` fix is on production, and the production trial with an ALLEGRO bundle is confirmed (implementation.md §2).
+
+## Design agreed in wave 0
+
+- **Snapshot of a run**: the same three Redis shapes as the list of the panel, under `bundles:run:<runId>:check|proposals|candidates` (35 days), so all scripts of `store.ts` are shared. `bundles:run:<runId>:run` holds what the run knew when it was prepared. `check.id === runId`.
+- **`lastRun` is a pure function** of that base, the published and deleted marks of the snapshot and the items of F9. It is counted anew after every part, also after a later "Ponów".
+- **End of a publishing with failures**: F9 calls `onFinished` only after a full success. After a failure the operation saves what it knows, and the page derives the end from the F9 action when the saved run still says `running`.
+- **A panel run writes `lastRun` only** when its publishing starts, when there is nothing to do, or when its check failed. Cancelling leaves the last result.
+- **Preview**: has an additional `expired` mark, set by any publishing of bundles. The change of the day is counted when it is read.
+- **Skipped models** are only those young enough for the automation (30 days). One model has one reason.
+- **`settleItem`** (F9 service) closes one failed or warning item. It is the only change of F9.
+
+## Answers of the owner
+
+None yet.
+
+## Open questions
+
+None.

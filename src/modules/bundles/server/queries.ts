@@ -17,6 +17,8 @@ import {
 } from "../schemas";
 import { readBundles } from "./store";
 
+export { getBundleAutomationView } from "./automation";
+
 const DAY_MS = 86_400_000;
 
 /** The data of the page "Zestawy obuwia". Calls neither Allegro nor Firestore. */

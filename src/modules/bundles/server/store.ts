@@ -1,5 +1,6 @@
 /**
- * The only code that touches the Redis keys of shoe bundles (spec §5). All three are replaced together by a check and
+ * The only code that touches the Redis keys of proposals (spec §5); those of the automation are in automation-store.ts.
+ * All three are replaced together by a check and
  * expire together 24 hours after it:
  *
  * - `bundles:check`: CheckSummary,
@@ -7,6 +8,11 @@
  *   that part, `deleted-<bundle id>` → an automatic bundle that publishing deleted. Separate fields, because a person and
  *   several workers write at the same time and cannot overwrite each other.
  * - `bundles:candidates`: Candidate[].
+ *
+ * A run of the automation keeps its own proposals in the same three shapes under `bundles:run:<run id>:…`, only the
+ * chosen ones and the candidates they need, for 35 days: "Ponów" and the button of a warning in F9 read them long after
+ * the run. The functions below with a `runId` work on them, the others on the list of the panel. The id of the check of
+ * a snapshot is the run id, so a forgotten `runId` finds nothing instead of touching the list of the panel.
  *
  * Who guards what:
  *
@@ -41,6 +47,18 @@ const CHECK_KEY = "bundles:check";
 const PROPOSALS_KEY = "bundles:proposals";
 const CANDIDATES_KEY = "bundles:candidates";
 const TTL_SECONDS = 24 * 60 * 60;
+const RUN_TTL_SECONDS = 35 * 24 * 60 * 60;
+
+type Keys = [check: string, proposals: string, candidates: string];
+
+const keysOf = (runId?: string): Keys =>
+  runId === undefined
+    ? [CHECK_KEY, PROPOSALS_KEY, CANDIDATES_KEY]
+    : [
+        `bundles:run:${runId}:check`,
+        `bundles:run:${runId}:proposals`,
+        `bundles:run:${runId}:candidates`,
+      ];
 
 const PartProgressSchema = ProposalPartSchema.pick({
   published: true,
@@ -87,12 +105,17 @@ return {
 }
 `;
 
-/** Null when there was no check in the last 24 hours, or it was saved by another version of the panel. */
-export async function readBundles(): Promise<StoredBundles | null> {
+/**
+ * The list of the panel: null when there was no check in the last 24 hours, or it was saved by another version of the
+ * panel. With `runId` the snapshot of that run: null when it has none or it has expired.
+ */
+export async function readBundles(
+  runId?: string,
+): Promise<StoredBundles | null> {
   const [check, fields, candidates] = await redis.eval<
     [],
     [unknown, unknown[], unknown]
-  >(READ_SCRIPT, [CHECK_KEY, PROPOSALS_KEY, CANDIDATES_KEY], []);
+  >(READ_SCRIPT, keysOf(runId), []);
   if (check === null) return null;
 
   const values = new Map<string, unknown>();
@@ -187,6 +210,38 @@ export async function replaceBundles(input: {
   return replaced === 1;
 }
 
+// KEYS: check, proposals, candidates of the run. ARGV: seconds, check, candidates, then field and value of every proposal.
+const CREATE_SCRIPT = `
+if redis.call("EXISTS", KEYS[1]) == 1 then return 0 end
+redis.call("DEL", KEYS[2])
+for i = 4, #ARGV, 2 do redis.call("HSET", KEYS[2], ARGV[i], ARGV[i + 1]) end
+redis.call("EXPIRE", KEYS[2], ARGV[1])
+redis.call("SET", KEYS[1], ARGV[2], "EX", ARGV[1])
+redis.call("SET", KEYS[3], ARGV[3], "EX", ARGV[1])
+return 1
+`;
+
+/**
+ * Saves the chosen proposals of a run, `check.id` is the run id. False, and nothing is changed, when the run has a
+ * snapshot already: a message delivered again goes on with it, or what was published would be forgotten.
+ */
+export async function createRunBundles(input: {
+  check: CheckSummary;
+  proposals: ProposalContent[];
+  candidates: Candidate[];
+}): Promise<boolean> {
+  const created = await redis.eval(CREATE_SCRIPT, keysOf(input.check.id), [
+    RUN_TTL_SECONDS,
+    JSON.stringify(CheckSummarySchema.parse(input.check)),
+    JSON.stringify(z.array(CandidateSchema).parse(input.candidates)),
+    ...input.proposals.flatMap((proposal) => [
+      proposal.key,
+      toStored({ ...proposal, version: 1, edited: false }),
+    ]),
+  ]);
+  return created === 1;
+}
+
 const toStored = (proposal: z.input<typeof StoredProposalSchema>): string =>
   JSON.stringify(StoredProposalSchema.parse(proposal));
 
@@ -250,10 +305,12 @@ export async function savePartProgress(
   checkId: string,
   part: { key: string; number: number },
   progress: z.input<typeof PartProgressSchema>,
+  runId?: string,
 ): Promise<boolean> {
+  const [check, proposals] = keysOf(runId);
   const saved = await redis.eval(
     PROGRESS_SCRIPT,
-    [CHECK_KEY, PROPOSALS_KEY],
+    [check, proposals],
     [
       checkId,
       part.key,
@@ -273,11 +330,60 @@ export async function markAutomaticBundleDeleted(
   checkId: string,
   key: string,
   bundleId: string,
+  runId?: string,
 ): Promise<boolean> {
+  const [check, proposals] = keysOf(runId);
   const saved = await redis.eval(
     PROGRESS_SCRIPT,
-    [CHECK_KEY, PROPOSALS_KEY],
+    [check, proposals],
     [checkId, key, deletedField(bundleId), "1"],
   );
   return saved === 1;
+}
+
+// KEYS: check, proposals. ARGV: check id, proposal key, field, value.
+const PUBLISHED_ELSEWHERE_SCRIPT = `${PRELUDE}
+if not known then return 0 end
+local proposal = cjson.decode(current)
+if proposal.version ~= 1 or proposal.edited then return 0 end
+redis.call("HSET", KEYS[2], ARGV[3], ARGV[4])
+return 1
+`;
+
+/**
+ * After the automation has published a part: marks the same part on the list of the panel, so it leaves the list at
+ * once. Only with the same offers of the new model and never in a corrected proposal, also one corrected at this moment.
+ */
+export async function markPublishedOnPanelList(
+  key: string,
+  offerIds: string[],
+  sentOfferIds: string[],
+): Promise<void> {
+  const stored = await readBundles();
+  const same = new Set(offerIds);
+  const part = stored?.proposals
+    .get(key)
+    ?.parts.find(
+      (item) =>
+        !item.published &&
+        item.offerIds.length === same.size &&
+        item.offerIds.every((id) => same.has(id)),
+    );
+  if (!stored || !part) return;
+  await redis.eval(
+    PUBLISHED_ELSEWHERE_SCRIPT,
+    [CHECK_KEY, PROPOSALS_KEY],
+    [
+      stored.check.id,
+      key,
+      partItemKey(key, part.number),
+      JSON.stringify(
+        PartProgressSchema.parse({
+          sentOfferIds,
+          sentVersion: 1,
+          published: true,
+        }),
+      ),
+    ],
+  );
 }

@@ -11,6 +11,7 @@ import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
 import {
   type ActionRef,
   addItemsToAction,
+  claimDecision,
   createActionRecord,
   markActionResolved,
   readItems,
@@ -20,6 +21,7 @@ import {
   readSummary,
   SYSTEM_PERSON,
   SYSTEM_TYPE,
+  saveItemResult,
 } from "./store";
 import type {
   ActionItem,
@@ -170,6 +172,42 @@ export async function resolveReplacedAction(
   by: Person,
 ): Promise<void> {
   await markActionResolved(actionId, by, Date.now());
+}
+
+/**
+ * Closes one failed item or a warning, when the feature has a proof that its work is done or a newer attempt replaced
+ * it. The other items stay as they are. `text` is the result shown. False: the item works again, was settled meanwhile or
+ * is gone. `needs_check` is refused, only a person decides about it. No access check: the calling service authorizes.
+ */
+export async function settleItem(
+  ref: ActionRef,
+  item: Pick<ActionItem, "key" | "state">,
+  { by, text }: { by: Person; text: string },
+): Promise<boolean> {
+  const { key, state } = item;
+  if (
+    state !== "data_error" &&
+    state !== "transient_error" &&
+    state !== "warning"
+  )
+    return false;
+  const claimId = randomUUID();
+  const now = Date.now();
+  const claim = await claimDecision(ref, key, state, {
+    now,
+    deadline: now + CLAIM_MS,
+    claimId,
+    by,
+  });
+  if (claim.status !== "claimed") return false;
+  const saved = await saveItemResult(
+    ref,
+    key,
+    { state: "succeeded", result: { ...claim.item.result, text } },
+    { states: [state], by, claimId },
+    now,
+  );
+  return saved.status === "saved";
 }
 
 // ---------- For the background-actions module ----------

@@ -1,6 +1,15 @@
 import { expect, it } from "vitest";
-import { bundlesViews } from "@/modules/bundles/fixtures";
-import { BundlesViewSchema, parsePartItemKey } from "@/modules/bundles/schemas";
+import { automationViews, bundlesViews } from "@/modules/bundles/fixtures";
+import {
+  BundleAutomationViewSchema,
+  BundlesViewSchema,
+  parsePartItemKey,
+} from "@/modules/bundles/schemas";
+
+it("builds every state of the automation from data that fits the contract", () => {
+  for (const [state, view] of Object.entries(automationViews))
+    expect(BundleAutomationViewSchema.parse(view), state).toEqual(view);
+});
 
 it("builds every state of the page from data that fits the contract", () => {
   for (const [state, view] of Object.entries(bundlesViews)) {

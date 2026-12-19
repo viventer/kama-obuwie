@@ -11,7 +11,9 @@ import {
   getAction,
   PERFORM_LIMIT_MS,
   personOf,
+  publish,
   startBackgroundAction,
+  watchdogMessage,
 } from "@/server/background-actions/service";
 import { AppError, logError } from "@/server/errors";
 import { getInternalBaseUrl } from "@/server/jobs/internalBaseUrl";
@@ -53,7 +55,7 @@ import { readProposals } from "./read-proposals";
 import { saveRunResult } from "./run-result";
 import { itemsOf } from "./start-publish";
 import { createRunBundles, readBundles, type StoredBundles } from "./store";
-import { readWork, refuseDuringRun } from "./work";
+import { readWork, refuseDuringRun, runWorks } from "./work";
 
 const PAGE_HREF = "/admin-panel/offers/bundles";
 
@@ -69,25 +71,31 @@ type Trigger = AutomationRun["trigger"];
 
 // ---------- The job ----------
 
+/** QStash sends a message again this many times. "Uruchom teraz" has a person who waits for the answer. */
+export const RUN_RETRIES = { night: 3, panel: 1 } as const;
+
 /**
  * One delivery of a run: checks Allegro, chooses the models and saves them, then publishes at night or waits for a
  * person after "Uruchom teraz". A message delivered again goes on with what is saved, and the action of a run has one
  * id, so a run never publishes twice. Throws `RunBusyError`, or an `AppError` after `lastRun` is saved.
- * `skipped`: the night of a switched off automation.
+ * `skipped`: the night of a switched off automation. `last`: QStash will not send the message again.
  */
 export async function runBundleAutomation(
   actor: Actor,
-  { runId, trigger }: { runId: string; trigger: Trigger },
+  { runId, trigger, last }: { runId: string; trigger: Trigger; last: boolean },
 ): Promise<{ skipped: boolean }> {
   authorize(actor, "panel.access");
   const startedAt = new Date().toISOString();
   const signal = AbortSignal.timeout(PERFORM_LIMIT_MS);
   const owner = randomUUID();
+  const isOff = async () =>
+    trigger === "night" && !(await readAutomation()).enabled;
   try {
-    if (trigger === "night" && !(await readAutomation()).enabled)
-      return { skipped: true };
+    if (await isOff()) return { skipped: true };
     if (!(await claimLock(owner, runId))) throw new RunBusyError();
     try {
+      // Again with the lock, which refuses a change of the switch: it could have been turned off a moment ago.
+      if (await isOff()) return { skipped: true };
       await carryOut(actor, { owner, runId, trigger, startedAt, signal });
     } finally {
       // Only now may the page read the result. A lock that stays expires by itself.
@@ -97,24 +105,47 @@ export async function runBundleAutomation(
     }
     return { skipped: false };
   } catch (error) {
-    if (error instanceof RunBusyError) throw error;
-    logError("bundles.automation.run", error);
-    const reason = sentenceOf(error);
-    await saveLastRun({
-      runId,
-      trigger,
-      startedAt,
-      finishedAt: new Date().toISOString(),
-      season: seasonOfDate(getPolandDateString()),
-      status: "failed",
-      created: null,
-      removed: null,
-      unpublishedModels: null,
-      skipped: null,
-      skippedModels: [],
-      error: reason,
-    }).catch((saving) => logError("bundles.automation.saveLastRun", saving));
-    throw new AppError("EXTERNAL", reason);
+    const busy = error instanceof RunBusyError;
+    if (!busy) logError("bundles.automation.run", error);
+    const reason = busy ? BUSY : sentenceOf(error);
+    if (trigger === "panel" && !last) {
+      // The page goes on showing the check until the next delivery, in a few seconds.
+      await queueLock(runId).catch((queueing) =>
+        logError("bundles.automation.queueLock", queueing),
+      );
+    } else if ((!busy || last) && (await nothingStarted(runId))) {
+      await saveLastRun({
+        runId,
+        trigger,
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        season: seasonOfDate(getPolandDateString()),
+        status: "failed",
+        created: null,
+        removed: null,
+        unpublishedModels: null,
+        skipped: null,
+        skippedModels: [],
+        error: reason,
+      }).catch((saving) => logError("bundles.automation.saveLastRun", saving));
+    }
+    throw busy ? error : new AppError("EXTERNAL", reason);
+  }
+}
+
+export const BUSY = "Automat nie ruszył, bo trwała inna praca na zestawach.";
+
+/**
+ * The run surely changed nothing, so "failed" is true for it, and no other run works whose result it would hide. Not
+ * known counts as no.
+ */
+async function nothingStarted(runId: string): Promise<boolean> {
+  try {
+    if (await getAction(automationActionId(runId))) return false;
+    return !runWorks(await readWork());
+  } catch (error) {
+    logError("bundles.automation.nothingStarted", error);
+    return false;
   }
 }
 
@@ -142,6 +173,7 @@ async function carryOut(
   const { owner, runId, trigger } = run;
   if (await getAction(automationActionId(runId))) {
     // An earlier delivery started the publishing, and perhaps could not say so.
+    await requireWatchdog(runId);
     await saveRunResult(runId);
     return;
   }
@@ -164,6 +196,7 @@ async function carryOut(
     if ((await readWork()).manualCheck) throw new RunBusyError();
     if (!(await holdsLock(owner))) throw new RunBusyError();
     await publishRun(actor, base, stored);
+    await requireWatchdog(runId);
     return;
   }
   await savePreview({
@@ -171,6 +204,17 @@ async function carryOut(
     preparedAt: stored.check.finishedAt,
     by: stored.check.by,
   });
+}
+
+/**
+ * The engine only logs a failed send of the messages, because an open page or the watchdog sends them again. At night
+ * there is no page, and the message of the watchdog can be lost with the others, so it has to be sent for sure: a
+ * failure here makes QStash deliver the run again. One that has arrived already is not doubled.
+ */
+async function requireWatchdog(runId: string): Promise<void> {
+  const action = await getAction(automationActionId(runId));
+  if (action?.state !== "running") return;
+  await publish([watchdogMessage(action, Date.now())], { swallow: false });
 }
 
 /** Reads Allegro and saves the snapshot. With nothing to publish it saves the result and no snapshot. */
@@ -190,7 +234,7 @@ async function check(
   const { chosen, ...left } = chooseProposals(read.proposals, {
     today: getPolandDateString(new Date(read.check.finishedAt)),
     edited,
-    active: modelsOf(active),
+    active,
   });
   console.log(
     `[bundles.automation] trigger=${trigger} proposals=${read.proposals.length} older=${read.proposals.filter(({ list }) => list === "older").length} chosen=${chosen.length} skipped=${JSON.stringify(left.skipped)}`,
@@ -253,7 +297,7 @@ async function saveNothingToDo(base: AutomationRun): Promise<AutomationRun> {
 
 // ---------- Publishing ----------
 
-/** What the automation must leave alone now. `active`: item keys of other actions. */
+/** Models that the automation must leave alone now. `active`: another action has a part of them. */
 async function readExcluded(
   runId: string,
 ): Promise<{ edited: Set<string>; active: Set<string> }> {
@@ -263,20 +307,17 @@ async function readExcluded(
     active: new Set(
       Object.entries(parts)
         .filter(([, actionId]) => actionId !== automationActionId(runId))
-        .map(([itemKey]) => itemKey),
+        .map(([itemKey]) => parsePartItemKey(itemKey).key),
     ),
   };
 }
-
-const modelsOf = (itemKeys: Iterable<string>): Set<string> =>
-  new Set([...itemKeys].map((itemKey) => parsePartItemKey(itemKey).key));
 
 /** Every turn another part may have been taken. More would mean that something else is wrong. */
 const MAX_STARTS = 5;
 
 /**
  * Starts the publishing of a snapshot. It can only get smaller than the snapshot: without the models corrected since the
- * check and the parts that another action has. Nothing left: saves the result.
+ * check and those with a part in another action: the numbers of parts can differ. Nothing left: saves the result.
  */
 async function publishRun(
   actor: Actor,
@@ -299,15 +340,15 @@ async function publishRun(
     const items = [...proposals.values()].flatMap((proposal) => {
       const { key, model } = proposal;
       if (edited.has(key)) {
-        left = addSkipped(left, model.name, "edited");
+        left = addSkipped(left, { key, name: model.name, reason: "edited" });
         return [];
       }
-      const all = itemsOf(proposal);
-      const free = all.filter((item) => !active.has(item.key));
-      if (free.length < all.length)
-        left = addSkipped(left, model.name, "active");
-      if (free.length > 0) chosen.push(proposal);
-      return free;
+      if (active.has(key)) {
+        left = addSkipped(left, { key, name: model.name, reason: "active" });
+        return [];
+      }
+      chosen.push(proposal);
+      return itemsOf(proposal);
     });
     const started = { ...base, ...left };
     if (items.length === 0) {
@@ -388,7 +429,7 @@ export async function startAutomationRun(
     await getQstashClient().publishJSON({
       url: `${getInternalBaseUrl()}/api/jobs/bundles`,
       body: { runId },
-      retries: 3,
+      retries: RUN_RETRIES.panel,
       timeout: "5m",
     });
   } catch (error) {
@@ -400,14 +441,21 @@ export async function startAutomationRun(
   return { runId };
 }
 
-/** Starts the publishing of the previewed run. Refuses a preview that is not current. A double click starts one action. */
+/** Somebody else confirmed or cancelled the same preview a moment ago. */
+const decided = () =>
+  new AppError(
+    "CONFLICT",
+    "Ktoś już zdecydował o tym przebiegu. Odśwież stronę.",
+  );
+
+/** Starts the publishing of the previewed run. Refuses a preview that is not current. One preview starts one action. */
 export async function confirmAutomationRun(
   actor: Actor,
   { runId }: AutomationRunInput,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  // The preview before the action: it goes only after the action is there, so a second click finds one of them.
   const preview = await readPreview();
+  // The same click sent again.
   if (await getAction(automationActionId(runId))) return;
   const [base, stored] = await Promise.all([
     readRunBase(runId),
@@ -423,22 +471,27 @@ export async function confirmAutomationRun(
       "CONFLICT",
       "Ten podgląd jest już nieaktualny. Uruchom automat jeszcze raz.",
     );
-  try {
-    await refuseDuringWork();
-  } catch (error) {
-    // The work can be the first click of two.
-    if (await getAction(automationActionId(runId))) return;
-    throw error;
-  }
-  await publishRun(actor, base, stored);
-  await removePreview(runId);
+  await refuseDuringWork();
+  if (!(await removePreview(runId))) throw decided();
+  // The publishing starts now: a run that failed after the check is older than it.
+  await publishRun(
+    actor,
+    { ...base, startedAt: new Date().toISOString() },
+    stored,
+  );
 }
 
-/** Forgets the preview. The last result stays. Gone already: does nothing. */
+/** Forgets the preview. The last result stays. Refuses when it is too late, so nobody is told that nothing changed. */
 export async function cancelAutomationRun(
   actor: Actor,
   { runId }: AutomationRunInput,
 ): Promise<void> {
   authorize(actor, "panel.access");
-  await removePreview(runId);
+  if (await removePreview(runId)) return;
+  if (await getAction(automationActionId(runId)))
+    throw new AppError(
+      "CONFLICT",
+      "Publikacja już ruszyła, więc nie można jej anulować.",
+    );
+  throw decided();
 }

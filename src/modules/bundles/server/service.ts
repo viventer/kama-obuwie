@@ -26,8 +26,10 @@ import { readBundles, readCheckId, saveProposal } from "./store";
 import { refuseDuringRun } from "./work";
 
 export {
+  BUSY,
   cancelAutomationRun,
   confirmAutomationRun,
+  RUN_RETRIES,
   RunBusyError,
   runBundleAutomation,
   setBundleAutomation,

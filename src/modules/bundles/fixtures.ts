@@ -557,9 +557,9 @@ const night: AutomationRun = {
   unpublishedModels: 0,
   skipped: { edited: 1, partial: 1, categories: 1, active: 0 },
   skippedModels: [
-    { name: "Norvik 820", reason: "edited" },
-    { name: "Lavora 2301", reason: "partial" },
-    { name: "Halwin 12", reason: "categories" },
+    { key: "m00000000000000b1", name: "Norvik 820", reason: "edited" },
+    { key: "m00000000000000b2", name: "Lavora 2301", reason: "partial" },
+    { key: "m00000000000000b3", name: "Halwin 12", reason: "categories" },
   ],
   error: null,
 };
@@ -605,7 +605,7 @@ const hidden: AutomationIssue = {
   name: "Trzewiki Boran",
   kind: "warning",
   reasons: ["Zestaw powstał, ale nie wyświetla się w rozmiarze 38."],
-  next: "manual",
+  next: "warning",
 };
 
 const idle: BundleAutomationView = {

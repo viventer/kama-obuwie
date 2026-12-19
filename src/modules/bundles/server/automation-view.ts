@@ -61,6 +61,11 @@ export async function getBundleAutomationView(
       // Not known: better no promise that the next night will try.
       enabled: settings?.enabled ?? false,
       nextNight: nextNight === "today" ? today : addCalendarDays(today, 1),
+      partlyCovered: new Set(
+        settings?.lastRun?.skippedModels
+          .filter(({ reason }) => reason === "partial")
+          .map(({ key }) => key),
+      ),
     }),
   );
   return { season: seasonOfDate(today), nextNight, settings, state, issues };

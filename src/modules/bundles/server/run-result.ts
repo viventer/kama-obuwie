@@ -24,7 +24,7 @@ const NOT_PUBLISHED: ItemState[] = ["data_error", "transient_error", "skipped"];
  */
 export function countResult(
   base: AutomationRun,
-  proposals: Proposal[],
+  { proposals, removed }: { proposals: Proposal[]; removed: number },
   items: Outcome[],
 ): AutomationRun {
   const working = items.some(({ state }) => WORKING.includes(state));
@@ -51,12 +51,7 @@ export function countResult(
     created: proposals
       .flatMap(({ parts }) => parts)
       .filter(({ published }) => published).length,
-    removed: new Set(
-      proposals
-        .flatMap(({ automaticBundles }) => automaticBundles)
-        .filter(({ deleted }) => deleted)
-        .map(({ id }) => id),
-    ).size,
+    removed,
     unpublishedModels,
   };
 }
@@ -75,7 +70,10 @@ export async function readRunResult(
   if (!base || !stored) return null;
   return countResult(
     base,
-    [...stored.proposals.values()],
+    {
+      proposals: [...stored.proposals.values()],
+      removed: stored.removed.length,
+    },
     items.map((item) =>
       item.key === ended?.key ? { ...ended, updatedAt: Date.now() } : item,
     ),

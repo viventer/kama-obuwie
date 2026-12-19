@@ -37,12 +37,12 @@ export type Skipped = {
 /** Counts one more model. */
 export function addSkipped(
   before: Skipped,
-  name: string,
-  reason: SkipReason,
+  model: AutomationRun["skippedModels"][number],
 ): Skipped {
+  const { reason } = model;
   return {
     skipped: { ...before.skipped, [reason]: before.skipped[reason] + 1 },
-    skippedModels: [...before.skippedModels, { name, reason }].slice(
+    skippedModels: [...before.skippedModels, model].slice(
       0,
       MAX_SKIPPED_MODELS,
     ),
@@ -85,7 +85,12 @@ export function chooseProposals(
   for (const proposal of proposals) {
     if (!isYoungEnough(proposal.model.listedOn, today)) continue;
     const reason = reasonToSkip(proposal);
-    if (reason) left = addSkipped(left, proposal.model.name, reason);
+    if (reason)
+      left = addSkipped(left, {
+        key: proposal.key,
+        name: proposal.model.name,
+        reason,
+      });
     else if (proposal.list === "new") chosen.push(proposal);
   }
   return { chosen, ...left };

@@ -33,7 +33,11 @@ import {
   type PublishSettingsSchema,
   parsePartItemKey,
 } from "../schemas";
-import { markAutomaticBundleDeleted, readBundles } from "./store";
+import {
+  markAutomaticBundleDeleted,
+  markAutomaticBundleGone,
+  readBundles,
+} from "./store";
 
 /** Requests at once for one bundle. F9 publishes three bundles at once. */
 const CONCURRENCY = 10;
@@ -188,8 +192,11 @@ export async function readBundlesOfPart(
 
   const existing = new Set(all.map((bundle) => bundle.id));
   const gone = waiting.filter((bundle) => !existing.has(bundle.id));
-  for (const { id } of gone)
-    await markAutomaticBundleDeleted(checkId, proposal.key, id, runId);
+  // The offers are saved before the first delete, so without them it was somebody else.
+  const mark = part.sentOfferIds
+    ? markAutomaticBundleDeleted
+    : markAutomaticBundleGone;
+  for (const { id } of gone) await mark(checkId, proposal.key, id, runId);
 
   return {
     all,

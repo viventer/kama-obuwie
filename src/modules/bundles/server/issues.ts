@@ -206,9 +206,12 @@ export async function replaceOlderIssues(
 export async function readIssues({
   enabled,
   nextNight,
+  partlyCovered,
 }: {
   enabled: boolean;
   nextNight: string;
+  /** Models left out of the last run, because some sizes have our bundle. */
+  partlyCovered: ReadonlySet<string>;
 }): Promise<AutomationIssue[]> {
   const byModel = new Map<string, OpenItem[]>();
   for (const open of await readOpenItems())
@@ -238,8 +241,9 @@ export async function readIssues({
 
     function nextOf(): AutomationIssue["next"] {
       // A model with a bundle in some of its sizes is left to people, so no night will come back to it.
-      if (kind === "warning" || proposal?.parts.some((p) => p.published))
-        return "manual";
+      if (kind === "warning") return "warning";
+      if (partlyCovered.has(key) || proposal?.parts.some((p) => p.published))
+        return "by_hand";
       // A snapshot outlives the age limit, so without one the model is too old.
       if (!isYoungEnough(proposal?.model.listedOn ?? null, nextNight))
         return "too_old";

@@ -9,7 +9,7 @@ Read this first after a break. Plan: [implementation.md](implementation.md). Coo
 | Wave 0, contracts | `feature/F6-automat` | done |
 | S1, server (Opus) | `feature/F6-automat-s1` (`285561b9`) | merged |
 | U1, screen (Sonnet) | `feature/F6-automat-u1` (`6974bdcb`) | merged |
-| Review (Opus) | `feature/F6-automat` | in progress |
+| Review (Opus) | `feature/F6-automat` | done: no blockers, 7 should fix, 8 minor; all fixed but one (below) |
 | Wave 3, running application | – | allowed after wave 2 (orchestrator, 2026-12-19): merge local `main`, then `devbucket status --all`; start one stack only when at most one worktree stack runs, otherwise write to the orchestrator. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. Sandbox: only own `[TEST F6]` offers |
 
 Must not be switched on before: the `createdAt` fix is on production, and the production trial with an ALLEGRO bundle is confirmed (implementation.md §2).
@@ -30,6 +30,12 @@ Must not be switched on before: the `createdAt` fix is on production, and the pr
 - "Ponów" of a part of a run refuses when the model has a correction on the list of the panel (spec: the automation leaves corrected models out).
 - A newer failure does not replace an older one that left the model without a bundle, unless it did so too or the bundle exists now (spec: the state after a delete is shown).
 - The result shows the time of a run, not the words "night" or "manual": the mockup has none, the spec asks for them. To name at the acceptance.
+- A check that "Uruchom teraz" started is repeated once by QStash, a night 3 times. The panel shows "checking" until the last attempt, then the failure.
+- A preview is shown once per run and only one person decides about it. Cancelling after the publishing has started is refused.
+- A night answers QStash with success only when the watchdog message of its action was accepted: otherwise a QStash failure at night would leave the parts waiting until somebody opens the panel.
+- A model with any part in another action is left out whole, because the numbers of its parts can differ between the two lists.
+- `removed` counts only what this run deleted, not the bundles that were gone already.
+- Not fixed from the review (finding 13): rare and harmless, it closes itself at the next check.
 
 ## Answers of the owner
 

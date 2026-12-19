@@ -133,10 +133,9 @@ export function lastRunText(
   const ofRun = issuesOfRun(run, issues);
   const failed = ofRun.filter(({ kind }) => kind === "failed").length;
   const unconfirmed = ofRun.filter(({ kind }) => kind === "unconfirmed").length;
-  const unpublished =
-    issues === null && run.unpublishedModels
-      ? `nieopublikowane ${run.unpublishedModels}`
-      : null;
+  // Not among the problems any more: stopped or settled by a person, or the problems cannot be read.
+  const others = (run.unpublishedModels ?? 0) - failed - unconfirmed;
+  const unpublished = others > 0 ? `nieopublikowane ${others}` : null;
   const changes = [
     run.created && `utworzone ${run.created}`,
     run.removed && `usunięte zestawy Allegro ${run.removed}`,
@@ -162,7 +161,7 @@ export function lastRunText(
     return { text: `${when}: wynik nieznany.`, nothingNew: false, skipped };
   return {
     text: `${when}: bez zmian.`,
-    nothingNew: run.skipped !== null && skipped === 0,
+    nothingNew: run.status === "done" && run.skipped !== null && skipped === 0,
     skipped,
   };
 }
@@ -214,7 +213,9 @@ export function nextStepText(
       return "Model ma ponad 30 dni, więc automat już go nie ponowi.";
     case "off":
       return "Automat jest wyłączony, więc nie spróbuje ponownie.";
-    case "manual":
+    case "by_hand":
+      return "Część rozmiarów ma już Wasz zestaw, więc automat pomija ten model. Dokończ ręcznie na liście propozycji.";
+    case "warning":
       return "Dokończ w „Akcjach w tle”.";
   }
 }

@@ -36,7 +36,7 @@ Brak. Rozstrzygnięcia są w tabeli decyzji w spec.md.
 ## 5. Kontrakty i dane
 
 **Firestore `bundleAutomation/AL1`** (tylko serwer, brak dokumentu = wyłączony): `enabled`, `updatedAt`, `updatedBy`, `lastRun?`:
-`{ runId, trigger: "night" | "panel", startedAt, finishedAt: string | null, season, status: "running" | "done" | "partial" | "failed", created, removed, unpublishedModels, skipped: { edited, partial, categories, active }, skippedModels: { name, reason }[] (najwyżej 100), error: string | null }`. Nieznane liczby to `null`, nigdy 0.
+`{ runId, trigger: "night" | "panel", startedAt, finishedAt: string | null, season, status: "running" | "done" | "partial" | "failed", created, removed, unpublishedModels, skipped: { edited, partial, categories, active }, skippedModels: { key, name, reason }[] (najwyżej 100), error: string | null }`. Nieznane liczby to `null`, nigdy 0.
 - Przełącznik i `lastRun` zapisywać osobnymi polami, żeby jeden zapis nie cofał drugiego. Starszy przebieg nie nadpisuje nowszego (transakcja, porównanie `startedAt`).
 - Liczby publikacji liczyć od nowa z migawki przebiegu po każdej części, nie zwiększać licznika. Ponowiona wiadomość QStash nie może policzyć zestawu dwa razy.
 

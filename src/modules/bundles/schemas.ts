@@ -338,7 +338,13 @@ export const AutomationRunSchema = z.object({
   skipped: z.record(SkipReasonSchema, CountSchema).nullable(),
   /** The first `MAX_SKIPPED_MODELS`, for the window "Modele pominięte". */
   skippedModels: z
-    .array(z.object({ name: z.string(), reason: SkipReasonSchema }))
+    .array(
+      z.object({
+        key: ModelKeySchema,
+        name: z.string(),
+        reason: SkipReasonSchema,
+      }),
+    )
     .max(MAX_SKIPPED_MODELS),
   /** Why the run failed as a whole, a Polish sentence. */
   error: z.string().nullable(),
@@ -405,9 +411,10 @@ export const AutomationIssueSchema = z.object({
   reasons: z.array(z.string()).min(1),
   /**
    * What the automation does about it, counted now and not saved: tries at the next night, or not any more because the
-   * model is too old for that night or the automation is off. `manual`: a warning, only a person can settle it.
+   * model is too old for that night or the automation is off. `by_hand`: some sizes have our bundle, so every night
+   * leaves the model out. `warning`: its button is in the background actions.
    */
-  next: z.enum(["night", "too_old", "off", "manual"]),
+  next: z.enum(["night", "too_old", "off", "by_hand", "warning"]),
   /** "Otwórz w Allegro" of an offer of the model. Null when not known. */
   href: z.url().nullable(),
 });

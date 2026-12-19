@@ -17,6 +17,7 @@ import { allegroOfferUrl } from "@/integrations/allegro/promo-options";
 import { DataError, RetryableError } from "@/server/background-actions/errors";
 import {
   CLAIM_MS,
+  getActiveItems,
   MAX_ATTEMPTS,
   PERFORM_LIMIT_MS,
 } from "@/server/background-actions/service";
@@ -153,7 +154,7 @@ export const publishOperation: BackgroundOperation<
 
 async function performPart(
   item: ActionItem,
-  { settings, signal, attempt }: Context,
+  { actionId, settings, signal, attempt }: Context,
 ): Promise<PerformResult> {
   // "Ponów" publishes what was corrected after the confirmation, the first attempt only what the person saw.
   const isFirst = attempt === 1 && !item.retriedBy;
@@ -183,6 +184,18 @@ async function performPart(
       throw dataError(
         run,
         "Ktoś poprawił propozycję tego modelu. Opublikuj ją z listy w Zestawach obuwia.",
+      );
+    // F9 locks numbers of parts, and the list of the panel can give the same offers another number.
+    const taken = Object.entries(
+      await getActiveItems(PUBLISH_OPERATION_TYPE),
+    ).some(
+      ([itemKey, holder]) =>
+        holder !== actionId && parsePartItemKey(itemKey).key === key,
+    );
+    if (taken)
+      throw retryableError(
+        run,
+        "Zestaw tego modelu jest właśnie publikowany w innej akcji.",
       );
   }
   const timeLeft = Math.max(0, workEndsAt(item) - Date.now());

@@ -81,6 +81,8 @@ const StoredProposalSchema = ProposalSchema.extend({
   automaticBundles: z.array(AutomaticBundleSchema.omit({ deleted: true })),
 });
 
+/** The value of `deleted-<bundle id>` when somebody else deleted it. */
+const GONE = "gone";
 const deletedField = (bundleId: string) => `deleted-${bundleId}`;
 
 /** What a check or a change makes. A `Proposal` fits too: what publishing did is not taken from it. */
@@ -94,6 +96,8 @@ export type StoredBundles = {
   /** Every proposal of the check, also the published ones: a repeated attempt has to find what it sent. */
   proposals: Map<string, Proposal>;
   candidates: Candidate[];
+  /** Ids of the automatic bundles that publishing deleted, without those that were already gone. */
+  removed: string[];
 };
 
 // One script, so the three keys always come from one check.
@@ -147,6 +151,11 @@ export async function readBundles(
       check: CheckSummarySchema.parse(check),
       proposals,
       candidates: z.array(CandidateSchema).parse(candidates),
+      removed: [...values].flatMap(([field, value]) =>
+        field.startsWith("deleted-") && value !== GONE
+          ? [field.slice("deleted-".length)]
+          : [],
+      ),
     };
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
@@ -321,10 +330,32 @@ export async function savePartProgress(
   return saved === 1;
 }
 
+// KEYS: check, proposals. ARGV: check id, proposal key, field. Never takes the place of our own delete.
+const GONE_SCRIPT = `${PRELUDE}
+if not known then return 0 end
+redis.call("HSETNX", KEYS[2], ARGV[3], "${GONE}")
+return 1
+`;
+
+/** A fresh read does not find a confirmed automatic bundle that this publishing did not try to delete. */
+export async function markAutomaticBundleGone(
+  checkId: string,
+  key: string,
+  bundleId: string,
+  runId?: string,
+): Promise<void> {
+  const [check, proposals] = keysOf(runId);
+  await redis.eval(
+    GONE_SCRIPT,
+    [check, proposals],
+    [checkId, key, deletedField(bundleId)],
+  );
+}
+
 /**
- * Remembers that a confirmed automatic bundle of this proposal is gone, for every proposal of the check that has it.
- * Call it right after the delete, and when a fresh read no longer finds the bundle. False: the proposals are no longer
- * there.
+ * Remembers that a confirmed automatic bundle of this proposal is deleted, for every proposal of the check that has it.
+ * Call it right after the delete, and when a fresh read no longer finds a bundle that an earlier attempt may have
+ * deleted. False: the proposals are no longer there.
  */
 export async function markAutomaticBundleDeleted(
   checkId: string,

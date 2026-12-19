@@ -89,7 +89,7 @@ function IssueRow({
       </div>
       <span>{issueText(issue, nextNight)}</span>
       <div className="flex flex-wrap gap-2">
-        {issue.next === "too_old" && (
+        {(issue.next === "too_old" || issue.next === "by_hand") && (
           <Button
             type="button"
             variant="outline"

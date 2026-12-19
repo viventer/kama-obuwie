@@ -4,6 +4,7 @@
  *
  * - `bundles:run:<run id>:run`: what the run knew when it was prepared (`AutomationRun` with the models it left out).
  *   `lastRun` is counted from it and the snapshot anew after every part, so a message delivered twice counts once.
+ * - `bundles:run:<run id>:previewed`: its preview was shown already.
  * - `bundles:automation:preview`: the checked run that waits for a person.
  * - `bundles:automation:lock`: `<run id>:queued` after "Uruchom teraz", `<owner>:running` while a job reads Allegro. The
  *   owner is new for every delivery: QStash may deliver a message again while the first delivery still hangs.
@@ -111,14 +112,31 @@ const StoredPreviewSchema = z.object({
 });
 export type StoredPreview = z.infer<typeof StoredPreviewSchema>;
 
-/** Replaces the one of an older run. */
+// KEYS: preview, mark of the run. ARGV: preview, seconds, preparedAt, seconds of the mark.
+const SAVE_PREVIEW_SCRIPT = `
+if not redis.call("SET", KEYS[2], "1", "NX", "EX", ARGV[4]) then return 0 end
+local raw = redis.call("GET", KEYS[1])
+if raw and cjson.decode(raw).preparedAt > ARGV[3] then return 0 end
+redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[2])
+return 1
+`;
+
+/**
+ * Shows the preview of a run once and in place of an older one: a message delivered again must not bring back what was
+ * cancelled, has expired or was replaced.
+ */
 export async function savePreview(
   preview: Omit<StoredPreview, "expired">,
 ): Promise<void> {
-  await redis.set(
-    PREVIEW_KEY,
-    JSON.stringify(StoredPreviewSchema.parse({ ...preview, expired: false })),
-    { ex: PREVIEW_SECONDS },
+  await redis.eval(
+    SAVE_PREVIEW_SCRIPT,
+    [PREVIEW_KEY, `bundles:run:${preview.runId}:previewed`],
+    [
+      JSON.stringify(StoredPreviewSchema.parse({ ...preview, expired: false })),
+      PREVIEW_SECONDS,
+      preview.preparedAt,
+      RUN_TTL_SECONDS,
+    ],
   );
 }
 
@@ -162,8 +180,8 @@ return 1
 `;
 
 /**
- * Removes the preview of this run: after its publishing has started, or by "Anuluj". False: it is not there any more,
- * somebody was faster or a newer run replaced it.
+ * Takes the decision about this run, before its publishing starts or by "Anuluj": only one caller gets true. False: it is
+ * not there any more, somebody was faster or a newer run replaced it.
  */
 export const removePreview = async (runId: string): Promise<boolean> =>
   (await redis.eval(TAKE_PREVIEW_SCRIPT, [PREVIEW_KEY], [runId])) === 1;

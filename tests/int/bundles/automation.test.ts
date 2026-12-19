@@ -44,6 +44,7 @@ isolateTests();
 beforeEach(async () => {
   await flushRedis();
   await connectFakeAllegro();
+  fake.mode.qstash = "ok";
   for (const method of ["error", "log"] as const)
     vi.spyOn(console, method).mockImplementation(() => {});
   // Three older models in other categories: they go to the bundles, and the automation publishes none of their own.
@@ -83,7 +84,6 @@ async function deliver({
 
 /** "Uruchom teraz" and the delivery of its message. */
 async function runNow(): Promise<string> {
-  fake.mode.qstash = "ok";
   const { runId } = await startAutomationRun(anna);
   expect(fake.qstashMessages.at(-1)).toEqual({ runId });
   expect((await view()).state).toEqual({ status: "checking" });
@@ -214,8 +214,8 @@ it("does nothing at night when switched off, and when on publishes the new model
     unpublishedModels: 0,
     skipped: { edited: 1, partial: 1, categories: 0, active: 0 },
     skippedModels: expect.arrayContaining([
-      { name: "Norden N2", reason: "edited" },
-      { name: "Norden N3", reason: "partial" },
+      { key: expect.any(String), name: "Norden N2", reason: "edited" },
+      { key: expect.any(String), name: "Norden N3", reason: "partial" },
     ]),
   });
   // The published one leaves the list of the panel, the correction stays.
@@ -248,6 +248,10 @@ it("makes one bundle and the same numbers from a message that comes again at any
   expect(await report()).toBeUndefined();
   expect(await deliver({ messageId: "busy", retried: 3 })).toBe(500);
   expect((await report()).reason).toContain("trwała inna praca");
+  expect(await lastRun()).toMatchObject({
+    status: "failed",
+    error: expect.stringContaining("trwała inna praca"),
+  });
   expect(checks()).toBe(0);
   await flushRedis();
 
@@ -258,11 +262,21 @@ it("makes one bundle and the same numbers from a message that comes again at any
   expect(await deliver({ messageId })).toBe(500);
   expect(await runs()).toEqual([]);
   await testRedis().del("bg:locks:bundle-check");
-  expect(await deliver({ messageId, retried: 1 })).toBe(200);
+  // QStash takes no message about the parts: with no page open at night nothing would publish them.
+  fake.mode.qstash = "down";
+  expect(await deliver({ messageId, retried: 1 })).toBe(500);
+  expect(await runs()).toHaveLength(1);
+  expect(await lastRun()).toMatchObject({ status: "running" });
+  fake.mode.qstash = "ok";
   expect(checks()).toBe(1);
 
   const [{ id }] = await runs();
   expect(await deliver({ messageId, retried: 2 })).toBe(200);
+  expect(fake.qstashBatched.map(({ body }) => body)).toContainEqual({
+    kind: "watchdog",
+    actionId: id,
+    type: "bundle-publish",
+  });
   await expect(setBundleAutomation(anna, { enabled: false })).rejects.toThrow(
     "Trwa przebieg",
   );
@@ -305,6 +319,9 @@ it("writes nothing to Allegro before „Uruchom teraz” is confirmed and refuse
       "Ten podgląd jest już nieaktualny",
     );
   await refused(cancelled);
+  // Its message comes again.
+  expect(await deliver({ body: { runId: cancelled } })).toBe(200);
+  expect((await view()).state).toEqual({ status: "idle" });
 
   const yesterday = await runNow();
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 23.9 * HOUR });
@@ -334,11 +351,15 @@ it("writes nothing to Allegro before „Uruchom teraz” is confirmed and refuse
   // Two clicks at once are one action, of the person who confirmed it.
   const runId = await runNow();
   await refused(older);
-  await Promise.all([
+  const clicks = await Promise.allSettled([
     confirmAutomationRun(anna, { runId }),
     confirmAutomationRun(anna, { runId }),
   ]);
+  expect(clicks.map(({ status }) => status)).toContain("fulfilled");
   await confirmAutomationRun(anna, { runId });
+  await expect(cancelAutomationRun(anna, { runId })).rejects.toThrow(
+    "Publikacja już ruszyła",
+  );
   const [action, ...others] = await runs();
   expect(others).toEqual([]);
   expect(action).toMatchObject({ total: 1, author: { id: "anna" } });
@@ -354,6 +375,24 @@ it("writes nothing to Allegro before „Uruchom teraz” is confirmed and refuse
     created: 1,
     removed: 1,
   });
+});
+
+it("repeats a failed check of „Uruchom teraz” once before it says that it failed", async () => {
+  await seedNew("N1");
+  fake.promotions.offersTotalExtra = 1;
+  const { runId } = await startAutomationRun(anna);
+  expect(await deliver({ body: { runId } })).toBe(500);
+  expect(await view()).toMatchObject({
+    state: { status: "checking" },
+    settings: { lastRun: null },
+  });
+  expect(await report()).toBeUndefined();
+  expect(await deliver({ body: { runId }, retried: 1 })).toBe(500);
+  expect(await view()).toMatchObject({
+    state: { status: "idle" },
+    settings: { lastRun: { runId, trigger: "panel", status: "failed" } },
+  });
+  expect((await report()).reason).toContain("Nie udało się pobrać");
 });
 
 it("leaves out only the model corrected between the check and the publishing", async () => {

@@ -412,18 +412,18 @@ Simplest fix: list unpaid orders in the panel with a separate action for abandon
 
 ### B-034 — Allegro errors hide storefront orders
 
-Opening new orders runs a sync. Any failure redirects to account connection, which can loop back to the panel after revoked access (B-011).
+Opening new orders runs a sync. Any failure redirects to account connection, which can loop back to the panel after revoked access (B-011). The returns page no longer has this problem (F8): it shows store returns with a warning when Allegro fails.
 
 <details>
 <summary>Context and previous findings</summary>
 
 Review of 2026-12-11, item 2. Confirmed in code. The reviewer recommended prioritizing this item.
 
-Location: `app/admin-panel/(sale)/orders/new/page.tsx:13-17`, `app/admin-panel/(sale)/returns/page.tsx:19-22`.
+Location: `app/admin-panel/(sale)/orders/new/page.tsx:13-17`.
 
 Original estimate: S, low risk, immediate.
 
-Show stored orders with a sync warning. Returns depend entirely on Allegro and should show an error instead of redirecting.
+Show stored orders with a sync warning, as the returns page does.
 
 </details>
 

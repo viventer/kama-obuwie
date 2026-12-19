@@ -9,6 +9,7 @@ export default async function ReturnsSection({ actor }: { actor: Actor }) {
       className="h-full md:col-span-2 xl:col-span-2"
       buckets={returns.buckets}
       error={returns.error}
+      allegroFailed={returns.allegroFailed}
     />
   );
 }

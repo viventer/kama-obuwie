@@ -1,6 +1,6 @@
 import { addCalendarDays, getPolandDateString } from "@/lib/datetime";
 import { FulfillmentStatus } from "@/modules/orders/schemas";
-import { ReturnStatus } from "@/modules/returns/schemas";
+import type { ReturnRow, ReturnStatus } from "@/modules/returns/schemas";
 
 export const COUNTED_FULFILLMENT_STATUSES = [
   "NEW",
@@ -201,6 +201,8 @@ const RETURN_BUCKETS = [
     label: "Doręczone",
     statuses: ["DELIVERED", "WAREHOUSE_DELIVERED", "WAREHOUSE_VERIFICATION"],
   },
+  // Store returns that wait for a person apart from a delivered parcel: held, unclear, or a step to repeat.
+  { key: "check", label: "Do sprawdzenia", statuses: [] },
 ] as const satisfies readonly {
   key: string;
   label: string;
@@ -221,24 +223,37 @@ export function emptyReturnBuckets(): ReturnBucketCount[] {
   }));
 }
 
-export function countReturnBuckets(
-  statuses: ReturnStatus[],
-): ReturnBucketCount[] {
-  const buckets = emptyReturnBuckets();
-  const indexByStatus = new Map<ReturnStatus, number>();
+type ReturnBucketKey = (typeof RETURN_BUCKETS)[number]["key"];
 
-  RETURN_BUCKETS.forEach((bucket, index) => {
-    for (const status of bucket.statuses) {
-      indexByStatus.set(status, index);
-    }
-  });
+const STORE_BUCKETS: Partial<Record<ReturnRow["status"], ReturnBucketKey>> = {
+  CREATED: "created",
+  SENT: "dispatched",
+  DELIVERED: "delivered",
+  HELD: "check",
+  NEEDS_CHECK: "check",
+};
 
-  for (const status of statuses) {
-    const index = indexByStatus.get(status);
-    if (index !== undefined) {
-      buckets[index].count += 1;
-    }
+/** The bucket of a row of the returns table. Null: nothing to do, like a closed return. */
+function getReturnBucket(row: ReturnRow): ReturnBucketKey | null {
+  if (row.source === "ALLEGRO") {
+    const { status } = row.allegroReturn;
+    return (
+      RETURN_BUCKETS.find((bucket) =>
+        (bucket.statuses as readonly ReturnStatus[]).includes(status),
+      )?.key ?? null
+    );
   }
+  // A finished return with a missing step is to do as well.
+  return row.problem ? "check" : (STORE_BUCKETS[row.status] ?? null);
+}
 
+/** Open returns of both sources, by what has to happen next. */
+export function countReturnBuckets(rows: ReturnRow[]): ReturnBucketCount[] {
+  const buckets = emptyReturnBuckets();
+  for (const row of rows) {
+    const key = getReturnBucket(row);
+    const bucket = buckets.find((candidate) => candidate.key === key);
+    if (bucket) bucket.count += 1;
+  }
   return buckets;
 }

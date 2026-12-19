@@ -1,30 +1,12 @@
-import Link from "next/link";
-import { Alert } from "@/components/ui/alert";
-import ReturnsDataTable from "@/modules/returns/components/tables/ReturnsDataTable";
 import type { ReturnsList as ReturnsListData } from "@/modules/returns/schemas";
+import ReturnsScreen from "./ReturnsScreen";
 
 /**
- * F8 P1 replaces this body with the table of both sources. Until then the Allegro table works as before. A store row
- * opens the card with `?return=<id>` in the address; an Allegro row keeps its own refund form and dialog.
+ * The table of store and Allegro returns. A store row opens its card with `?return=<id>` in the address (the page
+ * draws it over the list); an Allegro row keeps its own refund form and dialog. The filters and the page of the table
+ * live in the screen, so they stay while the card opens and closes.
  */
-export default function ReturnsList({ rows, allegroFailed }: ReturnsListData) {
-  return (
-    <>
-      {allegroFailed && (
-        <Alert variant="destructive" role="alert">
-          <p>
-            Nie udało się pobrać zwrotów z Allegro.{" "}
-            <Link href="/admin-auth/allegro-connect" className="underline">
-              Sprawdź połączenie z Allegro
-            </Link>
-          </p>
-        </Alert>
-      )}
-      <ReturnsDataTable
-        returns={rows.flatMap((row) =>
-          row.source === "ALLEGRO" ? row.allegroReturn : [],
-        )}
-      />
-    </>
-  );
+export default function ReturnsList(list: ReturnsListData) {
+  // The day labels need one "now" for the server and the browser, so it is read here.
+  return <ReturnsScreen {...list} now={Date.now()} />;
 }

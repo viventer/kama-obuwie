@@ -17,10 +17,13 @@ const chartConfig = {
 export default function ReturnsWidget({
   buckets,
   error,
+  allegroFailed,
   className,
 }: {
   buckets: ReturnBucketCount[];
   error: string | null;
+  /** The numbers lack Allegro. */
+  allegroFailed: boolean;
   className?: string;
 }) {
   return (
@@ -28,41 +31,49 @@ export default function ReturnsWidget({
       {error ? (
         <p className="text-sm text-destructive">{error}</p>
       ) : (
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-[220px] w-full"
-        >
-          <BarChart
-            data={buckets}
-            layout="vertical"
-            margin={{ left: 8, right: 12 }}
+        <>
+          {allegroFailed && (
+            <p role="alert" className="mb-2 text-sm text-destructive">
+              Nie udało się pobrać zwrotów z Allegro. Widać tylko zwroty ze
+              sklepu.
+            </p>
+          )}
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-[220px] w-full"
           >
-            <CartesianGrid horizontal={false} />
-            <YAxis
-              dataKey="label"
-              type="category"
-              width={96}
-              tickLine={false}
-              axisLine={false}
-            />
-            <XAxis
-              type="number"
-              allowDecimals={false}
-              tickLine={false}
-              axisLine={false}
-            />
-            <ChartTooltip
-              cursor={false}
-              content={<ChartTooltipContent hideLabel />}
-            />
-            <Bar
-              dataKey="count"
-              fill="var(--color-count)"
-              radius={4}
-              barSize={16}
-            />
-          </BarChart>
-        </ChartContainer>
+            <BarChart
+              data={buckets}
+              layout="vertical"
+              margin={{ left: 8, right: 12 }}
+            >
+              <CartesianGrid horizontal={false} />
+              <YAxis
+                dataKey="label"
+                type="category"
+                width={108}
+                tickLine={false}
+                axisLine={false}
+              />
+              <XAxis
+                type="number"
+                allowDecimals={false}
+                tickLine={false}
+                axisLine={false}
+              />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Bar
+                dataKey="count"
+                fill="var(--color-count)"
+                radius={4}
+                barSize={16}
+              />
+            </BarChart>
+          </ChartContainer>
+        </>
       )}
     </DashboardCard>
   );

@@ -10,7 +10,7 @@ import {
   getPolandDateString,
 } from "@/lib/datetime";
 import type { Order } from "@/modules/orders/schemas";
-import { getAllegroReturns } from "@/modules/returns/server/queries";
+import { getReturnsList } from "@/modules/returns/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { logError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -43,6 +43,8 @@ export type OrderStatusCountsResult = {
 export type ReturnsStatusCountsResult = {
   buckets: ReturnBucketCount[];
   error: string | null;
+  /** Allegro did not answer: the buckets hold store returns only. */
+  allegroFailed: boolean;
 };
 
 function normalizeChannel(value: unknown): SalesChannelTotals {
@@ -211,16 +213,18 @@ export async function getReturnsStatusCounts(
   authorize(actor, "panel.access");
 
   try {
-    const returns = await getAllegroReturns(actor);
+    const { rows, allegroFailed } = await getReturnsList(actor);
     return {
-      buckets: countReturnBuckets(returns.map((item) => item.status)),
+      buckets: countReturnBuckets(rows),
       error: null,
+      allegroFailed,
     };
   } catch (error) {
     logError("stats.getReturnsStatusCounts", error);
     return {
       buckets: emptyReturnBuckets(),
       error: DATA_ERROR,
+      allegroFailed: false,
     };
   }
 }

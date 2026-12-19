@@ -1,5 +1,5 @@
 import type { ReturnRow } from "./schemas";
-import type { StoreReturnStatus } from "./status";
+import { type StoreReturnStatus, StoreReturnStatusSchema } from "./status";
 
 export type ReturnTab = "TODO" | "IN_PROGRESS" | "CLOSED";
 
@@ -14,6 +14,17 @@ const TABS: Record<StoreReturnStatus, ReturnTab> = {
   REJECTED: "CLOSED",
   EXPIRED: "CLOSED",
 };
+
+/** The tabs of the table in the order of the screen. "Wszystkie" is no tab of a row, see `components/panel/list/filters.ts`. */
+export const RETURN_TABS: { tab: ReturnTab; label: string }[] = [
+  { tab: "TODO", label: "Do zrobienia" },
+  { tab: "IN_PROGRESS", label: "W toku" },
+  { tab: "CLOSED", label: "Zakończone" },
+];
+
+/** The statuses of a tab, in the order of the status list. "Do zrobienia" also holds finished returns with a missing step. */
+export const getTabStatuses = (tab: ReturnTab): StoreReturnStatus[] =>
+  StoreReturnStatusSchema.options.filter((status) => TABS[status] === tab);
 
 /** The tab of a row. A finished return with a missing step is still to do. */
 export const getReturnTab = (

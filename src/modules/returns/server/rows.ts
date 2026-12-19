@@ -1,13 +1,13 @@
 import "server-only";
 
 import { toGrosze } from "@/lib/money";
+import { extractSizeFromTitle } from "@/modules/catalog/titles";
 import type { StoredOrder } from "@/modules/orders/schemas";
 import { reasonTranslations } from "../constants";
 import { suggestRefund } from "../refund-amount";
 import { getResultSteps } from "../result-steps";
 import {
   type AllegroReturn,
-  CUSTOMER_REASON_LABELS,
   type ReturnRow,
   type ReturnRowProblem,
   type ReturnWithOrder,
@@ -47,7 +47,7 @@ export function toShopRow(
         size: offer?.size ?? null,
         thumbnail: offer?.thumbnail ?? null,
         quantity,
-        reason: CUSTOMER_REASON_LABELS[reason],
+        reason: reasonTranslations[reason],
       };
     }),
     amount:
@@ -140,8 +140,9 @@ export function toAllegroRow(allegroReturn: ReturnWithOrder): ReturnRow {
         ({ allegroId }) => allegroId === offerId,
       );
       return {
-        name,
-        size: offer?.size ?? null,
+        // As before the common table: our signature of the offer, else the long title from Allegro.
+        name: offer?.signature || name,
+        size: offer?.size ?? extractSizeFromTitle(name),
         thumbnail: offer?.thumbnail ?? null,
         quantity,
         reason: reason

@@ -50,31 +50,18 @@ Simplest fix: save the order IDs in a Redis set before moving the cursor, proces
 
 </details>
 
-### B-002 — Concurrent orders can sell the last pair twice
+### B-002 — The store can sell a pair already sold on Allegro
 
-Two checkouts can both pass the stock check before either reserves the pair, and both orders are accepted.
-
-<details>
-<summary>Context and previous findings</summary>
-
-Owner decision, 2026-12-19: the window between the store and Allegro is accepted for now and should be improved later.
-
-Confirmed in code on 2026-12-19, not reproduced. `buildOrder.ts:32-33` reads the stock outside a transaction, `createOrder.ts:22` saves the order, and only then does `saveStock` (`availability.ts:102-121`) decrement. Its transaction prevents lost decrements but `Math.max(0, …)` (line 114) hides the shortage: the second order is not refused and no warning is logged.
-
-Between two store customers the window is short, from the read to the decrement. Between the store and Allegro it lasts until the Allegro order is imported, because checkout does not ask Allegro for the current stock. The production sync runs every hour (logs, 2026-12-19), so this window lasts up to about an hour.
-
-Simplest fix for the store: check and decrement all lines in the same transaction that saves the order, then update Allegro and Google. Sum lines of the same offer and size there (B-003). A P24 payment in progress needs no special handling, because the stock is taken before the payment starts. The Allegro window needs a separate decision: accept it, sync more often or check the Allegro stock at checkout. Coordinate with B-058.
-
-</details>
-
-### B-003 — Duplicate size entries can exceed stock
-
-Two lines for the same size pass separate stock checks even if their combined quantity is unavailable.
+The store learns about an Allegro sale only when the order is imported, so until then it can sell the same last pair again.
 
 <details>
 <summary>Context and previous findings</summary>
 
-The cart normally merges lines, so risk is low. Check multiple tabs and direct API calls. Consider summing by `offerId` and size in `buildOrder`.
+Owner decision, 2026-12-19: the risk is accepted for now and should be improved later. The production import ran every hour on that day. Running it more often shortens the window without a code change.
+
+Two store customers can no longer buy the same last pair: `createOrder` checks and takes the stock in the transaction that saves the order.
+
+Consider checking the Allegro stock at checkout. Decide then what happens when Allegro does not answer, and for sizes ended on Allegro but still sold in the store.
 
 </details>
 
@@ -252,7 +239,7 @@ An order for size 40.5 can leave the pair available for another sale.
 <details>
 <summary>Context and previous findings</summary>
 
-Review on 2026-12-17 found that `parseExternalId` in `src/modules/offers/externalId.ts`, the `signature` replacement and `cleanOldExternalId` accept integers like `40` and ranges like `34-35` only. With `[SKUr40.5]`, `transformAllegroToOrder` in `src/modules/orders/server/allegroOrders.ts` misses the product and `syncOffersAvailabilityInternal` skips it. The owner has never sold half sizes, but `src/modules/catalog/sizingTables.ts` and the new listing flow allow them. Cover all three patterns and test before the first sale.
+Review on 2026-12-17 found that `parseExternalId` in `src/modules/offers/externalId.ts`, the `signature` replacement and `cleanOldExternalId` accept integers like `40` and ranges like `34-35` only. With `[SKUr40.5]`, `transformAllegroToOrder` in `src/modules/orders/server/allegroOrders.ts` misses the product and `takeStock` skips it. The owner has never sold half sizes, but `src/modules/catalog/sizingTables.ts` and the new listing flow allow them. Cover all three patterns and test before the first sale.
 
 </details>
 
@@ -788,18 +775,3 @@ Unconfirmed on 2026-12-11. Compare the same page before and after 13:00.
 ### B-057 — Store cookie banner covers panel controls
 
 The storefront cookie banner comes from `src/app/layout.tsx`, so it also opens in the admin panel and covers sticky bars, for example „Zapisz” in „Zasady AI”, until someone answers it.
-
-### B-058 — A store sale can undo an Allegro sale
-
-A store order placed before an Allegro order is imported sets the Allegro stock too high, so a pair that no longer exists stays on sale.
-
-<details>
-<summary>Context and previous findings</summary>
-
-Found in code on 2026-12-19 while checking B-002, not reproduced. `changeItemStock` in `src/modules/offers/server/availability.ts:78-88` sends Allegro the absolute stock known to the app, and sends nothing for orders imported from Allegro.
-
-Example with two pairs: Allegro sells one (Allegro 1, app 2). A store order follows (app 1, Allegro set to 1). The import then lowers the app to 0, but Allegro keeps 1 active. The next offer sync copies that 1 back to the app.
-
-Consider sending Allegro the stock after an imported order too. This closes the gap after the import but not before it, so coordinate with B-002 and B-047.
-
-</details>

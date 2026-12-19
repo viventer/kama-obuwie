@@ -315,7 +315,6 @@ async function finishRefund(
   const stock = await changeAvailability(actor, {
     items: returned,
     salesChannel: order.salesChannel,
-    eventType: "return",
   });
   if (stock.warnings.length > 0) warnings.push(WARNINGS.stock);
 

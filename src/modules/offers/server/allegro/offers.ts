@@ -17,8 +17,8 @@ export type AllegroOfferPatch = Partial<AllegroOffer> & {
 export async function getAllegroOffer(
   id: string,
   signal?: AbortSignal,
-): Promise<AllegroOffer> {
-  return allegroRequest<AllegroOffer>({
+): Promise<AllegroOffer & { publication?: { status: string } }> {
+  return allegroRequest({
     path: `${PATH}/${id}`,
     errorMessage: "Błąd podczas pobierania oferty z Allegro",
     signal,

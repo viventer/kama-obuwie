@@ -4,7 +4,7 @@ State on 2026-12-19. No application code yet. Removed when F8 is merged to `main
 
 ## Blocked by
 
-1. **InPost access is not confirmed.** The reply was compared with spec §7 on 2026-12-19 and leaves questions open, see "InPost access" below. Never write company data, the contract number, the mail or keys to the repository.
+1. ~~InPost access~~ confirmed on the stage environment on 2026-12-19, see below. The owner knows the price of a return and does not want to ask InPost anything more. Production keys are a separate step before the deployment.
 2. **DevBucket migration.** The owner paused new work. No dev stack and no build until the owner or the orchestrator says the migration is finished.
 3. **The owner's approval of the start**, after the comparison from point 1.
 
@@ -26,11 +26,16 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 - The [Returns API](https://developers.inpost-group.com/returns) requires an active logistics contract. It does not mention "Szybkie Zwroty", so that service being enabled does not prove access to the API.
 - The [authentication page](https://developers.inpost-group.com/authentication) lists the scopes `api:returns:read`, `api:returns:write` and `api:tracking:read`, but not how the portal assigns them. Stage and production keys are separate.
 - `organizationId` is a UUID in the [specification](https://developers.inpost-group.com/openapi/returns-v1.json). The [plugin guide](https://developers.inpost-group.com/plugins/woocommerce/connect-your-inpost-account) requires the brand ID from onboarding in Poland, and a wrong one gives HTTP 403 only when a shipment is created. No page says where the portal shows it, or whether the Returns API follows the same rule.
-- Price: not published. Still open: `organizationId`, contract, price.
+- Price: not published. The owner knows it.
 - **Checked with stage keys on 2026-12-19:** login works (Client Credentials Flow, token valid 599 s). Scopes are ticked in the portal, in the details of the application, after it is created. Granted: the three above and `api:account:organization:read`.
 - `GET /account/v1/organizations` answers 401 to this login ("Invalid UUID string"): it expects a user login (the specification says "the current user's organizations"). So `organizationId` has to come from the portal. The Account API distinguishes `COMPANY` and `BRAND`, and both have a UUID. The fourth scope can be removed.
-- The keys are in `.env.dev` in the main checkout as `INPOST_GLOBAL_*`, without `INPOST_GLOBAL_ORGANIZATION_ID`.
-- With stage keys, check in this order: a token with all three scopes, one created return (proves the ID), a second return for the same order number, tracking of the return number.
+- The keys are in `.env.dev` in the main checkout as `INPOST_GLOBAL_*`, with `INPOST_GLOBAL_ORGANIZATION_ID`. The ID labelled "ID organizacji" in the portal is the one that works. A wrong ID gives 403 "No relation: returns_api to organization" already on a read.
+- **Two test returns created on stage for one order number:** each got its own ID, tracking number and 10-digit `dropOffCode`, and both can be read. So "Wyślij nowy kod" works as in spec §3.7. Differences from the specification, for Z3:
+  - `origin.countryCode` is required for Poland (400 without it), and success is HTTP 200, not 201.
+  - The returned `expirationDate` was exactly one hour earlier than the requested one, both in UTC. Save the returned value, as the spec says.
+  - Reading a return gives no status, only the same fields as creating it. Status comes from tracking alone.
+  - Tracking of a code that was not used yet answers 200 with an empty `parcels` list. That means "no events", not an error.
+- **Not verified:** event codes of a real return (`FMD.1001`, `EOL.1001`). Stage has no parcel movement, so the first real return has to be watched. The return address comes from the account settings, so check it in the production portal before the launch.
 
 ## Task lists
 
@@ -53,4 +58,4 @@ Questions for the lawyer:
 
 ## Next step
 
-The owner finds `organizationId` in the stage portal and asks InPost about the contract and the price. Then the checks above, and the decision about the start.
+The owner's decision about the start, then wait for the end of the DevBucket migration.

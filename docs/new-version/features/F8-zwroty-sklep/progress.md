@@ -70,6 +70,14 @@ Questions for the lawyer:
 - The job at 12:00, 14:00 and 16:00 reads the result of P24 refunds that have waited over an hour (`checkPendingRefunds`). It only reads and never sends money.
 - The customer form shows delivery in the sum when the rest of the order was already reported, as in mockup D. The refund itself follows `suggestRefund`.
 
+## Coming from outside: `fix/stock-oversell` (5e3c4a74)
+
+Not in `main` yet. Do not merge it until the orchestrator says it is there. Keep its new behaviour when resolving conflicts:
+
+- `changeAvailability(actor, { items, salesChannel })` loses `eventType` and serves returns only. `syncOffersAvailabilityInternal` goes away.
+- `createOrder` saves the order and takes the stock in one transaction. `takeStock` only reads before its first write, so every F8 write in `createOrder` comes after it.
+- Our return code moved to `returns/server/allegroReturns.ts`: remove `eventType: "return"` there. The per-item stock report (R1, M5) has to be re-applied in `returnStock` and `returnItem`.
+
 ## Parts
 
 | Part | State | Branch |

@@ -3,7 +3,6 @@
 import { LoaderCircleIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import AccessForm from "./AccessForm";
@@ -114,7 +113,7 @@ export default function OpenLink() {
                 {
                   limit: "Spróbuj ponownie za 15 minut albo napisz:",
                   offline:
-                    "Sprawdź połączenie z internetem i kliknij przycisk jeszcze raz. Link nadal działa.",
+                    "Sprawdź połączenie z internetem i kliknij przycisk jeszcze raz. Jeśli link już nie zadziała, poproś o nowy.",
                   error:
                     "Kliknij przycisk jeszcze raz. Jeśli to się powtarza, napisz:",
                 }[problem]

@@ -10,9 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Button } from "@/components/ui/button";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";

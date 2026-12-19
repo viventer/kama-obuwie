@@ -2,7 +2,6 @@
 
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Button } from "@/components/ui/button";
 
 /** Copies the digits of the code, without the spaces that make it easy to read. */

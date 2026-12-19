@@ -3,10 +3,8 @@
 import { LoaderCircleIcon, MailIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-// biome-ignore lint/plugin: the store keeps @/components/ui, the rule exempts only the storefront and checkout modules
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";

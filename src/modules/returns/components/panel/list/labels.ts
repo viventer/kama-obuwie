@@ -66,12 +66,6 @@ export function getActionLabel({
   return null;
 }
 
-const PARCELS: readonly [string, string, string] = [
-  "paczkę",
-  "paczki",
-  "paczek",
-];
-
 function formOf(
   count: number,
   [one, few, many]: readonly [string, string, string],
@@ -85,8 +79,8 @@ function formOf(
 }
 
 /**
- * The message after "Odśwież statusy": how many parcels were asked about and what moved.
- * "Sprawdziliśmy 2 paczki. Dotarła 1: zamówienie M2KHT53."
+ * The message after "Odśwież statusy": how many returns were asked about and what moved.
+ * "Sprawdziliśmy paczki z 2 zwrotów. Dotarła 1: zamówienie M2KHT53."
  */
 export function getRefreshMessage({
   checked,
@@ -98,18 +92,16 @@ export function getRefreshMessage({
   delivered: string[];
 }): string {
   if (checked === 0) return "Nie ma paczek do sprawdzenia.";
-  const parts = [`Sprawdziliśmy ${checked} ${formOf(checked, PARCELS)}.`];
+  const parts = [
+    `Sprawdziliśmy paczki z ${checked} ${checked === 1 ? "zwrotu" : "zwrotów"}.`,
+  ];
   if (changed === 0) return `${parts[0]} Bez zmian.`;
   if (delivered.length > 0) {
     const verb =
       delivered.length === 1
         ? "Dotarła"
         : formOf(delivered.length, ["", "Dotarły", "Dotarło"]);
-    const noun = formOf(delivered.length, [
-      "zamówienie",
-      "zamówienia",
-      "zamówień",
-    ]);
+    const noun = delivered.length === 1 ? "zamówienie" : "zamówienia";
     parts.push(`${verb} ${delivered.length}: ${noun} ${delivered.join(", ")}.`);
   }
   const sent = changed - delivered.length;

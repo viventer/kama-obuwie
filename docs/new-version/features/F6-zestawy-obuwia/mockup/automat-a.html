@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F6 Automat zestawów · wariant A</title>
+  <link rel="stylesheet" href="../../../shared/tokens.css">
+  <link rel="stylesheet" href="../../../shared/base.css">
+  <script src="../../../shared/mockup.js"></script>
+  <style>
+    .anchor { position: relative; }
+    .anchor > .popover { position: absolute; top: calc(100% + 4px); left: 0; width: 100%; padding: 0.25rem; }
+    .actionbar { position: sticky; top: 0; z-index: 20; padding-block: 0.75rem; background: var(--background); }
+    .proposal { background: var(--card); border-radius: var(--radius-xs); }
+    .proposal-head { display: grid; grid-template-columns: 1rem 3rem minmax(0, 17rem) minmax(0, 1fr) 2.25rem; gap: 1rem; align-items: center; padding: 0.75rem 1rem; }
+    .thumb { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--foreground) 8%, transparent); color: var(--muted-foreground); }
+    .thumb-md { width: 2.25rem; height: 2.25rem; }
+    .with-thumb { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+    .with-thumb > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem 1rem; }
+    .pick { min-width: 0; font-size: 0.875rem; line-height: 1.25rem; }
+    .pick > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flags { grid-column: 3 / 5; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.8125rem; }
+    .flag { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--muted-foreground); }
+    .flag-warn { color: var(--foreground); }
+    .flag-warn > svg { color: var(--accent); }
+    .chev { transition: transform 0.15s; }
+    [aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .proposal-body { padding: 0 1rem 1rem 5rem; }
+    .slot { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; padding-block: 0.75rem; border-top: 1px solid var(--border); }
+    .slot-models { display: flex; flex-direction: column; gap: 0.75rem; }
+    .model { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: 1rem; align-items: center; min-height: 2rem; }
+    .sizes { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .size { padding: 0.0625rem 0.375rem; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--foreground) 8%, transparent); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .size b { font-weight: 700; }
+    .size-none { background: none; color: var(--muted-foreground); text-decoration: line-through; }
+    .removal { margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .picker { max-width: 46rem; }
+    .picker-list { display: flex; flex-direction: column; max-height: 24rem; overflow-y: auto; }
+    .picker-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 7rem auto; gap: 1rem; align-items: center; padding-block: 0.625rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 4rem 1rem; text-align: center; }
+    .progress { height: 0.375rem; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 12%, transparent); overflow: hidden; }
+    .progress > i { display: block; height: 100%; background: var(--primary); }
+    .notice { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-xs); font-size: 0.875rem; }
+    /* Pas akcji w tle: wygląd z makiety F9 (akcje-d.css), w kodzie gotowy komponent ActionBlock. */
+    :root { --zle: color-mix(in oklab, var(--destructive) 65%, var(--foreground)); --dobrze: color-mix(in oklab, var(--success) 75%, var(--foreground)); --fokus: #7fb2d9; }
+    :root.light { --fokus: #2e5e90; }
+    .zle { color: var(--zle); } .dobrze { color: var(--dobrze); }
+    .akcja { border: 1px solid var(--border); font-size: 0.875rem; line-height: 1.25rem; }
+    .pas { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 13.5rem 24rem; align-items: center; gap: 0 0.875rem; min-height: 3.75rem; padding: 0.5rem 0.875rem; background: var(--card); }
+    .postep { height: 0.375rem; margin-block: 0.125rem; overflow: hidden; border-radius: 1rem; background: color-mix(in oklab, var(--foreground) 18%, transparent); }
+    .postep > span { display: block; height: 100%; background: var(--fokus); transition: width 0.6s; }
+    .wiersz { display: grid; grid-template-columns: 1.25rem 16rem minmax(0, 1fr) auto; align-items: center; gap: 0 0.875rem; min-height: 3.5rem; padding: 0.5rem 0.875rem; border-top: 1px solid var(--border); }
+    .kroki { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+    .rozwin { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--muted-foreground); font-size: 0.75rem; text-decoration: underline; text-underline-offset: 3px; }
+    .linia { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0.5rem; padding: 0.375rem 0.875rem 0.375rem 3rem; }
+    .szczegoly { border-top: 1px solid var(--border); padding-block: 0.25rem; }
+    .proposal.sent .proposal-head { color: var(--muted-foreground); }
+    .proposal.flash { outline: 2px solid var(--fokus); outline-offset: 1px; }
+    .broken-row { display: grid; grid-template-columns: 16rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 0.5rem 1rem; border-top: 1px solid var(--border); font-size: 0.875rem; }
+    .broken { border: 1px solid var(--border); border-radius: var(--radius-xs); }
+    .broken > .notice { border: 0; }
+    .tcheck { width: 6rem; }
+    .list { margin: 0; padding-left: 1.1rem; font-size: 0.875rem; }
+  
+    /* Automat: wygląd 1:1 z zakładki „Rabaty ilościowe” (src/modules/quantity-discounts/components) i wspólnego Alert. */
+    .page { display: flex; flex-direction: column; gap: 1.5rem; }
+    .btn, .btn-sm, .select { height: 2rem; border-radius: var(--radius-xs); font-size: 0.875rem; }
+    .settings { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem 2.5rem; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--card); font-size: 0.875rem; line-height: 1.25rem; }
+    .setting { display: flex; flex-direction: column; gap: 0.5rem; }
+    .setting .control { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; }
+    .setting-run { margin-left: auto; align-items: flex-end; text-align: right; }
+    .hint { max-width: 32rem; color: var(--muted-foreground); }
+    .hint .busy { display: flex; align-items: center; justify-content: flex-end; gap: 0.375rem; }
+    .under { color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 4px; }
+    .switch { display: inline-flex; flex-shrink: 0; align-items: center; width: 2rem; height: 1.15rem; padding: 0; border: 1px solid transparent; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 30%, transparent); }
+    .switch::after { content: ""; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+    .switch[aria-checked="true"] { background: var(--primary); }
+    .switch[aria-checked="true"]::after { transform: translateX(calc(100% - 2px)); }
+    .switch:focus-visible, .under:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+    .switch:disabled { opacity: 0.5; cursor: not-allowed; }
+    .notice { border-left: 3px solid var(--brand); background: var(--card); }
+    .notice > .icon { width: 1.25rem; height: 1.25rem; }
+    .notice-error { border: 1px solid var(--destructive); background: color-mix(in oklab, var(--destructive) 15%, transparent); }
+    .notice-error > .icon { color: var(--destructive); }
+    .broken > .notice-error { border: 0; }
+    .broken:has(> .notice-error) { border-color: var(--destructive); }
+    dialog.dialog { margin: auto; border-radius: var(--radius-xs); color: var(--foreground); }
+    dialog.dialog:not([open]) { display: none; }
+    dialog.dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+    dialog.dialog .dialog-title { line-height: 1.75rem; }
+    dialog.dialog .dialog-description { display: flex; flex-direction: column; gap: 0.75rem; }
+    dialog.dialog ul { margin: 0; padding-left: 1.25rem; }
+    #action:empty, #alerts:empty, #manual-states:not(:has(> .mockup-active)) { display: none; }
+@media(max-width:1100px){
+ .actionbar,.actionbar .row,.manual-tools,.notice,.kroki,.dialog-footer{flex-wrap:wrap}
+ .pas,.wiersz,.linia,.broken-row,.model,.picker-row,.slot{grid-template-columns:minmax(0,1fr);gap:8px}
+ .actionbar{position:static}.table-container{overflow:auto}
+ .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .proposal-head{gap:10px;padding:12px;grid-template-columns:16px 36px minmax(0,1fr) 32px}
+ .proposal-head>.thumb{width:36px;height:36px}
+ .proposal-head>button{grid-column:4;grid-row:1}
+ .picks,.flags{grid-column:1/-1}
+ .proposal-body{padding:12px}
+ .tabs-list{height:auto;flex-wrap:wrap;max-width:100%}
+ .picker-row>.row,.slot .row,.model .row,.proposal-body .row{flex-wrap:wrap}
+ .panel-main{margin:20px auto 150px}
+ .setting-run{margin-left:0;align-items:flex-start;text-align:left}.hint .busy{justify-content:flex-start}
+ .row>*{min-width:0}
+ .mockup-toolbar{position:static;translate:none;margin:12px auto;max-width:94%;flex-wrap:wrap}.panel-main{margin-bottom:0}.mockup-toolbar-group{flex-wrap:wrap}
+ .mockup-states{max-width:100%;flex-wrap:wrap}
+}
+@media(max-width:560px){
+ .manual-tools .btn,.manual-tools .select{padding-inline:8px}
+ .actionbar .row{gap:10px}.tabs-trigger{padding-inline:6px}
+}
+</style>
+</head>
+<body data-variants="automat-a.html">
+<main class="panel-main">
+
+<section data-screen="Propozycje">
+<div id="auto-states" data-states-label="Automat" data-states="udana noc i starszy błąd,pierwsze uruchomienie,wyłączony,sprawdzanie ofert,czeka na potwierdzenie,nieaktualny podgląd,trwa przebieg,trwa ręczna publikacja,brak nowych modeli,wszystkie pominięte,część nieudana w nocy,nieznany wynik,błąd Allegro w nocy,brak danych o błędach,naprawiony jeden z dwóch,ładowanie ustawień,błąd ustawień"></div>
+<div class="page">
+  <div>
+    <h1 class="text-2xl font-medium">Zestawy obuwia</h1>
+    <p class="text-sm text-muted">Modele, w których nie wyświetla się żaden Wasz zestaw.</p>
+  </div>
+  <div id="alerts"></div>
+  <div class="settings" id="bar">
+    <div class="setting">
+      <span class="label" id="automation-label">Automat</span>
+      <div class="control">
+        <button class="switch" role="switch" id="toggle" aria-labelledby="automation-label automation-text"></button>
+        <span id="automation-text">Co noc o 4:00</span>
+      </div>
+      <p class="hint" id="off" hidden>Wyłączony. Obecne zestawy zostają bez zmian.</p>
+    </div>
+    <div class="setting">
+      <span class="label">Sezon automatu</span>
+      <div class="control">Zima, według kalendarza</div>
+    </div>
+    <div class="setting setting-run">
+      <button class="btn btn-important" id="start"><svg class="icon"><use href="../../../shared/icons.svg#i-play"/></svg> Uruchom teraz</button>
+      <div class="hint" id="result" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="stack gap-4">
+  <div class="row between wrap"><h2 class="text-lg font-medium">Propozycje ręczne</h2>
+<div class="row manual-tools">      <span class="text-sm text-muted">Sezon</span>
+      <div class="anchor" style="width: 9rem">
+        <button class="select" data-open="season-list"><span id="season">Zima</span><svg class="icon"><use href="../../../shared/icons.svg#i-chevron-down"/></svg></button>
+        <div class="popover" id="season-list" hidden>
+          <div class="select-item" data-season="Wiosna" data-close>Wiosna</div>
+          <div class="select-item" data-season="Lato" data-close>Lato</div>
+          <div class="select-item" data-season="Jesień" data-close>Jesień</div>
+          <div class="select-item" data-season="Zima" data-close aria-selected="true">Zima</div>
+        </div>
+      </div>
+      <a class="btn btn-ghost" href="#sezony-kategorii">Sezony kategorii</a>
+      <button class="btn" data-prepare><svg class="icon"><use href="../../../shared/icons.svg#i-refresh-cw"/></svg> Przygotuj propozycje</button>
+    </div>
+  </div>
+
+  <div class="notice" id="season-changed" hidden>
+    <svg class="icon"><use href="../../../shared/icons.svg#i-info"/></svg>
+    <span class="grow">Propozycje są przygotowane dla innego sezonu. Przygotuj je ponownie, żeby zmienić dobór.</span>
+  </div>
+
+  <div id="manual-states" data-states-label="Lista" data-states="Gotowe,Publikowanie,Opublikowano,Część nieudana,Niedziałające zestawy,Brak sezonów,Przed pierwszym użyciem,Sprawdzanie,Wszystko ma zestaw,Błąd">
+    <div data-when="Przed pierwszym użyciem" class="empty">
+      <svg class="icon icon-xl"><use href="../../../shared/icons.svg#i-package"/></svg>
+      <p class="font-medium">Nie ma jeszcze propozycji</p>
+      <p class="text-sm text-muted" style="max-width: 30rem">Sprawdzimy aktywne oferty i zestawy na Allegro, a potem dobierzemy obuwie z sezonu. Nic nie zostanie opublikowane bez Twojej zgody.</p>
+      <button class="btn btn-important" data-state-go="Sprawdzanie">Przygotuj propozycje</button>
+    </div>
+
+    <div data-when="Sprawdzanie" class="empty">
+      <p class="font-medium row"><svg class="icon spin"><use href="../../../shared/icons.svg#i-loader-circle"/></svg> Sprawdzam oferty i zestawy na Allegro</p>
+      <p class="text-sm text-muted">Możesz wyjść z tej strony. Damy znać, gdy propozycje będą gotowe.</p>
+    </div>
+
+    <div data-when="Wszystko ma zestaw" class="empty">
+      <svg class="icon icon-xl"><use href="../../../shared/icons.svg#i-check-check"/></svg>
+      <p class="font-medium">Wszystkie modele mają już zestaw</p>
+      <p class="text-sm text-muted">Sprawdzono dziś o 9:14.</p>
+    </div>
+
+    <div data-when="Błąd" class="empty">
+      <svg class="icon icon-xl text-destructive"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+      <p class="font-medium">Nie udało się pobrać wszystkich zestawów z Allegro</p>
+      <p class="text-sm text-muted" style="max-width: 32rem">Nie pokazujemy niepełnej listy, bo modele z zestawem wyglądałyby na modele bez zestawu. Panel próbował 3 razy.</p>
+      <button class="btn" data-state-go="Sprawdzanie">Spróbuj ponownie</button>
+    </div>
+
+  </div>
+
+  <div id="with-list" class="stack gap-4">
+    <div class="notice" data-only="Brak sezonów">
+      <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+      <span class="grow">4 kategorie nie mają ustawionego sezonu, więc nie trafią do zestawów: mokasyny, espadryle, japonki, obuwie robocze.</span>
+      <a class="btn btn-sm btn-outline" href="#sezony-kategorii">Ustaw sezony</a>
+    </div>
+    <div class="broken" data-only="Niedziałające zestawy">
+      <div class="notice">
+        <svg class="icon"><use href="../../../shared/icons.svg#i-triangle-alert"/></svg>
+        <span class="grow"><span class="font-medium">3 Wasze zestawy nie działają, bo dobrane buty się wyprzedały.</span><br>
+          <span class="text-muted">Zestaw wróci sam, gdy buty znów będą na stanie. Jeśli ich nie będzie, usuń zestaw w Allegro, a przy następnym sprawdzeniu model dostanie nową propozycję.</span></span>
+        <button class="btn btn-sm btn-ghost" id="broken-toggle" aria-expanded="true" aria-controls="broken-list">Ukryj</button>
+      </div>
+      <div id="broken-list">
+        <div class="broken-row"><div><div class="font-medium">Norvik 377</div><div class="text-xs text-muted">Trzewiki męskie, 12 ofert</div></div><span>Wyprzedane: Kapcie (Domisia 301)</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
+        <div class="broken-row"><div><div class="font-medium">Lavora 2098</div><div class="text-xs text-muted">Botki damskie, 6 ofert</div></div><span>Wyprzedane: Kozaki (Tamaro Iga), Śniegowce (Lavora Polar)</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
+        <div class="broken-row"><div><div class="font-medium">Pikolo 41</div><div class="text-xs text-muted">Trampki dziecięce, 8 ofert</div></div><span>Wyprzedane: pasta do butów bezbarwna 75 ml</span><a class="btn btn-sm btn-outline" href="#propozycje">Otwórz w Allegro <svg class="icon"><use href="../../../shared/icons.svg#i-external-link"/></svg></a></div>
+      </div>
+    </div>
+    <div id="action" aria-live="polite"></div>
+    <div>
+      <div class="tabs" id="tabs">
+        <div class="actionbar row between">
+          <div class="tabs-list" id="tab-list">
+            <button class="tabs-trigger" data-list="new" data-state="active">Nowe <span data-count="new"></span></button>
+            <button class="tabs-trigger" data-list="old" data-state="inactive">Starsze bez zestawu <span data-count="old"></span></button>
+            <button class="tabs-trigger" data-list="warn" data-state="inactive">Wymagają uwagi <span data-count="warn"></span></button>
+          </div>
+          <div class="row">
+            <span class="text-sm text-muted">Sprawdzono dziś o 9:14, pominięto 3 modele bez kategorii</span>
+            <button class="btn btn-important" id="publish"></button>
+          </div>
+        </div>
+      </div>
+      <div class="stack gap-2" id="proposals" style="margin-top: 0.5rem"></div>
+    </div>
+  </div>
+  </div>
+</div>
+</section>
+
+<section data-screen="Sezony kategorii" class="stack gap-4">
+      <div class="row between">
+        <div class="stack gap-1">
+          <h1 class="text-2xl font-medium">Sezony kategorii</h1>
+          <p class="text-sm text-muted">Kategoria trafia do zestawów tylko w zaznaczonych sezonach.</p>
+        </div>
+        <div class="row wrap"><a class="btn btn-ghost" href="#propozycje">Wróć</a><a class="btn btn-important" href="#propozycje">Zapisz</a></div>
+      </div>
+      <div class="table-container"><table class="table" id="season-table">
+        <thead><tr><th>Kategoria</th><th class="tcheck">Wiosna</th><th class="tcheck">Lato</th><th class="tcheck">Jesień</th><th class="tcheck">Zima</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+</section>
+<dialog class="dialog" id="modal" aria-labelledby="modalTitle">
+  <div class="dialog-header"><h2 class="dialog-title" id="modalTitle"></h2><div class="dialog-description" id="copy"></div></div>
+  <div class="dialog-footer"><button class="btn btn-outline" id="cancel">Anuluj</button><button class="btn btn-important" id="yes"></button></div>
+</dialog>
+</main>
+
+<div class="dialog-overlay" id="picker" hidden>
+  <div class="dialog picker" role="dialog" aria-labelledby="picker-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="picker-title"></h2>
+      <p class="dialog-description" id="picker-desc"></p>
+    </div>
+    <input class="input" id="picker-search" placeholder="Szukaj modelu" aria-label="Szukaj modelu" style="max-width: none">
+    <div class="picker-list" id="picker-list"></div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="confirm" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="confirm-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="confirm-title"></h2>
+      <p class="dialog-description">Zestawy będą bez rabatu i wyświetlą się tylko w ofertach nowych modeli. Publikacja działa w tle, możesz wyjść z tej strony.</p>
+    </div>
+    <div id="confirm-body" class="stack gap-2 text-sm"></div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>Anuluj</button>
+      <button class="btn btn-important" data-close data-go>Opublikuj</button>
+    </div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="again" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="again-title">
+    <div class="dialog-header">
+      <h2 class="dialog-title" id="again-title">Przygotować propozycje od nowa?</h2>
+      <p class="dialog-description">Nowe propozycje zastąpią obecne. Przepadną poprawki w modelach: <span id="again-models"></span>.</p>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-outline" data-close>Anuluj</button>
+      <button class="btn btn-important" data-close data-state-go="Sprawdzanie">Przygotuj od nowa</button>
+    </div>
+    <button class="dialog-close" data-close aria-label="Zamknij"><svg class="icon"><use href="../../../shared/icons.svg#i-x"/></svg></button>
+  </div>
+</div>
+
+<script>
+// Dane fikcyjne. s = pary w rozmiarach, o = liczba ofert, n = w ilu zestawach model już jest.
+const RANGE = { m: [41,42,43,44,45,46], d: [36,37,38,39,40,41], k: [25,26,27,28,29,30], y: [31,32,33,34,35,36] };
+const M = (name, root, pairs, colors = 1, n = 0) => ({ name, root, colors, n,
+  s: Object.fromEntries(RANGE[root].map((r, i) => [r, pairs[i]])), o: pairs.filter(Boolean).length * colors });
+const CATALOG = {
+  m: {
+    Trzewiki: [M("Norvik 812", "m", [8,12,14,11,9,4], 2, 1), M("Tamaro 63", "m", [5,7,9,9,6,2], 1, 2), M("Norvik 790", "m", [0,3,4,2,0,0], 1, 0)],
+    Sneakersy: [M("Tamaro Runa", "m", [6,10,12,10,7,3], 3, 2), M("Velto 21", "m", [4,6,6,5,3,2], 1, 1)],
+    Kapcie: [M("Domisia Filc", "m", [0,4,6,5,0,0], 1, 1), M("Domisia 340", "m", [3,5,7,0,4,0], 2, 3)],
+    Śniegowce: [M("Norvik Alp", "m", [3,6,8,7,5,2], 1, 0), M("Velto Snow", "m", [2,2,4,3,1,1], 2, 1)],
+    Półbuty: [M("Norvik 402", "m", [5,8,9,9,6,3], 2, 2)],
+  },
+  d: {
+    Botki: [M("Lavora 2190", "d", [6,9,14,12,8,3], 2, 1), M("Lavora 2144", "d", [2,4,6,5,2,0], 1, 2)],
+    Kozaki: [M("Lavora Nela", "d", [4,7,9,8,5,2], 2, 0), M("Tamaro Iga", "d", [3,3,5,4,2,1], 1, 2)],
+    Sneakersy: [M("Velto Mia", "d", [7,11,15,13,9,4], 3, 1)],
+    Kapcie: [M("Domisia 205", "d", [5,9,12,10,6,3], 2, 2), M("Domisia Miś", "d", [4,6,8,8,4,2], 2, 1)],
+    Śniegowce: [M("Lavora Frost", "d", [3,5,8,7,4,2], 1, 1)],
+  },
+  k: {
+    Trzewiki: [M("Pikolo 54", "k", [4,5,6,6,5,3], 2, 1), M("Pikolo Leo", "k", [2,3,4,4,2,1], 1, 0)],
+    Kapcie: [M("Domisia Kotek", "k", [5,7,8,7,6,4], 2, 2), M("Pikolo Dino", "k", [3,4,4,5,3,2], 1, 1)],
+    Trampki: [M("Velto Kid", "k", [4,6,7,7,5,4], 3, 1)],
+    Halówki: [M("Velto Hala", "k", [0,0,3,4,4,3], 2, 0), M("Pikolo Gol", "k", [1,0,2,0,2,2], 1, 1)],
+    Śniegowce: [M("Pikolo Zima", "k", [3,4,6,6,4,3], 2, 0)],
+  },
+  y: {
+    Trampki: [M("Velto Junior", "y", [2,4,5,5,3,2], 2, 1), M("Pikolo Rap", "y", [0,2,3,3,1,0], 1, 0)],
+    Sandały: [M("Pikolo Lato", "y", [3,4,4,5,3,1], 2, 1)],
+    Klapki: [M("Domisia Fala", "y", [2,3,5,4,4,2], 1, 0)],
+  },
+};
+const OFF_SEASON = ["Sandały", "Klapki"];
+const ROOT = { m: "męskie", d: "damskie", k: "dziecięce", y: "dziecięce" };
+const pick = (root, spec) => spec.map(([cat, ...ix]) => ({ cat, models: ix.map((i) => CATALOG[root][cat][i]) }));
+const P = [
+  { list: "new", cat: "Półbuty", date: "8 gru", model: M("Norvik 415", "m", [10,12,12,12,10,6], 3), slots: pick("m", [["Trzewiki",0],["Sneakersy",1],["Kapcie",1,0],["Śniegowce",0]]),
+    removal: { with: "pasta do butów czarna 75 ml", others: ["Trzewiki męskie Norvik 812"] } },
+  { list: "new", cat: "Botki", date: "8 gru", model: M("Lavora 2207", "d", [8,10,12,12,10,6], 2), slots: pick("d", [["Kozaki",0],["Sneakersy",0],["Kapcie",1],["Śniegowce",0]]),
+    removal: { with: "wkładki żelowe damskie", others: [] } },
+  { list: "new", cat: "Kapcie", date: "7 gru", model: M("Domisia 118", "d", [6,8,10,10,8,4], 1), slots: pick("d", [["Botki",0],["Kozaki",0],["Sneakersy",0],["Śniegowce",0]]) },
+  { list: "new", cat: "Śniegowce", date: "5 gru", model: M("Pikolo 77", "k", [5,6,6,6,6,5], 6), slots: pick("k", [["Trzewiki",1],["Kapcie",1],["Trampki",0],["Halówki",0,1]]), split: 2 },
+  { list: "new", cat: "Trzewiki", date: "5 gru", model: M("Norvik 820", "m", [6,9,10,9,7,4], 2), slots: pick("m", [["Śniegowce",0],["Sneakersy",1],["Kapcie",1,0]]) },
+  { list: "old", cat: "Śniegowce", date: "17 lis", model: M("Luna", "d", [3,4,4,6,6,4]), slots: pick("d", [["Kozaki",0],["Sneakersy",0],["Kapcie",1]]) },
+  { list: "old", cat: "Sneakersy", date: "14 paź", model: M("Velto Trek", "m", [2,4,5,3,0,1], 1), slots: pick("m", [["Trzewiki",1],["Śniegowce",0],["Kapcie",1],["Półbuty",0]]) },
+  { list: "old", cat: "Kozaki", date: "2 paź", model: M("Lavora Ada", "d", [1,3,4,4,2,0], 1), slots: pick("d", [["Botki",1],["Kapcie",0],["Sneakersy",0],["Śniegowce",0]]) },
+  { list: "warn", cat: "Halówki", date: "4 gru", model: M("Pikolo Set", "y", [3,4,5,4,5,3], 1), slots: pick("y", [["Trampki",0]]) },
+  { list: "warn", cat: "Półbuty", date: "28 lis", model: M("Norvik 398", "m", [0,0,0,0,5,4], 1), slots: pick("m", [["Trzewiki",0],["Sneakersy",0],["Śniegowce",0]]), partial: "41–44" },
+].map((p, id) => ({ ...p, id, checked: p.list === "new", open: false }));
+
+P[1].edited = true;
+P[2].removal={with:"wkładki",others:["Kapcie Filc"]};
+P[4].removal={with:"pasta do butów",others:[]};
+P.push({id:P.length,list:"new",cat:"Kozaki",date:"4 gru",model:M("Nela 302","d",[4,4,5,6,6,3]),slots:pick("d",[["Botki",0],["Kapcie",0],["Śniegowce",0]]),checked:true,open:false,removal:{with:"impregnat",others:[]}});
+const $ = (id) => document.getElementById(id);
+const icon = (n, c = "") => `<svg class="icon ${c}"><use href="../../../shared/icons.svg#i-${n}"/></svg>`;
+const thumb = (size) => `<span class="thumb thumb-${size}">${icon("image")}</span>`;
+const plural = (n, one, few, many) => `${n} ${n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
+const bundles = (p) => p.split ?? 1;
+const cats = (p) => 1 + p.slots.length;
+const ready = (p) => cats(p) >= 3;
+const sizes = (m) => Object.entries(m.s).map(([r, n]) => n ? `<span class="size"><b>${r}</b> ${plural(n, "para", "pary", "par")}</span>` : `<span class="size size-none">${r}</span>`).join("");
+const meta = (m) => `${plural(m.colors, "kolor", "kolory", "kolorów")}, ${plural(m.o, "oferta", "oferty", "ofert")}`;
+let tab = "new", target = null, state = "Gotowe", timer = null, flash = null;
+
+// Publikacja w tle (F9). Jeden element = jeden zestaw. st: done, run, wait, data, again, warn.
+let ACTION = null;
+const item = (id, part, st, why = "", btn = "") => ({ id, part, st, why, btn });
+const itemName = (e) => P[e.id].model.name + (P[e.id].split ? `, zestaw ${e.part} z ${P[e.id].split}` : "");
+const PRESET = {
+  "Publikowanie": () => [item(0,1,"done"), item(1,1,"done"), item(2,1,"run"), item(3,1,"run"), item(3,2,"wait"), item(4,1,"wait")],
+  "Opublikowano": () => [item(0,1,"done"), item(1,1,"done"), item(2,1,"done"), item(3,1,"done"), item(3,2,"done"), item(4,1,"done")],
+  "Część nieudana": () => [item(0,1,"done"), item(3,1,"done"),
+    item(1,1,"data","Oferta „Kozaki Lavora Nela 38” zakończyła się w trakcie publikacji. Automatyczny zestaw Allegro jest już usunięty, więc model nie ma teraz żadnego zestawu."),
+    item(4,1,"data","Oferty „Domisia 340 41” i „Domisia 340 42” mają w Allegro ten sam produkt, a w zestawie może być tylko jedna. Niczego nie zmieniliśmy."),
+    item(3,2,"again","Allegro nie odpowiada. 3 próby"),
+    item(2,1,"warn","Zestaw powstał, ale nie wyświetla się w rozmiarze 38.","Wyświetl we wszystkich")],
+};
+const BAD = ["data", "again", "warn"], BUSY = ["run", "wait"];
+const ofModel = (i) => (ACTION ?? []).filter((e) => e.id === i);
+const busy = (i) => ofModel(i).some((e) => BUSY.includes(e.st));
+const published = (i) => ofModel(i).length > 0 && ofModel(i).every((e) => ["done", "warn"].includes(e.st));
+const failed = (i) => ofModel(i).find((e) => ["data", "again"].includes(e.st));
+let autoBusy = false;
+const visible = (p) => !published(p.id) && !p.automaticDone;
+
+function setState(name) { [...$("manual-states").previousElementSibling.querySelectorAll("button")].find((b) => b.textContent === name)?.click(); }
+function onState(name) {
+  clearInterval(timer);
+  state = name; ACTION = PRESET[name]?.() ?? null; flash = null;
+  for (const p of P) { p.checked = p.list === "new" && !ACTION && visible(p); p.open = false; }
+  draw();
+}
+function draw() {
+  const list = ["Gotowe", "Niedziałające zestawy", "Brak sezonów", ...Object.keys(PRESET)].includes(state);
+  $("with-list").hidden = !list;
+  document.querySelectorAll("[data-only]").forEach((n) => (n.hidden = n.dataset.only !== state));
+  action(); render();
+}
+function run() { // każdy krok kończy jeden element, jak prawdziwa akcja
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const now = ACTION.find((e) => e.st === "run"); if (now) now.st = "done";
+    const next = ACTION.find((e) => e.st === "wait"); if (next && !ACTION.some((e) => e.st === "run")) next.st = "run";
+    if (!ACTION.some((e) => BUSY.includes(e.st))) clearInterval(timer);
+    action(); render();
+  }, 1500);
+}
+let details = false;
+function action() {
+  if (!ACTION) return ($("action").innerHTML = "");
+  const n = (...st) => ACTION.filter((e) => st.includes(e.st)).length, all = ACTION.length, bad = n(...BAD), done = n("done");
+  const running = n(...BUSY) > 0, ends = all - n(...BUSY);
+  const head = running ? `Trwa, ${ends} z ${all}` : bad ? `Nieudane: ${bad}` : "Udana";
+  const sub = running ? [bad && `<b>nieudane: ${bad}</b>`, `w toku: ${n("run")}`, n("wait") && `czeka: ${n("wait")}`].filter(Boolean).join(", ") : `udane ${done} z ${all}`;
+  const rows = ACTION.map((e, k) => ({ ...e, k })).filter((e) => BAD.includes(e.st)).map((e) => {
+    const name = itemName(e), [ic, title] = { data: ["pencil", "Do poprawy"], again: ["circle-alert", "Nieudane"], warn: ["triangle-alert", "Udane z ostrzeżeniem"] }[e.st];
+    const btns = e.st === "data" ? `<button class="btn btn-sm btn-important" data-fix="${e.id}" aria-label="Popraw propozycję: ${name}">${icon("pencil")} Popraw propozycję</button><button class="btn btn-sm btn-outline" data-retry="${e.k}" aria-label="Ponów: ${name}">${icon("refresh-cw")} Ponów</button>`
+      : `<button class="btn btn-sm btn-important" data-retry="${e.k}" aria-label="${e.btn || "Ponów"}: ${name}">${icon("refresh-cw")} ${e.btn || "Ponów"}</button>`;
+    return `<li class="wiersz">${icon(ic, "zle")}<div><p class="font-medium">${name}</p><p class="text-xs text-muted">${P[e.id].cat} ${ROOT[P[e.id].model.root]}</p></div><div><p class="font-medium">${title}</p><p>${e.why}</p></div><div class="kroki">${btns}</div></li>`;
+  }).join("");
+  const line = (st, label, ic, cls) => n(st) ? `<div class="linia"><span class="row gap-1">${icon(ic, cls)} ${label} (${n(st)})</span><span>${ACTION.filter((e) => e.st === st).map(itemName).join(" · ")}</span></div>` : "";
+  $("action").innerHTML = `<div class="akcja"><div class="pas">${running ? icon("loader-circle", "icon-lg spin") : bad ? icon("circle-alert", "icon-lg zle") : icon("circle-check", "icon-lg dobrze")}
+    <div><h2 class="font-medium">Publikacja zestawów (${all})</h2><p class="text-xs text-muted">Anna, dziś o 9:20</p></div>
+    <div><p class="font-medium">${head}</p>${running ? `<div class="postep" role="progressbar" aria-label="Postęp publikacji" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${ends}"><span style="width:${100 * ends / all}%"></span></div>` : ""}<button class="rozwin" id="details" aria-expanded="${details}">${sub} ${icon("chevron-down", "icon-sm chev")}</button></div>
+    <div class="kroki">${running && n("wait") ? `<button class="btn btn-sm btn-outline" data-stop>${icon("circle-stop")} Zatrzymaj</button>` : ""}${!running && bad ? `<button class="btn btn-sm btn-ghost" data-resolve>${icon("check-check")} Oznacz jako załatwione</button>` : ""}</div></div>
+    ${rows ? `<ul style="margin:0;padding:0;list-style:none">${rows}</ul>` : ""}
+    ${details ? `<div class="szczegoly">${line("done", "Udane", "check", "dobrze")}${line("run", "W toku", "loader-circle", "spin")}${line("wait", "Czeka", "clock", "text-muted")}</div>` : ""}</div>`;
+}
+
+function flags(p) {
+  const out = [], bad = failed(p.id);
+  if (busy(p.id)) return `<div class="flags"><span class="flag">${icon("loader-circle", "icon-sm spin")} Publikuję w tle. Propozycję można znów zmienić, gdy publikacja się skończy.</span></div>`;
+  if (p.edited) out.push('<span class="flag">Poprawiono ręcznie · Automat pominie ten model</span>');
+  if (bad) out.push(`<span class="flag flag-warn">${icon("circle-alert", "icon-sm zle")} <span><b>Ostatnia publikacja się nie udała.</b> ${bad.why}${bad.st === "again" ? "." : ""}</span></span>`);
+  if (!ready(p)) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Za mało kategorii z sezonu: ${cats(p)} z 3. Dodaj kategorię, żeby opublikować.</span>`);
+  if (p.partial) out.push(`<span class="flag flag-warn">${icon("triangle-alert", "icon-sm")} Rozmiary ${p.partial} mają już Wasz zestaw. Ten obejmie tylko pozostałe.</span>`);
+  if (p.removal && !bad) out.push(`<span class="flag">${icon("trash-2", "icon-sm")} Usunie automatyczny zestaw Allegro</span>`);
+  if (p.split && !bad) out.push(`<span class="flag">${icon("info", "icon-sm")} Powstaną ${p.split} zestawy, bo model ma ${p.model.o} ofert, a limit to 30</span>`);
+  return out.length ? `<div class="flags">${out.join("")}</div>` : "";
+}
+
+function body(p, i) {
+  const slots = p.slots.map((s, si) => `<div class="slot"><div class="stack gap-1"><span class="font-medium">${s.cat}</span></div>
+    <div class="slot-models">${s.models.map((m, mi) => `<div class="model">
+      <div class="with-thumb">${thumb("md")}<div><div class="text-sm font-medium">${m.name}</div><div class="text-xs text-muted">${meta(m)}</div></div></div>
+      <div class="sizes">${sizes(m)}</div>
+      <div class="row gap-1"><button class="btn btn-sm btn-ghost" data-act="change" data-at="${i},${si},${mi}">Zmień</button>
+        <button class="btn btn-sm btn-ghost" data-act="remove" data-at="${i},${si},${mi}" aria-label="Usuń ${m.name}">${icon("trash-2")}</button></div></div>`).join("")}
+      ${s.models.length < 2 && CATALOG[p.model.root][s.cat].length > s.models.length ? `<button class="btn btn-sm btn-ghost" style="width: fit-content; margin-left: -0.625rem" data-act="add" data-at="${i},${si}">${icon("plus")} Dodaj drugi model</button>` : ""}
+    </div></div>`).join("");
+  const r = p.removal;
+  return `<div class="proposal-body">
+    <div class="slot"><div class="stack gap-1"><span class="font-medium">${p.cat}</span><span class="text-xs text-muted">Nowy model</span></div>
+      <div class="slot-models"><div class="model"><div class="with-thumb">${thumb("md")}<div><div class="text-sm font-medium">${p.model.name}</div><div class="text-xs text-muted">${meta(p.model)}</div></div></div>
+      <div class="sizes">${sizes(p.model)}</div><span class="text-xs text-muted">Zestaw widać tylko tutaj</span></div>
+      ${p.split ? `<p class="text-sm text-muted">Zestaw 1: czarny, granatowy, szary. Zestaw 2: różowy, bordowy, beżowy. Dobrane obuwie jest w obu takie samo.</p>` : ""}</div></div>
+    ${slots}
+    ${cats(p) < 5 ? `<div class="slot"><span></span><button class="btn btn-sm" style="width: fit-content" data-act="addcat" data-at="${i}">${icon("plus")} Dodaj kategorię</button></div>` : ""}
+    ${r ? `<div class="removal"><p><span class="font-medium">Do usunięcia:</span> automatyczny zestaw Allegro z produktem „${r.with}”.</p>
+      ${r.others.length ? `<p class="text-muted">Wyświetla się też w: ${r.others.join(", ")}. Ten model zostanie bez zestawu i pojawi się przy następnym sprawdzeniu.</p>` : ""}</div>` : ""}
+  </div>`;
+}
+
+function render() {
+  for (const l of ["new", "old", "warn"]) document.querySelector(`[data-count="${l}"]`).textContent = P.filter((p) => p.list === l && visible(p)).length;
+  $("proposals").innerHTML = P.map((p, i) => p.list !== tab || !visible(p) ? "" : `<article class="proposal ${busy(i) ? "sent" : ""} ${flash === i ? "flash" : ""}" id="p-${i}">
+    <div class="proposal-head">
+      <input type="checkbox" class="checkbox" data-check="${i}" ${p.checked ? "checked" : ""} ${ready(p) && !busy(i) ? "" : "disabled"} aria-label="Zaznacz ${p.model.name}">
+      <span class="thumb">${icon("image", "icon-lg")}</span>
+      <div style="min-width: 0"><div class="font-medium">${p.model.name}</div><div class="text-sm text-muted">${p.cat} ${ROOT[p.model.root]}, od ${p.date}</div></div>
+      <div class="picks">${p.slots.map((s) => `<div class="pick"><span class="text-muted">${s.cat}</span><span title="${s.models.map((m) => m.name).join(", ")}">${s.models.map((m) => m.name).join(", ")}</span></div>`).join("")}</div>
+      <button class="btn btn-icon btn-ghost" ${busy(i) ? "disabled" : ""} data-toggle="${i}" aria-expanded="${p.open}" aria-label="Szczegóły ${p.model.name}">${icon("chevron-down", "chev")}</button>
+      ${flags(p)}
+    </div>${p.open ? body(p, i) : ""}</article>`).join("");
+  const n = P.filter((p) => p.checked).reduce((a, p) => a + (failed(p.id) ? 1 : bundles(p)), 0);
+  if (!P.some((p) => p.list === tab && visible(p))) $("proposals").innerHTML = `<p class="text-sm text-muted" style="padding: 2rem 1rem">Wszystkie propozycje z tej zakładki są opublikowane.</p>`;
+  $("publish").textContent = n ? `Opublikuj ${plural(n, "zestaw", "zestawy", "zestawów")}` : "Opublikuj";
+  $("publish").disabled = !n || autoBusy;
+  const going = (ACTION ?? []).some((e) => BUSY.includes(e.st)), prep = document.querySelector("[data-prepare]");
+  prep.disabled = autoBusy || going || state === "Sprawdzanie"; $("start").disabled = going || state === "Sprawdzanie" || $("start").dataset.locked === "true"; prep.title = going ? "Poczekaj na koniec publikacji" : "";
+}
+
+function picker(mode, at) {
+  const [i, si, mi] = at, p = P[i], root = p.model.root;
+  target = { mode, i, si, mi };
+  const used = new Set(p.slots.flatMap((s) => s.models));
+  const inCats = mode === "addcat" ? Object.keys(CATALOG[root]).filter((c) => c !== p.cat && !p.slots.some((s) => s.cat === c)) : [p.slots[si].cat];
+  target.options = inCats.flatMap((cat) => CATALOG[root][cat].filter((m) => !used.has(m)).map((m) => ({ cat, m }))).sort((a, b) => OFF_SEASON.includes(a.cat) - OFF_SEASON.includes(b.cat) || b.m.o / b.m.colors - a.m.o / a.m.colors || a.m.n - b.m.n);
+  $("picker-title").textContent = mode === "addcat" ? "Dodaj kategorię" : `${mode === "change" ? "Zmień" : "Dodaj"} model: ${inCats[0]}`;
+  $("picker-desc").textContent = `Obuwie ${ROOT[root]}. ${mode === "addcat" ? "Kategorie spoza sezonu są na końcu." : "Na górze najlepiej dostępne w rozmiarach nowego modelu."}`;
+  $("picker-search").value = "";
+  pickerList("");
+  $("picker").hidden = false;
+}
+function pickerList(q) {
+  const rows = target.options.map((o, k) => ({ ...o, k })).filter((o) => `${o.cat} ${o.m.name}`.toLowerCase().includes(q.toLowerCase()));
+  $("picker-list").innerHTML = rows.map(({ cat, m, k }) => `<div class="picker-row"><div class="with-thumb">${thumb("md")}<div><div class="font-medium">${m.name}</div><div class="text-xs text-muted">${cat}${OFF_SEASON.includes(cat) ? " (poza sezonem)" : ""}, ${meta(m)}</div></div></div>
+    <div class="sizes">${sizes(m)}</div><span class="text-xs text-muted">${m.n ? `w ${plural(m.n, "zestawie", "zestawach", "zestawach")}` : "w żadnym zestawie"}</span><button class="btn btn-sm" data-choose="${k}">Wybierz</button></div>`).join("")
+    || `<p class="text-sm text-muted" style="padding-block: 1.5rem">Brak innych dostępnych modeli.</p>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target, act = t.closest("[data-act]"), tog = t.closest("[data-toggle]"), tr = t.closest("[data-list]"), ch = t.closest("[data-choose]"), se = t.closest("[data-season]");
+  if (tr) { tab = tr.dataset.list; document.querySelectorAll("[data-list]").forEach((b) => (b.dataset.state = b === tr ? "active" : "inactive")); render(); }
+  if (tog) { const p = P[tog.dataset.toggle]; p.open = !p.open; render(); }
+  if (se) { $("season").textContent = se.dataset.season; document.querySelectorAll("[data-season]").forEach((b) => b.setAttribute("aria-selected", b === se)); $("season-changed").hidden = se.dataset.season === "Zima"; }
+  if (act) {
+    const at = act.dataset.at.split(",").map(Number), p = P[at[0]];
+    if (act.dataset.act === "remove") { p.edited = true; const s = p.slots[at[1]]; s.models.splice(at[2], 1); if (!s.models.length) p.slots.splice(at[1], 1); if (!ready(p)) p.checked = false; render(); }
+    else picker(act.dataset.act, at);
+  }
+  if (ch) {
+    const { cat, m } = target.options[ch.dataset.choose], p = P[target.i]; p.edited = true;
+    if (target.mode === "addcat") p.slots.push({ cat, models: [m] });
+    else if (target.mode === "add") p.slots[target.si].models.push(m);
+    else p.slots[target.si].models[target.mi] = m;
+    $("picker").hidden = true; render();
+  }
+  if (t.closest("#publish")) {
+    const sel = P.filter((p) => p.checked), n = sel.reduce((a, p) => a + (failed(p.id) ? 1 : bundles(p)), 0), rem = sel.filter((p) => p.removal && !failed(p.id)), others = rem.flatMap((p) => p.removal.others);
+    $("confirm-title").textContent = `Opublikować ${plural(n, "zestaw", "zestawy", "zestawów")}?`;
+    $("confirm-body").innerHTML = `<p>Dotyczy ${plural(sel.length, "modelu", "modeli", "modeli")}.</p>` + (rem.length ? `<p class="font-medium">Najpierw usuniemy ${plural(rem.length, "automatyczny zestaw", "automatyczne zestawy", "automatycznych zestawów")} Allegro z modeli:</p><ul class="list">${rem.map((p) => `<li>${p.model.name}</li>`).join("")}</ul>` : "")
+      + (others.length ? `<p>Bez zestawu ${others.length === 1 ? "zostanie" : "zostaną"} też: ${others.join(", ")}.</p>` : "") + (rem.length ? `<p class="text-muted">Allegro nie pozwala utworzyć nowego zestawu, dopóki stary istnieje. Usuniętego nie da się przywrócić. Jeśli nowy nie powstanie, model będzie bez zestawu do czasu poprawki.</p>` : "");
+    $("confirm").hidden = false;
+  }
+  if (t.closest("[data-go]")) {
+    const keep = (ACTION ?? []).filter((e) => e.st === "done");
+    const next = P.filter((p) => p.checked).flatMap((p) => Array.from({ length: bundles(p) }, (_, k) => item(p.id, k + 1, "wait"))).filter((e) => !keep.some((k) => k.id === e.id && k.part === e.part));
+    setState("Publikowanie"); clearInterval(timer);
+    ACTION = next; ACTION[0].st = "run"; P.forEach((p) => (p.checked = false)); action(); render(); run();
+  }
+  const go = t.closest("[data-state-go]"), fix = t.closest("[data-fix]"), again = t.closest("[data-retry]"), st = $("manual-states").previousElementSibling.contains(t) && t.closest("button");
+  if (st) onState(st.textContent);
+  if (go) setState(go.dataset.stateGo);
+  if ((go || t.closest("[data-prepare]")) && state === "Sprawdzanie") {
+    P.forEach(p => p.edited=false);
+    timer=setTimeout(()=>{setState("Gotowe");$("season-changed").hidden=true},1100)
+  }
+  if (t.closest("[data-prepare]")) {
+    const edited = P.filter((p) => p.edited && visible(p));
+    $("again-models").textContent = edited.map((p) => p.model.name).join(", ");
+    if (edited.length) $("again").hidden = false; else setState("Sprawdzanie");
+  }
+  if (fix) {
+    const p = P[fix.dataset.fix]; p.open = true; flash = p.id;
+    document.querySelector(`[data-list="${p.list}"]`).click(); $(`p-${p.id}`).scrollIntoView({ block: "center" });
+  }
+  if (again) { ACTION[again.dataset.retry].st = "run"; action(); render(); run(); }
+  if (t.closest("#details")) { details = !details; action(); }
+  if (t.closest("[data-stop]")) { ACTION = ACTION.filter((e) => e.st !== "wait"); action(); render(); }
+  if (t.closest("[data-resolve]")) { $("action").innerHTML = ""; }
+  if (t.closest("#broken-toggle")) { const l = $("broken-list"); l.hidden = !l.hidden; $("broken-toggle").textContent = l.hidden ? "Pokaż" : "Ukryj"; $("broken-toggle").setAttribute("aria-expanded", !l.hidden); }
+});
+document.addEventListener("change", (e) => { if (e.target.dataset.check) { P[e.target.dataset.check].checked = e.target.checked; render(); } });
+$("picker-search").addEventListener("input", (e) => pickerList(e.target.value));
+
+$("season-table").tBodies[0].innerHTML = [["Obuwie męskie"],["półbuty",1,1,1,1],["trzewiki",0,0,1,1],["sneakersy",1,1,1,1],["klapki",0,1,0,0],["kapcie",0,0,1,1],["Obuwie damskie"],["botki",0,0,1,1],["baleriny",1,1,0,0],["czółenka",1,1,1,0],["espadryle",0,0,0,0],["kozaki",0,0,1,1],["Obuwie dziecięce"],["trampki",1,1,1,1],["kalosze",1,0,1,0],["halówki",1,1,1,1],["śniegowce",0,0,0,1]]
+  .map(([c, ...v]) => v.length ? `<tr><td>${c}${v.some(Boolean) ? "" : ` <span class="text-muted">brak sezonu, nie trafia do zestawów</span>`}</td>${v.map((x, i) => `<td class="tcheck"><input type="checkbox" class="checkbox" ${x ? "checked" : ""} aria-label="${c}, ${["wiosna","lato","jesień","zima"][i]}"></td>`).join("")}</tr>` : `<tr><th colspan="5">${c}</th></tr>`).join("");
+onState("Gotowe");
+</script>
+<script>
+;(()=>{
+// Automat. Teksty i układ jak w SettingsBar, PageDialog i failureText zakładki „Rabaty ilościowe”.
+const NAMES={ok:'udana noc i starszy błąd',first:'pierwsze uruchomienie',off:'wyłączony',check:'sprawdzanie ofert',ready:'czeka na potwierdzenie',expired:'nieaktualny podgląd',work:'trwa przebieg',conflict:'trwa ręczna publikacja',empty:'brak nowych modeli',skip:'wszystkie pominięte',partial:'część nieudana w nocy',unknown:'nieznany wynik',api:'błąd Allegro w nocy',f9:'brak danych o błędach',fixed:'naprawiony jeden z dwóch',loading:'ładowanie ustawień',settings:'błąd ustawień'}
+const F9='../../F9-akcje-w-tle/mockup/akcje-d.html'
+let auto='ok',enabled=true,previous='ok',wait,open=false,total=6,removed=4,doneText=''
+
+const ISSUES={
+ luna:{name:'Śniegowce Luna',day:'17 grudnia',why:'Usunięto zestaw Allegro, a nowy nie powstał. Model ma ponad 30 dni, więc automat już go nie ponowi.',btn:'<button class="btn btn-outline" data-luna>Sprawdź model</button>'},
+ mira:{name:'Botki Mira',day:'18 grudnia',why:()=>'Usunięto zestaw Allegro, a nowy nie powstał, bo oferta się zakończyła. '+(enabled?'Automat spróbuje ponownie jutro o 4:00.':'Automat jest wyłączony, więc nie spróbuje ponownie.'),btn:''},
+ atlas:{name:'Trzewiki Atlas',day:'18 grudnia',why:'Allegro nie potwierdziło, czy zestaw powstał. Automat sprawdzi to jutro o 4:00 i w razie potrzeby utworzy zestaw.',btn:'<a class="btn btn-outline" href="#propozycje">Otwórz w Allegro '+icon('external-link')+'</a>'}
+}
+const lunaOpen=()=>visible(P[5])
+const issueKeys=()=>[auto==='partial'&&'mira',auto==='unknown'&&'atlas',lunaOpen()&&'luna'].filter(Boolean)
+const skippedModels=()=>P.filter(p=>visible(p)&&((p.list==='new'&&p.edited)||p.list==='warn')).map(p=>[p.model.name,p.edited?'poprawiony ręcznie':p.partial?'część rozmiarów ma już Wasz zestaw':'za mało kategorii z sezonu'])
+const skippedBtn=()=>{const n=skippedModels().length;return n?'<button class="under" data-skipped>'+plural(n,'pominięty model','pominięte modele','pominiętych modeli')+'</button>':''}
+const spin=t=>'<p class="busy">'+icon('loader-circle','icon-sm spin')+t+'</p>'
+
+function ask(title,body,label,action,cancel='Anuluj'){
+ $('modalTitle').textContent=title
+ $('copy').innerHTML=body
+ $('cancel').textContent=cancel
+ $('yes').hidden=!label
+ $('yes').textContent=label||''
+ $('yes').onclick=()=>{$('modal').close();action()}
+ $('modal').showModal()
+}
+$('cancel').onclick=()=>$('modal').close()
+
+function resultHtml(){
+ const night='Dziś o 4:00: ',p=t=>'<p>'+t+'</p>'
+ const last=p(night+'utworzone 12, usunięte zestawy Allegro 8.')
+ switch(auto){
+  case 'first': return p('Jeszcze nie uruchomiono.')
+  case 'loading': return spin('Wczytuję ustawienia…')
+  case 'check': return last+spin('Sprawdzam oferty i zestawy… Możesz wyjść z tej strony.')
+  case 'ready': return last+'<p>Sprawdzenie gotowe. <button class="under" data-confirm>Zobacz, co się zmieni</button></p>'
+  case 'expired': return last+p('Oferty zmieniły się od sprawdzenia. Uruchom ponownie.')
+  case 'work': return spin('Trwa uruchomienie, zestaw '+Math.ceil(total/2)+' z '+total+'. Możesz wyjść z tej strony.')
+  case 'conflict': return last+p('Trwa ręczna publikacja. Poczekaj na jej koniec.')
+  case 'empty': return p(night+'bez zmian.')+p('Nie ma nowych modeli.')
+  case 'skip': return p(night+'bez zmian.')+skippedBtn()
+  case 'partial': return p(night+'utworzone 11, usunięte zestawy Allegro 8, nieudane 1.')+skippedBtn()
+  case 'unknown': return p(night+'utworzone 11, usunięte zestawy Allegro 8, niepotwierdzone 1.')+skippedBtn()
+  case 'api': return p(night+'przerwany.')
+  case 'fixed': return p(night+'utworzone 1.')+skippedBtn()
+  case 'done': return p(doneText)+skippedBtn()
+ }
+ return last+skippedBtn()
+}
+function alertsHtml(){
+ const f9='<a class="btn btn-outline" href="'+F9+'">Akcje w tle</a>'
+ const error=(text,btn)=>'<div class="notice notice-error" role="alert">'+icon('circle-alert')+'<p class="grow">'+text+'</p>'+btn+'</div>'
+ const again='<button class="btn btn-outline" data-again>Spróbuj ponownie</button>'
+ if(['loading','first'].includes(auto))return ''
+ if(auto==='settings')return error('Nie udało się odczytać ustawień automatu.',again)
+ if(auto==='f9')return error('Nie udało się pobrać błędów automatu z „Akcji w tle”.',again)
+ const top=auto==='api'?error('Ostatni przebieg nie udał się: Nie udało się pobrać wszystkich zestawów z Allegro. Niczego nie zmieniono.',f9):''
+ const keys=issueKeys(),fresh=['partial','unknown'].includes(auto)
+ if(!keys.length)return top
+ const models=n=>n===1?'1 model':n+' modele'
+ const title=fresh
+  ?(auto==='partial'?'Ostatni przebieg nie udał się w 1 modelu.':'Ostatni przebieg nie ma potwierdzenia dla 1 modelu.')+(keys.length>1?' Razem do sprawdzenia: '+models(keys.length)+'.':'')
+  :models(keys.length)+(keys.length===1?' wymaga':' wymagają')+' sprawdzenia po wcześniejszym przebiegu.'
+ const rows=keys.map(k=>{const e=ISSUES[k];return '<div class="broken-row"><div><div class="font-medium">'+e.name+'</div><div class="text-xs text-muted">'+e.day+'</div></div><span>'+(typeof e.why==='function'?e.why():e.why)+'</span>'+(e.btn||'<span></span>')+'</div>'}).join('')
+ return top+'<div class="broken"><div class="notice'+(fresh?' notice-error':'')+'"'+(fresh?' role="alert"':'')+'>'+icon(fresh?'circle-alert':'info')+'<p class="grow">'+title+'</p>'+f9+'<button class="btn btn-ghost" data-issues aria-expanded="'+open+'" aria-controls="issue-list" aria-label="'+(open?'Ukryj':'Pokaż')+' modele do sprawdzenia">'+(open?'Ukryj':'Pokaż')+'</button></div><div id="issue-list"'+(open?'':' hidden')+'>'+rows+'</div></div>'
+}
+function drawAuto(next){
+ if(next!==auto)open=['partial','unknown'].includes(next)
+ auto=next
+ autoBusy=['check','work','conflict'].includes(auto)
+ const locked=autoBusy||['loading','settings'].includes(auto)
+ $('bar').hidden=auto==='settings'
+ $('toggle').setAttribute('aria-checked',enabled)
+ $('toggle').disabled=locked
+ $('toggle').style.visibility=auto==='loading'?'hidden':''
+ $('off').hidden=enabled||auto==='loading'
+ $('start').dataset.locked=String(locked||auto==='ready')
+ $('result').innerHTML=resultHtml()
+ render()
+ $('alerts').innerHTML=alertsHtml()
+ $('alerts').className='stack gap-4'
+ for(const b of $('auto-states').previousElementSibling?.querySelectorAll('button')??[])b.setAttribute('aria-pressed',String(b.textContent===NAMES[auto]))
+}
+const candidates=()=>P.filter(p=>p.list==='new'&&visible(p)&&!p.edited&&ready(p))
+function confirmRun(){
+ const chosen=candidates()
+ if(!chosen.length){drawAuto('skip');return}
+ const removals=chosen.filter(p=>p.removal),others=removals.flatMap(p=>p.removal.others),skipped=skippedModels().length
+ total=chosen.reduce((n,p)=>n+bundles(p),0);removed=removals.length
+ ask('Uruchomić teraz?','<ul><li>utworzy '+plural(total,'zestaw','zestawy','zestawów')+' dla '+plural(chosen.length,'modelu','modeli','modeli')+'</li>'+(removed?'<li>usunie '+plural(removed,'automatyczny zestaw','automatyczne zestawy','automatycznych zestawów')+' Allegro</li>':'')+'</ul>'
+  +(others.length?'<p>Usunięte zestawy znikną też z modeli: '+others.join(', ')+'.</p>':'')
+  +(removed?'<p>Usuniętych zestawów nie da się przywrócić. Jeśli nowy nie powstanie, model zostanie bez zestawu.</p>':'')
+  +(skipped?'<p>Pominięte modele ('+skipped+') zostaną bez zmian.</p>':''),'Uruchom',()=>{
+   drawAuto('work')
+   wait=setTimeout(()=>{
+    for(const p of chosen){p.automaticDone=true;p.checked=false}
+    doneText='Przed chwilą: utworzone '+total+(removed?', usunięte zestawy Allegro '+removed:'')+'.'
+    drawAuto('done')
+   },2400)
+  })
+ $('modal').onclose=()=>{$('modal').onclose=null;if(auto==='ready')drawAuto(previous)}
+}
+$('toggle').onclick=()=>{
+ if(enabled){enabled=false;drawAuto(auto);return}
+ ask('Włączyć automat?','<p>Pierwszy przebieg jutro o 4:00. Automat utworzy zestawy dla modeli z ostatnich 30 dni. Pominie modele poprawione ręcznie i te, w których część rozmiarów ma już Wasz zestaw.</p><p>Automatyczne zestawy Allegro, które przeszkadzają, zostaną usunięte, także z innych modeli. Nie da się ich przywrócić.</p>','Włącz',()=>{enabled=true;drawAuto(auto)})
+}
+$('start').onclick=()=>{
+ const only=['empty','skip'].includes(auto)&&auto
+ previous=auto;drawAuto('check')
+ wait=setTimeout(()=>{
+  if(only)return drawAuto(only)
+  drawAuto('ready')
+  if(document.querySelector('[data-screen="Propozycje"]').classList.contains('mockup-active'))confirmRun()
+ },1200)
+}
+document.addEventListener('click',e=>{
+ const on=q=>e.target.closest(q)
+ if(on('[data-issues]')){open=!open;drawAuto(auto);document.querySelector('[data-issues]').focus()}
+ if(on('[data-again]'))drawAuto('ok')
+ if(on('[data-confirm]'))confirmRun()
+ if(on('[data-skipped]'))ask('Modele pominięte','<ul>'+skippedModels().map(([n,w])=>'<li>'+n+', '+w+'</li>').join('')+'</ul><p>Możesz opublikować je ręcznie na liście niżej.</p>',null,null,'Zamknij')
+ if(on('[data-luna]')){
+  if($('with-list').hidden)return ask('Nie ma tego modelu na liście','<p>Przygotuj propozycje, żeby opublikować zestaw ręcznie.</p>',null,null,'Zamknij')
+  P[5].open=true;flash=5;document.querySelector('[data-list="old"]').click();$('p-5').scrollIntoView({block:'center'})
+ }
+ const b=$('auto-states').previousElementSibling.contains(e.target)&&on('button')
+ if(b){
+  const next=Object.keys(NAMES).find(k=>NAMES[k]===b.textContent)
+  clearTimeout(wait);P.forEach(p=>p.automaticDone=false);total=6;previous='ok';enabled=!['first','off'].includes(next);open=false
+  auto='';drawAuto(next)
+ }
+})
+drawAuto('ok')
+// Link do stanu: automat-a.html?stan=partial
+document.addEventListener('DOMContentLoaded',()=>{
+ const name=NAMES[new URLSearchParams(location.search).get('stan')]
+ if(name)[...$('auto-states').previousElementSibling.querySelectorAll('button')].find(b=>b.textContent===name).click()
+})
+})()
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { syncOffersAvailabilityInternal } from "@/modules/offers/server/service";
+import { publishSoldStock, takeStock } from "@/modules/offers/server/service";
 import { adminDB } from "@/server/firebase";
 import { Order, OrderSchema } from "../schemas";
 import { syncOrderSaleStats } from "./saleStats";
@@ -20,13 +20,16 @@ export const createOrder = async (newOrder: Order) => {
 
   const orderRef = adminDB.collection("orders").doc();
 
-  await orderRef.set(orderToSave);
+  // The order and its stock are saved together, so two customers cannot buy the same pair.
+  const sold = await adminDB.runTransaction(async (transaction) => {
+    const taken = await takeStock(transaction, orderToSave.lineItems, {
+      refuseShortage: orderToSave.salesChannel === "DTC",
+    });
+    transaction.set(orderRef, orderToSave);
+    return taken;
+  });
 
-  await syncOffersAvailabilityInternal(
-    orderToSave.lineItems,
-    orderToSave.salesChannel,
-    "order",
-  );
+  await publishSoldStock(sold, orderToSave.salesChannel);
 
   await syncOrderSaleStats(orderRef.id);
 

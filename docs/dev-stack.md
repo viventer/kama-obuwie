@@ -54,7 +54,7 @@ The main checkout gets the name `main` (`https://main-dev.kama-obuwie.pl`) and t
 
 ## Memory
 
-The `app` container has a 5 GB limit and DevBucket counts 4 GB per stack before `up`. Docker Desktop has about 12 GB. At most two stacks at once, and not with both under E2E load.
+The `app` container has a 5 GB limit and DevBucket counts 3 GB per stack before `up`. Docker Desktop has about 12 GB. At most two worktree stacks at once next to `main` (owner, 2026-12-19), and E2E in only one of them at a time: an idle stack takes about 2.3 GB, under E2E up to about 4 GB. Three stacks at once have not been measured yet. Branches created before this change still count 4 GB until they merge `main`. With three stacks running, do not start other programs that need a lot of memory: the computer has no swap.
 
 ## Known risks
 

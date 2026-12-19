@@ -1,6 +1,6 @@
 # Bugs
 
-Next ID: `B-058`. Add a title and a short description of the problem or desired outcome.
+Next ID: `B-059`. Add a title and a short description of the problem or desired outcome.
 
 Only implement tasks explicitly requested by the owner. The 2026-12-11 review predates stage 5 of the refactor. Its paths are relative to `src/` and may have changed. Short `server/…` paths for offers refer to `src/modules/offers/`.
 
@@ -29,34 +29,39 @@ The owner agreed on 2026-12-14 to address this F9 finding in the dedicated sync 
 
 ### B-001 — Allegro imports can lose orders
 
-A failed write can permanently skip an order or cancellation.
+A failed import can permanently skip an Allegro order, a cancellation or a whole batch, and the next sync reports success.
 
 <details>
 <summary>Context and previous findings</summary>
 
-In `src/modules/orders/server/allegroOrders.ts`, `takeAllegroOrderEvents` advances the Redis cursor `allegro:lastEventId` before saving. Only `orders.importAllegroOrder` or `orders.updateAllegroOrder` gets logged. Consider advancing after the entire batch succeeds. Release the 300-second `allegro:orderImport:<id>` lock on failure so retries can run.
+Production logs, read with the owner's consent on 2026-12-19, cover 2026-11-19 to 2026-12-19: the sync ran every hour without a failed run, and one import failed (2026-11-30, no answer from Allegro). The log shows no later import of that order. Logs do not show a sync that stopped without an error.
+
+The owner does not handle orders in the admin panel yet (2026-12-19) so with a single failure in 30 days the fix waits for the rework of order handling. The accepted behavior for that fix: an order cancelled before its first import is saved as cancelled (B-053) and takes the stock like any other cancelled order.
+
+Confirmed in code on 2026-12-19, not reproduced. In `src/modules/orders/server/allegroOrders.ts`, `takeAllegroOrderEvents` moves the Redis cursor `allegro:lastEventId` (line 53) before anything is imported.
+
+- One order: any error while reading the order or its offers, or while saving, is only logged (lines 126-129 and 147-149). An Allegro timeout is enough, and so is an offer without images (line 238). The sync still succeeds, so background actions show nothing.
+- Whole batch: when `getOrdersByAllegroIds` (line 88) fails or the process stops, every event of the batch is lost. The QStash retry starts after the moved cursor, finds nothing and clears the failure entry.
+- A later buyer or automatic cancellation event could still import a lost order (see B-053). A later status change never does (lines 79-84). A lost update of an existing order is repaired only by its next event.
+
+Effect: the order is missing from the panel and its pair stays on sale in the store, or an order cancelled on Allegro stays open in the panel. Allegro itself still shows the correct state.
+
+Simplest fix: save the order IDs in a Redis set before moving the cursor, process that set on every run, remove an ID only after success and report leftovers as a failed task. Keeping the cursor in place until the whole batch succeeds is shorter, but one permanently failing order would block all later ones. Release the 300-second `allegro:orderImport:<id>` lock on failure, and do not treat an order skipped because of the lock as done.
 
 </details>
 
-### B-002 — Concurrent orders can sell the last pair twice
+### B-002 — The store can sell a pair already sold on Allegro
 
-Two checkouts can both pass the stock check before either reserves the pair.
-
-<details>
-<summary>Context and previous findings</summary>
-
-The check in `src/modules/checkout/server/buildOrder.ts` precedes `saveStock` in `src/modules/offers/server/availability.ts`, which clamps stock to zero. Consider checking and decrementing in the order transaction. Agree on how to handle a P24 payment already in progress.
-
-</details>
-
-### B-003 — Duplicate size entries can exceed stock
-
-Two lines for the same size pass separate stock checks even if their combined quantity is unavailable.
+The store learns about an Allegro sale only when the order is imported, so until then it can sell the same last pair again.
 
 <details>
 <summary>Context and previous findings</summary>
 
-The cart normally merges lines, so risk is low. Check multiple tabs and direct API calls. Consider summing by `offerId` and size in `buildOrder`.
+Owner decision, 2026-12-19: the risk is accepted for now and should be improved later. The production import runs every 15 minutes since that day (every hour before), so the window is about 15 minutes.
+
+Two store customers can no longer buy the same last pair: `createOrder` checks and takes the stock in the transaction that saves the order.
+
+Consider checking the Allegro stock at checkout. Decide then what happens when Allegro does not answer, and for sizes ended on Allegro but still sold in the store.
 
 </details>
 
@@ -66,6 +71,8 @@ Decide when a cancelled pair should return to stock and prevent double restockin
 
 <details>
 <summary>Context and previous findings</summary>
+
+Owner decision, 2026-12-19: a cancellation must not restore stock, because it usually means that the pair is missing. The current behavior is intended.
 
 Code review found that `changeOrderStatus` in `src/modules/orders/server/service.ts` and imported Allegro cancellations only adjust statistics. Only `finishRefund` restores stock. Confirm the intended behavior with the owner and check what Allegro restores.
 
@@ -106,12 +113,23 @@ Check `payloads.ts` and `CreateAllegroLabelForm.tsx` when the service omits `cas
 
 ### B-008 — Second shipment can collect payment twice
 
-A second label for the same order can charge the full amount again.
+Every label for a cash-on-delivery order asks the courier to collect the full order amount, so two delivered parcels charge the customer twice.
 
 <details>
 <summary>Context and previous findings</summary>
 
-The label request does not check for an existing COD shipment.
+Owner decision, 2026-12-19: a second parcel is very rare and usually replaces an undelivered one, so it must collect the full amount again. Keep COD on every label. The remaining risk is an order really split into two delivered parcels.
+
+Confirmed in code on 2026-12-19. Whether Allegro refuses a second full amount is unknown and needs a sandbox check.
+
+- Neither `createInpostShipment` nor `createAllegroShipment` (`src/modules/shipping/server/service.ts:56` and `90`) checks `order.shipment`. `payloads.ts:58-62` and `153-158` always send `summary.totalToPay`.
+- Allegro orders: „Dodaj nową przesyłkę” in `ShipmentsDialogContent.tsx:20` opens the form without any COD warning. The amount is sent only when the service returns `forceRequireIban` (B-007).
+- Store orders: the same button opens a 404 (B-043), which hides the problem. A stale order list, a second tab or the direct address still reaches the form. Fixing B-043 alone would expose it.
+- A shipment that InPost or Allegro confirms too late is not saved on the order, so the next attempt creates another COD shipment. The error message asks the user to check first.
+
+The customer is charged twice only when both parcels are really sent and delivered, not when a new label replaces an unused one.
+
+No change to the amount is needed. At most, the form could remind the user that the new label collects the full amount again.
 
 </details>
 
@@ -221,7 +239,7 @@ An order for size 40.5 can leave the pair available for another sale.
 <details>
 <summary>Context and previous findings</summary>
 
-Review on 2026-12-17 found that `parseExternalId` in `src/modules/offers/externalId.ts`, the `signature` replacement and `cleanOldExternalId` accept integers like `40` and ranges like `34-35` only. With `[SKUr40.5]`, `transformAllegroToOrder` in `src/modules/orders/server/allegroOrders.ts` misses the product and `syncOffersAvailabilityInternal` skips it. The owner has never sold half sizes, but `src/modules/catalog/sizingTables.ts` and the new listing flow allow them. Cover all three patterns and test before the first sale.
+Review on 2026-12-17 found that `parseExternalId` in `src/modules/offers/externalId.ts`, the `signature` replacement and `cleanOldExternalId` accept integers like `40` and ranges like `34-35` only. With `[SKUr40.5]`, `transformAllegroToOrder` in `src/modules/orders/server/allegroOrders.ts` misses the product and `takeStock` skips it. The owner has never sold half sizes, but `src/modules/catalog/sizingTables.ts` and the new listing flow allow them. Cover all three patterns and test before the first sale.
 
 </details>
 
@@ -372,18 +390,23 @@ Consider calling `invalidateSearchIndex` from `saveStock` only when stock crosse
 
 ### B-033 — Unpaid orders block stock indefinitely
 
-Checkout deducts stock before P24 payment, potentially ending an Allegro offer at zero. Abandoned orders have no panel view or automatic cancellation.
+Checkout deducts stock before P24 payment, potentially ending an Allegro offer at zero. Abandoned orders have no panel view or automatic cancellation, so the pair stays blocked until someone edits the stock by hand.
 
 <details>
 <summary>Context and previous findings</summary>
 
-Review of 2026-12-11, item 1. Needs verification. The reviewer recommended prioritizing this item.
+Owner decision, 2026-12-19: accepted for now, to be improved later.
 
-Location: `modules/checkout/server/buildOrder.ts:89`, `modules/orders/server/createOrder.ts:35`, `modules/offers/server/availability.ts:92-96`, `modules/orders/hooks/useOrderActions.ts:252`.
+Review of 2026-12-11, item 1. Confirmed in code on 2026-12-19. The reviewer recommended prioritizing this item. The number of affected production orders is unknown.
+
+- `buildOrder.ts:87` creates a P24 order as `UNPAID`, and `createOrder.ts:24` takes the stock at once. At zero, `getStockPatch` (`availability.ts:92-99`) ends the Allegro offer.
+- No panel page reads `UNPAID` orders, `useOrderActions.ts:238` gives them no actions and no job expires them.
+- Cancelling does not help: `changeOrderStatus` leaves the stock unchanged by design (B-004), and only `finishRefund` restores it, which refuses store orders (`refund-method.ts:27`).
+- A failed payment start (B-035) makes it worse: the customer orders again and takes another pair.
 
 Original estimate: M, medium risk, immediate.
 
-Consider listing unpaid orders with manual cancellation and stock restoration alongside B-004. Prevent duplicate restocking on refund and cancellation, and deduct stock again on resuming fulfillment. Consider automatic expiry after 24 hours later.
+Simplest fix: list unpaid orders in the panel with a separate action for abandoned payments that restores the stock once (the pair is still in the shop, unlike in an ordinary cancellation, see B-004), using a marker saved on the order in the same transaction. Automatic expiry can follow with the same operation. Before cancelling, ask P24 about every session of the order, because a paid order can still be `UNPAID` when the notification was lost. A payment after the cancellation is already reported to the shop by e-mail (`recordPayment.ts`). Deduct the stock again when such an order is resumed.
 
 </details>
 
@@ -440,18 +463,24 @@ Consider validating on click, focusing the first invalid field, accepting two ch
 
 ### B-037 — Checkout can charge a different price from the cart
 
-The cart stores the original price but P24 or the courier collects the current server price without checking the difference. The displayed total also omits PLN 9.99 shipping.
+The cart keeps the price from the day the item was added, but P24 or the courier collects the current price without telling the customer. The cart total also omits PLN 9.99 shipping below PLN 55, although checkout shows it.
 
 <details>
 <summary>Context and previous findings</summary>
 
-Review of 2026-12-11, item 5. Confirmed in code. The reviewer recommended prioritizing this item.
+Owner decision, 2026-12-19: when the price changed, stop the order, show the new price and ask the customer to confirm again.
 
-Location: `modules/checkout/server/buildOrder.ts:42`, `modules/checkout/components/order/OrderSummary.tsx:24-35`, `modules/checkout/components/shopping-cart/ShoppingCartPage.tsx:125-150`.
+Review of 2026-12-11, item 5. Confirmed in code on 2026-12-19, with a narrower scope. The reviewer recommended prioritizing this item.
+
+- `ProductPage.tsx:243` saves the price in the cart, which stays in `localStorage` without expiry. `buildOrder.ts:43` charges the current DTC price and ignores the cart price, which is correct, but nothing compares the two.
+- `CheckoutForms.tsx:112` already downloads the current prices before ordering and checks only the availability.
+- The difference works both ways and can also change the delivery cost around the PLN 55 threshold. The customer first sees the new amount on the P24 page or, for cash on delivery, in the order confirmation.
+- `ShoppingCartPage.tsx:122-150` labels the goods total „Do zapłaty” without delivery. `OrderSummary.tsx:99-105` includes delivery and is correct for the cart prices.
+- `OrderSummary.tsx:36-38` sets the form field `totalToPay` once, before the cart loads, so it is always 9.99. The server ignores it, so today it has no effect.
 
 Original estimate: S–M, low risk, immediate.
 
-First fix `totalToPay`, calculated only once and often before cart loading. Refresh prices with availability data and reject mismatched totals with a price change message.
+Simplest fix: the server compares the cart prices with the current ones and refuses the order with a price change message. The cart then takes the new prices from the data it already downloads, and the customer confirms again. Without that update the customer would be refused forever. Show delivery in the cart. Remove the unused `totalToPay` field or correct it before relying on it.
 
 </details>
 

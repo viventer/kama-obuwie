@@ -92,3 +92,8 @@ export async function ordersByAllegroId(allegroId: string): Promise<Order[]> {
     .get();
   return snap.docs.map((doc) => doc.data() as Order);
 }
+
+export async function countOrders(): Promise<number> {
+  const { adminDB } = await import("@/server/firebase");
+  return (await adminDB.collection("orders").get()).size;
+}

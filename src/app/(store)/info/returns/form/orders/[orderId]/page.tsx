@@ -15,6 +15,6 @@ export default async function ReturnOrderPage({
   if (!orders) redirect("/info/returns/form?problem=session");
   const order = orders.find(({ id }) => id === orderId);
   if (!order) notFound();
-  if (order.refusal) redirect("/info/returns/form/orders");
+  if (order.refusal) redirect("/info/returns/form/orders?all=1");
   return <ReturnForm order={order} hasOtherOrders={orders.length > 1} />;
 }

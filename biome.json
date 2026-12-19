@@ -282,6 +282,7 @@
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -338,6 +339,7 @@
                       "@/modules/promotions/**",
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -394,6 +396,7 @@
                       "@/modules/promotions/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -449,6 +452,7 @@
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -505,6 +509,7 @@
                       "@/modules/drafts/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -561,6 +566,7 @@
                       "@/modules/promotions/**",
                       "@/modules/quantity-discounts/**",
                       "@/modules/storefront/**",
+                      "@/modules/customer-service/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",
                       "@/server/background-actions/run-item",
@@ -619,6 +625,62 @@
                       "../*/server/**",
                       "@/app/**",
                       "@/modules/storefront/**",
+                      "@/modules/bundles/**",
+                      "@/modules/customer-service/**",
+                      "@/modules/background-actions/**",
+                      "@/server/background-actions/store",
+                      "@/server/background-actions/run-item",
+                      "@/server/background-actions/watchdog",
+                      "@/modules/ai/**",
+                      "**/server/ai/store",
+                      "**/server/ai/job",
+                      "**/server/ai/limits",
+                      "**/server/ai/usage",
+                      "**/server/ai/rules"
+                    ],
+                    "message": "Import only the public files of a module, and only from a module below this one."
+                  },
+                  {
+                    "group": ["ai/**", "@ai-sdk/**", "**/integrations/ai/**"],
+                    "message": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/modules/customer-service/server/**",
+        "src/modules/customer-service/tasks/**",
+        "src/modules/customer-service/*schemas.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "ai": "AI models are called only by the engine in src/server/ai: request a proposal with requestProposal from @/server/ai/service."
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "@/modules/*/server/**",
+                      "!@/modules/*/server/service",
+                      "!@/modules/*/server/queries",
+                      "../../**",
+                      "../*/server/**",
+                      "@/app/**",
+                      "@/modules/checkout/**",
+                      "@/modules/storefront/**",
+                      "@/modules/stats/**",
+                      "@/modules/promotions/**",
+                      "@/modules/drafts/**",
+                      "@/modules/quantity-discounts/**",
                       "@/modules/bundles/**",
                       "@/modules/background-actions/**",
                       "@/server/background-actions/store",

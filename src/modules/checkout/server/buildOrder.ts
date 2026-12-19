@@ -11,7 +11,7 @@ import { getDeliveryCost } from "../delivery";
 import type { PlaceOrder } from "../schemas";
 
 /**
- * Turns the cart and the form into an order. Prices and stock are read from the offers.
+ * Turns the cart and the form into an order. Prices are read from the offers; `createOrder` checks the stock.
  * `PlaceOrderSchema` guarantees the address of a courier order and the pickup point of a parcel locker order.
  */
 export async function buildOrder({
@@ -29,8 +29,7 @@ export async function buildOrder({
         "offers",
         item.offerId,
       );
-      const available = Number(data?.availability[item.size]?.value ?? 0);
-      if (!data || !(available >= item.quantity)) {
+      if (!data) {
         throw new AppError(
           "CONFLICT",
           "Niektóre produkty są już niedostępne. Usuń je z koszyka przed złożeniem zamówienia.",

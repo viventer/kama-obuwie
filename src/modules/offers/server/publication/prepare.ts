@@ -163,7 +163,13 @@ export async function prepareModelOffers(
 
     for (const { ref, data, isNew } of writes) {
       const checked = checkOffer(data);
-      if (isNew) transaction.create(ref, { ...checked, id: ref.id });
+      // The bundles (F6) and the highlights (F7) tell a new model by `createdAt`.
+      if (isNew)
+        transaction.create(ref, {
+          ...checked,
+          id: ref.id,
+          createdAt: new Date().toISOString(),
+        });
       else transaction.update(ref, { ...checked, ...deletedFields(data) });
     }
     transaction.set(productRef, {}, { merge: true });

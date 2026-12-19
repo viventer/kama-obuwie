@@ -64,6 +64,8 @@ Dwa miejsca, bo zależności idą w jedną stronę:
 
 Wzór: `src/modules/background-actions/server/test-operation.ts`.
 
+A feature that proves by itself that one failed item is solved (bundles, `server/issues.ts`) closes it with `settleItem`. `resolveReplacedAction` closes the whole action, so use it only when a new action does all of its work.
+
 **Publikacja modelu (`offers.publish`, F1)** jest w `src/modules/offers/server/publication`. Zleca ją `startModelPublication` (`start.ts`), po przygotowaniu wszystkich kolorów w jednej transakcji (`prepare.ts`).
 
 - Element to oferta Allegro jednego rozmiaru (`{offerId}:{rozmiar}`, tylko stan większy niż 0) albo wpis koloru w Merchant Center (`{offerId}:gmc`, czeka, aż model będzie w sklepie). Po pierwszej udanej ofercie model dostaje `done`. Gdy model nie ma żadnej oferty Allegro i żaden jego rozmiar nie jest już w toku, wpis Merchant Center kończy się od razu błędem danych zamiast ponawiania.

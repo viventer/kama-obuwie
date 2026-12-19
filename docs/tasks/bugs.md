@@ -477,6 +477,8 @@ The cart keeps the price from the day the item was added, but P24 or the courier
 <details>
 <summary>Context and previous findings</summary>
 
+Owner decision, 2026-12-19: when the price changed, stop the order, show the new price and ask the customer to confirm again.
+
 Review of 2026-12-11, item 5. Confirmed in code on 2026-12-19, with a narrower scope. The reviewer recommended prioritizing this item.
 
 - `ProductPage.tsx:243` saves the price in the cart, which stays in `localStorage` without expiry. `buildOrder.ts:43` charges the current DTC price and ignores the cart price, which is correct, but nothing compares the two.

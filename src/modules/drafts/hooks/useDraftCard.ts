@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import type { ActionResult } from "@/server/action";
-import type { SaveBasis } from "../action-schemas";
+import type { JoinModel, SaveBasis } from "../action-schemas";
+import { draftName } from "../modelKey";
 import { type PublicationState, publicationState } from "../publicationState";
 import {
   answerOf,
@@ -27,6 +28,7 @@ import type {
   DraftPhotoView,
   SavedDraft,
 } from "../types";
+import { useExistingModels } from "./useExistingModels";
 
 /** The pause in typing that starts a save. */
 const SAVE_DELAY_MS = 600;
@@ -107,13 +109,21 @@ export function useDraftCard(
       },
       onSaved: (saved, isLast) => {
         hasSaved.current = true;
-        const { revision, doneStages, colorsToCheck, descriptionBasis } = saved;
-        show({
-          ...newestDraft.current,
+        const {
           revision,
-          // Newer changes may already have taken a "Gotowe" back here.
-          ...(isLast ? { doneStages, colorsToCheck, descriptionBasis } : {}),
-        });
+          doneStages,
+          colorsToCheck,
+          descriptionBasis,
+          responsibleProducer,
+        } = saved;
+        const worked = {
+          doneStages,
+          colorsToCheck,
+          descriptionBasis,
+          responsibleProducer,
+        };
+        // Newer changes may already have taken a "Gotowe" back or changed the producer here.
+        show({ ...newestDraft.current, revision, ...(isLast ? worked : {}) });
       },
     }),
   );
@@ -126,12 +136,19 @@ export function useDraftCard(
   const sources = { photos, sizingTables, parameters };
   const newestSources = useRef(sources);
   newestSources.current = sources;
+  const existing = useExistingModels(draft, actions.findExistingModels);
+  const existingModels = existing?.models ?? null;
   const context = useMemo(
     () => ({
-      ...stageContextOf(draft, { photos, sizingTables, parameters }),
+      ...stageContextOf(draft, {
+        photos,
+        sizingTables,
+        parameters,
+        existingModels,
+      }),
       proposedSections,
     }),
-    [draft, photos, sizingTables, parameters, proposedSections],
+    [draft, photos, sizingTables, parameters, existingModels, proposedSections],
   );
 
   // The page read the draft again, e.g. after a color joined it or after another action. While something is being sent
@@ -167,18 +184,16 @@ export function useDraftCard(
         // Left with "Wstecz": the other ways out ask first.
         if (fixedStages.current.size > 0) {
           await actions.discardFix({ id, windowId }).catch(() => {});
-          const { brand, manufacturerCode } = newestDraft.current;
           newestToast.current(
-            `Nie zapisano poprawki w modelu ${brand} ${manufacturerCode}.`,
+            `Nie zapisano poprawki w modelu ${draftName(newestDraft.current)}.`,
             "error",
           );
         }
         // The lock stays after a failure: the person comes back to the model, or it ends by itself.
         if (isSaved) await actions.unlock({ id, windowId }).catch(() => {});
         else if (newestStatus.current === "failed") {
-          const { brand, manufacturerCode } = newestDraft.current;
           newestToast.current(
-            `Nie zapisano ostatniej zmiany w modelu ${brand} ${manufacturerCode}. Otwórz go i sprawdź dane.`,
+            `Nie zapisano ostatniej zmiany w modelu ${draftName(newestDraft.current)}. Otwórz go i sprawdź dane.`,
             "error",
           );
         }
@@ -225,6 +240,7 @@ export function useDraftCard(
     const change = { stage, data: stageData } as StageChange;
     show(
       changeStage(current, change, (changed) =>
+        // Without the models, as the autosave on the server: a model found later stops "Gotowe", it does not take it back.
         stageContextOf(changed, newestSources.current),
       ),
     );
@@ -259,6 +275,14 @@ export function useDraftCard(
       );
       return answer && !answer.ok ? answer.message : null;
     },
+    /**
+     * "Dołącz jako nowy kolor". The answer has the draft to open: another one, or this one, read again by the page
+     * because it became new colors of a product.
+     */
+    joinModel: (target: JoinModel["target"]) =>
+      run(`join:${target.kind}:${target.id}`, (basis) =>
+        actions.joinModel({ ...basis, draftId: id, target }),
+      ),
     /** "Zapisz poprawkę": every stage changed in this window. The caller shows `warnings` too. */
     async saveFix(): Promise<FixAnswer> {
       const { colors } = newestDraft.current;

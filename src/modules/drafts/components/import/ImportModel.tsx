@@ -1,33 +1,19 @@
 "use client";
 
 import { Check, CircleAlert } from "lucide-react";
-import { Input } from "@/components/admin/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { AllegroShoeColors } from "@/modules/catalog/schemas";
-import { isSameColor } from "@/modules/drafts/colors";
-import { setCardNames, sharedColorName } from "@/modules/drafts/photoGroups";
+import { sharedColorName } from "@/modules/drafts/photoGroups";
 import type { ImportCard } from "@/modules/drafts/schemas";
-import BrandField from "../BrandField";
 import ImportColor from "./ImportColor";
-import MatchNotice from "./MatchNotice";
 import type { TileActions } from "./PhotoTile";
 import type { ImportState } from "./useImport";
-
-/** The colors of the model that the card joins, without the ones the card has too. */
-function joinedColors(state: ImportState, card: ImportCard) {
-  const lookup = state.lookupOf(card);
-  const { decision } = card;
-  if (lookup.kind !== "found" || decision?.kind !== "join") return [];
-  const model = lookup.models.find(({ id }) => id === decision.id);
-  return (model?.colors ?? []).filter(
-    (color) => !card.groups.some((group) => isSameColor(group, color)),
-  );
-}
 
 /** One model of the import: the big rectangle, with its colors in it. */
 export default function ImportModel({
   state,
+  position,
   card,
   colors,
   selected,
@@ -39,6 +25,8 @@ export default function ImportModel({
   dropProps,
 }: {
   state: ImportState;
+  /** The place of the model in the import, from 1. */
+  position: number;
   card: ImportCard;
   colors: AllegroShoeColors;
   selected: ReadonlySet<string>;
@@ -56,23 +44,13 @@ export default function ImportModel({
   const missing = [
     ...new Set(state.problemsOf(card).map(({ message }) => message)),
   ];
-  const shared = sharedColorName(card.groups, joinedColors(state, card));
-  const disabled = state.isReadOnly;
-  const setName = (field: "brand" | "manufacturerCode", value: string) =>
-    state.change(
-      (cards) => setCardNames(cards, card.id, { [field]: value }),
-      `${field}:${card.id}`,
-    );
+  const shared = sharedColorName(card.groups);
   const isOver = over === `model:${card.id}`;
 
   return (
     <article
       {...dropProps({ kind: "model", id: card.id })}
-      aria-label={
-        card.brand || card.manufacturerCode
-          ? `Model ${card.brand} ${card.manufacturerCode}`
-          : "Model bez nazwy"
-      }
+      aria-label={`Model ${position}`}
       className={cn(
         "relative rounded-xs border-2 bg-card",
         card.groups.length > 1 && "lg:col-span-2",
@@ -80,21 +58,7 @@ export default function ImportModel({
       )}
     >
       <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-        <BrandField
-          value={card.brand}
-          onChange={(value) => setName("brand", value)}
-          disabled={disabled}
-        />
-        <Input
-          value={card.manufacturerCode}
-          onChange={(event) => setName("manufacturerCode", event.target.value)}
-          disabled={disabled}
-          maxLength={32}
-          placeholder="Kod producenta"
-          aria-label="Kod producenta"
-          autoComplete="off"
-          className="w-40"
-        />
+        <h2 className="text-sm font-medium">Model {position}</h2>
         {missing.length > 0 ? (
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
             Brakuje: {missing.join(", ")}
@@ -105,9 +69,8 @@ export default function ImportModel({
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-2 px-2 pt-2 empty:hidden">
-        <MatchNotice state={state} card={card} />
-        {shared && (
+      {shared && (
+        <div className="px-2 pt-2">
           <Alert variant="destructive">
             <CircleAlert aria-hidden />
             <span>
@@ -116,8 +79,8 @@ export default function ImportModel({
               jednego z nich.
             </span>
           </Alert>
-        )}
-      </div>
+        </div>
+      )}
       <div
         className={cn(
           "grid gap-2 p-2",

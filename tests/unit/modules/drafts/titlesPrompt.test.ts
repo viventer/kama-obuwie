@@ -1,5 +1,6 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { titlesTask } from "@/modules/drafts/server/titlesTask";
+import { buildTaskMessage } from "@/server/ai/task";
 import { expectPromptSnapshot } from "../../../support/aiPrompts";
 
 describe("AI titles", () => {
@@ -22,5 +23,24 @@ describe("AI titles", () => {
       earlierInstructions: [],
       images: ["drafts/photo-1/thumb.jpg"],
     });
+  });
+
+  it("has no brand line when the brand is empty", () => {
+    const input = {
+      category: "Botki damskie",
+      brand: " ",
+      mentionBrand: true,
+      color: "czarny",
+      mentionColor: true,
+      facts: [],
+      patternTitle: null,
+      similarTitles: [],
+      minLength: 60,
+      maxLength: 69,
+      instruction: null,
+      earlierInstructions: [],
+      images: [],
+    };
+    expect(buildTaskMessage(titlesTask, input).prompt).not.toContain("Marka:");
   });
 });

@@ -60,12 +60,14 @@ export function endsWithoutRenewal(options: PromoOptions | null): boolean {
 export async function getPromoOptions(
   offerId: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<PromoOptions> {
   return PromoOptionsSchema.parse(
     await allegroRequest({
       path: `/sale/offers/${offerId}/promo-options`,
       errorMessage: "Nie udało się sprawdzić wyróżnienia",
       timeoutMs,
+      signal,
     }),
   );
 }
@@ -123,6 +125,7 @@ async function modify(
   modificationType: "CHANGE" | "REMOVE_WITH_END_OF_CYCLE",
   errorMessage: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<PromoOptions> {
   return PromoOptionsSchema.parse(
     await allegroRequest({
@@ -139,6 +142,7 @@ async function modify(
       },
       errorMessage,
       timeoutMs,
+      signal,
     }),
   );
 }
@@ -150,8 +154,15 @@ async function modify(
 export function switchHighlightOn(
   offerId: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<PromoOptions> {
-  return modify(offerId, "CHANGE", "Allegro odrzuciło wyróżnienie", timeoutMs);
+  return modify(
+    offerId,
+    "CHANGE",
+    "Allegro odrzuciło wyróżnienie",
+    timeoutMs,
+    signal,
+  );
 }
 
 /**
@@ -161,12 +172,14 @@ export function switchHighlightOn(
 export function switchRenewalOff(
   offerId: string,
   timeoutMs: number,
+  signal?: AbortSignal,
 ): Promise<PromoOptions> {
   return modify(
     offerId,
     "REMOVE_WITH_END_OF_CYCLE",
     "Allegro nie wyłączyło odnowienia",
     timeoutMs,
+    signal,
   );
 }
 

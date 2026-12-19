@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   CircleAlert,
   Images,
+  LoaderCircle,
   Lock,
   Plus,
   Trash2,
@@ -360,6 +361,14 @@ export default function ImportScreen({ data }: { data: ImportData }) {
           </Button>
         </Alert>
       )}
+      {state.preparing > 0 && (
+        <Alert>
+          <LoaderCircle aria-hidden className="animate-spin" />
+          <span role="status">
+            Dzielę {photosText(state.preparing)} na kolory…
+          </span>
+        </Alert>
+      )}
       {state.skipped.length > 0 && (
         <Alert className="flex-wrap">
           <TriangleAlert aria-hidden />
@@ -378,7 +387,7 @@ export default function ImportScreen({ data }: { data: ImportData }) {
           <Upload aria-hidden className="size-8 text-muted-foreground" />
           <p>
             Przeciągnij tu zdjęcia z całej sesji. Podzielimy je na kolory po
-            czasie wykonania.
+            czasie wykonania i wyglądzie.
           </p>
           <p className="text-xs text-muted-foreground">{FILE_HINT}</p>
           <Button
@@ -399,9 +408,10 @@ export default function ImportScreen({ data }: { data: ImportData }) {
           <div
             className={`grid grid-cols-1 items-start gap-3 lg:grid-cols-2 ${TILE_SIZES[tile].className}`}
           >
-            {state.cards.map((card) => (
+            {state.cards.map((card, index) => (
               <ImportModel
                 key={card.id}
+                position={index + 1}
                 state={state}
                 card={card}
                 colors={data.colors}

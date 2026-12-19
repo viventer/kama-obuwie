@@ -5,25 +5,30 @@ import { Input } from "@/components/admin/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { isNoBrand, NO_BRAND } from "../modelKey";
 
-/** The brand, or "Bez marki", which hides the field and saves the brand Allegro has for such models. */
+/**
+ * The brand, or "Bez marki", which only hides the field and clears the brand: the model has none. The switch is the
+ * state of the screen, not of the draft, so the owner of the field keeps it.
+ */
 export default function BrandField({
   value,
   onChange,
+  hasNoBrand,
+  onHasNoBrandChange,
   disabled,
   id,
   className,
 }: {
   value: string;
   onChange: (value: string) => void;
+  hasNoBrand: boolean;
+  onHasNoBrandChange: (hasNoBrand: boolean) => void;
   disabled: boolean;
   /** Of the input, for a label outside. Without it the input is labelled by its placeholder. */
   id?: string;
   className?: string;
 }) {
   const switchId = useId();
-  const hasNoBrand = isNoBrand(value);
   return (
     <div className="flex items-center gap-3">
       {!hasNoBrand && (
@@ -44,7 +49,7 @@ export default function BrandField({
           id={switchId}
           checked={hasNoBrand}
           disabled={disabled}
-          onCheckedChange={(checked) => onChange(checked ? NO_BRAND : "")}
+          onCheckedChange={onHasNoBrandChange}
         />
         <Label htmlFor={switchId} className="text-sm font-normal">
           Bez marki

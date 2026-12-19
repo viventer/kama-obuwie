@@ -14,19 +14,17 @@ import {
   approveImportAction,
   confirmUploadsAction,
   deleteImportAction,
-  findExistingModelsAction,
   lockDraftAction,
   saveImportAction,
   unlockDraftAction,
 } from "@/modules/drafts/actions";
 import { takenAtOf } from "@/modules/drafts/client/exif";
+import { thumbnailOf } from "@/modules/drafts/client/thumbnail";
 import { cancelUploads, typeOf } from "@/modules/drafts/client/uploads";
 import {
-  type ExistingModel,
   findImportProblems,
   type ImportProblem,
 } from "@/modules/drafts/importRules";
-import { modelKey } from "@/modules/drafts/modelKey";
 import { addPhotos, removePhotos } from "@/modules/drafts/photoGroups";
 import {
   answerOf,
@@ -50,9 +48,8 @@ import {
   unsavedOf,
 } from "./uploadSession";
 
-/** The pause in typing that starts a save, and the one that asks whether the typed model exists. */
+/** The pause in typing that starts a save. */
 const SAVE_DELAY_MS = 600;
-const LOOKUP_DELAY_MS = 500;
 const CONFIRM_LIMIT = 100;
 const UNDO_STEPS = 100;
 const LIST = "/admin-panel/drafts";
@@ -62,12 +59,6 @@ export type PhotoStatus =
   | { kind: "ready" }
   | { kind: "busy" }
   | { kind: "failed"; message: string; canRetry: boolean };
-
-/** What is known about models with the brand and code of a card. */
-export type Lookup =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | { kind: "found"; models: ExistingModel[] };
 
 export const newId = () => crypto.randomUUID();
 
@@ -105,13 +96,12 @@ export function useImport(data: ImportData) {
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [lock, setLock] = useState(data.lock);
   const [skipped, setSkipped] = useState<string[]>([]);
+  /** Photos dropped whose thumbnails are being made: they join the cards together, split by `addPhotos`. */
+  const [preparing, setPreparing] = useState(0);
   const [approvedCount, setApprovedCount] = useState(0);
   const [isApproving, setApproving] = useState(false);
   const [confirmed, setConfirmed] = useState<DraftPhotoView[]>([]);
   const [isConfirming, setConfirming] = useState(true);
-  const [existing, setExisting] = useState<
-    Record<string, ExistingModel[] | "failed">
-  >({});
   const uploads = useSyncExternalStore(
     subscribe,
     () => sessionPhotos(importId),
@@ -269,6 +259,7 @@ export function useImport(data: ImportData) {
     if (refused.length > 0)
       setSkipped((before) => [...before, ...refused.map(({ name }) => name)]);
     if (accepted.length === 0) return;
+    setPreparing((before) => before + accepted.length);
     const shots = await Promise.all(
       // Shots of the same second stay in the order of their names.
       accepted
@@ -277,8 +268,13 @@ export function useImport(data: ImportData) {
           id: newId(),
           file,
           takenAt: await takenAtOf(file),
+          // The upload sends the same thumbnail, so the photo is decoded once. Unreadable: split by time only.
+          appearance: await thumbnailOf(file).then(
+            ({ appearance }) => appearance,
+            () => null,
+          ),
         })),
-    );
+    ).finally(() => setPreparing((before) => before - accepted.length));
     // Left meanwhile: the next screen of this import takes them.
     if (!isOpen.current) return handOver(importId, accepted);
     sendPhotos(importId, shots);
@@ -356,61 +352,15 @@ export function useImport(data: ImportData) {
     );
   };
 
-  // ---------- Existing models ----------
-
-  const keyOf = (card: ImportCard) =>
-    modelKey(card.brand, card.manufacturerCode);
-  const unknown = cards.filter((card) => {
-    const key = keyOf(card);
-    return key !== null && !existing[key];
-  });
-  const asked = useRef(new Set<string>());
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      for (const card of unknown) {
-        const key = keyOf(card);
-        if (!key || asked.current.has(key)) continue;
-        asked.current.add(key);
-        void findExistingModelsAction({
-          brand: card.brand,
-          manufacturerCode: card.manufacturerCode,
-        })
-          .catch(() => null)
-          .then((result) => {
-            asked.current.delete(key);
-            setExisting((before) => ({
-              ...before,
-              [key]: result?.ok ? result.data : "failed",
-            }));
-          });
-      }
-    }, LOOKUP_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [unknown.map(keyOf).join("\n")]);
-
-  const lookupOf = (card: ImportCard): Lookup => {
-    const key = keyOf(card);
-    if (key === null) return { kind: "found", models: [] };
-    const models = existing[key];
-    if (!models) return { kind: "loading" };
-    return models === "failed" ? { kind: "failed" } : { kind: "found", models };
-  };
-
-  const retryLookup = (card: ImportCard) =>
-    setExisting(({ [keyOf(card) ?? ""]: _, ...rest }) => rest);
-
   /** What stops the card from being approved, in the words of the window. */
   const problemsOf = (card: ImportCard): ImportProblem[] => {
-    const lookup = lookupOf(card);
     const problems = findImportProblems(card, {
       photos: Object.fromEntries(photos),
-      existing: lookup.kind === "found" ? lookup.models : [],
-      cards,
     });
     const hasFailedPhoto = card.groups.some(({ photoIds }) =>
       photoIds.some((id) => statusOf(id).kind === "failed"),
     );
-    const shown = problems.map((problem) => {
+    return problems.map((problem) => {
       const index = card.groups.findIndex(({ id }) => id === problem.groupId);
       if (problem.message === "kolor" && card.groups.length > 1)
         return { ...problem, message: `kolor w prostokącie ${index + 1}` };
@@ -418,18 +368,6 @@ export function useImport(data: ImportData) {
         return { ...problem, message: "niewgrane zdjęcie" };
       return problem;
     });
-    if (lookup.kind === "found") return shown;
-    // Until the answer is here nobody knows whether a decision is needed.
-    return [
-      ...shown.filter(({ field }) => field !== "decision"),
-      {
-        field: "decision",
-        message:
-          lookup.kind === "loading"
-            ? "sprawdzam, czy model już istnieje"
-            : "nie udało się sprawdzić, czy model istnieje",
-      },
-    ];
   };
 
   // ---------- Approving and deleting ----------
@@ -458,8 +396,6 @@ export function useImport(data: ImportData) {
     if (!answer) return;
     if (!answer.ok) {
       showToast(answer.message, "error");
-      // A model may have appeared meanwhile.
-      setExisting({});
       return;
     }
     const rest = newestCards.current.filter(({ id }) => !cardIds.includes(id));
@@ -467,8 +403,6 @@ export function useImport(data: ImportData) {
     typing.current = "";
     queued.current = JSON.stringify(savable(rest, uploads).cards);
     show(rest);
-    // The approved models exist now, so what was found for the others is old.
-    setExisting({});
     if (answer.data.import) {
       setApprovedCount((count) => count + cardIds.length);
       return;
@@ -499,6 +433,7 @@ export function useImport(data: ImportData) {
     isViewOnly,
     isReadOnly,
     skipped,
+    preparing,
     approvedCount,
     isApproving,
     canUndo: history.current.length > 0,
@@ -512,8 +447,6 @@ export function useImport(data: ImportData) {
     addFiles,
     hideSkipped: () => setSkipped([]),
     retrySave: queue.retry,
-    lookupOf,
-    retryLookup,
     problemsOf,
     approve,
     deleteImport,

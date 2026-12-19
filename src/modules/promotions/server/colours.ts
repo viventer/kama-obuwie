@@ -21,6 +21,7 @@ type Draft = {
   id: string;
   model: string;
   name: string;
+  sku?: string;
   colour: string;
   imageUrl: string | null;
   category: PromotionColour["category"];
@@ -43,6 +44,7 @@ export function linkOffers(
     drafts: colours.map(
       ({ offer, model, category, colour, sizeRun, active }) => ({
         id: offer.id,
+        sku: offer.SKU?.trim() || undefined,
         model,
         name: category ? getCategoryDisplayName(category) : "Bez kategorii",
         colour,
@@ -151,6 +153,7 @@ export function assembleColours(input: {
       id: draft.id,
       model: draft.model,
       name: draft.name,
+      sku: draft.sku,
       colour: draft.colour,
       imageUrl: draft.imageUrl,
       category: draft.category,

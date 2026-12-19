@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { variantName } from "@/modules/drafts/colors";
+import { draftName } from "@/modules/drafts/modelKey";
 import CategoryCard from "./parameters/CategoryCard";
 import ModelFieldsCard from "./parameters/ModelFieldsCard";
 import ParameterCards from "./parameters/ParameterCards";
@@ -9,7 +10,7 @@ import type { StageProps } from "./types";
 
 export default function ParametersStage(props: StageProps<"parameters">) {
   const { draft, lists } = props;
-  const { brand, manufacturerCode, colors } = draft;
+  const { colors } = draft;
   const isForChildren =
     lists.categories.find(({ id }) => id === draft.categoryId)?.rootCategory ===
     "obuwie dziecięce";
@@ -38,7 +39,7 @@ export default function ParametersStage(props: StageProps<"parameters">) {
       <ParameterCards {...stage} afterSave={afterSave} />
       <ModelFieldsCard {...stage} />
       <p className="text-sm text-muted-foreground">
-        Znane z importu: {brand} {manufacturerCode},{" "}
+        Znane z modelu: {draftName(draft)},{" "}
         {colors.length > 1 ? "kolory" : "kolor"}{" "}
         {colors.map(variantName).join(", ")}. Parametry są wspólne dla
         wszystkich kolorów.

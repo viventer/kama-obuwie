@@ -1,5 +1,6 @@
 import { isSameColor } from "./colors";
 import { sectionText } from "./description";
+import { modelKey } from "./modelKey";
 import {
   type CardStage,
   type DescriptionBasis,
@@ -7,6 +8,7 @@ import {
   type DraftColor,
   type DraftStage,
   type ProductDraft,
+  type ProductDraftWithId,
   type StageChange,
   type StageData,
 } from "./schemas";
@@ -29,6 +31,9 @@ const READ: { [S in CardStage]: (draft: ProductDraft) => StageData<S> } = {
   basics: (draft) => ({
     basics: draft.basics,
     colors: pickColors(draft, ({ id, stock }) => ({ id, stock })),
+    brand: draft.brand,
+    manufacturerCode: draft.manufacturerCode,
+    separateModelKey: draft.separateModelKey,
   }),
   parameters: ({
     categoryId,
@@ -95,6 +100,10 @@ function merge<T extends ProductDraft>(
     case "basics":
       return {
         ...draft,
+        brand: data.brand,
+        manufacturerCode: data.manufacturerCode,
+        modelKey: modelKey(data.brand, data.manufacturerCode) ?? "",
+        separateModelKey: data.separateModelKey,
         basics: data.basics,
         colors: withColors(
           draft,
@@ -156,7 +165,7 @@ const basisOf = (draft: ProductDraft): DescriptionBasis | undefined =>
  * `contextOf` gets the changed draft, because the change can choose another sizing table or category. The server reads
  * the ones of the change before its transaction.
  */
-export function changeStage<T extends ProductDraft>(
+export function changeStage<T extends ProductDraftWithId>(
   draft: T,
   change: StageChange,
   contextOf: (draft: ProductDraft) => StageContext,
@@ -195,7 +204,7 @@ export function markStage<T extends ProductDraft>(
  * and Tytuł, because nobody has checked them for it (K10). More photos of a color that is already there take back only
  * Zdjęcia. `doneStages` can still shrink: the description may use a photo number the new color does not have.
  */
-export function joinColors<T extends ProductDraft>(
+export function joinColors<T extends ProductDraftWithId>(
   draft: T,
   added: DraftColor[],
   context: StageContext,

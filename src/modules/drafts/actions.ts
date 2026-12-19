@@ -13,6 +13,7 @@ import {
   DraftRefSchema,
   FindExistingModelsSchema,
   ImportRefSchema,
+  JoinModelSchema,
   LockSchema,
   PostponeColorSchema,
   PublishDraftSchema,
@@ -52,10 +53,12 @@ import {
   discardFix,
   dismissPhotoError,
   findExistingModels,
+  findSimilarTitles,
   generateDescription,
   generateParameters,
   generatePhoto,
   generateTitles,
+  joinModel,
   lockDraft,
   postponeColor,
   publishDraft,
@@ -71,6 +74,7 @@ import {
   suggestScenes,
   unlockDraft,
 } from "./server/service";
+import { FindSimilarTitlesSchema } from "./similarTitles";
 import { AcceptTitleSchema, GenerateTitlesSchema } from "./titlesProposal";
 
 // Autosaves, the lock and uploads do not refresh the page: they run while somebody types, and the card keeps its own
@@ -121,7 +125,7 @@ export const deleteImportAction = createAction(
   },
 );
 
-/** Only reads. The import asks while the brand and the code are typed. */
+/** Only reads. Dane podstawowe asks while the brand and the code are typed. */
 export const findExistingModelsAction = createAction(
   "drafts.findExistingModels",
   FindExistingModelsSchema,
@@ -221,6 +225,16 @@ export const changeIdentityAction = createAction(
   },
 );
 
+export const joinModelAction = createAction(
+  "drafts.joinModel",
+  JoinModelSchema,
+  async (actor, input) => {
+    const result = await joinModel(actor, input);
+    refresh();
+    return result;
+  },
+);
+
 export const deleteDraftAction = createAction(
   "drafts.delete",
   DraftRefSchema,
@@ -228,6 +242,13 @@ export const deleteDraftAction = createAction(
     await deleteDraft(actor, input);
     refresh();
   },
+);
+
+/** Titles of similar models to copy (F3 spec §3a). Reads only. */
+export const findSimilarTitlesAction = createAction(
+  "drafts.findSimilarTitles",
+  FindSimilarTitlesSchema,
+  findSimilarTitles,
 );
 
 // ---------- AI ----------

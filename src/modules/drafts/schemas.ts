@@ -110,25 +110,14 @@ export const ImportGroupSchema = z.object({
 });
 export type ImportGroup = z.infer<typeof ImportGroupSchema>;
 
-/** What to do when a model with this brand and code exists (spec §3). */
-export const ImportDecisionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("separate") }),
-  z.object({
-    kind: z.literal("join"),
-    /** draft: the colors join it. product: a draft with only the new colors. */
-    target: z.enum(["draft", "product"]),
-    id: z.string().min(1),
-  }),
-]);
-export type ImportDecision = z.infer<typeof ImportDecisionSchema>;
-
-/** One model of the import: its groups are its colors. */
+/**
+ * One model of the import: its groups are its colors. Brand and code are typed in the card now; only old, unfinished
+ * imports have them, and `approveImport` copies them into the draft.
+ */
 export const ImportCardSchema = z.object({
   id: DraftIdSchema,
-  brand,
-  manufacturerCode,
-  /** Null until somebody answers. Cleared when the brand, the code or the groups of the card change. */
-  decision: ImportDecisionSchema.nullable(),
+  brand: brand.optional(),
+  manufacturerCode: manufacturerCode.optional(),
   groups: z.array(ImportGroupSchema),
 });
 export type ImportCard = z.infer<typeof ImportCardSchema>;
@@ -278,10 +267,17 @@ export const ProductDraftSchema = z.object({
   /** Starts at 1 and grows with every write. A save made on an older one is refused. */
   revision: z.number().int(),
   lastSaveId,
+  /** "" for a model without a brand. */
   brand,
+  /** "" until somebody types it. "Gotowe" in Dane podstawowe needs it. */
   manufacturerCode,
-  /** `modelKey(brand, manufacturerCode)`. */
+  /** `modelKey(brand, manufacturerCode)`, "" until the code is filled in. */
   modelKey: z.string(),
+  /**
+   * The key for which a person clicked "To osobny model". It counts only while it equals `modelKey`, so a change of the
+   * brand or the code ends it.
+   */
+  separateModelKey: z.string().optional(),
   /** Product id. The draft holds only new colors of a published model and inherits the rest from it. */
   addsColorTo: z.string().optional(),
   /** Draft id. A color put aside from that draft: waits until it is published, then gets `addsColorTo` instead. */
@@ -322,6 +318,9 @@ export const StageDataSchemas = {
   basics: z.object({
     basics: DraftBasicsSchema,
     colors: z.array(DraftColorSchema.pick({ id: true, stock: true })),
+    brand: z.string().trim().max(32),
+    manufacturerCode: z.string().trim().max(32),
+    separateModelKey: z.string().optional(),
   }),
   parameters: ProductDraftSchema.pick({
     categoryId: true,

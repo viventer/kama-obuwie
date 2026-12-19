@@ -403,11 +403,12 @@ describe("AI descriptions", () => {
     );
   });
 
-  it("keeps the code of the producer out of the facts (K17)", () => {
+  it('keeps the code of the producer and "bez marki" out of the facts (K17)', () => {
     const draft = draftOf({
       "Kod producenta": "TR-90",
       Model: "tr-90",
       Seria: "Trail",
+      Marka: "bez marki",
     });
 
     expect(parameterFacts(draft, null)).toEqual([

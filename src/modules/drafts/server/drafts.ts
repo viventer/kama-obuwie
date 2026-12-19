@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getSizingTable } from "@/modules/catalog/server/queries";
+import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -13,12 +14,13 @@ import type {
 } from "../action-schemas";
 import { isSameColor, variantName } from "../colors";
 import { findIdentityProblems, identityScope } from "../importRules";
-import { modelKey } from "../modelKey";
+import { draftName, isModelName, modelKey } from "../modelKey";
 import type {
   DraftStage,
   ProductDraft,
   ProductDraftWithId,
   StageChange,
+  StageData,
 } from "../schemas";
 import {
   findStageProblems,
@@ -32,7 +34,7 @@ import { changeStage, hasSameColors, markStage } from "../transitions";
 import type { SavedDraft } from "../types";
 import { settleCutout } from "./cutout";
 import { discardDocuments, forgetFailedPublication } from "./documents";
-import { readOpenModels } from "./existingModels";
+import { lastProducerOf, readOpenModels } from "./existingModels";
 import { readLocks, requireLock } from "./lock";
 import { requireNotPublished } from "./publicationRefusal";
 import { getCategoryParameters } from "./queries";
@@ -90,26 +92,37 @@ async function changeDraft(
 }
 
 /**
- * What the rules of the stages need. Allegro is asked for the parameters only when they can change the answer, because
- * autosave runs all the time. Without them an earlier "Gotowe" in Parametry stays.
+ * What the rules of the stages need. Allegro is asked for the parameters, and the shop and the drafts for the models
+ * with the key of the draft, only when they can change the answer, because autosave runs all the time. Without the
+ * parameters an earlier "Gotowe" in Parametry stays, without the models one in Dane podstawowe.
  */
 export async function readContext(
   actor: Actor,
   draft: ProductDraftWithId,
-  { withParameters }: { withParameters: boolean },
+  {
+    withParameters,
+    withModels = false,
+  }: { withParameters: boolean; withModels?: boolean },
 ): Promise<StageContext> {
   const { sizingTableId } = draft.basics;
-  const [photos, table, parameters] = await Promise.all([
+  const key = draft.modelKey;
+  const [photos, table, parameters, existingModels] = await Promise.all([
     readPhotos(draft.colors.flatMap(({ photoIds }) => photoIds)),
     sizingTableId ? getSizingTable(actor, sizingTableId) : null,
     withParameters && draft.categoryId
       ? getCategoryParameters(actor, { categoryId: draft.categoryId })
       : null,
+    withModels && key
+      ? readOpenModels([key]).then((models) => models.existing(key))
+      : withModels
+        ? []
+        : undefined,
   ]);
   return stageContextOf(draft, {
     photos: [...photos.values()],
     sizingTables: table ? [table] : [],
     parameters,
+    existingModels,
   });
 }
 
@@ -120,13 +133,11 @@ export async function readContext(
 async function prepareContext(
   actor: Actor,
   draftId: string,
-  stage: StageChange["stage"],
+  options: Parameters<typeof readContext>[2],
   change: (draft: ProductDraftWithId) => ProductDraftWithId = (draft) => draft,
 ): Promise<(draft: ProductDraftWithId) => Promise<StageContext>> {
   const read = (draft: ProductDraftWithId) =>
-    readContext(actor, change(draft), {
-      withParameters: stage === "parameters",
-    });
+    readContext(actor, change(draft), options);
   const draft = await readDraft(draftId);
   if (!draft) throw draftIsGone();
   const context = await read(draft);
@@ -140,8 +151,35 @@ export const NO_CONTEXT: StageContext = {
   requiredParameters: null,
 };
 
-/** A draft with a new color of a model takes these from the model (K27). */
+/** After the first "Wystaw" the product and the offers have the colors already (spec §2, step 12). */
+const colorsAreFixed = () =>
+  new AppError(
+    "INVALID",
+    "Ten model był już wysyłany do wystawienia, więc jego marki, kodu i kolorów nie można zmienić.",
+  );
+
+/** Brand or code of the change differ from those of the draft. The stage schema trims them. */
+const isRenamed = (
+  draft: Pick<ProductDraft, "brand" | "manufacturerCode">,
+  { brand, manufacturerCode }: StageData<"basics">,
+): boolean =>
+  brand.trim() !== draft.brand.trim() ||
+  manufacturerCode.trim() !== draft.manufacturerCode.trim();
+
+/**
+ * A draft with a new color of a model takes these from the model (K27). Brand and code change only while
+ * `identityScope` is "all": the product and the SKU get them at the first "Wystaw".
+ */
 export function requireOwnData(draft: ProductDraft, change: StageChange): void {
+  if (change.stage === "basics" && isRenamed(draft, change.data)) {
+    const scope = identityScope(draft);
+    if (scope === "none") throw colorsAreFixed();
+    if (scope === "colors")
+      throw new AppError(
+        "INVALID",
+        "Marka i kod są przejęte z modelu i nie można ich tu zmienić.",
+      );
+  }
   if (
     isInheritedStage(draft, change.stage) ||
     (inheritsModel(draft) &&
@@ -177,6 +215,9 @@ export async function requireOwnPhotos(
 /**
  * Autosave of one stage with `changeStage`. Refuses when the colors differ from those of the draft. The sizing table and
  * the parameters for the context are the ones of the change, not of the saved draft.
+ *
+ * Dane podstawowe hold the brand and the code (`requireOwnData` says when they can change). Drafts that wait for this one get the new brand, code and `modelKey` in the same transaction. A new
+ * brand or code takes back no "Gotowe", here or in them.
  */
 export async function saveDraftStage(
   actor: Actor,
@@ -189,12 +230,12 @@ export async function saveDraftStage(
   const contextOf = await prepareContext(
     actor,
     draftId,
-    change.stage,
+    { withParameters: change.stage === "parameters" },
     (draft) => changeStage(draft, change, () => NO_CONTEXT),
   );
   /** Photos that this save takes out of the draft. */
   let removed: string[] = [];
-  const saved = await changeDraft(actor, input, async (draft) => {
+  const saved = await changeDraft(actor, input, async (draft, transaction) => {
     requireOwnData(draft, change);
     if (!hasSameColors(draft, change))
       throw new AppError(
@@ -202,6 +243,8 @@ export async function saveDraftStage(
         "Kolory modelu się zmieniły. Odśwież stronę.",
       );
     await requireOwnPhotos(draft, change);
+    if (change.stage === "basics" && isRenamed(draft, change.data))
+      await renameWaiting(actor, draft, change.data, transaction);
     const context = await contextOf(draft);
     const next = changeStage(draft, change, () => context);
     const kept = new Set(next.colors.flatMap(({ photoIds }) => photoIds));
@@ -212,6 +255,32 @@ export async function saveDraftStage(
   });
   await settleCutout(actor, removed);
   return saved;
+}
+
+/** Colors put aside from the draft keep the brand and the code of their model. */
+async function renameWaiting(
+  actor: Actor,
+  draft: ProductDraftWithId,
+  { brand, manufacturerCode }: StageData<"basics">,
+  transaction: FirebaseFirestore.Transaction,
+): Promise<void> {
+  const { docs } = await transaction.get(
+    drafts().where("waitsForDraft", "==", draft.id),
+  );
+  const waiting = docs.map(draftOf);
+  if (waiting.length === 0) return;
+  await requireNobodyElse(actor, waiting);
+  const identity = {
+    brand,
+    manufacturerCode,
+    modelKey: modelKey(brand, manufacturerCode) ?? "",
+  };
+  for (const other of waiting)
+    setDraft(transaction, {
+      ...other,
+      ...identity,
+      ...written(actor, other, null),
+    });
 }
 
 async function prepareSave(
@@ -225,7 +294,25 @@ async function prepareSave(
   await forgetFailedPublication(actor, { ...draft, publication });
 }
 
-/** "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything. */
+/**
+ * The producer that "Gotowe" in Dane podstawowe gives an empty, own `responsibleProducer`: the one of the newest model of
+ * the brand, or the default one without a brand. Not on autosave: a brand typed half way could match another one.
+ */
+function producerOf(
+  draft: ProductDraftWithId,
+  products: Awaited<ReturnType<typeof readOpenModels>>["products"],
+): string | undefined {
+  if (draft.responsibleProducer || isInheritedStage(draft, "parameters"))
+    return draft.responsibleProducer;
+  return draft.brand.trim()
+    ? lastProducerOf(draft.brand, products)
+    : DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
+}
+
+/**
+ * "Gotowe" and "Cofnij" with `markStage`. "Gotowe" is refused (INVALID) while `findStageProblems` finds anything.
+ * "Gotowe" in Dane podstawowe also fills an empty producer (`producerOf`).
+ */
 export async function setStageDone(
   actor: Actor,
   input: SetStageDone,
@@ -233,7 +320,13 @@ export async function setStageDone(
   authorize(actor, "panel.access");
   const { draftId, stage, done } = input;
   await requireLock(actor, draftId, input.windowId);
-  const contextOf = await prepareContext(actor, draftId, stage);
+  // Only "Gotowe" in Dane podstawowe looks for other models with this brand and code.
+  const isBasicsDone = done && stage === "basics";
+  const contextOf = await prepareContext(actor, draftId, {
+    withParameters: stage === "parameters",
+    withModels: isBasicsDone,
+  });
+  const products = isBasicsDone ? (await readOpenModels([])).products : [];
   return changeDraft(actor, input, async (draft) => {
     if (isInheritedStage(draft, stage))
       throw new AppError("INVALID", "Ten etap jest przejęty z modelu.");
@@ -245,16 +338,12 @@ export async function setStageDone(
         "INVALID",
         `Brakuje: ${problems.map(({ message }) => message).join("; ")}.`,
       );
-    return markStage(draft, stage, done);
+    const marked = markStage(draft, stage, done);
+    return isBasicsDone
+      ? { ...marked, responsibleProducer: producerOf(draft, products) }
+      : marked;
   });
 }
-
-/** After the first "Wystaw" the product and the offers have the colors already (spec §2, step 12). */
-const colorsAreFixed = () =>
-  new AppError(
-    "INVALID",
-    "Ten model był już wysyłany do wystawienia, więc jego marki, kodu i kolorów nie można zmienić.",
-  );
 
 function onlyColors(
   draft: ProductDraftWithId,
@@ -292,6 +381,12 @@ export async function postponeColor(
       throw new AppError("INVALID", "Tego koloru nie ma już w modelu.");
     if (draft.colors.length === 1)
       throw new AppError("INVALID", "Nie można odłożyć jedynego koloru.");
+    // The color waits for a model that has a name.
+    if (!isModelName(draft.manufacturerCode))
+      throw new AppError(
+        "INVALID",
+        "Najpierw wpisz kod producenta w Danych podstawowych.",
+      );
     if (draft.publication) throw colorsAreFixed();
 
     const { addsColorTo, waitsForDraft } = draft;
@@ -348,21 +443,21 @@ export async function requireNobodyElse(
   );
   for (const [index, lock] of locks.entries()) {
     if (lock?.kind !== "other") continue;
-    const { brand, manufacturerCode, colors } = others[index];
+    const other = others[index];
     throw new AppError(
       "INVALID",
-      `${lock.person.name} edytuje wersję roboczą ${brand} ${manufacturerCode} (${colors.map(variantName).join(", ")}). Spróbuj, gdy skończy.`,
+      `${lock.person.name} edytuje wersję roboczą ${draftName(other)} (${other.colors.map(variantName).join(", ")}). Spróbuj, gdy skończy.`,
     );
   }
 }
 
 /**
- * "Zmień" next to the name of the model: the brand, the code and the colors, until the first "Wystaw". Refuses with
- * INVALID when `identityScope` does not allow it, `findIdentityProblems` finds anything or the ids of the colors differ
- * from those of the draft. Reads the models with the new key in the transaction, as `approveImport` does (K6).
+ * "Zmień" next to the name of the model: only the colors, until the first "Wystaw" (brand and code are in Dane
+ * podstawowe). Refuses with INVALID when `identityScope` does not allow it, `findIdentityProblems` finds anything or the
+ * ids of the colors differ from those of the draft. Reads the models with the key of the draft in the transaction, as
+ * `approveImport` does (K6), and always the drafts that wait for this one.
  *
- * Sets `modelKey`. Drafts that wait for this one get the same brand, code and `modelKey` in the same transaction. A
- * title has the brand and the color in it, so when any of them changes the stage Tytuł loses "Gotowe".
+ * A title has the color in it, so when a color changes the stage Tytuł loses "Gotowe".
  */
 export async function changeIdentity(
   actor: Actor,
@@ -370,10 +465,6 @@ export async function changeIdentity(
 ): Promise<SavedDraft> {
   authorize(actor, "panel.access");
   const { draftId } = input;
-  const { brand, manufacturerCode } = input;
-  const key = modelKey(brand, manufacturerCode);
-  if (!key)
-    throw new AppError("INVALID", "Brakuje: marka albo kod producenta.");
   await requireLock(actor, draftId, input.windowId);
   return changeDraft(actor, input, async (draft, transaction) => {
     if (identityScope(draft) === "none") throw colorsAreFixed();
@@ -388,40 +479,31 @@ export async function changeIdentity(
         "Kolory modelu się zmieniły. Odśwież stronę.",
       );
 
-    const models = await readOpenModels([key, draft.modelKey], transaction);
-    const waiting = models.drafts.filter(
-      ({ waitsForDraft }) => waitsForDraft === draft.id,
-    );
-    const existing = models.existing(key);
+    const key = draft.modelKey;
+    const [models, waiting] = await Promise.all([
+      readOpenModels(key ? [key] : [], transaction),
+      transaction.get(drafts().where("waitsForDraft", "==", draft.id)),
+    ]);
+    const existing = key ? models.existing(key) : [];
     const known = new Set(existing.map(({ id }) => id));
-    const isWaiting = new Set(waiting.map(({ id }) => id));
-    existing.push(
-      ...models
-        .existing(draft.modelKey)
-        .filter(({ id }) => isWaiting.has(id) && !known.has(id)),
-    );
+    // Without a code the drafts that wait have no key either, so no query by the key finds them.
+    for (const other of waiting.docs.map(draftOf))
+      if (!known.has(other.id))
+        existing.push({
+          kind: "draft",
+          id: other.id,
+          modelId: draft.id,
+          brand: other.brand,
+          manufacturerCode: other.manufacturerCode,
+          colors: other.colors,
+          imageUrl: null,
+        });
     const problems = findIdentityProblems(draft, input, existing);
     if (problems.length > 0)
       throw new AppError(
         "INVALID",
         `Popraw: ${problems.map(({ message }) => message).join("; ")}.`,
       );
-
-    const isRenamed =
-      brand !== draft.brand || manufacturerCode !== draft.manufacturerCode;
-    const identity = { brand, manufacturerCode, modelKey: key };
-    const withoutTitles = ({ doneStages }: ProductDraft) =>
-      doneStages.filter((stage) => stage !== "titles");
-    if (isRenamed && waiting.length > 0) {
-      await requireNobodyElse(actor, waiting);
-      for (const other of waiting)
-        setDraft(transaction, {
-          ...other,
-          ...identity,
-          doneStages: withoutTitles(other),
-          ...written(actor, other, null),
-        });
-    }
 
     const colors = draft.colors.map((color) => {
       const { shade, additionalColor, ...rest } = changed.get(
@@ -434,10 +516,10 @@ export async function changeIdentity(
     );
     return {
       ...draft,
-      ...identity,
       colors,
-      doneStages:
-        isRenamed || isRecolored ? withoutTitles(draft) : draft.doneStages,
+      doneStages: isRecolored
+        ? draft.doneStages.filter((stage) => stage !== "titles")
+        : draft.doneStages,
     };
   });
 }

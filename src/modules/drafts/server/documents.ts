@@ -182,8 +182,9 @@ export async function writeDocuments(
       ? await getCategory(actor, draft.categoryId)
       : null;
     await saveUnpublishedProduct(actor, productId, {
-      brand: draft.brand,
-      manufacturerCode: draft.manufacturerCode,
+      // "" for a model without a brand: the offers and the shop leave it out.
+      brand: draft.brand.trim(),
+      manufacturerCode: draft.manufacturerCode.trim(),
       productType: "obuwie",
       samplePhoto: editedPhotos[0]?.filePath,
       rawPhotos,

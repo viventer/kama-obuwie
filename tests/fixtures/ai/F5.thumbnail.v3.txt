@@ -7,7 +7,7 @@ Reguły stałe:
 - Buty to prawidłowa para: lewy i prawy. Różnice między stronami (zamek, wzór, ozdoba tylko z jednej strony) zostają po właściwej stronie. Nie kopiujesz jednego boku na oba buty.
 - Zdjęcie podeszwy pokazuje jej budowę i bieżnik. Nie wymuszasz pokazania podeszwy kosztem naturalnej pozy.
 - Buty są na nogach osoby w wieku i rozmiarze pasującym do opisu, w naturalnej skali. Anatomia i kontakt z podłożem są wiarygodne, a perspektywa nie powiększa żadnego buta.
-- Oba buty w całości, czyste, nowe, ostre i czytelne.
+- Buty czyste, nowe, ostre i czytelne. Oba buty mieszczą się w kadrze, kadr żadnego nie przycina.
 - Bez napisów, ramek, znaków wodnych, kolażu i dodatkowych osób.
 - Żadnej sytuacji sugerującej cechy, których nie potwierdzają dane, np. butów zanurzonych w wodzie.
 - Miniaturka: białe tło studyjne, bez rekwizytów, ciasny kadr kwadratowy, w którym buty zajmują większość szerokości i widać tylko tyle nóg, ile potrzeba. Przynajmniej jeden bok buta jest dobrze widoczny.
@@ -15,29 +15,21 @@ Reguły stałe:
 - Przy poprawce zmieniasz tylko to, o co prosi polecenie, resztę poprzedniej wersji zachowujesz, a but nadal jest taki jak na jego zdjęciach.
 
 Zasady sklepu:
-- Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp, skrzyżowań nóg zasłaniających buty i rozmycia ruchu.
+- Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp i rozmycia ruchu.
 - Ubranie stonowane, dopasowane do wieku, sezonu i rodzaju buta, bez widocznych marek. Nogawki układają się naturalnie, nie zasłaniają detali i nie wyglądają na sztucznie podwinięte.
 - Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.
-- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
-
-Propozycje scen:
-- Typowe, codzienne sytuacje, np. jesienny spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
-- Miejsce spokojne, bez tłumu i napisów.
-- Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.
+- Miniaturka: miękkie światło studyjne podkreślające fakturę, delikatny cień przy podłożu. Pozę dobierasz do buta: oprócz boku pokaż drugą stopą to, co pomaga go ocenić, np. bieżnik przy butach zimowych albo nosek lub obcas przy czółenkach.
 
 [prompt]
-Wykonaj to samo ujęcie dla innego koloru tego modelu: z obrazu 1 weź wszystko poza butami i podmień tylko buty.
+Wykonaj miniaturkę: te buty na nogach, na białym tle.
 
-Obraz 1 to wzór ujęcia: gotowe zdjęcie innego koloru tego modelu. Obrazy 2–4 to zdjęcia tego samego buta; widoki rozpoznaj po treści.
+Obrazy 1–3 to zdjęcia tego samego buta; widoki rozpoznaj po treści.
 
-Z wzoru zachowaj osobę, twarz (jeśli ją widać), sylwetkę, ubranie, pozę, układ nóg, scenę, kadr, perspektywę i światło. Kolor butów, przeszyć, podeszwy i dodatków bierzesz z ich zdjęć, nie z wzoru, i nie przenosisz go na ubranie ani otoczenie.
-
-Format: kwadrat 1:1, od pasa w dół, bez twarzy.
+Format: kwadrat 1:1.
 
 Jakie to buty i w jakim rozmiarze (z tego dobierasz osobę): śniegowce damskie, EU 36–41
 
 [images]
-drafts/ai-base/versions/ai.jpg
 drafts/photo-1/thumb.jpg
 drafts/photo-2/thumb.jpg
 drafts/photo-3/thumb.jpg

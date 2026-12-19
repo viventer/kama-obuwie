@@ -54,11 +54,12 @@ export const PostponeColorSchema = SaveBasisSchema.extend({
 });
 export type PostponeColor = z.infer<typeof PostponeColorSchema>;
 
-/** "Zmień" next to the name of the model. The ids of the colors stay, so photos, stock and titles stay too. */
+/**
+ * "Zmień" next to the name of the model: only its colors, brand and code are in Dane podstawowe. The ids of the colors
+ * stay, so photos, stock and titles stay too.
+ */
 export const ChangeIdentitySchema = SaveBasisSchema.extend({
   draftId: DraftIdSchema,
-  brand: z.string().trim().min(1).max(32),
-  manufacturerCode: z.string().trim().min(1).max(32),
   /** Every color of the draft. */
   colors: z.array(
     DraftColorSchema.pick({
@@ -68,10 +69,21 @@ export const ChangeIdentitySchema = SaveBasisSchema.extend({
       additionalColor: true,
     }),
   ),
-  /** The person has seen that another model has this brand and code, and wants a separate one. */
-  separate: z.boolean(),
 });
 export type ChangeIdentity = z.infer<typeof ChangeIdentitySchema>;
+
+/**
+ * "Dołącz jako nowy kolor" in Dane podstawowe. product: this draft becomes a draft with new colors of the product, in
+ * place. draft: its colors and photos move to that draft, and this one is deleted.
+ */
+export const JoinModelSchema = SaveBasisSchema.extend({
+  draftId: DraftIdSchema,
+  target: z.object({
+    kind: z.enum(["draft", "product"]),
+    id: z.string().min(1),
+  }),
+});
+export type JoinModel = z.infer<typeof JoinModelSchema>;
 
 export const DraftRefSchema = z.object({ draftId: DraftIdSchema });
 export const ImportRefSchema = z.object({ importId: DraftIdSchema });

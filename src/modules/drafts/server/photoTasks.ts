@@ -22,7 +22,7 @@ import {
 
 /** Lines of both fields. */
 const SHARED_DEFAULT_RULES = `
-- Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp, skrzyżowań nóg zasłaniających buty i rozmycia ruchu.
+- Poza naturalna i spokojna: stanie, siedzenie albo krótki krok. Bez wymuszonego układu stóp i rozmycia ruchu.
 - Ubranie stonowane, dopasowane do wieku, sezonu i rodzaju buta, bez widocznych marek. Nogawki układają się naturalnie, nie zasłaniają detali i nie wyglądają na sztucznie podwinięte.
 - Wiek i budowę osoby dobierasz do rozmiaru z opisu jako przybliżenie, przy zakresie rozmiarów według rozmiaru ze środka. Płci nie zgadujesz z samego koloru buta.`.trim();
 
@@ -32,10 +32,10 @@ export const THUMBNAIL_DEFAULT_RULES = `${SHARED_DEFAULT_RULES}
 
 /** The field "Zdjęcie w użyciu", also used by the proposals of scenes. */
 export const IN_USE_DEFAULT_RULES = `${SHARED_DEFAULT_RULES}
-- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
+- Zdjęcie w użyciu: naturalna fotografia reklamowa z codziennej sytuacji, naturalne ułożenie nóg eksponujące buty, miękkie światło, wiarygodne cienie, spokojne tło, które nie odciąga uwagi od butów.
 
 Propozycje scen:
-- Typowe, codzienne sytuacje, np. jesienny spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
+- Typowe, codzienne sytuacje, np. spacer po parku, droga do przedszkola, popołudnie w ogrodzie, kawa w ogródku kawiarni.
 - Miejsce spokojne, bez tłumu i napisów.
 - Polecana jest ta scena, która najlepiej pokazuje buty i pasuje do ich przeznaczenia.`;
 
@@ -63,7 +63,7 @@ Reguły stałe:
 - Buty to prawidłowa para: lewy i prawy. Różnice między stronami (zamek, wzór, ozdoba tylko z jednej strony) zostają po właściwej stronie. Nie kopiujesz jednego boku na oba buty.
 - Zdjęcie podeszwy pokazuje jej budowę i bieżnik. Nie wymuszasz pokazania podeszwy kosztem naturalnej pozy.
 - Buty są na nogach osoby w wieku i rozmiarze pasującym do opisu, w naturalnej skali. Anatomia i kontakt z podłożem są wiarygodne, a perspektywa nie powiększa żadnego buta.
-- Oba buty w całości, czyste, nowe, ostre i czytelne.
+- Buty czyste, nowe, ostre i czytelne. Oba buty mieszczą się w kadrze, kadr żadnego nie przycina.
 - Bez napisów, ramek, znaków wodnych, kolażu i dodatkowych osób.
 - Żadnej sytuacji sugerującej cechy, których nie potwierdzają dane, np. butów zanurzonych w wodzie.
 - Miniaturka: białe tło studyjne, bez rekwizytów, ciasny kadr kwadratowy, w którym buty zajmują większość szerokości i widać tylko tyle nóg, ile potrzeba. Przynajmniej jeden bok buta jest dobrze widoczny.
@@ -94,7 +94,7 @@ const shoeOf = (shoe: string): string =>
 
 const photoTask = {
   feature: "F5",
-  version: 2,
+  version: 3,
   model: "photos",
   kind: "image",
   zeroDataRetention: false,
@@ -161,19 +161,21 @@ export const sameShotTask = defineAiTask({
 /** Fixed rules. A change needs a decision of the owner and a change of the spec. */
 const SCENES_FIXED = `
 Proponujesz sceny do zdjęcia butów na nogach dla polskiego sklepu. Piszesz wyłącznie po polsku.
-Pierwszeństwo: reguły stałe, potem zasady sklepu.
+Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem zasady sklepu. Porę roku podaną w poleceniu poprawki przyjmujesz zamiast ustalonej przez siebie.
 
 Reguły stałe:
 - Podaj 2 albo 3 różne sceny. recommended to pozycja polecanej na liście, liczona od 0.
 - Każda scena to jedno zdanie do 200 znaków z miejscem i pozą.
-- Scena pasuje do rodzaju buta, osoby wynikającej z opisu i pory roku.
-- Żadnej sceny sugerującej cechy, których nie potwierdza opis, np. stania w wodzie.
-- Oba buty są widoczne w całości i nic ich nie zasłania.`.trim();
+- Scena pasuje do rodzaju buta i osoby wynikającej z opisu.
+- Porę roku ustalasz najpierw z buta, z opisu i zdjęć: ocieplenie, futerko czy gruby, zimowy bieżnik to zima, sandały i klapki to lato. But na kilka pór roku pokazujesz w porze dzisiejszej albo najbliższej nadchodzącej, w której się go nosi, bo oferta wchodzi do sprzedaży teraz.
+- Gdy pasują dwie pory roku (np. pod koniec października jesień i zima), rozdzielasz je między sceny. Polecana jest w porze, która pasuje lepiej.
+- Każda scena nazywa swoją porę roku wprost (np. jesienny, zimowy, śnieżny, letni).
+- Żadnej sceny sugerującej cechy, których nie potwierdza opis, np. stania w wodzie.`.trim();
 
 export const scenesTask = defineAiTask({
   id: "F5.scenes",
   feature: "F5",
-  version: 2,
+  version: 3,
   model: "photoScenes",
   kind: "text",
   zeroDataRetention: false,
@@ -182,10 +184,11 @@ export const scenesTask = defineAiTask({
   // The proposals of scenes follow the field "Zdjęcie w użyciu", which says what scenes we like (F12 spec §4.2).
   rules: { area: "photos", fields: { inUse: FIELDS.inUse } },
   system: (rules) => `${SCENES_FIXED}\n\nZasady sklepu:\n${rules.inUse}`,
-  build: ({ shoe, images }: ScenesInput) => ({
+  build: ({ shoe, images, today }: ScenesInput) => ({
     prompt: [
       "Zaproponuj sceny do zdjęcia tych butów. Załączone obrazy to ich zdjęcia.",
       shoeOf(shoe),
+      `Dzisiaj jest ${today}.`,
     ].join("\n\n"),
     images,
   }),

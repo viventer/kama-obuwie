@@ -1,3 +1,4 @@
+import type { JoinModel } from "@/modules/drafts/action-schemas";
 import type {
   RunOperation,
   StageUpdate,
@@ -39,7 +40,15 @@ export type StageProps<S extends CardStage> = {
    * `run("publish:" + actionId, (basis) => actions.publishDraft({ ...basis, draftId: draft.id, actionId }))`.
    */
   run: RunOperation;
-  actions: Pick<DraftCardActions, "postponeColor" | "publishDraft">;
+  actions: Pick<
+    DraftCardActions,
+    "postponeColor" | "publishDraft" | "findSimilarTitles"
+  >;
+  /**
+   * "Dołącz jako nowy kolor" in Dane podstawowe, after the changes that wait are saved. The message of a refusal, or null
+   * when it worked: the card then opens the model that got the colors.
+   */
+  joinModel(target: JoinModel["target"]): Promise<string | null>;
   /** Photos given back by an upload, a replacement or another action. They show at once. */
   updatePhotos(photos: DraftPhotoView[]): void;
   /**

@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { SizingTable } from "@/modules/catalog/schemas";
-import type { ExistingModel } from "@/modules/drafts/importRules";
+import type { ExistingModel } from "@/modules/drafts/modelKey";
 import type { ActionResult } from "@/server/action";
 
 /**

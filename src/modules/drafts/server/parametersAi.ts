@@ -70,7 +70,7 @@ function promptOf({
     untrusted(
       "Model",
       [
-        `Marka: ${brand}`,
+        ...(brand.trim() ? [`Marka: ${brand}`] : []),
         `Kod producenta: ${manufacturerCode}`,
         `Kolory: ${colors.join(", ")}`,
         `Kategoria: ${category}`,
@@ -95,7 +95,7 @@ function promptOf({
 export const parametersTask = defineAiTask({
   id: "F2.parameters",
   feature: "F2",
-  version: 2,
+  version: 3,
   model: "parameters",
   kind: "text",
   zeroDataRetention: false,

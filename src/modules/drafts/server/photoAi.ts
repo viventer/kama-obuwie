@@ -193,18 +193,35 @@ export async function generatePhoto(
   );
 }
 
-/** "Zaproponuj sceny": `F5.scenes` with the shoe and previews of the chosen photos, the key of the whole draft. */
+const todayFormat = new Intl.DateTimeFormat("pl-PL", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Warsaw",
+});
+
+/**
+ * "Zaproponuj sceny": `F5.scenes` with the shoe, previews of the chosen photos and today's date (the season of a shoe
+ * worn all year), the key of the whole draft. A correction takes the shoe and photos chosen now.
+ */
 export async function suggestScenes(
   actor: Actor,
-  { draftId, colorId, photoIds, shoe }: SuggestScenesInput,
+  { draftId, colorId, photoIds, shoe, fix }: SuggestScenesInput,
 ): Promise<RequestProposalResult> {
   authorize(actor, "panel.access");
   const { color } = await readColor(actor, draftId, colorId);
   const shoes = await shoePhotos(color, [...new Set(photoIds)], UNUSABLE_PHOTO);
-  return requestProposal(actor, scenesTask, scenesSubjectKey(draftId), {
-    shoe,
-    images: shoes.map(({ thumbPath }) => thumbPath),
-  });
+  return requestProposal(
+    actor,
+    scenesTask,
+    scenesSubjectKey(draftId),
+    {
+      shoe,
+      images: shoes.map(({ thumbPath }) => thumbPath),
+      today: todayFormat.format(new Date()),
+    },
+    fix,
+  );
 }
 
 /** By the first bytes, because the model may send another type than asked. */

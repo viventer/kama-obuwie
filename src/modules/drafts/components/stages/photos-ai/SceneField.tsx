@@ -1,14 +1,11 @@
 "use client";
 
-import { LoaderCircle, Sparkles } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/admin/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { limitMessage } from "@/modules/ai/components/barText";
-import { activeLimit } from "@/modules/ai/hooks/proposalState";
+import AiProposalBar from "@/modules/ai/components/AiProposalBar";
 import { useAiProposal } from "@/modules/ai/hooks/useAiProposal";
 import { useFirstRead } from "@/modules/ai/hooks/useFirstRead";
 import { suggestScenesAction } from "@/modules/drafts/actions";
@@ -19,7 +16,10 @@ import {
 import type { AiState } from "@/modules/drafts/types";
 import { changedHere, emptyView } from "./aiPhotos";
 
-/** The scene of a photo in use, with suggestions shared by the colors of the draft. They never stop "Generuj". */
+/**
+ * The scene of a photo in use, with suggestions shared by the colors of the draft, in the usual AI bar (versions,
+ * "Co poprawić?"). They never stop "Generuj".
+ */
 export default function SceneField({
   ai,
   draftId,
@@ -47,7 +47,7 @@ export default function SceneField({
       proposal: ai.proposals[subjectKey] ?? emptyView(subjectKey),
       limits: ai.limits,
     },
-    async generate() {
+    async generate(fix) {
       changedHere.add(subjectKey);
       if (!(await flush()))
         return {
@@ -58,20 +58,10 @@ export default function SceneField({
               "Ostatnia zmiana nie jest zapisana, więc nie można zaproponować scen. Zapisz ją i spróbuj ponownie.",
           },
         };
-      return suggestScenesAction({ draftId, colorId, photoIds, shoe });
+      return suggestScenesAction({ draftId, colorId, photoIds, shoe, fix });
     },
   });
   const isReading = useFirstRead(proposal, () => changedHere.has(subjectKey));
-
-  const { state, selected, limits } = proposal;
-  const isMaking = state === "GENERATING" || state === "FIXING";
-  const limit = isMaking ? null : activeLimit(limits);
-  const answer = ScenesAnswerSchema.safeParse(selected?.output).data;
-  const isOff =
-    isReading ||
-    proposal.pending ||
-    photoIds.length === 0 ||
-    shoe.trim() === "";
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -82,56 +72,40 @@ export default function SceneField({
         maxLength={500}
         onChange={(event) => onScene(event.target.value)}
       />
-      {!isMaking && !limit && (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start aria-disabled:opacity-50"
-          aria-disabled={isOff || undefined}
-          onClick={() => {
-            if (isOff) return;
-            if (proposal.versions.length > 0) proposal.regenerate();
-            else proposal.generate();
-          }}
-        >
-          <Sparkles aria-hidden /> Zaproponuj sceny
-        </Button>
-      )}
-      <div role="status" className="text-sm text-muted-foreground">
-        {isMaking ? (
-          <p className="flex items-center gap-2">
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-            Szukam pomysłów…
-          </p>
-        ) : limit ? (
-          <p>{limitMessage(limit, limits)}</p>
-        ) : state === "ERROR" ? (
-          <p>Nie udało się zaproponować scen. Opisz scenę samodzielnie.</p>
-        ) : null}
-      </div>
-      {answer && !isMaking && (
-        <RadioGroup
-          aria-label="Propozycje scen"
-          className="gap-2"
-          value={String(answer.scenes.indexOf(scene))}
-          onValueChange={(index) => onScene(answer.scenes[Number(index)])}
-        >
-          {answer.scenes.map((suggestion, index) => (
-            <Label
-              key={suggestion}
-              className="flex items-start gap-2 font-normal leading-snug"
+      <AiProposalBar
+        key={subjectKey}
+        proposal={{ ...proposal, pending: proposal.pending || isReading }}
+        label="Zaproponuj sceny"
+        generateOff={photoIds.length === 0 || shoe.trim() === ""}
+      >
+        {(version) => {
+          const answer = ScenesAnswerSchema.safeParse(version.output).data;
+          if (!answer) return null;
+          return (
+            <RadioGroup
+              aria-label="Propozycje scen"
+              className="gap-2"
+              value={String(answer.scenes.indexOf(scene))}
+              onValueChange={(index) => onScene(answer.scenes[Number(index)])}
             >
-              <RadioGroupItem value={String(index)} />
-              <span className="min-w-0 wrap-anywhere">
-                {suggestion}{" "}
-                {index === answer.recommended && (
-                  <Badge variant="secondary">Polecana</Badge>
-                )}
-              </span>
-            </Label>
-          ))}
-        </RadioGroup>
-      )}
+              {answer.scenes.map((suggestion, index) => (
+                <Label
+                  key={suggestion}
+                  className="flex items-start gap-2 font-normal leading-snug"
+                >
+                  <RadioGroupItem value={String(index)} />
+                  <span className="min-w-0 wrap-anywhere">
+                    {suggestion}{" "}
+                    {index === answer.recommended && (
+                      <Badge variant="secondary">Polecana</Badge>
+                    )}
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+          );
+        }}
+      </AiProposalBar>
     </div>
   );
 }

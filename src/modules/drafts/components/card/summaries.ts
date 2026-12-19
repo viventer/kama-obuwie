@@ -25,12 +25,6 @@ export const STAGE_STATUS_LABELS: Record<StageStatus, string> = {
   todo: "nie zaczęte",
 };
 
-export const modelName = ({
-  brand,
-  manufacturerCode,
-}: Pick<ProductDraft, "brand" | "manufacturerCode">): string =>
-  `${brand} ${manufacturerCode}`;
-
 /** "2 kolory", "5 kolorów". */
 export function plural(
   count: number,

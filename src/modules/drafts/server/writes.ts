@@ -54,9 +54,11 @@ export const savedOf = ({
   doneStages,
   colorsToCheck,
   descriptionBasis,
+  responsibleProducer,
 }: ProductDraftWithId): SavedDraft => ({
   revision,
   doneStages,
   colorsToCheck,
   descriptionBasis,
+  responsibleProducer,
 });

@@ -49,8 +49,8 @@ export type PhotoInput = {
   baseImage: string | null;
 };
 
-/** `F5.scenes`: the shoe and previews of the chosen photos. */
-export type ScenesInput = { shoe: string; images: string[] };
+/** `F5.scenes`: the shoe, previews of the chosen photos and today's date in Warsaw, e.g. "18 grudnia 2026". */
+export type ScenesInput = { shoe: string; images: string[]; today: string };
 
 export const ScenesAnswerSchema = z.object({
   scenes: z.array(z.string().max(200)).min(2).max(3),
@@ -76,6 +76,7 @@ export const SuggestScenesSchema = z.object({
   colorId: DraftIdSchema,
   photoIds: z.array(DraftIdSchema).min(1).max(4),
   shoe: z.string().trim().min(1).max(200),
+  fix: ProposalFixSchema.optional(),
 });
 export type SuggestScenesInput = z.output<typeof SuggestScenesSchema>;
 

@@ -3,6 +3,7 @@
 import { Lock, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
+import { Input } from "@/components/admin/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -10,9 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { SingleSearchBox } from "@/modules/catalog/components/form/SingleSearchSelect";
 import type { SizingTableWithId } from "@/modules/catalog/schemas";
 import { variantName } from "@/modules/drafts/colors";
+import { identityScope } from "@/modules/drafts/importRules";
 import type {
   DraftBasics,
   DraftColor,
@@ -26,7 +29,9 @@ import {
   sizesOf,
   stockOf,
 } from "@/modules/drafts/stages";
+import BrandField from "../BrandField";
 import { plural } from "../card/summaries";
+import ExistingModelNotice from "./basics/ExistingModelNotice";
 import PriceField from "./basics/PriceField";
 import SizingTableDialog from "./basics/SizingTableDialog";
 import StockTable from "./basics/StockTable";
@@ -43,11 +48,15 @@ function about({ insoleLengths }: SizingTableWithId): string {
 }
 
 export default function BasicsStage(props: StageProps<"basics">) {
-  const { draft, context, lists, disabled, only, save, setHint } = props;
+  const { draft, context, lists, disabled, only, save, setHint, joinModel } =
+    props;
   const { basics, colors } = draft;
   /** The id of the table being fixed, or "new". */
   const [editing, setEditing] = useState<string>();
   const [isJoining, setIsJoining] = useState(false);
+  // The switch is the state of the screen, never guessed from the data: no brand is "", which an empty field is too, and
+  // a switch that turned on by itself would give the producer the default one.
+  const [hasNoBrand, setHasNoBrand] = useState(false);
 
   const inherits = inheritsModel(draft);
   const sizes = sizesOf(context.sizingTable);
@@ -60,6 +69,9 @@ export default function BasicsStage(props: StageProps<"basics">) {
   );
   const nameOf = (color: DraftColor) => variantName(color) || "kolor bez nazwy";
 
+  const canChangeIdentity =
+    identityScope(draft) === "all" && !isFieldDisabled(props, "brand");
+
   const change = (
     next: (current: StageData<"basics">) => StageData<"basics">,
   ) => void save(next);
@@ -68,6 +80,15 @@ export default function BasicsStage(props: StageProps<"basics">) {
       ...current,
       basics: { ...current.basics, ...patch },
     }));
+
+  const setIdentity = (patch: Partial<StageData<"basics">>) =>
+    change((current) => ({ ...current, ...patch }));
+  const setNoBrand = (isOn: boolean) => {
+    // Only hides the field: nothing but an empty brand is saved.
+    setHasNoBrand(isOn);
+    if (isOn && draft.brand !== "")
+      change((current) => ({ ...current, brand: "" }));
+  };
 
   const setPairs = (rowId: string, size: string, pairs: number | null) =>
     change((current) =>
@@ -91,6 +112,7 @@ export default function BasicsStage(props: StageProps<"basics">) {
 
   const split = () =>
     change((current) => ({
+      ...current,
       basics: { ...current.basics, stockPerColor: true },
       colors: current.colors.map((color) => ({
         ...color,
@@ -101,6 +123,7 @@ export default function BasicsStage(props: StageProps<"basics">) {
   const join = (stock: DraftStock) => {
     setIsJoining(false);
     change((current) => ({
+      ...current,
       basics: { ...current.basics, stockPerColor: false, stock },
       colors: current.colors.map(({ id }) => ({ id })),
     }));
@@ -169,6 +192,65 @@ export default function BasicsStage(props: StageProps<"basics">) {
 
   return (
     <>
+      <div className="flex flex-col gap-3 rounded-xs border bg-card p-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="basics-brand">Marka</Label>
+            <div data-field="brand">
+              <BrandField
+                id="basics-brand"
+                value={draft.brand}
+                hasNoBrand={hasNoBrand}
+                onHasNoBrandChange={setNoBrand}
+                disabled={!canChangeIdentity}
+                onChange={(brand) => setIdentity({ brand })}
+                className="w-full"
+              />
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor="basics-code">Kod producenta</Label>
+            <div data-field="manufacturerCode">
+              <Input
+                id="basics-code"
+                value={draft.manufacturerCode}
+                maxLength={32}
+                autoComplete="off"
+                disabled={!canChangeIdentity}
+                onChange={(event) =>
+                  setIdentity({ manufacturerCode: event.target.value })
+                }
+              />
+            </div>
+          </div>
+        </div>
+        {identityScope(draft) === "colors" && (
+          <p className="text-sm text-muted-foreground">
+            Marka i kod są takie jak w modelu, do którego należy kolor.
+          </p>
+        )}
+        {identityScope(draft) === "none" && (
+          <p className="text-sm text-muted-foreground">
+            Po pierwszym „Wystaw” marki i kodu nie można zmienić.
+          </p>
+        )}
+        <ExistingModelNotice
+          draft={draft}
+          models={context.existingModels ?? null}
+          disabled={disabled}
+          join={async ({ kind, id }) =>
+            kind === "legacy"
+              ? "Do starego produktu nie można dołączyć koloru."
+              : joinModel({ kind, id })
+          }
+          setSeparate={(isSeparate) =>
+            setIdentity({
+              separateModelKey: isSeparate ? draft.modelKey : undefined,
+            })
+          }
+        />
+      </div>
+
       <div className="grid gap-4 rounded-xs border bg-card p-4 md:grid-cols-3">
         <PriceField
           field="purchasePrice"

@@ -26,8 +26,10 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 - The [Returns API](https://developers.inpost-group.com/returns) requires an active logistics contract. It does not mention "Szybkie Zwroty", so that service being enabled does not prove access to the API.
 - The [authentication page](https://developers.inpost-group.com/authentication) lists the scopes `api:returns:read`, `api:returns:write` and `api:tracking:read`, but not how the portal assigns them. Stage and production keys are separate.
 - `organizationId` is a UUID in the [specification](https://developers.inpost-group.com/openapi/returns-v1.json). The [plugin guide](https://developers.inpost-group.com/plugins/woocommerce/connect-your-inpost-account) requires the brand ID from onboarding in Poland, and a wrong one gives HTTP 403 only when a shipment is created. No page says where the portal shows it, or whether the Returns API follows the same rule.
-- Price: not published. Still open: scopes, `organizationId`, contract, price.
-- **Checked with stage keys on 2026-12-19:** the login works (Client Credentials Flow, token valid 599 s), but all eight `api:*` scopes from the documentation return `invalid_scope`, each requested alone. The portal does not offer scopes when an application is created. The keys are in `.env.dev` in the main checkout as `INPOST_GLOBAL_*`, without `INPOST_GLOBAL_ORGANIZATION_ID`.
+- Price: not published. Still open: `organizationId`, contract, price.
+- **Checked with stage keys on 2026-12-19:** login works (Client Credentials Flow, token valid 599 s). Scopes are ticked in the portal, in the details of the application, after it is created. Granted: the three above and `api:account:organization:read`.
+- `GET /account/v1/organizations` answers 401 to this login ("Invalid UUID string"): it expects a user login (the specification says "the current user's organizations"). So `organizationId` has to come from the portal. The Account API distinguishes `COMPANY` and `BRAND`, and both have a UUID. The fourth scope can be removed.
+- The keys are in `.env.dev` in the main checkout as `INPOST_GLOBAL_*`, without `INPOST_GLOBAL_ORGANIZATION_ID`.
 - With stage keys, check in this order: a token with all three scopes, one created return (proves the ID), a second return for the same order number, tracking of the return number.
 
 ## Task lists
@@ -51,4 +53,4 @@ Questions for the lawyer:
 
 ## Next step
 
-InPost (or a setting in the portal) grants the three scopes to the stage application, and the owner gets answers to the open questions. Then the checks above, and the decision about the start.
+The owner finds `organizationId` in the stage portal and asks InPost about the contract and the price. Then the checks above, and the decision about the start.

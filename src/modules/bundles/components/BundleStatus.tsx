@@ -15,7 +15,7 @@ import type {
   ActionItem,
   ActionSummary,
 } from "@/server/background-actions/types";
-import { isPublishAction } from "../hooks/useBundleActions";
+import { isManualPublishAction } from "../hooks/useBundleActions";
 import { pluralForm } from "./format";
 
 /** The focus goes here when the confirmation closes after the start of an action. */
@@ -43,7 +43,7 @@ export default function BundleStatus({
   const finishedAtOpen = useRef<ReadonlySet<string> | null>(null);
   useEffect(() => {
     if (!data) return;
-    const actions = data.actions.filter(isPublishAction);
+    const actions = data.actions.filter(isManualPublishAction);
     finishedAtOpen.current ??= new Set(
       actions
         .filter((a) => a.state !== "running" && a !== lastResult(actions))
@@ -57,7 +57,7 @@ export default function BundleStatus({
     );
   }, [data]);
 
-  const actions = data?.actions.filter(isPublishAction) ?? [];
+  const actions = data?.actions.filter(isManualPublishAction) ?? [];
   const { shown, hidden } = chooseShown(actions, openedHere);
 
   const itemsOf = (action: ActionSummary): ActionItem[] | undefined => {

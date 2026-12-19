@@ -1,5 +1,5 @@
 /**
- * Próba polecenia AI na prawdziwym modelu (F12 §5). To nie test: płaci kluczem dev i działa tylko lokalnie. Niczego nie
+ * Próba polecenia AI na prawdziwym modelu (F12 §7.4). To nie test: płaci kluczem dev i działa tylko lokalnie. Niczego nie
  * zapisuje w Firestore ani Redis i nie woła `onResult`.
  *
  *   npm run ai-try -- F3.titles [--model openai/gpt-6.2-sol] [--photos <folder>] [--examples <plik.json>]
@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs, parseEnv } from "node:util";
 import { z } from "zod";
-// biome-ignore lint/style/noRestrictedImports: the only caller outside the engine (F12 §5), local and with the dev key.
+// biome-ignore lint/style/noRestrictedImports: the only caller outside the engine (F12 §7.4), local and with the dev key.
 import { GatewayCallError, generateObject } from "@/integrations/ai/client";
 import { publicEnv } from "@/lib/public-env";
 import { rulesArea } from "@/modules/ai/server/rulesAreas";
@@ -93,6 +93,7 @@ async function main() {
         // Without the transformation of the task, to show also what it drops. The model gets the same schema.
         schema: schema instanceof z.ZodPipe ? (schema.in as z.ZodType) : schema,
         maxOutputTokens: task.maxOutputTokens,
+        reasoning: task.reasoning,
       });
       const { usage } = result;
       total += usage.costUsd ?? 0;

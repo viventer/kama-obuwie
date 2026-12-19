@@ -27,10 +27,13 @@ Gałąź główna `feature/F12-zasady-ai` (od `main` `83387cde`). TEST_SLOT 8 (A
 
 Pełne `npm run check` zielone na `f2e5961a` (324 unit, 292 int, build). 17:13 Docker Desktop ubity przez OOM (szczyt 17,4 GB przy `check` + stack + przeglądarka); ponownie uruchomiony za zgodą użytkownika.
 
+2026-12-19: the user clicked through the page and accepted it after two fixes (`8a63800b` border of the save bar, `96a8e169` scrollbars). `main` (`83308723`) merged in `df3a3943`, full `npm run check` green, independent review without blocking findings.
+
 ## Ryzyka do odbioru
 
 - Rezerwacja zdjęć F5 to stałe `perImage` 0,20 USD, nie liczy zasad. Pole „Zdjęcie w użyciu” z 6000 znakami to ok. +0,0085 USD na obraz: mieści się, ale F5 nie było mierzone (R1).
 
 ## Otwarte pytania
 
-Brak.
+- `F5.scenes` gets the lines about showing the shoes from the field „Zdjęcie w użyciu”, against the F5 decision of 2026-12-18 (scenes say nothing about the visibility of the shoes).
+- `TITLES_FIXED` refers to the examples („jak przykłady”), which now can be removed in the panel.

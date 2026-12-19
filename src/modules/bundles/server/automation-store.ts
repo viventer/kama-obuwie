@@ -12,6 +12,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { getPolandDateString } from "@/lib/datetime";
 import type { Actor } from "@/server/auth/permissions";
 import { adminDB } from "@/server/firebase";
 import { redis } from "@/server/redis";
@@ -20,6 +21,7 @@ import {
   AutomationRunSchema,
   type BundleAutomation,
   BundleAutomationSchema,
+  MAX_RUN_AGE_MS,
 } from "../schemas";
 
 // ---------- Firestore ----------
@@ -124,6 +126,19 @@ export async function readPreview(): Promise<StoredPreview | null> {
   const stored = await redis.get<unknown>(PREVIEW_KEY);
   return stored === null ? null : StoredPreviewSchema.parse(stored);
 }
+
+/** Only the same day in Warsaw: the age of the models and the season are counted by it. */
+export const isCurrentPreview = ({
+  expired,
+  preparedAt,
+}: StoredPreview): boolean => {
+  const prepared = new Date(preparedAt);
+  return (
+    !expired &&
+    getPolandDateString(prepared) === getPolandDateString() &&
+    Date.now() - prepared.getTime() < MAX_RUN_AGE_MS
+  );
+};
 
 const EXPIRE_PREVIEW_SCRIPT = `
 local raw = redis.call("GET", KEYS[1])

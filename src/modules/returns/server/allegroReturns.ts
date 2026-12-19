@@ -352,7 +352,7 @@ async function createRefundDocument(
   const margin = { top: "15px", bottom: "15px", left: "15px", right: "15px" };
   const { filePath, url } = await createPdf(
     "refund-documents",
-    refundDocumentHtml(items),
+    refundDocumentHtml(items, "ALLEGRO"),
     { landscape: true, margin },
   );
   await saveRefund(actor, order.id, {

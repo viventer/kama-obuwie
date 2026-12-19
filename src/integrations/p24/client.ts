@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import type { z } from "zod";
+import { z } from "zod";
 import { getP24Env } from "@/server/env";
 import {
   RegisterResponseSchema,
@@ -14,15 +14,22 @@ import { computeP24Sign } from "./sign";
 
 const TIMEOUT_MS = 10_000;
 
+const ErrorResponseSchema = z.object({
+  error: z.union([z.string(), z.array(z.object({ message: z.string() }))]),
+});
+
 /** A failed P24 request. The message is for the log only; it holds no key and no full response. */
 export class P24Error extends Error {
   /** 0 when P24 did not answer. */
   status: number;
+  /** The short reason P24 gave, e.g. "Request already exists". Empty when it gave none. */
+  reason: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, reason = "") {
     super(message);
     this.name = "P24Error";
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -131,21 +138,8 @@ export async function lookupTransaction(
   amount: number,
   timeoutMs?: number,
 ): Promise<P24Payment> {
-  let data: z.output<typeof TransactionBySessionIdResponseSchema>["data"];
-  try {
-    ({ data } = await p24Request(TransactionBySessionIdResponseSchema, {
-      method: "GET",
-      path: `/transaction/by/sessionId/${encodeURIComponent(sessionId)}`,
-      timeoutMs,
-    }));
-  } catch (error) {
-    if (error instanceof P24Error && error.status === 404) {
-      return { state: "unpaid" };
-    }
-    throw error;
-  }
-
-  if (data.status !== 1 && data.status !== 2) return { state: "unpaid" };
+  const data = await readTransaction(sessionId, timeoutMs);
+  if (data?.status !== 1 && data?.status !== 2) return { state: "unpaid" };
   if (
     data.sessionId !== sessionId ||
     data.amount !== amount ||
@@ -161,13 +155,33 @@ export async function lookupTransaction(
   };
 }
 
-function assertGrosze(amount: number): void {
+/** The transaction as P24 has it, or null for a session that was never opened (404). Throws when P24 cannot be read. */
+export async function readTransaction(
+  sessionId: string,
+  timeoutMs?: number,
+): Promise<
+  z.output<typeof TransactionBySessionIdResponseSchema>["data"] | null
+> {
+  try {
+    const { data } = await p24Request(TransactionBySessionIdResponseSchema, {
+      method: "GET",
+      path: `/transaction/by/sessionId/${encodeURIComponent(sessionId)}`,
+      timeoutMs,
+    });
+    return data;
+  } catch (error) {
+    if (error instanceof P24Error && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export function assertGrosze(amount: number): void {
   if (!Number.isInteger(amount)) {
     throw new Error("P24: the amount must be a whole number of grosze");
   }
 }
 
-async function p24Request<S extends z.ZodType>(
+export async function p24Request<S extends z.ZodType>(
   responseSchema: S,
   {
     method,
@@ -206,9 +220,11 @@ async function p24Request<S extends z.ZodType>(
   }
 
   if (!response.ok) {
+    const reason = errorText(payload);
     throw new P24Error(
-      `P24 ${method} ${path}: HTTP ${response.status}${errorText(payload)}`,
+      `P24 ${method} ${path}: HTTP ${response.status}${reason && `, ${reason}`}`,
       response.status,
+      reason,
     );
   }
   const parsed = responseSchema.safeParse(payload);
@@ -230,11 +246,14 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** The short reason P24 gives, e.g. "Incorrect authentication". */
+/** A text, or for a refused refund (409) a list with a `message` each. Only the reason: the rest of the list is ours. */
 function errorText(payload: unknown): string {
-  if (!payload || typeof payload !== "object" || !("error" in payload))
-    return "";
-  return typeof payload.error === "string"
-    ? `, ${payload.error.slice(0, 200)}`
-    : "";
+  const { data } = ErrorResponseSchema.safeParse(payload);
+  if (!data) return "";
+  const { error } = data;
+  const reason =
+    typeof error === "string"
+      ? error
+      : error.map(({ message }) => message).join(", ");
+  return reason.slice(0, 200);
 }

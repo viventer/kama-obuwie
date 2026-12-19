@@ -4,7 +4,7 @@ State on 2026-12-19. No application code yet. Removed when F8 is merged to `main
 
 ## Blocked by
 
-1. **InPost reply.** The owner has it, but has not pasted it in the F8 thread yet. Compare it with spec §7 (access to Returns API and Tracking API, test and production, scopes, `organizationId`, contract, price, date). Never write company data, the contract number, the mail or keys to the repository.
+1. **InPost access is not confirmed.** The reply was compared with spec §7 on 2026-12-19 and leaves questions open, see "InPost access" below. Never write company data, the contract number, the mail or keys to the repository.
 2. **DevBucket migration.** The owner paused new work. No dev stack and no build until the owner or the orchestrator says the migration is finished.
 3. **The owner's approval of the start**, after the comparison from point 1.
 
@@ -20,6 +20,14 @@ Variant B and the seven agents stay. Proposed corrections, not yet confirmed by 
 - **Delivery date:** nothing stores it for shop orders. Proposal: ask InPost when the return is submitted and fall back to the send date (spec §3.2). Not tested.
 - **Old bugs from the end of spec §9:** the refund link and matching items by ID are already fixed in code (read, not run). Missing Allegro reason translations (e.g. `TOO_SMALL`) remain.
 - **Sales stats:** `reconcileOrderSale` counts an order by its status only, so a partial refund does not lower revenue.
+
+## InPost access (public documentation read on 2026-12-19)
+
+- The [Returns API](https://developers.inpost-group.com/returns) requires an active logistics contract. It does not mention "Szybkie Zwroty", so that service being enabled does not prove access to the API.
+- The [authentication page](https://developers.inpost-group.com/authentication) lists the scopes `api:returns:read`, `api:returns:write` and `api:tracking:read`, but not how the portal assigns them. Stage and production keys are separate.
+- `organizationId` is a UUID in the [specification](https://developers.inpost-group.com/openapi/returns-v1.json). The [plugin guide](https://developers.inpost-group.com/plugins/woocommerce/connect-your-inpost-account) requires the brand ID from onboarding in Poland, and a wrong one gives HTTP 403 only when a shipment is created. No page says where the portal shows it, or whether the Returns API follows the same rule.
+- Price: not published. Still open: scopes, `organizationId`, contract, price.
+- With stage keys, check in this order: a token with all three scopes, one created return (proves the ID), a second return for the same order number, tracking of the return number.
 
 ## Task lists
 
@@ -42,4 +50,4 @@ Questions for the lawyer:
 
 ## Next step
 
-Get the InPost reply, compare it, show the owner the effects and ask about the start.
+The owner creates stage keys and sends the open questions to InPost. Keys only through `request_secret`, and only once the owner says they exist. Then the checks above, and the decision about the start.

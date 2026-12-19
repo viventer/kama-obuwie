@@ -23,16 +23,22 @@ import {
 import type {
   ActionItem,
   BackgroundOperation,
+  OperationContext,
   PerformResult,
 } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
 import {
+  automationActionId,
+  MAX_RUN_AGE_MS,
   PUBLISH_OPERATION_TYPE,
   PublishSettingsSchema,
   parsePartItemKey,
+  partItemKey,
   proposalHref,
 } from "../schemas";
 import { refusalOfAccount, statusOf } from "./allegro-refusals";
+import { expirePreview } from "./automation-store";
+import { replaceOlderIssues, settleAfterPublishing } from "./issues";
 import {
   type BundlesOfPart,
   findBundleRefusal,
@@ -53,7 +59,12 @@ import {
   type Unanswered,
   whatIsLeft,
 } from "./publish-checks";
-import { markAutomaticBundleDeleted, savePartProgress } from "./store";
+import { saveRunResult } from "./run-result";
+import {
+  markAutomaticBundleDeleted,
+  markPublishedOnPanelList,
+  savePartProgress,
+} from "./store";
 
 /*
  * An automatic bundle that was deleted cannot be brought back, so `deleteConfirmed` is the only call of `deleteBundle`,
@@ -63,9 +74,13 @@ import { markAutomaticBundleDeleted, savePartProgress } from "./store";
  * that the model has no bundle now. So the work ends `LAST_LOOK_MS` and a margin earlier, by itself.
  */
 
+type Context = OperationContext<z.output<typeof PublishSettingsSchema>>;
+
 /** How long Allegro gets to free the offers, and then to display the bundle in all of them. */
 const WAIT_MS = 30_000;
 const LAST_LOOK_MS = 30_000;
+/** The bundle is published: looking for older problems that it solves must not cost its result. */
+const EVIDENCE_MS = 5_000;
 const RESERVE_MS = LAST_LOOK_MS + 10_000;
 /** Less than this left: nothing is deleted, or there would be no time to create the new bundle. */
 const CHANGE_MS = 75_000;
@@ -84,43 +99,19 @@ export const publishOperation: BackgroundOperation<
   settings: PublishSettingsSchema,
   parallelism: 3,
 
-  async perform(item, { settings, signal, attempt }) {
-    // "Ponów" publishes what was corrected after the confirmation, the first attempt only what the person saw.
-    const isFirst = attempt === 1 && !item.retriedBy;
-    const job = await loadJob(settings.checkId, item.key);
-    if (!job)
-      throw proposalGone(item.key, whatMayBeLeft(item.key, isFirst, settings));
-    const run: Run = { job, bundles: null, unanswered: null };
-    const { key, version } = job.proposal;
-    if (isFirst && settings.versions[key] !== version)
-      throw dataError(
-        run,
-        "Ktoś zmienił tę propozycję. Sprawdź ją i spróbuj ponownie.",
-      );
-    const timeLeft = Math.max(0, workEndsAt(item) - Date.now());
-    const work = AbortSignal.any([signal, AbortSignal.timeout(timeLeft)]);
+  async perform(item, context) {
     try {
-      return await publishPart(item, run, work);
+      return await performPart(item, context);
     } catch (error) {
-      if (error instanceof DataError || error instanceof RetryableError)
-        throw error;
-      const refusal = refusalOfAccount(error);
-      if (refusal) throw retryableError(run, refusal);
-      // Only a read gets here: the changes turn such a refusal into a reason of their own.
-      if (isDataRefusal(error))
-        throw dataError(
-          run,
-          `Allegro odmówiło odczytu danych: ${messageOf(error)}`,
-        );
-      // Unknown outcome: the next attempt starts with `verify`.
-      if (attempt < MAX_ATTEMPTS) throw error;
-      logError("bundles.publish", error, item.key);
-      return lookAfterLastAttempt(run, error, signal);
+      const last =
+        error instanceof DataError || context.attempt >= MAX_ATTEMPTS;
+      if (last) await afterFailure(item, context);
+      throw error;
     }
   },
 
   async verify(item, { settings, signal }) {
-    const job = await loadJob(settings.checkId, item.key);
+    const job = await loadJob(settings, item.key);
     const firstOfferId = job?.part.sentOfferIds?.[0];
     // The offers are saved before anything is sent. Without the proposal `perform` refuses and says why.
     if (!job || !firstOfferId) return { status: "not_done" };
@@ -131,7 +122,7 @@ export const publishOperation: BackgroundOperation<
 
   /** "Wyświetl we wszystkich": saves the bundle we created again, so Allegro counts again where it is displayed. */
   async resolveWarning(item, { settings, signal }) {
-    const job = await loadJob(settings.checkId, item.key);
+    const job = await loadJob(settings, item.key);
     const firstOfferId = job?.part.sentOfferIds?.[0];
     if (!job || !firstOfferId)
       throw new AppError(
@@ -151,7 +142,59 @@ export const publishOperation: BackgroundOperation<
         `Zestaw nadal nie wyświetla się w ${sizesOf(job, hidden)}. Spróbuj ponownie za chwilę.`,
       );
   },
+
+  /** Two last parts that ended at the same moment both saw the other one work. */
+  async onFinished(_summary, { settings }) {
+    if (settings.runId) await saveRunResult(settings.runId);
+  },
 };
+
+async function performPart(
+  item: ActionItem,
+  { settings, signal, attempt }: Context,
+): Promise<PerformResult> {
+  // "Ponów" publishes what was corrected after the confirmation, the first attempt only what the person saw.
+  const isFirst = attempt === 1 && !item.retriedBy;
+  const job = await loadJob(settings, item.key);
+  if (!job)
+    throw proposalGone(
+      item.key,
+      whatMayBeLeft(item.key, isFirst, settings),
+      settings.runId,
+    );
+  const run: Run = { job, bundles: null, unanswered: null };
+  if (job.runId && Date.now() - job.checkedAt > MAX_RUN_AGE_MS)
+    throw dataError(
+      run,
+      "Od sprawdzenia ofert minęły 24 godziny, więc tego zestawu już nie publikujemy. Przygotuj propozycje od nowa.",
+    );
+  const { key, version } = job.proposal;
+  if (isFirst && settings.versions[key] !== version)
+    throw dataError(
+      run,
+      "Ktoś zmienił tę propozycję. Sprawdź ją i spróbuj ponownie.",
+    );
+  const timeLeft = Math.max(0, workEndsAt(item) - Date.now());
+  const work = AbortSignal.any([signal, AbortSignal.timeout(timeLeft)]);
+  try {
+    return await publishPart(item, run, work);
+  } catch (error) {
+    if (error instanceof DataError || error instanceof RetryableError)
+      throw error;
+    const refusal = refusalOfAccount(error);
+    if (refusal) throw retryableError(run, refusal);
+    // Only a read gets here: the changes turn such a refusal into a reason of their own.
+    if (isDataRefusal(error))
+      throw dataError(
+        run,
+        `Allegro odmówiło odczytu danych: ${messageOf(error)}`,
+      );
+    // Unknown outcome: the next attempt starts with `verify`.
+    if (attempt < MAX_ATTEMPTS) throw error;
+    logError("bundles.publish", error, item.key);
+    return lookAfterLastAttempt(run, error, signal);
+  }
+}
 
 type Run = {
   /** With what this attempt sent and deleted: the proposal in Redis can expire before its end. */
@@ -170,7 +213,7 @@ async function publishPart(
   if (job.part.published)
     throw new DataError(
       "Ten zestaw jest już opublikowany. W tej próbie niczego nie zmieniliśmy.",
-      fixOf(job.proposal.key),
+      fixOf(job.proposal.key, job.runId && OPEN_PROPOSALS),
     );
 
   const content = await readContent(job, signal);
@@ -195,10 +238,12 @@ async function publishPart(
 
   const slots = content.slots.map((slot) => slot.offerIds);
   const sentOfferIds = slots[0];
+  // What a person was shown before this change is not true any more.
+  await expirePreview();
   // False: a new check has replaced the proposal.
   const sent = { sentOfferIds, sentVersion: job.proposal.version };
   if (!(await saveProgress(job, { ...sent, published: false })))
-    throw proposalGone(item.key, whatIsLeft(job, bundles, null));
+    throw proposalGone(item.key, whatIsLeft(job, bundles, null), job.runId);
   run.job = { ...job, part: { ...job.part, ...sent } };
 
   await deleteConfirmed(item, run, bundles, signal);
@@ -213,7 +258,7 @@ async function deleteConfirmed(
   bundles: BundlesOfPart,
   signal: AbortSignal,
 ): Promise<void> {
-  const { checkId, proposal } = run.job;
+  const { checkId, runId, proposal } = run.job;
   const confirmed = [...bundles.displayed.values()].filter((bundle) =>
     isConfirmed(run.job, bundle),
   );
@@ -238,7 +283,7 @@ async function deleteConfirmed(
       bundle.id === id ? { ...bundle, deleted: true } : bundle,
     );
     run.job = { ...run.job, proposal: { ...proposal, automaticBundles } };
-    await markAutomaticBundleDeleted(checkId, proposal.key, id);
+    await markAutomaticBundleDeleted(checkId, proposal.key, id, runId);
   }
 }
 
@@ -319,13 +364,15 @@ async function finish(
   bundle: AllegroBundle,
   signal: AbortSignal,
 ): Promise<PerformResult> {
-  const hidden = hiddenOffers(await displayEverywhere(bundle, signal));
+  const shown = await displayEverywhere(bundle, signal);
+  const hidden = hiddenOffers(shown);
   const sentOfferIds = job.part.sentOfferIds ?? job.part.offerIds;
   // Not saved, it stays on the list until the next check, and publishing it again is refused.
   const sentVersion = job.part.sentVersion ?? job.proposal.version;
   await saveProgress(job, { sentOfferIds, sentVersion, published: true }).catch(
     (error) => logError("bundles.savePublished", error, job.proposal.key),
   );
+  await afterSuccess(job, shown, sentOfferIds, signal);
   return {
     text:
       sentVersion < job.proposal.version
@@ -414,14 +461,78 @@ async function findSentBundle(
 }
 
 const saveProgress = (
-  { checkId, proposal, part }: Job,
+  { checkId, runId, proposal, part }: Job,
   progress: { sentOfferIds: string[]; sentVersion: number; published: boolean },
 ): Promise<boolean> =>
   savePartProgress(
     checkId,
     { key: proposal.key, number: part.number },
     progress,
+    runId,
   );
+
+// ---------- What else knows about the part ----------
+
+/** These steps only tell others what happened, so a failure of one never changes the outcome of the part. */
+async function attemptEach(
+  key: string,
+  steps: Record<string, () => Promise<void>>,
+): Promise<void> {
+  for (const [name, step] of Object.entries(steps))
+    await step().catch((error) => logError(`bundles.${name}`, error, key));
+}
+
+async function afterSuccess(
+  { runId, proposal, part }: Job,
+  bundle: AllegroBundle,
+  sentOfferIds: string[],
+  signal: AbortSignal,
+): Promise<void> {
+  const { key } = proposal;
+  const displayedIds = bundle.slots
+    .flatMap((slot) => slot.offers)
+    .filter((offer) => offer.entryPoint)
+    .map((offer) => offer.id);
+  const state =
+    hiddenOffers(bundle).length > 0
+      ? ("warning" as const)
+      : ("succeeded" as const);
+  await attemptEach(key, {
+    settleAfterPublishing: () =>
+      settleAfterPublishing(
+        key,
+        displayedIds,
+        AbortSignal.any([signal, AbortSignal.timeout(EVIDENCE_MS)]),
+      ),
+    ...(runId && {
+      ...(state === "warning" && {
+        replaceOlderIssues: () =>
+          replaceOlderIssues(automationActionId(runId), part),
+      }),
+      markPublishedOnPanelList: () =>
+        markPublishedOnPanelList(key, part.offerIds, sentOfferIds),
+      saveRunResult: () =>
+        saveRunResult(runId, { key: partItemKey(key, part.number), state }),
+    }),
+  });
+}
+
+/** The last attempt of a part failed. Nobody waits for a run, so its result and its problems are put in order here. */
+async function afterFailure(
+  item: ActionItem,
+  { actionId, settings }: Context,
+): Promise<void> {
+  const { runId } = settings;
+  if (!runId) return;
+  await attemptEach(item.key, {
+    replaceOlderIssues: async () => {
+      const job = await loadJob(settings, item.key);
+      if (job) await replaceOlderIssues(actionId, job.part);
+    },
+    saveRunResult: () =>
+      saveRunResult(runId, { key: item.key, state: "transient_error" }),
+  });
+}
 
 // ---------- Failures ----------
 
@@ -490,7 +601,8 @@ const dataError = (
 ): DataError =>
   new DataError(
     reasonWith(reason, whatIsLeft(job, bundles, unanswered)),
-    fixOf(job.proposal.key, fixLabel),
+    // Nobody corrects the proposals of a run.
+    fixOf(job.proposal.key, job.runId ? OPEN_PROPOSALS : fixLabel),
   );
 
 const retryableError = ({ job, bundles, unanswered }: Run, reason: string) =>
@@ -508,10 +620,16 @@ function whatMayBeLeft(
     : "W tej próbie niczego nie zmieniliśmy.";
 }
 
-const proposalGone = (itemKey: string, last: string): DataError =>
+const proposalGone = (
+  itemKey: string,
+  last: string,
+  runId?: string,
+): DataError =>
   new DataError(
     reasonWith(
-      "Tej propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Wybierz model z aktualnej listy.",
+      runId
+        ? "Danych tego przebiegu automatu już nie ma. Przygotuj propozycje od nowa."
+        : "Tej propozycji już nie ma: ktoś przygotował nowe albo minęły 24 godziny. Wybierz model z aktualnej listy.",
       last,
     ),
     fixOf(parsePartItemKey(itemKey).key, OPEN_PROPOSALS),

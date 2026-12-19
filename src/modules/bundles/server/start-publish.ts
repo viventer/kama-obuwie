@@ -8,7 +8,8 @@ import {
   startBackgroundAction,
 } from "@/server/background-actions/service";
 import type { ActionSummary, NewItem } from "@/server/background-actions/types";
-import { AppError } from "@/server/errors";
+import { AppError, logError } from "@/server/errors";
+import { allegroCategoryCount } from "../rules/automation";
 import {
   CHECK_OPERATION_TYPE,
   MIN_CATEGORIES,
@@ -17,12 +18,14 @@ import {
   proposalHref,
   type StartPublishInput,
 } from "../schemas";
+import { expirePreview } from "./automation-store";
 import { publishOperation } from "./publish";
 import { readBundles } from "./store";
+import { refuseDuringRun } from "./work";
 
 /**
  * Starts `bundle-publish` with one item for every part that is not published yet. Refuses a proposal of another check,
- * in another version or with too few categories, and any publishing while a check works.
+ * in another version or with too few categories, and any publishing while a check or a run of the automation works.
  */
 export async function startPublish(
   actor: Actor,
@@ -33,6 +36,7 @@ export async function startPublish(
   const started = await getAction(id);
   if (started) return started;
 
+  await refuseDuringRun();
   if (Object.keys(await getActiveItems(CHECK_OPERATION_TYPE)).length > 0)
     throw new AppError(
       "CONFLICT",
@@ -66,7 +70,7 @@ export async function startPublish(
       "Wybrane zestawy są już opublikowane. Sprawdź listę i spróbuj ponownie z innymi.",
     );
 
-  return startBackgroundAction(actor, publishOperation, {
+  const action = await startBackgroundAction(actor, publishOperation, {
     id,
     title: "Publikacja zestawów",
     items,
@@ -80,13 +84,16 @@ export async function startPublish(
         .filter((key) => stored.proposals.get(key)?.automaticBundles.length),
     },
   });
+  // Every part does it again before its first change.
+  await expirePreview().catch((error) =>
+    logError("bundles.expirePreview", error),
+  );
+  return action;
 }
 
-function requireCategories({ model, slots }: Proposal): void {
-  // Two categories of the panel with the same category of Allegro count as one.
-  const count = new Set(
-    [model, ...slots].map(({ category }) => category.allegroCategoryId),
-  ).size;
+function requireCategories(proposal: Proposal): void {
+  const { model } = proposal;
+  const count = allegroCategoryCount(proposal);
   if (count < MIN_CATEGORIES)
     throw new AppError(
       "INVALID",
@@ -94,7 +101,8 @@ function requireCategories({ model, slots }: Proposal): void {
     );
 }
 
-function itemsOf({ key, model, parts }: Proposal): NewItem[] {
+/** One item for every part that is not published yet. */
+export function itemsOf({ key, model, parts }: Proposal): NewItem[] {
   const category = getCategoryDisplayName(model.category);
   return parts
     .filter((part) => !part.published)

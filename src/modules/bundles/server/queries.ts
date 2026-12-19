@@ -17,7 +17,7 @@ import {
 } from "../schemas";
 import { readBundles } from "./store";
 
-export { getBundleAutomationView } from "./automation";
+export { getBundleAutomationView } from "./automation-view";
 
 const DAY_MS = 86_400_000;
 

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { startAutomationRun } from "@/modules/bundles/server/service";
 import { startAllegroSync } from "@/modules/offers/server/service";
 import { startPromotionsRefresh } from "@/modules/promotions/server/service";
 import { startRun } from "@/modules/quantity-discounts/server/service";
@@ -62,5 +63,12 @@ export const systemTasks: SystemTask[] = [
     ...AUTOMATIC_TASKS.quantityDiscounts,
     // The same as "Uruchom teraz": takes the lock and refuses when a run works.
     rerun: (actor: Actor) => startRun(actor),
+  },
+  {
+    ...AUTOMATIC_TASKS.bundles,
+    // The same as "Uruchom teraz": only checks, and the publishing waits for a confirmation on the page.
+    async rerun(actor: Actor) {
+      await startAutomationRun(actor);
+    },
   },
 ];

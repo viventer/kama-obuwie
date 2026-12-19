@@ -8,6 +8,7 @@
 import "server-only";
 
 import { setTimeout as sleep } from "node:timers/promises";
+import type { z } from "zod";
 import {
   type AllegroOfferState,
   fetchOfferProductIds,
@@ -29,6 +30,7 @@ import {
   MIN_CATEGORIES,
   type Proposal,
   type ProposalPart,
+  type PublishSettingsSchema,
   parsePartItemKey,
 } from "../schemas";
 import { markAutomaticBundleDeleted, readBundles } from "./store";
@@ -44,6 +46,8 @@ const CLOCK_TOLERANCE_MS = 5 * 60_000;
 /** One part of a proposal, read again in every attempt. */
 export type Job = {
   checkId: string;
+  /** The run of the automation whose snapshot it comes from. None: the list of the panel. */
+  runId?: string;
   checkedAt: number;
   proposal: Proposal;
   part: ProposalPart;
@@ -53,17 +57,21 @@ export type Job = {
 
 /** Null: the check was replaced or has expired, or it has no such part. */
 export async function loadJob(
-  checkId: string,
+  {
+    checkId,
+    runId,
+  }: Pick<z.output<typeof PublishSettingsSchema>, "checkId" | "runId">,
   itemKey: string,
 ): Promise<Job | null> {
   const { key, number } = parsePartItemKey(itemKey);
-  const stored = await readBundles();
+  const stored = await readBundles(runId);
   if (stored?.check.id !== checkId) return null;
   const proposal = stored.proposals.get(key);
   const part = proposal?.parts.find((item) => item.number === number);
   if (!proposal || !part) return null;
   return {
     checkId,
+    runId,
     checkedAt: Date.parse(stored.check.finishedAt),
     proposal,
     part,
@@ -145,7 +153,7 @@ export async function readBundlesOfPart(
   job: Job,
   signal: AbortSignal,
 ): Promise<BundlesOfPart> {
-  const { checkId, proposal, part } = job;
+  const { checkId, runId, proposal, part } = job;
   const ofPart = new Set(part.offerIds);
   const confirmed = confirmedOfPart(job);
   const waiting = confirmed.filter((bundle) => !bundle.deleted);
@@ -181,7 +189,7 @@ export async function readBundlesOfPart(
   const existing = new Set(all.map((bundle) => bundle.id));
   const gone = waiting.filter((bundle) => !existing.has(bundle.id));
   for (const { id } of gone)
-    await markAutomaticBundleDeleted(checkId, proposal.key, id);
+    await markAutomaticBundleDeleted(checkId, proposal.key, id, runId);
 
   return {
     all,
@@ -248,7 +256,7 @@ export function findBundleRefusal(
   if (shown.some((bundle) => bundle.createdBy === "USER"))
     return "W ofertach tego modelu wyświetla się już Wasz zestaw. Przygotuj propozycje od nowa.";
   if (shown.some((bundle) => !isConfirmed(job, bundle)))
-    return "W ofertach tego modelu wyświetla się automatyczny zestaw Allegro, którego nie było w potwierdzeniu. Przygotuj propozycje od nowa.";
+    return `W ofertach tego modelu wyświetla się automatyczny zestaw Allegro, którego nie było ${job.runId ? "podczas sprawdzenia" : "w potwierdzeniu"}. Przygotuj propozycje od nowa.`;
   return null;
 }
 
@@ -326,6 +334,18 @@ export const joinPolish = (items: string[]): string => polishList.format(items);
 
 export const NOTHING_CHANGED = "Niczego nie zmieniliśmy.";
 
+const UNKNOWN_CREATED = "Nie wiadomo, czy zestaw powstał.";
+const NEW_UNCONFIRMED = "a nowego nie udało się potwierdzić";
+
+/**
+ * Whether the reason of a failed part leaves open that the bundle was created. The reasons of the engine itself ("Brak
+ * odpowiedzi po 3 próbach.") have no sentence of `whatIsLeft`, so they leave it open too.
+ */
+export const saysUnconfirmed = (reason: string): boolean =>
+  reason.includes(UNKNOWN_CREATED) ||
+  reason.includes(NEW_UNCONFIRMED) ||
+  !/zestaw|niczego nie zmieniliśmy/i.test(reason);
+
 /** A change that Allegro did not answer. It may still be carried out after a read that does not show it. */
 export type Unanswered =
   | { change: "delete"; bundleId: string }
@@ -348,13 +368,12 @@ export function whatIsLeft(
   const none = `Automatyczny zestaw Allegro jest już usunięty, więc ${model} nie ${whole ? "ma" : "mają"} teraz żadnego zestawu.`;
 
   const maybeNone = `${model} ${whole ? "może" : "mogą"} nie mieć teraz żadnego zestawu.`;
-  const maybeCreated = `Automatyczny zestaw Allegro jest już usunięty, a nowego nie udało się potwierdzić, więc ${maybeNone}`;
+  const maybeCreated = `Automatyczny zestaw Allegro jest już usunięty, ${NEW_UNCONFIRMED}, więc ${maybeNone}`;
   const maybeDeleted = `Nie wiadomo, czy automatyczny zestaw Allegro jest już usunięty, więc ${maybeNone}`;
-  const unknownCreated = "Nie wiadomo, czy zestaw powstał.";
 
   if (bundles) {
     if (unanswered?.change === "create")
-      return bundles.removed ? maybeCreated : unknownCreated;
+      return bundles.removed ? maybeCreated : UNKNOWN_CREATED;
     if (unanswered && bundles.displayed.has(unanswered.bundleId))
       return maybeDeleted;
     if (!bundles.removed) return NOTHING_CHANGED;
@@ -368,7 +387,7 @@ export function whatIsLeft(
   // The offers are saved before the first change on Allegro.
   if (!part.sentOfferIds) return removed ? none : NOTHING_CHANGED;
   if (removed) return maybeCreated;
-  return confirmed.length > 0 ? maybeDeleted : unknownCreated;
+  return confirmed.length > 0 ? maybeDeleted : UNKNOWN_CREATED;
 }
 
 /** The limit of F9 (`sanitizeReason`), which would cut the end: the sentence that matters most. */

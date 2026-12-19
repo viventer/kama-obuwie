@@ -29,6 +29,10 @@ export const AUTOMATIC_TASKS = {
     key: "quantity-discounts",
     title: "Rabaty ilościowe na Allegro",
   },
+  bundles: {
+    key: "bundles",
+    title: "Zestawy obuwia na Allegro",
+  },
 } as const;
 
 /**

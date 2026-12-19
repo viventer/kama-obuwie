@@ -23,10 +23,13 @@ import {
 } from "../schemas";
 import { checkOperation } from "./check";
 import { readBundles, readCheckId, saveProposal } from "./store";
+import { refuseDuringRun } from "./work";
 
 export {
   cancelAutomationRun,
   confirmAutomationRun,
+  RunBusyError,
+  runBundleAutomation,
   setBundleAutomation,
   startAutomationRun,
 } from "./automation";
@@ -39,7 +42,7 @@ const STALE =
 const CHANGED = "Ktoś zmienił tę propozycję. Sprawdź listę i spróbuj ponownie.";
 
 /**
- * Starts `bundle-check`. Refuses while another check works or anything is being published, and when it would drop a
+ * Starts `bundle-check`. Refuses while another check or a run of the automation works or anything is being published, and when it would drop a
  * correction that the person has not seen (`discardedEdits`). Closes the checks that failed before.
  */
 export async function startCheck(
@@ -47,6 +50,7 @@ export async function startCheck(
   { id, season, discardedEdits }: StartCheckInput,
 ): Promise<ActionSummary> {
   authorize(actor, "panel.access");
+  await refuseDuringRun();
 
   const [publishing, checking] = await Promise.all([
     getActiveItems(PUBLISH_OPERATION_TYPE),

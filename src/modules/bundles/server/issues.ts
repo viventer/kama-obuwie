@@ -124,16 +124,35 @@ function isProven({ item, part }: OpenItem, evidence: Evidence): boolean {
 const offersOf = ({ offerIds }: ProposalPart): string =>
   [...offerIds].sort().join(" ");
 
+type Attempt = Pick<OpenItem, "proposal" | "part">;
+
+/** This attempt deleted an automatic bundle of the part and created none: the model may have no bundle at all. */
+const leftWithoutBundle = ({ proposal, part }: Attempt): boolean =>
+  part?.published === false &&
+  proposal?.automaticBundles.some(
+    ({ deleted, offerIds }) =>
+      deleted && offerIds.some((id) => part.offerIds.includes(id)),
+  ) === true;
+
+/** A newer problem with the same offers takes the place of an older one, unless it would hide that the model has no bundle. */
+const replaces = (newer: Attempt[], older: Attempt): boolean =>
+  newer.length > 0 &&
+  (!leftWithoutBundle(older) ||
+    newer.some(
+      (attempt) => attempt.part?.published || leftWithoutBundle(attempt),
+    ));
+
 /** After a full check of Allegro, manual or automatic. */
 export async function settleAfterCheck(evidence: Evidence): Promise<void> {
-  /** Offers of the newer problems that stay. */
-  const newer = new Set<string>();
+  /** Newer problems that stay, by their offers. */
+  const newer = new Map<string, OpenItem[]>();
   for (const open of await readOpenItems()) {
     if (isProven(open, evidence)) await settle(open, PROVEN);
     else if (open.part) {
       const offers = offersOf(open.part);
-      if (newer.has(offers)) await settle(open, REPLACED);
-      newer.add(offers);
+      const same = newer.get(offers) ?? [];
+      if (replaces(same, open)) await settle(open, REPLACED);
+      else newer.set(offers, [...same, open]);
     }
   }
 }
@@ -166,16 +185,17 @@ export async function settleAfterPublishing(
 /** A part of a run has just failed, or got a warning: the older problems with the same offers say nothing new. */
 export async function replaceOlderIssues(
   actionId: string,
-  part: ProposalPart,
+  failed: { proposal: Proposal; part: ProposalPart },
 ): Promise<void> {
   const own = await getAction(actionId);
   if (!own) return;
-  const offers = offersOf(part);
+  const offers = offersOf(failed.part);
   for (const open of await readOpenItems())
     if (
       open.startedAt < own.startedAt &&
       open.part &&
-      offersOf(open.part) === offers
+      offersOf(open.part) === offers &&
+      replaces([failed], open)
     )
       await settle(open, REPLACED);
 }

@@ -29,6 +29,7 @@ export default function AutomationBar({
   enabled,
   checking,
   locked,
+  runLocked,
   justFinished,
   readAt,
   onToggle,
@@ -42,6 +43,8 @@ export default function AutomationBar({
   checking: boolean;
   /** Neither the switch nor the button can be used: a run or manual work goes on. */
   locked: boolean;
+  /** The button alone waits too while a check waits for a decision. */
+  runLocked: boolean;
   /** The run that ended while the page was open. */
   justFinished: string | null;
   /** When the server read the page: "Dziś" is the same on the server and in the browser. */
@@ -173,11 +176,11 @@ export default function AutomationBar({
           id={RUN_BUTTON_ID}
           type="button"
           variant="important"
-          aria-disabled={locked}
+          aria-disabled={runLocked}
           aria-describedby="automation-result"
           className={ARIA_DISABLED}
           onClick={() => {
-            if (!locked) onRun();
+            if (!runLocked) onRun();
           }}
         >
           <Play aria-hidden />

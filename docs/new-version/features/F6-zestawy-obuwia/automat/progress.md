@@ -7,9 +7,9 @@ Read this first after a break. Plan: [implementation.md](implementation.md). Coo
 | Part | Branch | State |
 |---|---|---|
 | Wave 0, contracts | `feature/F6-automat` | done |
-| S1, server (Opus) | `feature/F6-automat-s1` | in progress |
-| U1, screen (Sonnet) | `feature/F6-automat-u1` | in progress |
-| Review (Opus) | – | after the merge |
+| S1, server (Opus) | `feature/F6-automat-s1` (`285561b9`) | merged |
+| U1, screen (Sonnet) | `feature/F6-automat-u1` (`6974bdcb`) | merged |
+| Review (Opus) | `feature/F6-automat` | in progress |
 | Wave 3, running application | – | allowed after wave 2 (orchestrator, 2026-12-19): merge local `main`, then `devbucket status --all`; start one stack only when at most one worktree stack runs, otherwise write to the orchestrator. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. Sandbox: only own `[TEST F6]` offers |
 
 Must not be switched on before: the `createdAt` fix is on production, and the production trial with an ALLEGRO bundle is confirmed (implementation.md §2).
@@ -23,6 +23,13 @@ Must not be switched on before: the `createdAt` fix is on production, and the pr
 - **Preview**: has an additional `expired` mark, set by any publishing of bundles. The change of the day is counted when it is read.
 - **Skipped models** are only those young enough for the automation (30 days). One model has one reason.
 - **`settleItem`** (F9 service) closes one failed or warning item. It is the only change of F9.
+
+## Decided by the coordinator from the spec and the mockup
+
+- "Uruchom teraz" is locked while a check waits for a decision; the confirmation opens with "Zobacz, co się zmieni" (mockup).
+- "Ponów" of a part of a run refuses when the model has a correction on the list of the panel (spec: the automation leaves corrected models out).
+- A newer failure does not replace an older one that left the model without a bundle, unless it did so too or the bundle exists now (spec: the state after a delete is shown).
+- The result shows the time of a run, not the words "night" or "manual": the mockup has none, the spec asks for them. To name at the acceptance.
 
 ## Answers of the owner
 

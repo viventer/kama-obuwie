@@ -182,13 +182,11 @@ export function useAutomation({
     else save(false);
   };
 
+  /** A check that waits for a decision is decided first: its link "Zobacz, co się zmieni" is next to the button. */
+  const runLocked = locked || preview !== null;
+
   const start = () => {
-    if (locked || starting) return;
-    // A check waits for its person: the same confirmation, not a second check.
-    if (preview) {
-      openRun(preview);
-      return;
-    }
+    if (runLocked) return;
     say("");
     startStarting(async () => {
       const result = await run(startAutomationRunAction());
@@ -229,6 +227,7 @@ export function useAutomation({
   return {
     enabled,
     locked,
+    runLocked,
     checking,
     /** Why the manual "Przygotuj propozycje" and "Opublikuj" wait, or undefined. */
     manualBlocked: checking

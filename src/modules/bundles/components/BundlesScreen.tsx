@@ -636,6 +636,7 @@ export default function BundlesScreen({
           enabled={auto.enabled}
           checking={auto.checking}
           locked={auto.locked}
+          runLocked={auto.runLocked}
           justFinished={auto.justFinished}
           readAt={readAt}
           onToggle={auto.toggle}

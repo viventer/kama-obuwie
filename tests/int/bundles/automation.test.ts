@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST as nightRoute } from "@/app/api/jobs/bundles/route";
-import { handleJob } from "@/modules/background-actions/server/service";
+import {
+  handleJob,
+  retryItems,
+} from "@/modules/background-actions/server/service";
 import { isAutomationAction, type Proposal } from "@/modules/bundles/schemas";
 import {
   getBundleAutomationView,
@@ -454,6 +457,35 @@ it("closes only the failure whose offers display our bundle", async () => {
     "night",
     runOf(id),
   ]);
+});
+
+it("keeps saying that a model lost its bundle, and leaves a corrected one to people also after „Ponów”", async () => {
+  const fresh = await seedNew("N1");
+  addBundle(fake.bundles, "ALLEGRO", [fresh, [insoles()]]);
+  await setBundleAutomation(anna, { enabled: true });
+  fake.bundles.fault = refusePost;
+  await night();
+  const last = await night();
+  // The second night had nothing to delete: its "nothing changed" does not hide the first one.
+  const issues = (await view()).issues ?? [];
+  expect(issues).toHaveLength(1);
+  expect(issues[0].reasons).toEqual([
+    expect.stringContaining("Niczego nie zmieniliśmy"),
+    expect.stringContaining("nie ma teraz żadnego zestawu"),
+  ]);
+
+  await prepareList();
+  await correct("N1");
+  fake.bundles.fault = () => undefined;
+  fake.requests.length = 0;
+  const [{ key }] = await readItems(last);
+  await retryItems(anna, { actionId: last, keys: [key] });
+  await publish(last);
+  expect(writes()).toEqual([]);
+  expect((await readItems(last))[0]).toMatchObject({
+    state: "data_error",
+    reason: expect.stringContaining("Ktoś poprawił propozycję"),
+  });
 });
 
 it("never deletes a bundle of the seller, or anything that the check did not show", async () => {

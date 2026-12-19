@@ -27,6 +27,7 @@ import type {
   PerformResult,
 } from "@/server/background-actions/types";
 import { AppError, logError } from "@/server/errors";
+import { editedKeys } from "../rules/automation";
 import {
   automationActionId,
   MAX_RUN_AGE_MS,
@@ -63,6 +64,7 @@ import { saveRunResult } from "./run-result";
 import {
   markAutomaticBundleDeleted,
   markPublishedOnPanelList,
+  readBundles,
   savePartProgress,
 } from "./store";
 
@@ -174,6 +176,15 @@ async function performPart(
       run,
       "Ktoś zmienił tę propozycję. Sprawdź ją i spróbuj ponownie.",
     );
+  // The automation leaves a corrected model to people, also when somebody repeats its old attempt ("Ponów").
+  if (job.runId) {
+    const panel = await readBundles();
+    if (editedKeys(panel?.proposals.values() ?? []).has(key))
+      throw dataError(
+        run,
+        "Ktoś poprawił propozycję tego modelu. Opublikuj ją z listy w Zestawach obuwia.",
+      );
+  }
   const timeLeft = Math.max(0, workEndsAt(item) - Date.now());
   const work = AbortSignal.any([signal, AbortSignal.timeout(timeLeft)]);
   try {
@@ -507,7 +518,10 @@ async function afterSuccess(
     ...(runId && {
       ...(state === "warning" && {
         replaceOlderIssues: () =>
-          replaceOlderIssues(automationActionId(runId), part),
+          replaceOlderIssues(automationActionId(runId), {
+            proposal,
+            part: { ...part, published: true },
+          }),
       }),
       markPublishedOnPanelList: () =>
         markPublishedOnPanelList(key, part.offerIds, sentOfferIds),
@@ -527,7 +541,7 @@ async function afterFailure(
   await attemptEach(item.key, {
     replaceOlderIssues: async () => {
       const job = await loadJob(settings, item.key);
-      if (job) await replaceOlderIssues(actionId, job.part);
+      if (job) await replaceOlderIssues(actionId, job);
     },
     saveRunResult: () =>
       saveRunResult(runId, { key: item.key, state: "transient_error" }),

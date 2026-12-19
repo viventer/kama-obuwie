@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SalesChannel } from "@/lib/constants";
 import { type Actor, authorize } from "@/server/auth/permissions";
-import { returnStock, type StockItem } from "./availability";
+import {
+  type ReturnedStock,
+  returnStock,
+  type StockItem,
+} from "./availability";
 
 // Operations of this module that other modules use.
 
@@ -28,11 +32,14 @@ export { startAllegroSync } from "./sync/startSync";
 export { syncGmcBatch } from "./sync/syncGmc";
 export { syncAllegroOffers } from "./sync/syncOffers";
 
-/** Raises the stock after a return. `warnings` name the items whose stock could not be changed somewhere. */
+/**
+ * Raises the stock after a return. `warnings` name the items whose stock could not be changed somewhere. `stock` says
+ * for each item, in the order of `items`, whether our own stock was saved.
+ */
 export async function changeAvailability(
   actor: Actor,
   { items, salesChannel }: { items: StockItem[]; salesChannel: SalesChannel },
-): Promise<{ warnings: string[] }> {
+): Promise<{ warnings: string[]; stock: ReturnedStock[] }> {
   authorize(actor, "panel.access");
   return returnStock(items, salesChannel);
 }

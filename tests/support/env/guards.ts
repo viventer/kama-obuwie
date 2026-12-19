@@ -41,9 +41,9 @@ export const INT_ENV_ALLOWLIST: readonly (string | RegExp)[] = [
 /** Integration variables that may exist in int only as test values set in env/int.ts. */
 const FORBIDDEN_PREFIXES = [/^GOOGLE_MERCHANT_/, /^AL1_/, /^ALLEGRO_/, /^P24_/];
 
-/** Hosts of real Google, Upstash and AI Gateway services: no env variable of the int layer may point to them. */
+/** Hosts of real Google, Upstash, AI Gateway and InPost Returns services: no env variable of the int layer may point to them. */
 const REAL_ENDPOINT =
-  /(googleapis\.com|upstash\.io|firebaseio\.com|ai-gateway\.vercel\.sh)/i;
+  /(googleapis\.com|upstash\.io|firebaseio\.com|ai-gateway\.vercel\.sh|inpost-group\.com)/i;
 
 /** Checks both layers share: emulators on 127.0.0.1, a `demo-*` project, local Redis and QStash. */
 function localBackendProblems(env: NodeJS.ProcessEnv, layer: string): string[] {
@@ -85,6 +85,13 @@ export function assertIntEnv(env: NodeJS.ProcessEnv = process.env): void {
   // Unset, the AI SDK calls the real gateway, which costs money.
   if (!env.AI_GATEWAY_BASE_URL?.startsWith("http://127.0.0.1:"))
     problems.push("AI_GATEWAY_BASE_URL must be http://127.0.0.1:<port>");
+  if (
+    env.INPOST_GLOBAL_BASE_URL &&
+    !env.INPOST_GLOBAL_BASE_URL.startsWith("http://127.0.0.1:")
+  )
+    problems.push(
+      "INPOST_GLOBAL_BASE_URL must be empty or http://127.0.0.1:<port>",
+    );
   for (const [name, value] of Object.entries(env)) {
     if (value && FORBIDDEN_PREFIXES.some((re) => re.test(name)))
       problems.push(`${name} must not be set in int`);
@@ -125,6 +132,14 @@ export function assertSandboxEnv(env: NodeJS.ProcessEnv = process.env): void {
   ) {
     problems.push(
       "NEXT_PUBLIC_INPOST_API_BASE_URL must point to a sandbox or be empty",
+    );
+  }
+  if (
+    env.INPOST_GLOBAL_BASE_URL &&
+    env.INPOST_GLOBAL_BASE_URL !== "https://stage-api.inpost-group.com"
+  ) {
+    problems.push(
+      "INPOST_GLOBAL_BASE_URL must be empty or the InPost stage address",
     );
   }
   for (const [name, value] of Object.entries(env)) {

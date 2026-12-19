@@ -152,18 +152,30 @@ async function updateGoogle(
 }
 
 /**
+ * What happened to OUR stock of one returned item, whatever Google and Allegro did:
+ * - SAVED: the pairs are back,
+ * - MISSING: there is no such offer or size, so there is nothing to raise and a repeat does not help,
+ * - FAILED: nothing was saved, a repeat is safe,
+ * - UNKNOWN: the save broke off and may have happened, so a repeat could add the pairs twice.
+ */
+export type ReturnedStock = "SAVED" | "MISSING" | "FAILED" | "UNKNOWN";
+
+/**
  * Puts returned items back on stock and passes it to Google and to Allegro. One failed item or side effect does not
- * stop the others: it is logged and returned as a warning. The caller authorizes.
+ * stop the others: it is logged and returned as a warning. `stock` has one entry per item, in the order of `items`. The
+ * caller authorizes.
  */
 export async function returnStock(
   items: StockItem[],
   salesChannel: SalesChannel,
-): Promise<{ warnings: string[] }> {
+): Promise<{ warnings: string[]; stock: ReturnedStock[] }> {
   const warnings: string[] = [];
+  const stock: ReturnedStock[] = [];
   for (const item of items) {
     const { SKU, size } = item.offer;
     if (!SKU || !size) {
       console.warn("A line item without SKU or size does not change stock");
+      stock.push("MISSING");
       continue;
     }
     const label = `${SKU}, rozmiar ${size}`;
@@ -172,11 +184,16 @@ export async function returnStock(
       warnings.push(`${label} (${target}): ${reason}`);
     };
 
-    await returnItem(item, SKU, size, salesChannel, warn).catch(
+    let result: ReturnedStock = "FAILED";
+    const report = (known: ReturnedStock) => {
+      result = known;
+    };
+    await returnItem(item, SKU, size, salesChannel, warn, report).catch(
       warn("baza danych"),
     );
+    stock.push(result);
   }
-  return { warnings };
+  return { warnings, stock };
 }
 
 async function returnItem(
@@ -185,8 +202,12 @@ async function returnItem(
   size: string,
   salesChannel: SalesChannel,
   warn: (target: string) => (error: unknown) => void,
+  report: (known: ReturnedStock) => void,
 ): Promise<void> {
-  const saved = await addStock(SKU, size, Number(item.quantity));
+  const saved = await addStock(SKU, size, Number(item.quantity), () =>
+    report("UNKNOWN"),
+  );
+  report(saved ? "SAVED" : "MISSING");
   if (!saved) return;
   const { offerId, offer, available } = saved;
   revalidateProductPage(offerId, offer.productId);
@@ -216,8 +237,16 @@ export function getStockPatch(available: number) {
   };
 }
 
-/** Returns null when there is no offer with this SKU or the offer does not have the size. */
-async function addStock(SKU: string, size: string, quantity: number) {
+/**
+ * Returns null when there is no offer with this SKU or the offer does not have the size. Calls `onCommit` just before
+ * the commit: an error after it does not prove that nothing was saved.
+ */
+async function addStock(
+  SKU: string,
+  size: string,
+  quantity: number,
+  onCommit: () => void,
+) {
   const query = adminDB.collection("offers").where("SKU", "==", SKU).limit(1);
 
   // A sale at the same moment must not read the same stock.
@@ -235,6 +264,7 @@ async function addStock(SKU: string, size: string, quantity: number) {
       new FieldPath("availability", size, "value"),
       String(available),
     );
+    onCommit();
     return { offerId: doc.id, offer, available };
   });
 }

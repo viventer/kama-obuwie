@@ -1,3 +1,4 @@
+import { POST as refundPost } from "@/app/api/p24/refund/route";
 import { POST as registerPost } from "@/app/api/p24/register/route";
 import { POST as statusPost } from "@/app/api/p24/status/route";
 import {
@@ -77,6 +78,54 @@ export function postP24Register(body: {
   return callRoute(registerPost as RouteHandler, {
     method: "POST",
     path: "/api/p24/register",
+    body,
+  });
+}
+
+/**
+ * A notification about a refund as P24 sends it, signed with the test CRC. `status` 0 is done and 1 rejected. The fields
+ * and the order of the signature are in `src/integrations/p24/refund.ts`.
+ */
+export function refundNotification(refund: {
+  requestId: string;
+  refundsUuid: string;
+  sessionId: string;
+  amount: number;
+  status: 0 | 1;
+  orderId?: number;
+}) {
+  const { requestId, refundsUuid, sessionId, amount, status } = refund;
+  const orderId = refund.orderId ?? P24_ORDER_ID;
+  const sign = computeP24Sign({
+    orderId,
+    sessionId,
+    refundsUuid,
+    merchantId: 1,
+    amount,
+    currency: "PLN",
+    status,
+    crc: TEST_P24_CRC,
+  });
+  return {
+    orderId,
+    sessionId,
+    merchantId: 1,
+    requestId,
+    refundsUuid,
+    amount,
+    currency: "PLN",
+    timestamp: 1_767_225_600,
+    status,
+    sign,
+  };
+}
+
+export function postP24Refund(
+  body: ReturnType<typeof refundNotification>,
+): Promise<RouteResult> {
+  return callRoute(refundPost as RouteHandler, {
+    method: "POST",
+    path: "/api/p24/refund",
     body,
   });
 }

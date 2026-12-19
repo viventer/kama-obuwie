@@ -311,8 +311,8 @@ export const OrderSchema = z.object({
   shipment: OrderShipmentSchema.optional(),
   returnDocumentFilePath: z.string().optional(),
   /**
-   * When the customer got the parcel, UTC ISO. Written by `saveDeliveryDate` when a return from the store is submitted
-   * and InPost tracking knows the date. Missing means unknown, and the send date counts instead.
+   * When the customer got the parcel, UTC ISO. Written by `saveDeliveryDate` when a guest opens the order in the
+   * return form and InPost tracking knows the date. Missing means unknown, and the send date counts instead.
    */
   deliveredAt: z.string().optional(),
   /** `buyer.email` in lower case, only for searching. Set by `createOrder`; older orders: `npm run backfill-order-emails`. */

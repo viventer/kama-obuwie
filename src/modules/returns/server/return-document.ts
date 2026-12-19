@@ -1,5 +1,6 @@
 import "server-only";
 
+import { saveStoreRefund } from "@/modules/orders/server/service";
 import type { Actor } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
@@ -62,8 +63,12 @@ export type ReturnChange = Omit<
 /**
  * The only way to change a store return: `change` gets the current one inside a transaction and returns the new fields,
  * or throws an AppError. A new status has to be allowed by `canChangeStatus`, so of two operations at once the second
- * gets CONFLICT. `undefined` deletes a field. `history` adds one entry; leave it out for a change nobody has to see.
- * `change` can run twice: no calls to other services in it.
+ * gets CONFLICT. `undefined` deletes a field, and leaving NEEDS_CHECK needs `problem: null`. `history` adds one entry;
+ * leave it out for a change nobody has to see. `change` can run twice: no calls to other services in it.
+ *
+ * A change with `refund` is saved in the order too, in the same transaction (`saveStoreRefund`), so the return and the
+ * reservation in the order cannot differ. Pass `status` and `refund` together. It also refuses with CONFLICT what the
+ * order does not allow, and then nothing is saved.
  */
 export async function changeReturn(
   returnId: string,
@@ -96,6 +101,19 @@ export async function changeReturn(
     }
     // Parsing drops nothing we know and refuses a wrong shape. JSON removes the undefined fields.
     const { id: _id, ...saved } = StoreReturnSchema.parse(next);
+    // Firestore wants every read before the first write, and this one reads the order.
+    if ("refund" in fields && saved.refund) {
+      const { amount, delivery, lines, status } = saved.refund;
+      await saveStoreRefund(transaction, current.orderId, returnId, {
+        status,
+        amount,
+        delivery,
+        lines: lines.map(({ lineItemId, quantity }) => ({
+          id: lineItemId,
+          quantity,
+        })),
+      });
+    }
     transaction.set(ref, JSON.parse(JSON.stringify(saved)));
     return { ...saved, id: returnId };
   });

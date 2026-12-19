@@ -24,7 +24,7 @@ export function getSentAt(order: DatedOrder): string | null {
     : null;
 }
 
-/** Days count from the delivery. `deliveredAt` is known only after InPost was asked, else the send date counts. */
+/** Days count from the delivery. `deliveredAt` is known once a guest opened the order and InPost answered, else the send date counts. */
 export function getReturnUntil(order: DatedOrder): string | null {
   const from = order.deliveredAt ?? getSentAt(order);
   return (

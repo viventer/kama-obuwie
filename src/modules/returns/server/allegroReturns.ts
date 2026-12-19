@@ -160,6 +160,13 @@ export async function getRefundDocumentLink(
   authorize(actor, "panel.access");
 
   const order = await requireOrder(actor, orderId);
+  // A document created here would overwrite `refund` with the refunds of the store returns. They have their own ones.
+  if (order.refund?.storeRefunds) {
+    throw new AppError(
+      "CONFLICT",
+      "Potwierdzenie zwrotu wpłaty za to zamówienie pobierzesz w karcie zwrotu.",
+    );
+  }
   const filePath = order.refund?.refundDocument?.filePath;
   if (filePath) return getPdfLink(filePath);
   if (!order.refund || order.refund.type === "NONE") {

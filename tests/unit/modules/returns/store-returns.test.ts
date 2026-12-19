@@ -10,6 +10,8 @@ import {
 } from "@/modules/returns/bank-account";
 import { getOrderRefusal } from "@/modules/returns/eligibility";
 import { suggestRefund } from "@/modules/returns/refund-amount";
+import { getResultSteps } from "@/modules/returns/result-steps";
+import type { StoreReturn } from "@/modules/returns/schemas";
 import { canChangeStatus, type ReturnState } from "@/modules/returns/status";
 import { buildMockupReturns } from "../../../fixtures/returns";
 
@@ -38,16 +40,59 @@ describe("status of a store return", () => {
       problem,
     });
     expect(change(from("NO_CODE"), { status: "CREATED" })).toBe(true);
-    expect(change(from("NO_CODE"), { status: "REFUND_PENDING" })).toBe(false);
+    // "Mam tę paczkę u siebie".
+    expect(change(from("NO_CODE"), { status: "REFUND_PENDING" })).toBe(true);
     // Not known whether the money went out: first check, then pay.
     expect(change(from("REFUND_UNKNOWN"), from("REFUND_REFUSED"))).toBe(true);
     expect(change(from("REFUND_REFUSED"), { status: "REFUND_PENDING" })).toBe(
       true,
     );
+    // P24 confirmed an earlier attempt after all.
+    expect(change(from("REFUND_REFUSED"), { status: "DONE" })).toBe(true);
     expect(change(from("REFUND_REFUSED"), { status: "REJECTED" })).toBe(false);
     expect(
       change({ status: "REFUND_PENDING" }, { status: "NEEDS_CHECK" }),
     ).toBe(false);
+  });
+
+  it("a parcel that arrives after the code expired can be tracked and decided", () => {
+    for (const status of [
+      "SENT",
+      "DELIVERED",
+      "REFUND_PENDING",
+      "DONE",
+      "HELD",
+      "REJECTED",
+    ] as const) {
+      expect(change({ status: "EXPIRED" }, { status })).toBe(true);
+    }
+  });
+});
+
+it("only a known failure of our stock can be repeated, an interrupted one is checked by hand", () => {
+  const approved = returns.find(
+    ({ orderNumber }) => orderNumber === "F6XPU88",
+  )!;
+  const stockAfter = (minutes: number, fields: Partial<StoreReturn>) =>
+    getResultSteps(
+      {
+        ...approved,
+        stockFailedLineIds: undefined,
+        stockRestoreStartedAt: NOW.toISOString(),
+        ...fields,
+      },
+      new Date(NOW.getTime() + minutes * 60_000),
+    )?.stock;
+  expect({
+    running: stockAfter(1, {}),
+    interrupted: stockAfter(10, {}),
+    failed: stockAfter(1, { stockFailedLineIds: ["F6XPU88-1"] }),
+    restored: stockAfter(10, { stockRestoredAt: NOW.toISOString() }),
+  }).toEqual({
+    running: "WAITING",
+    interrupted: "CHECK",
+    failed: "FAILED",
+    restored: "OK",
   });
 });
 

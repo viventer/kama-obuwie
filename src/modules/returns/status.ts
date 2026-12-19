@@ -29,7 +29,8 @@ export const STORE_RETURN_STATUS_LABELS: Record<StoreReturnStatus, string> = {
 
 /**
  * Why a return is in NEEDS_CHECK. It decides which way out is allowed.
- * NO_CODE: InPost gave no code. REFUND_UNKNOWN: P24 did not answer. REFUND_REFUSED: P24 refused, no money moved.
+ * NO_CODE: InPost gave no code. REFUND_UNKNOWN: P24 did not answer. REFUND_REFUSED: as far as we know no money moved,
+ * because P24 refused, does not know the request or an employee said so. A late "done" from P24 can still correct it.
  */
 export const ReturnProblemSchema = z.enum([
   "NO_CODE",
@@ -48,6 +49,12 @@ export type ReturnState = {
 /** What an employee can decide about a parcel. REFUND_PENDING is for P24, DONE for cash on delivery. */
 const DECISIONS = ["REFUND_PENDING", "DONE", "HELD", "REJECTED"] as const;
 
+/**
+ * Decisions about a parcel that came without a live code: after the code expired, or when InPost never gave one. They
+ * need `parcelAtHand`. The owner is being asked about the button (2026-12-19): to switch it off, make this list empty.
+ */
+const DECISIONS_WITHOUT_LIVE_CODE: readonly StoreReturnStatus[] = DECISIONS;
+
 const NEXT: Record<
   Exclude<StoreReturnStatus, "NEEDS_CHECK"> | ReturnProblem,
   readonly StoreReturnStatus[]
@@ -58,12 +65,14 @@ const NEXT: Record<
   DELIVERED: DECISIONS,
   HELD: ["REFUND_PENDING", "DONE", "REJECTED"],
   REFUND_PENDING: ["DONE", "NEEDS_CHECK"],
-  EXPIRED: ["CREATED"],
+  // InPost can still deliver a parcel that was sent on the last day.
+  EXPIRED: ["CREATED", "SENT", "DELIVERED", ...DECISIONS_WITHOUT_LIVE_CODE],
   DONE: [],
   REJECTED: [],
-  NO_CODE: ["CREATED"],
+  NO_CODE: ["CREATED", ...DECISIONS_WITHOUT_LIVE_CODE],
   REFUND_UNKNOWN: ["DONE", "REFUND_PENDING", "NEEDS_CHECK"],
-  REFUND_REFUSED: ["REFUND_PENDING"],
+  // DONE: P24 confirmed an earlier attempt after all, or an employee saw the refund in its panel.
+  REFUND_REFUSED: ["REFUND_PENDING", "DONE"],
 };
 
 /** Whether a return may go from one state to the other. The only list of allowed changes of status. */

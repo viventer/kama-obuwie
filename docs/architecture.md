@@ -136,7 +136,8 @@ Błąd w route handlerze zamienia `toErrorResponse` (`src/server/api-response.ts
 
 - **A guest without an account** proves an order with its number and e-mail, or with a link from an e-mail. `openSession` (`returns/server/session.ts`) then keeps the allowed order ids in Redis under a cookie. Queries and services of the form take orders only from `readSession`, and `server/customer-view.ts` picks every field that leaves the server.
 - **Change a store return only with `changeReturn`** (`returns/server/return-document.ts`): one transaction, the allowed changes of status from `returns/status.ts`, and the history. It is also what stops a second click.
-- **Money:** `changeReturn`, then `saveStoreRefund` in `orders` as the reservation (the sum of refunds cannot exceed the payment), then P24. The order keeps every store refund in `refund.storeRefunds`, and its `type` and `amount` count only the confirmed ones.
+- **Money:** `changeReturn` with `status` and `refund`, then P24. The same transaction reserves the refund in the order through `saveStoreRefund` (`orders`): the refunds cannot exceed the payment or the ordered pairs, but a refund that P24 confirms later is always saved. The order keeps every store refund in `refund.storeRefunds`, and its `type` and `amount` count only the confirmed ones.
+- **Stock of a return:** `changeAvailability` reports in `stock` whether our own stock was saved, apart from Google and Allegro. Only a known failure may be repeated.
 - The form routes use `returnFormRoute` (404 without the InPost keys) and `limitFormUse`. A refused limit is `AppError("LIMIT")`, 429.
 
 ## Odczyt

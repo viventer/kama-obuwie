@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 import { answerBundles, initialBundles } from "./fakeBundles";
+import { answerInpostGlobal, initialInpostGlobal } from "./fakeInpostGlobal";
+import { answerP24Refund, initialP24Refunds } from "./fakeP24Refunds";
 
 /**
  * Local stand-in for P24, Resend, InPost shipments, AI Gateway, the cutout service, QStash and the Allegro orders, offers
@@ -140,6 +142,9 @@ function initialState() {
     },
     /** Shoe bundles (F6): `addBundle` and the rules are in fakeBundles.ts. */
     bundles: initialBundles(),
+    /** P24 refunds and the InPost Returns and Tracking API (F8), with their own modes: see the two files. */
+    p24Refunds: initialP24Refunds(),
+    inpostGlobal: initialInpostGlobal(),
     sessions: new Map<
       string,
       { status: 0 | 1 | 2; amount: number; orderId: number }
@@ -392,6 +397,21 @@ async function startFakeServices(): Promise<FakeServices> {
         responseCode: 0,
       });
     }
+    const storeReturns =
+      answerP24Refund(fake.p24Refunds, fake.sessions, {
+        method: req.method ?? "",
+        url,
+        body,
+      }) ??
+      answerInpostGlobal(fake.inpostGlobal, {
+        method: req.method ?? "",
+        url: new URL(url, fake.url),
+        headers: req.headers,
+        body,
+      });
+    if (storeReturns === "lost") return void req.socket.destroy();
+    if (storeReturns === "ignored") return;
+    if (storeReturns) return send(storeReturns.status, storeReturns.body);
     if (req.method === "POST" && url === "/transaction/register") {
       fake.calls.register += 1;
       await fake.registerGate;

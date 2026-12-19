@@ -1,6 +1,9 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ReturnSubmitted from "@/modules/returns/components/store/ReturnSubmitted";
-import { getCustomerReturn } from "@/modules/returns/server/queries";
+import {
+  getCustomerOrders,
+  getCustomerReturn,
+} from "@/modules/returns/server/queries";
 
 /** The code, or "Kod nadania wyślemy e-mailem". Also opened with "Pokaż kod". */
 export default async function ReturnDonePage({
@@ -8,7 +11,20 @@ export default async function ReturnDonePage({
 }: {
   params: Promise<{ returnId: string }>;
 }) {
-  const customerReturn = await getCustomerReturn((await params).returnId);
-  if (!customerReturn) redirect("/info/returns/form?problem=session");
-  return <ReturnSubmitted customerReturn={customerReturn} />;
+  const [{ returnId }, orders] = await Promise.all([
+    params,
+    getCustomerOrders(),
+  ]);
+  if (!orders) redirect("/info/returns/form?problem=session");
+  const customerReturn = await getCustomerReturn(returnId);
+  if (!customerReturn) notFound();
+  const hasOtherOrders = orders.some(
+    ({ number, refusal }) => number !== customerReturn.orderNumber && !refusal,
+  );
+  return (
+    <ReturnSubmitted
+      customerReturn={customerReturn}
+      hasOtherOrders={hasOtherOrders}
+    />
+  );
 }

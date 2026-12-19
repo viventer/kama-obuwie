@@ -7,5 +7,9 @@ export default async function ReturnAccessPage({
   searchParams: Promise<{ problem?: string }>;
 }) {
   const { problem } = await searchParams;
-  return <AccessForm sessionEnded={problem === "session"} />;
+  return (
+    <div className="max-w-xl">
+      <AccessForm sessionEnded={problem === "session"} titleAs="h1" />
+    </div>
+  );
 }

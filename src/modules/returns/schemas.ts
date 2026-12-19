@@ -642,6 +642,8 @@ export type ReturnCard = {
   /** Every line of the order, also the ones the customer did not declare. */
   lines: {
     lineItemId: string;
+    /** Null for an accessory. */
+    offerId: string | null;
     name: string;
     size: string | null;
     thumbnail: string;

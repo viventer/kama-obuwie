@@ -25,21 +25,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/**
- * The job, as the owner of the other steps sees it. Until the refund checks of F8 Z2 are merged, `checkPendingRefunds`
- * says "Not implemented" after the other steps ran: that one failure is ignored here. Delete this wrapper then.
- */
-async function runJob(): Promise<void> {
-  await runReturnsJob(system).catch((error: unknown) => {
-    if (
-      !(error instanceof Error) ||
-      !error.message.includes("Not implemented: returns.checkPendingRefunds")
-    ) {
-      throw error;
-    }
-  });
-}
-
 const ACCOUNT = "46999900000000123456789012";
 
 /** The refund of the mockup return U2LDW67, cash on delivery. */
@@ -75,7 +60,7 @@ describe("expiry of codes", () => {
     });
     setEvents("T-LAST", ["FMD.1001", 4]);
 
-    await runJob();
+    await runReturnsJob(system);
     const status = async (storeReturn: StoredStoreReturn) =>
       (await requireReturn(storeReturn.id)).status;
     expect(await status(waits)).toBe("CREATED");
@@ -114,7 +99,7 @@ describe("expiry of codes", () => {
       parcels: [{ trackingNumber: "T-OVER", expiresIn: -3 }],
     });
     vi.unstubAllEnvs();
-    await runJob();
+    await runReturnsJob(system);
     expect((await requireReturn(over.id)).status).toBe("CREATED");
   });
 });
@@ -187,7 +172,7 @@ describe("account numbers", () => {
 
     // Two returns that never had an account, as every P24 return.
     await seedReturn("K7MPX24", { id: "p24" });
-    await runJob();
+    await runReturnsJob(system);
 
     for (const [id, , deleted] of cases) {
       const saved = await requireReturn(id);

@@ -22,6 +22,7 @@ export function getPricedLines(
     const lines = paidBack.filter(({ lineItemId }) => lineItemId === id);
     return {
       lineItemId: id,
+      offerId: offer.id,
       name: offer.name ?? offer.signature,
       size: offer.size,
       thumbnail: offer.thumbnail,

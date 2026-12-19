@@ -88,3 +88,13 @@ TEST_SLOT: Z1 0, Z2 1, Z3 2, K1 3, K2 4, P1 5, P2 none (no int tests). One int r
 Merge in the order Z1, Z2, Z3, K2, K1, P1, P2 (typecheck and unit tests after each), then `npm run check`, reviews R1-R3, V1 and V2 in the stack.
 
 Left for the coordinator: the backfill script was not run with `--write`; P24 refunds and InPost tracking of ShipX parcels are not checked in the sandbox.
+
+## Wave 1 merged (2026-12-19)
+
+All seven parts are merged. `npm run check` passes: 350 unit, 366 int, build. Next: reviews R1 to R3, then V1 and V2 in the stack.
+
+- **P24 cannot be asked about refunds yet.** `GET /refund/by/orderId` answers 401 in the sandbox. The official documentation lists it outside the default services: the shop's account manager at P24 has to enable it, for the sandbox and for production. Sending a refund works without it. Until then "Sprawdź w Przelewy24", the job and "Spróbuj ponownie" end in EXTERNAL, and refunds finish by the notification or by hand.
+- The P24 sandbox remembers `requestId` and `refundsUuid` of a refused request too. `tests/drivers/fakeP24Refunds.ts` does not do that yet.
+- To check with a real sandbox purchase: the refund list once one refund exists, whether a partial refund sets the transaction to status 3, part then rest then too much, two approvals at once, the notification (signature, repeats, time limit), low balance, refunds made by hand.
+- Before the launch: compare the withdrawal form template on `feature/F8-uruchomienie` with the text of the act, and put `AccessForm` on `/info/returns` itself (spec §3.1).
+- Waits for the owner: the e-mail versions, whether a return without a sent confirmation shows in "Do zrobienia", retry after an explicit refusal without reading P24.

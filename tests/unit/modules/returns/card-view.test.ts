@@ -32,6 +32,7 @@ function cardOf(storeReturn: StoredStoreReturn): ReturnCard {
       );
       return {
         lineItemId: line.id,
+        offerId: line.offer.id,
         name: line.offer.name ?? line.offer.signature,
         size: line.offer.size,
         thumbnail: line.offer.thumbnail,

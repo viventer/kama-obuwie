@@ -1,6 +1,6 @@
 import { Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import {
   checkRefundAction,
@@ -80,23 +80,31 @@ export default function ResultPanel({
           ),
         )}`;
       case "CHECK": {
-        const names = notRestored
-          .map(({ lineItemId }) => {
-            const line = card.lines.find((l) => l.lineItemId === lineItemId);
-            return line
-              ? `${line.name}${line.size ? ` ${line.size}` : ""}`
-              : null;
-          })
-          .filter(Boolean)
-          .join(", ");
+        const lines = card.lines.filter((line) =>
+          notRestored.some(({ lineItemId }) => lineItemId === line.lineItemId),
+        );
         return (
           <>
             <b className="font-medium">Nie wiemy, czy buty wróciły na stan.</b>{" "}
-            Sprawdź stan w{" "}
-            <Link href="/admin-panel/offers" className="underline">
-              ofercie
-            </Link>
-            {names && ` (${names})`}, popraw go ręcznie i kliknij „Sprawdzone”.
+            Sprawdź stan w ofercie, popraw go ręcznie i kliknij „Sprawdzone”:{" "}
+            {lines.map(({ lineItemId, offerId, name, size }, index) => {
+              const label = `${name}${size ? ` ${size}` : ""}`;
+              return (
+                <Fragment key={lineItemId}>
+                  {index > 0 && ", "}
+                  {offerId ? (
+                    <Link
+                      href={`/admin-panel/offers/${offerId}`}
+                      className="underline"
+                    >
+                      {label}
+                    </Link>
+                  ) : (
+                    label
+                  )}
+                </Fragment>
+              );
+            })}
           </>
         );
       }

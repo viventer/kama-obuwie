@@ -209,6 +209,8 @@ it("only sizes in stock get an offer, and after the first one the whole model is
   const [first, second] = await readItems(actionId);
   await runPublication(actionId, [first.key]);
   const offers = await readOffers(productId);
+  // Bundles and highlights tell a new model by this date.
+  expect(offers[BLACK].createdAt).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
   const published = {
     creationStage: "done",
     offersIds: { [BLACK]: offers[BLACK].id, [WHITE]: offers[WHITE].id },

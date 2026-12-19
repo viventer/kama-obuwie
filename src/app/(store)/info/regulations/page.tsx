@@ -205,9 +205,7 @@ export default function RegulationsPage() {
               w posiadanie.
             </p>
             <p className="mb-3">
-              Zwroty obsługujemy przez usługę{" "}
-              <span className="font-medium">InPost Szybkie Zwroty</span> –
-              najwygodniej skorzystać z formularza zwrotu dostępnego na stronie{" "}
+              Najwygodniej skorzystać z formularza zwrotu dostępnego na stronie{" "}
               <LinkText href="/info/returns" className="font-medium">
                 Zasady zwrotów
               </LinkText>
@@ -243,6 +241,22 @@ export default function RegulationsPage() {
               dostarczenia dowodu jego odesłania, w zależności od tego, które
               zdarzenie nastąpi wcześniej.
             </p>
+            <p className="mb-3">
+              Gdy Klient odstępuje od umowy tylko w części, czyli zwraca część
+              zamówionych towarów, Sprzedawca zwraca cenę zwracanych towarów,
+              bez kosztów dostawy. Koszty dostawy Sprzedawca zwraca, gdy
+              odstąpienie obejmuje wszystkie towary z zamówienia, także wtedy,
+              gdy Klient zwraca pozostałe towary po wcześniejszym zwrocie części
+              zamówienia.
+            </p>
+            <p className="mb-3">
+              Klient ponosi odpowiedzialność za zmniejszenie wartości towaru
+              będące wynikiem korzystania z niego w sposób wykraczający poza
+              konieczny do stwierdzenia charakteru, cech i funkcjonowania
+              towaru. W takim przypadku Sprzedawca może obniżyć kwotę zwrotu o
+              kwotę zmniejszenia wartości towaru i poinformuje Klienta o
+              powodzie obniżenia.
+            </p>
             <p>
               Prawo odstąpienia nie przysługuje m.in. w odniesieniu do umów, w
               których przedmiotem świadczenia jest rzecz wyprodukowana według
@@ -250,18 +264,47 @@ export default function RegulationsPage() {
               zindywidualizowanych potrzeb, a także w pozostałych przypadkach
               wskazanych w art. 38 ustawy o prawach konsumenta.
             </p>
+
+            <h3 className="mt-5 mb-2 font-medium">
+              Wzór formularza odstąpienia od umowy
+            </h3>
+            <p className="mb-3">
+              Poniższy formularz można wypełnić i odesłać tylko w przypadku
+              chęci odstąpienia od umowy. Skorzystanie z niego jest dobrowolne.
+            </p>
+            <div className="space-y-2 rounded-xs border p-4">
+              <p>
+                <span className="font-medium">Adresat:</span> {companyData.name}
+                , {companyData.street}, {companyData.postalCode}{" "}
+                {companyData.city}, e-mail: {companyData.email}
+              </p>
+              <p>
+                Ja/My(*) niniejszym informuję/informujemy(*) o moim/naszym
+                odstąpieniu od umowy sprzedaży następujących rzeczy(*):
+              </p>
+              <p>Data zawarcia umowy(*) / odbioru(*):</p>
+              <p>Imię i nazwisko konsumenta(-ów):</p>
+              <p>Adres konsumenta(-ów):</p>
+              <p>
+                Podpis konsumenta(-ów) (tylko jeżeli formularz jest przesyłany w
+                wersji papierowej):
+              </p>
+              <p>Data:</p>
+              <p className="text-muted-foreground text-sm">
+                (*) Niepotrzebne skreślić.
+              </p>
+            </div>
           </CardContent>
         </Card>
 
         <Card className="gap-0">
           <CardHeader className="font-bold text-lg">
-            <h2>7. Jak dokonać zwrotu (InPost Szybkie Zwroty)</h2>
+            <h2>7. Jak dokonać zwrotu</h2>
           </CardHeader>
           <CardContent>
             <p className="mb-3">
-              Zwroty realizowane są za pośrednictwem usługi{" "}
-              <span className="font-medium">InPost Szybkie Zwroty</span>. Aby
-              zwrócić produkt:
+              Zwrotu dokonuje się za pomocą formularza zwrotu na stronie Sklepu.
+              Aby zwrócić produkt:
             </p>
             <ol className="list-decimal list-inside space-y-1 mb-3">
               <li>wypełnij formularz zwrotu udostępniony przez Sprzedawcę,</li>

@@ -46,14 +46,11 @@ export type ReturnState = {
   problem?: ReturnProblem | null;
 };
 
-/** What an employee can decide about a parcel. REFUND_PENDING is for P24, DONE for cash on delivery. */
-const DECISIONS = ["REFUND_PENDING", "DONE", "HELD", "REJECTED"] as const;
-
 /**
- * Decisions about a parcel that came without a live code: after the code expired, or when InPost never gave one. They
- * need `parcelAtHand`. The owner is being asked about the button (2026-12-19): to switch it off, make this list empty.
+ * What an employee can decide about a parcel. REFUND_PENDING is for P24, DONE for cash on delivery. Before InPost reports
+ * the delivery they need `parcelAtHand`, also after the code expired or when InPost never gave one (owner, 2026-12-19).
  */
-const DECISIONS_WITHOUT_LIVE_CODE: readonly StoreReturnStatus[] = DECISIONS;
+const DECISIONS = ["REFUND_PENDING", "DONE", "HELD", "REJECTED"] as const;
 
 const NEXT: Record<
   Exclude<StoreReturnStatus, "NEEDS_CHECK"> | ReturnProblem,
@@ -66,10 +63,10 @@ const NEXT: Record<
   HELD: ["REFUND_PENDING", "DONE", "REJECTED"],
   REFUND_PENDING: ["DONE", "NEEDS_CHECK"],
   // InPost can still deliver a parcel that was sent on the last day.
-  EXPIRED: ["CREATED", "SENT", "DELIVERED", ...DECISIONS_WITHOUT_LIVE_CODE],
+  EXPIRED: ["CREATED", "SENT", "DELIVERED", ...DECISIONS],
   DONE: [],
   REJECTED: [],
-  NO_CODE: ["CREATED", ...DECISIONS_WITHOUT_LIVE_CODE],
+  NO_CODE: ["CREATED", ...DECISIONS],
   REFUND_UNKNOWN: ["DONE", "REFUND_PENDING", "NEEDS_CHECK"],
   // DONE: P24 confirmed an earlier attempt after all, or an employee saw the refund in its panel.
   REFUND_REFUSED: ["REFUND_PENDING", "DONE"],

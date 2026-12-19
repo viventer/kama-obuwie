@@ -21,6 +21,7 @@ import { getAllegroReturns } from "./server/queries";
 import {
   approveReturn,
   checkRefund,
+  confirmStockChecked,
   confirmTransferRefund,
   createReturnForm,
   getRefundDocumentLink,
@@ -141,6 +142,12 @@ export const retryStepAction = createReturnAction(
   "returns.retryStep",
   RetryStepSchema,
   retryStep,
+);
+
+export const confirmStockCheckedAction = createReturnAction(
+  "returns.confirmStockChecked",
+  ReturnIdSchema,
+  confirmStockChecked,
 );
 
 export const getReturnDocumentLinkAction = createAction(

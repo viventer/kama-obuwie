@@ -358,7 +358,7 @@ export const StoreReturnSchema = z.object({
   stockRestoredLineIds: z.array(z.string()).optional(),
   /** Lines whose pairs are certainly not back. Only these can be repeated. */
   stockFailedLineIds: z.array(z.string()).optional(),
-  /** Every line with `restock` is in `stockRestoredLineIds`. */
+  /** Every line with `restock` is in `stockRestoredLineIds`, or an employee checked the stock by hand. */
   stockRestoredAt: isoDate.optional(),
   refundDocument: z.object({ filePath: z.string().min(1) }).optional(),
   refundEmailSentAt: isoDate.optional(),

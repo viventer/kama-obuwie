@@ -123,6 +123,18 @@ export async function retryStep(
   return notImplemented("returns.retryStep");
 }
 
+/**
+ * "Sprawdzone" next to the stock, only when `getResultSteps` says CHECK: an employee looked at the stock and corrected it
+ * by hand when needed. Sets `stockRestoredAt` and adds who did it to the history. Changes no stock. The status stays.
+ */
+export async function confirmStockChecked(
+  actor: Actor,
+  _input: { returnId: string },
+): Promise<ReturnOperationResult> {
+  authorize(actor, "panel.access");
+  return notImplemented("returns.confirmStockChecked");
+}
+
 /** "Pobierz" at the document: a signed link. Errors: NOT_FOUND when there is no document yet. */
 export async function getReturnDocumentLink(
   actor: Actor,

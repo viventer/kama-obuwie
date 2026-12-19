@@ -17,6 +17,7 @@ export {
   approveReturn,
   checkRefund,
   confirmRefund,
+  confirmStockChecked,
   confirmTransferRefund,
   getReturnDocumentLink,
   retryRefund,

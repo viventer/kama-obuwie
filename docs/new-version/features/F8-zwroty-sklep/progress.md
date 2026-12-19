@@ -70,10 +70,6 @@ Questions for the lawyer:
 - The job at 12:00, 14:00 and 16:00 reads the result of P24 refunds that have waited over an hour (`checkPendingRefunds`). It only reads and never sends money.
 - The customer form shows delivery in the sum when the rest of the order was already reported, as in mockup D. The refund itself follows `suggestRefund`.
 
-## Stock fix from `main` (63ee97cc)
-
-Being merged on `feature/F8-fundament-r1`, with main's behaviour kept: `changeAvailability(actor, { items, salesChannel })` serves returns only, and `createOrder` takes the stock in its transaction (F8 writes come after `takeStock`). The per-item stock report (R1, M5) goes on top of it. After the merge run the returns and checkout tests.
-
 ## Stack rules since 2026-12-19
 
 At most two worktree stacks next to `main`. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. The Allegro sandbox works: only own test offers, no bulk operations.
@@ -82,9 +78,13 @@ At most two worktree stacks next to `main`. E2E in one stack at a time, through 
 
 | Part | State | Branch |
 |---|---|---|
-| Wave 0 | merged; R1 found defects M1-M10 in the contract, fixed, waiting for the re-check | `feature/F8-fundament`, fixes on `feature/F8-fundament-r1` |
-| Z1, Z2, Z3, K1, K2, P1, P2 | after the fixes and a re-check | `feature/F8-<part>` |
+| Wave 0 | done, reviewed (R1), fixed, with main's stock fix | merged |
+| Z1, Z2, Z3, K1, K2, P1, P2 | in progress since 2026-12-19 | `feature/F8-<part>` |
+
+TEST_SLOT: Z1 0, Z2 1, Z3 2, K1 3, K2 4, P1 5, P2 none (no int tests). One int run at a time.
 
 ## Next step
 
-Merge the R1 fixes, re-check them, `npm run check`, start wave 1.
+Merge in the order Z1, Z2, Z3, K2, K1, P1, P2 (typecheck and unit tests after each), then `npm run check`, reviews R1-R3, V1 and V2 in the stack.
+
+Left for the coordinator: the backfill script was not run with `--write`; P24 refunds and InPost tracking of ShipX parcels are not checked in the sandbox.

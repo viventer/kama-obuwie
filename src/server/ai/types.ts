@@ -69,6 +69,11 @@ export type AiTextTask<
 > = AiTaskBase<Input, z.output<Schema>> & {
   kind: "text";
   maxOutputTokens: number;
+  /**
+   * Passed as `reasoning` of the AI SDK; omitted, the model thinks as long as its provider decides. A task whose rules the
+   * code checks anyway (F3 titles) saves most of its time with "low".
+   */
+  reasoning?: "low" | "medium";
   /** A function, because F2 builds its schema from the Allegro lists of the category in the input. */
   output(input: Input): Schema;
   /** What the schema cannot say, e.g. the length of a title. Returns the reason to reject the result, or null. */

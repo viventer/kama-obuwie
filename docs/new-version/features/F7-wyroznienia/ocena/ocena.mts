@@ -67,13 +67,16 @@ for (const wiersz of readFileSync(join(katalog, "popularnosc-kategorii.csv"), "u
   dzial = d || dzial;
   popularnosc.set(`${dzial} ${nazwa}`, miesiace.map(Number));
 }
-const sezon = (kategoria: string): number => {
+const sezon = (kategoria: string) => {
   const m = popularnosc.get(kategoria);
   if (!m) throw new Error(`Brak kategorii w arkuszu: ${kategoria}`);
-  const srednia = m.reduce((a, b) => a + b, 0) / 12;
+  const year = m.reduce((a, b) => a + b, 0);
   let suma = 0;
   for (let i = 0; i < 10; i++) suma += m[new Date(Date.parse(DZIS) + i * 86_400_000).getUTCMonth()];
-  return suma / 10 / srednia;
+  const index = suma * 12 / (10 * year);
+  const peak = suma >= 8 * Math.max(...m);
+  const share = peak ? 1 : index >= 1.15 ? 0.75 : index >= 0.6 ? 0.5 : index >= 0.2 ? 0.25 : 0;
+  return { index, share };
 };
 
 // --- warunki obowiązkowe: poza oceną
@@ -84,6 +87,9 @@ const odrzuc = (k: Kolor, i: number): string | null => {
   if (k.trwa === k.rozmiary[i].r) return "ta oferta jest już wyróżniona";
   const ile = k.rozmiary.filter(dostepny).length;
   if (ile < 3) return `w kolorze dostępne tylko ${ile} rozmiary`;
+  if (k.trwa && (ile < 5 || Math.abs(i - k.rozmiary.findIndex(x => x.r === k.trwa)) < 3)) return "warunki drugiego wyróżnienia";
+  if (ile === 3 && sasiedzi(k, i) !== 2) return "wymagane oba sąsiednie rozmiary";
+  if (ile === 4 && ![i - 1, i, i + 1].some(j => dostepny(k.rozmiary[j]) && sasiedzi(k, j) === 2)) return "brak trzech kolejnych rozmiarów";
   return sasiedzi(k, i) === 0 ? "brak sąsiednich rozmiarów" : null;
 };
 
@@ -100,16 +106,15 @@ const KRYTERIA: Kryterium[] = [
   { nazwa: EFEKT, maks: 15, udzial: ({ wyroznienie: w }) =>
     w ? nasyc(w.sprzedaz, 1) * Math.min(1, Math.max(0, (90 - w.dniTemu) / 60)) : 0 },
   { nazwa: "bez trwającego wyr.", maks: 12, udzial: (k) => Number(!k.trwa) },
-  // Liniowo: 0 → 0 pkt, przeciętny miesiąc (1) → połowa, 2 i więcej → komplet.
-  { nazwa: "sezon", maks: 12, udzial: (k) => Math.min(sezon(k.kategoria), 2) / 2 },
+  { nazwa: "sezon", maks: 12, udzial: (k) => sezon(k.kategoria).share },
   { nazwa: "zam. koloru", maks: 9, udzial: (k) => nasyc(suma(k, "zam"), 2) },
-  { nazwa: "pary", maks: 9, udzial: (k, i) => (Math.min(k.rozmiary[i].pary, 6) - 1) / 5 },
+  { nazwa: "pary", maks: 9, udzial: (k, i) => Math.min(k.rozmiary[i].pary, 3) / 3 },
   { nazwa: "sąsiedzi", maks: 9, udzial: (k, i) => Number(sasiedzi(k, i) === 2) },
   // Wygładzenie: 100 wizyt ze średnią konwersją, żeby 1 sprzedaż z 5 wizyt nie dała 20%.
   { nazwa: "konwersja", maks: 9, udzial: (k) =>
     Math.min(1, (suma(k, "zam") + 100 * SREDNIA_KONWERSJA) / (suma(k, "wizyty") + 100) / (2 * SREDNIA_KONWERSJA)) },
-  { nazwa: "wizyty", maks: 6, udzial: (k, i) => nasyc(k.rozmiary[i].wizyty, 60) },
-  { nazwa: "ulubione", maks: 3, udzial: (k, i) => nasyc(k.rozmiary[i].ulub, 4) },
+  { nazwa: "wizyty", maks: 6, udzial: (k, i) => [3, 8, 15, 26, 41, 71].filter(n => k.rozmiary[i].wizyty >= n).length / 6 },
+  { nazwa: "ulubione", maks: 3, udzial: (k, i) => [1, 3, 6].filter(n => k.rozmiary[i].ulub >= n).length / 3 },
 ];
 const razem = KRYTERIA.reduce((a, c) => a + c.maks, 0);
 if (razem !== 100) throw new Error(`Punkty sumują się do ${razem}, a nie do 100`);
@@ -137,7 +142,7 @@ const oferty = wszystkie.filter((o) => !o.odrzucona);
 const tabela = (lista: Oferta[]) => {
   for (const o of lista.sort(wedlugOceny)) {
     const x = rozmiar(o);
-    console.log(`${String(o.ocena).padStart(4)}  ${opis(o).padEnd(28)} pary ${x.pary}, zam. ${x.zam} (kolor ${suma(o.k, "zam")}), sezon ${sezon(o.k.kategoria).toFixed(2)}`);
+    console.log(`${String(o.ocena).padStart(4)}  ${opis(o).padEnd(28)} pary ${x.pary}, zam. ${x.zam} (kolor ${suma(o.k, "zam")}), sezon ${sezon(o.k.kategoria).index.toFixed(2)}`);
     console.log(`      ${o.punkty.map((p) => `${p.nazwa} ${p.pkt.toFixed(0)}`).join(" | ")}`);
   }
 };
@@ -146,7 +151,7 @@ console.log("\nOCENY: NOWE"); tabela(oferty.filter((o) => o.nowa));
 
 // Jeden rozmiar na kolor. Najpierw nowe (najwyżej UDZIAL_NOWYCH miejsc), potem sprawdzone. W każdej grupie
 // osobno: najpierw kolor z modelu, którego w tej grupie jeszcze nie ma. Rozmiary kolorów jednego modelu w miarę możliwości różne, także między grupami.
-const czekaNaSezon = (o: Oferta) => suma(o.k, "zam") === 0 && sezon(o.k.kategoria) < MIN_SEZON_NOWYCH;
+const czekaNaSezon = (o: Oferta) => suma(o.k, "zam") === 0 && sezon(o.k.kategoria).index < MIN_SEZON_NOWYCH;
 const pierwszenstwo = (o: Oferta) => Number(o.k.dniOdWystawienia > DNI_PIERWSZENSTWA);
 const nowe = oferty.filter((o) => o.nowa && !czekaNaSezon(o)).sort((a, b) => pierwszenstwo(b) - pierwszenstwo(a) || wedlugOceny(a, b));
 // Po wyróżnieniu bez sprzedaży kolor czeka DNI_PRZERWY dni, ze sprzedażą wraca od razu.

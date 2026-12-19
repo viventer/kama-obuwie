@@ -1,6 +1,7 @@
 # F3. Tytuły z AI
 
 Status: **gotowa do implementacji (DoR)**. Zaakceptowana przez użytkownika 2026-12-15, otwartych pytań nie ma.
+**Change of 2026-12-18 (accepted by the owner):** the stage first offers titles of similar offered models to copy, chosen by the parameters without AI (§3a). AI titles stay as an extra button for models without a good pattern, with low reasoning (§7).
 Makieta: osobnej nie ma, F3 nie dodaje niczego ponad ekran „Tytuł” z [makiety D z F1](../F1-wystawianie/mockup/wystawianie-d.html#tytul). Różnice względem niej są w §4 i mają pierwszeństwo. Pasek AI: gotowy `AiProposalBar` z F0.
 Podział prac: [implementation.md](implementation.md). Wdrożenie z gałęzi `feature/F1-wystawianie` (etap 3, pozycja 3D), równolegle z F2.
 
@@ -103,6 +104,57 @@ Dla nowego koloru wystawionego modelu wzorem jest tytuł pierwszego koloru z wys
 - **Zmiana danych po wygenerowaniu.** Propozycje się nie zmieniają, tak jak sam tytuł (decyzja F1). Gdy nowa tabela rozmiarów ma krótszy limit, propozycja za długa ma czerwony licznik, a po wybraniu działa zwykły błąd długości z F1.
 - **Blokada.** Generować i wybierać może tylko osoba, która edytuje model. Inni widzą tytuły bez propozycji i paska. Generowanie przedłuża blokadę jak każdy zapis.
 - **Poprawka po publikacji:** bez AI. Pole tytułu poprawia się ręcznie.
+
+## 3a. Titles of similar models (2026-12-18)
+
+The owner writes a title by copying the title of a similar model and changing the words that do not fit. Many products share a title, and that is fine (owner, 2026-12-18). The card does the search: a card "Tytuły podobnych modeli" above "Tytuły ofert".
+
+**Flow**
+
+1. When the stage opens, the card saves what waits for autosave and reads the suggestions from the saved draft (`findSimilarTitles`). No AI, no cost, about a second.
+2. First, when the colors join or wait for a model, its title with the badge "Ten model" (the same source as the pattern title in §3, "Kolejne kolory").
+3. Then up to 5 titles of the offered models of the same category, most similar first, without repeated titles. The model the colors join is not repeated among them.
+4. "Wstaw" (one color) or "Wstaw do wszystkich kolorów" puts the title into every color that can be changed. The toast "Tytuł wstawiony. Popraw słowa, które nie pasują." has "Cofnij", which leaves a title changed since then. "Popraw kolor" from F1 then points at a color name of another color.
+5. The AI bar under each title stays as it was (§3), for the models without a good pattern.
+
+**Ranking** (pure function `rankSimilarTitles` in `src/modules/drafts/similarTitles.ts`)
+
+- Score: the share of compared parameters with the same value, plus half the share of the same features, plus 0.3 for the same brand. Values are compared without case and order. Not compared: the parameters of `allegroParametersToSkip`, brand, model, producer's color name, sole color, sizes US and UK, safety information, weight, condition.
+- Gender ("Płeć") is a filter: a model for another gender comes only when there is none for the same one or the gender is missing.
+- A tie goes to the newer product. The title of a model is the title of the offer of its first color that has one.
+
+**Marked words** (pure function `markTitleWords`). A word is underlined with the reason as a tooltip and as text for screen readers when it is:
+
+| Reason | When |
+|---|---|
+| "Kolor innego modelu." | a color name of the model the title comes from that is no color of this draft, word by word with the inflection of "Popraw kolor". A name of two words ("złoty róż") is not marked; "Popraw kolor" still points at it after "Wstaw" |
+| "Marka innego modelu." | the brand of that model when it differs from the brand of this draft |
+| "Tego nie ma w parametrach ani cechach modelu." | a feature stem of §5 ("ociepl", "skór", "polsk"…) without cover in the parameters and features of this draft. "Nieocieplane" is not marked |
+| "Skóra tego modelu jest ekologiczna." | the title says leather and the only leather of this draft is ecological (rule of §5) |
+
+The title of the joined model is checked only for colors: its features are the features of this model.
+
+**States of the card**
+
+| State | What shows |
+|---|---|
+| Reading | "Szukam podobnych tytułów…" |
+| No category | "Wybierz najpierw kategorię w etapie Parametry." with "Przejdź do Parametrów" |
+| No offered model with a title in the category | "W tej kategorii nie ma jeszcze wystawionych modeli z tytułem." |
+| Read failed | toast with the reason, "Nie udało się pobrać podobnych tytułów." with "Spróbuj ponownie" |
+| Read only card, correction after a publication | no card |
+
+**Data:** nothing new is saved. Reads `products` of the category (brand, parameters, features, colors, offer ids) and the titles of their offers (`getCategoryModels` in `offers`). The same ranked titles go to the AI as `similarTitles`, instead of the newest products of the category.
+
+**Measured on production** (2026-12-18, read only with the owner's consent, 476 products with a title; details in [tech-notes.md](tech-notes.md)):
+
+| What the person sees | Title used as it is | At most 2 words to change |
+|---|---|---|
+| 1 best ranked title | 24% | 60% |
+| 5 best ranked titles, the person chooses | 39% | 77% |
+| a random title of the category (for comparison) | — | 28% |
+
+Every product has at least 2 compared parameters (median 5).
 
 ## 4. Stany i ekran
 
@@ -214,6 +266,8 @@ Budżet firmy to 50 USD na całe AI, z czego zdjęcia F5 mogą zająć ok. 36 US
 
 Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`, limit czasu 60 s, `maxOutputTokens` 4000 (modele rozumują przed odpowiedzią).
 
+Since 2026-12-18: version 3, `reasoning: "low"` (AI SDK, passed by the gateway to the provider), and the prompt no longer asks to count the characters of every title; it says a title within the limits usually has 8–10 words. The first call on production (default reasoning) took 27 s, with 2657 output tokens for 8 titles of about 250 tokens.
+
 **Zdjęcia:** 2 pierwsze tego koloru w kolejności z karty, bez zdjęć zrobionych przez AI. AI dostaje podgląd (`thumbPath`, dłuższy bok 1024 px). Koloru bez gotowych zdjęć to nie zatrzymuje.
 
 **Treść polecenia** (dokładny tekst powstaje przy wdrożeniu i jest wersjonowany):
@@ -231,6 +285,13 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 **Testy promptu** według F0 §7.2: stałe wejście i wzór w `tests/fixtures/ai`, wpis w `prompts.lock.json`.
 
 ## 8. Kryteria akceptacji
+
+**Titles of similar models (§3a, 2026-12-18)**
+- [ ] K18. The card offers the title of the joined model first, then up to 5 titles of the category ranked by parameters, features and brand, without another gender when the same gender has a model, without repeated titles and without other categories.
+- [ ] K19. "Wstaw" puts the title into every color that can be changed and "Cofnij" restores them. Reading needs no lock and writes nothing.
+- [ ] K20. A color or brand of the source model and a feature or real leather without cover in the data of the draft are marked; the title of the joined model is marked only for colors.
+- [ ] K21. The AI gets the same ranked titles as `similarTitles` and is called with low reasoning.
+
 
 **Propozycje**
 - [ ] K1. Każdy pokazany tytuł przechodzi wszystkie reguły z tabeli w §5, także gdy model zwróci inne. Widać najwyżej 3.
@@ -299,8 +360,14 @@ Zadanie `F3.titles`, wersja 1, klucz modelu `titles`, `zeroDataRetention: false`
 | 2026-12-16 | „Wodoszczelne”, „nieprzemakalne”, „nubuk” i samo „skóra” tylko z pokryciem w danych. „Bestseller”, „super cena” i podobne nigdy | użytkownik |
 | 2026-12-16 | Po „Cofnij” pasek nadal pokazuje „Zaakceptowano”. Powiadomienia na górze ekranu, zmianę robi K2 | użytkownik |
 | 2026-12-16 | Tytuł ze „skórzane” odpada, gdy skóra w danych modelu jest tylko ekologiczna. Wcześniejsza reguła rdzenia „skór” go przepuszczała | użytkownik |
+| 2026-12-18 | Titles of similar models to copy, chosen by parameters without AI, before the AI titles (§3a). Identical titles of several products are fine. AI stays as an extra button | użytkownik |
+| 2026-12-18 | AI titles: low reasoning and no instruction to count characters (prompt v3). The code rejects a wrong length anyway. Measured before: 27 s, 2657 output tokens, about 2400 of them reasoning | użytkownik |
+| 2026-12-18 | Without RAG or embeddings: the parameters are structured fields, and comparing them came close to the best title that exists in the category (§3a) | użytkownik |
 
 ## 11. Ryzyka
+
+- **Copied features (§3a).** A copied title can carry a feature the new shoe lacks. Marked words lower the risk; a feature outside the stems of §5 (e.g. "Na Rzep") is not marked and only a person catches it.
+- **Low reasoning (§7).** More AI titles may miss the length 60–69, so more answers may end with "Błąd". Check on production (`aiUsage`, outcome `INVALID_OUTPUT`).
 
 - **Jakość sprawdzona tylko w małej próbie**, bez zdjęć i bez AI Gateway ([tech-notes.md](tech-notes.md)). Rozstrzyga ocena właściciela na produkcji.
 - **Długość 60–69 to wąski przedział.** Modele słabo liczą znaki, więc część tytułów odpadnie. Dlatego model robi 8, a nie 3. Przy 5 Lunie zostawały czasem tylko 2.

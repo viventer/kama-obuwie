@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { StageData } from "@/modules/drafts/schemas";
+import type { ProductDraft, StageData } from "@/modules/drafts/schemas";
 import {
   changeIdentity,
   deleteDraft,
@@ -16,9 +16,17 @@ import {
 } from "@/modules/drafts/server/photos";
 import { readDraft, readPhotos } from "@/modules/drafts/server/store";
 import { stageDataOf } from "@/modules/drafts/transitions";
+import { DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME } from "@/modules/offers/constants";
 import type { Actor } from "@/server/auth/permissions";
+import { adminDB } from "@/server/firebase";
 import { panelUser } from "../../drivers/ai";
-import { basisOf, hasFile, savedDraft, savedPhoto } from "../../drivers/drafts";
+import {
+  basisOf,
+  completeDraft,
+  hasFile,
+  savedDraft,
+  savedPhoto,
+} from "../../drivers/drafts";
 import { isolateTests } from "../../support/intTests";
 
 isolateTests();
@@ -29,6 +37,15 @@ let kasia: Actor;
 beforeEach(async () => {
   anna = await panelUser("Anna");
   kasia = await panelUser("Kasia");
+});
+
+/** A save of Dane podstawowe with these fields changed. */
+const basicsChange = (
+  draft: ProductDraft,
+  change: Partial<StageData<"basics">>,
+) => ({
+  stage: "basics" as const,
+  data: { ...stageDataOf(draft, "basics"), ...change },
 });
 
 describe("saving a stage", () => {
@@ -118,6 +135,118 @@ it("accepts Gotowe only when nothing is missing", async () => {
   });
 });
 
+describe("Dane podstawowe", () => {
+  const done = { draftId, stage: "basics", done: true } as const;
+
+  it("need a code but no brand for Gotowe and before a color is put aside", async () => {
+    const draft = await completeDraft(draftId, {
+      brand: "",
+      manufacturerCode: "",
+      modelKey: "",
+      doneStages: [],
+    });
+    const noCode = { code: "INVALID", message: expect.stringContaining("kod") };
+    await expect(
+      setStageDone(anna, { ...done, ...basisOf() }),
+    ).rejects.toMatchObject(noCode);
+    await expect(
+      postponeColor(anna, {
+        draftId,
+        colorId: draft.colors[0].id,
+        ...basisOf(),
+      }),
+    ).rejects.toMatchObject(noCode);
+
+    const change = basicsChange(draft, { manufacturerCode: "777" });
+    await saveDraftStage(anna, { draftId, change, ...basisOf() });
+    expect(await setStageDone(anna, { ...done, ...basisOf(2) })).toMatchObject({
+      doneStages: ["basics"],
+    });
+    expect(await readDraft(draftId)).toMatchObject({
+      brand: "",
+      modelKey: "|777",
+    });
+  });
+
+  it("refuse Gotowe while another model has the brand and code, until the person confirms a separate one", async () => {
+    const draft = await completeDraft(draftId, { doneStages: [] });
+    const other = [{ id: "x", color: "szary", photoIds: [], title: "" }];
+    await savedDraft("same-code", { colors: other });
+    await savedDraft("other-code", {
+      manufacturerCode: "999",
+      modelKey: "lavora|999",
+      colors: other,
+    });
+    const exists = {
+      code: "INVALID",
+      message: expect.stringContaining("już istnieje"),
+    };
+    const save = async (change: Partial<StageData<"basics">>, revision = 1) =>
+      saveDraftStage(anna, {
+        draftId,
+        change: basicsChange(draft, change),
+        ...basisOf(revision),
+      });
+
+    await expect(
+      setStageDone(anna, { ...done, ...basisOf() }),
+    ).rejects.toMatchObject(exists);
+    await save({ separateModelKey: "lavora|14452" });
+    await setStageDone(anna, { ...done, ...basisOf(2) });
+    // Another code: the confirmation was for the old one, and autosave does not take "Gotowe" back.
+    const saved = await save(
+      { separateModelKey: "lavora|14452", manufacturerCode: "999" },
+      3,
+    );
+    expect(saved.doneStages).toEqual(["basics"]);
+    await expect(
+      setStageDone(anna, { ...done, ...basisOf(4) }),
+    ).rejects.toMatchObject(exists);
+  });
+
+  it("fill an empty producer at Gotowe: the one of the brand, or the default one without a brand", async () => {
+    await adminDB
+      .collection("products")
+      .doc("lavora-1")
+      .set({
+        productType: "obuwie",
+        creationStage: "done",
+        brand: "Lavora",
+        manufacturerCode: "1",
+        responsibleProducer: { AL1: "Lavora sp. z o.o." },
+      });
+    // Autosave of a brand typed half way sets nothing.
+    const typed = await completeDraft(draftId, {
+      brand: "",
+      responsibleProducer: undefined,
+      doneStages: [],
+    });
+    const saved = await saveDraftStage(anna, {
+      draftId,
+      change: basicsChange(typed, { brand: "lav" }),
+      ...basisOf(),
+    });
+    expect(saved.responsibleProducer).toBeUndefined();
+
+    const DEFAULT = DEFAULT_ALLEGRO_RESPONSIBLE_PRODUCER_NAME;
+    for (const [producer, brand, expected] of [
+      [undefined, "lavora", "Lavora sp. z o.o."],
+      [undefined, "", DEFAULT],
+      [undefined, "Nieznana", undefined],
+      ["Własny", "", "Własny"],
+    ] as const) {
+      await completeDraft(draftId, {
+        brand,
+        responsibleProducer: producer,
+        doneStages: [],
+      });
+      const answer = await setStageDone(anna, { ...done, ...basisOf() });
+      expect(answer.responsibleProducer).toBe(expected);
+      expect((await readDraft(draftId))?.responsibleProducer).toBe(expected);
+    }
+  });
+});
+
 describe("a color put aside", () => {
   it("moves with its photos to one draft that waits for the model and cannot change what it inherits", async () => {
     const before = await savedDraft(draftId);
@@ -156,6 +285,7 @@ describe("a color put aside", () => {
           basics: { ...basics.basics, sizingTableId: "another" },
         },
       },
+      { stage: "basics", data: { ...basics, brand: "Inna" } },
     ] as const)
       await expect(
         saveDraftStage(anna, { draftId: newDraftId, change, ...basisOf() }),
@@ -170,62 +300,54 @@ describe("a color put aside", () => {
   });
 
   it("gets the new brand and code of the model, and its open window is not the author", async () => {
-    const { colors, ...model } = await savedDraft(draftId);
-    const waiting = {
+    const draft = await completeDraft(draftId);
+    const { colors, ...model } = draft;
+    await savedDraft("waits", {
       ...model,
       lastSaveId: randomUUID(),
       waitsForDraft: draftId,
       colors: [{ id: "red", color: "czerwony", photoIds: [], title: "T" }],
-    };
-    await savedDraft("waits", waiting);
-    await savedDraft("same-code", {
-      manufacturerCode: "999",
-      modelKey: "lavora|999",
-      colors: [{ id: "x", color: "szary", photoIds: [], title: "" }],
     });
-    const change = (code: string, first: string, separate = false) => ({
+    const rename = {
       draftId,
-      brand: "Lavora",
-      manufacturerCode: code,
+      change: basicsChange(draft, { manufacturerCode: "999" }),
+    };
+    const open = { id: "waits", windowId: randomUUID() };
+    await lockDraft(kasia, open);
+    await expect(
+      saveDraftStage(anna, { ...rename, ...basisOf() }),
+    ).rejects.toMatchObject({ code: "INVALID" });
+
+    await unlockDraft(kasia, open);
+    await saveDraftStage(anna, { ...rename, ...basisOf() });
+    const identity = { manufacturerCode: "999", modelKey: "lavora|999" };
+    // A new brand or code takes back no "Gotowe".
+    const changed = await readDraft(draftId);
+    expect(changed).toMatchObject({ ...identity, revision: 2 });
+    const other = await readDraft("waits");
+    expect(other).toMatchObject({ ...identity, revision: 2 });
+    expect(other?.lastSaveId).toBeUndefined();
+    for (const saved of [changed, other])
+      expect(saved?.doneStages).toEqual(model.doneStages);
+
+    // "Zmień" changes only colors: one of the color put aside is refused, and a new one takes back Tytuł.
+    const recolor = (first: string, revision: number) => ({
+      draftId,
       colors: colors.map(({ id, color, shade, additionalColor }, index) =>
         index === 0
           ? { id, color: first }
           : { id, color, shade, additionalColor },
       ),
-      separate,
-      ...basisOf(),
+      ...basisOf(revision),
     });
-
-    for (const [input, reason] of [
-      [change("14453", "czerwony"), "czerwony"],
-      [change("999", "biały"), "osobny"],
-    ] as const)
-      await expect(changeIdentity(anna, input)).rejects.toMatchObject({
-        code: "INVALID",
-        message: expect.stringContaining(reason),
-      });
-    const open = { id: "waits", windowId: randomUUID() };
-    await lockDraft(kasia, open);
     await expect(
-      changeIdentity(anna, change("999", "biały", true)),
-    ).rejects.toMatchObject({ code: "INVALID" });
-
-    await unlockDraft(kasia, open);
-    await changeIdentity(anna, change("999", "biały", true));
-    const identity = { manufacturerCode: "999", modelKey: "lavora|999" };
-    const changed = await readDraft(draftId);
-    expect(changed).toMatchObject({ ...identity, revision: 2 });
-    expect(changed?.colors[0]).toEqual({
-      id: colors[0].id,
-      color: "biały",
-      photoIds: colors[0].photoIds,
-      title: colors[0].title,
+      changeIdentity(anna, recolor("czerwony", 2)),
+    ).rejects.toMatchObject({
+      code: "INVALID",
+      message: expect.stringContaining("czerwony"),
     });
-    const other = await readDraft("waits");
-    expect(other).toMatchObject({ ...identity, revision: 2 });
-    expect(other?.lastSaveId).toBeUndefined();
-    for (const draft of [changed, other])
-      expect(draft?.doneStages).not.toContain("titles");
+    await changeIdentity(anna, recolor("biały", 2));
+    expect((await readDraft(draftId))?.doneStages).not.toContain("titles");
   });
 
   it("has to be deleted before the model, which goes with its photos and files", async () => {

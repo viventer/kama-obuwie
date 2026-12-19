@@ -135,10 +135,9 @@ Koniec: `npm run check` przechodzi, R1 sprawdził kontrakty, scalone do gałęzi
 **S3, kolejność operacji dla jednej oferty.** To jedyne miejsce, które wydaje pieniądze:
 1. Odczytaj opcje promowania oferty. Trwa **jakikolwiek** pakiet podstawowy, którego nie włączyła ta akcja: zakończ jako „już wyróżniona”, bez żądania `CHANGE`.
 2. Zapisz w elemencie zamiar i czas, potem wyślij `CHANGE`.
-3. Brak odpowiedzi albo błąd 5xx: sprawdź opcje promowania. Wyróżnienie jest: idź do 4. Nie ma go po ponownym sprawdzeniu: dopiero wtedy powtórz. Nie da się sprawdzić: „Wymaga sprawdzenia”, bez powtarzania.
-4. Wyślij `REMOVE_WITH_END_OF_CYCLE`. Tę część można powtarzać bezpiecznie, do 5 razy.
-5. Potwierdź: `validTo` ustawione, `nextCycleDate` puste. Inaczej wynik „włączone, odnowienie niepotwierdzone”.
-6. Zapisz wyróżnienie w historii z potwierdzeniem albo bez.
+3. Odczekaj 90 s po `CHANGE`, także po utracie odpowiedzi, i odczytaj opcje promowania. Po utracie odpowiedzi i braku pakietu mechanizm F9 sprawdza ponownie stan przed ewentualnym ponowieniem. Po przyjętym `CHANGE` nie ponawiaj zakupu automatycznie.
+4. Tylko dla aktywnego `emphasized10d` bez potwierdzonego końca wyślij `REMOVE_WITH_END_OF_CYCLE`. Sprawdź stan przez GET. Kolejna próba wyłącznie po błędzie żądania i potwierdzeniu daty odnowienia, do 5 prób łącznie w ciągu 60 s.
+5. Zastosuj kryteria ze [specyfikacji §5](spec.md#5-włączanie-i-wygaśnięcie-po-10-dniach). Brak potwierdzenia aktywnego pakietu po przyjętym zakupie lub po wyłączeniu odnowienia pozostawia zamiar bez kosztu do wyjaśnienia.
 
 Odmowa Allegro (4xx) nie jest powtarzana i pokazuje powód z `AllegroError`.
 
@@ -210,8 +209,7 @@ Scalenie do lokalnego `main` dopiero po akceptacji. Wtedy też aktualizacja `doc
 
 1. W aplikacji Allegro włączyć uprawnienie do rozliczeń i ponownie połączyć konto. Bez niego działa wszystko poza historią sprzed wdrożenia: efekt wcześniejszego wyróżnienia ma wtedy 0 punktów, a narasta dopiero z wyróżnień włączonych od tej pory. Czy kolor był kiedyś wyróżniony, wiadomo i tak. Gdy nie wiadomo, kiedy albo z jaką sprzedażą, przerwa 7 dni nie obowiązuje.
 2. Harmonogram QStash dla nocnego odświeżenia.
-3. Data startu kolejki nowych w `rules/config.ts` = dzień wdrożenia. Starsze, nigdy niewyróżnione kolory nie wchodzą do „Nowych”, tylko do „Sprawdzonych” bez punktów za efekt.
-4. **Test na prawdziwych danych:** przez pierwsze 2–3 sesje użytkownik porównuje propozycje z własnym wyborem i zapisuje różnice. Samo otwarcie strony niczego nie włącza. Na tej podstawie jeden agent poprawia `rules/config.ts`. Wcześniej się nie da, bo agenci nie mają dostępu do produkcji.
+3. **Test na prawdziwych danych:** przez pierwsze 2–3 sesje użytkownik porównuje propozycje z własnym wyborem i zapisuje różnice. Samo otwarcie strony niczego nie włącza. Na tej podstawie jeden agent poprawia `rules/config.ts`. Wcześniej się nie da, bo agenci nie mają dostępu do produkcji.
 
 ## 9. Zakazy i kiedy zapytać
 

@@ -23,6 +23,7 @@ import { AppError, logError } from "@/server/errors";
 import { adminDB, adminStorage } from "@/server/firebase";
 import type { CutoutPhoto } from "../action-schemas";
 import { CUTOUT_ACTION_TYPE, cutoutActionId } from "../cutoutState";
+import { draftName } from "../modelKey";
 import type { DraftPhoto, DraftPhotoWithId } from "../schemas";
 import type { DraftPhotoView } from "../types";
 import { preparePhotoChange } from "./documents";
@@ -291,9 +292,7 @@ async function titleOf({
   if (created)
     return `Usuwanie tła: import ${IMPORT_TIME.format(new Date(created))}`;
   const draft = draftId ? await readDraft(draftId) : null;
-  return draft
-    ? `Usuwanie tła: ${draft.brand} ${draft.manufacturerCode}`
-    : "Usuwanie tła";
+  return draft ? `Usuwanie tła: ${draftName(draft)}` : "Usuwanie tła";
 }
 
 /**

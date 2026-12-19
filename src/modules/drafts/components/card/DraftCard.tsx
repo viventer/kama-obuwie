@@ -10,6 +10,7 @@ import type { AllegroShoeColors } from "@/modules/catalog/schemas";
 import { descriptionSubjectKey } from "@/modules/drafts/descriptionProposal";
 import { useDraftCard } from "@/modules/drafts/hooks/useDraftCard";
 import { identityScope } from "@/modules/drafts/importRules";
+import { draftName } from "@/modules/drafts/modelKey";
 import { publicationState } from "@/modules/drafts/publicationState";
 import type { CardStage, DraftStage } from "@/modules/drafts/schemas";
 import {
@@ -47,7 +48,6 @@ import { nextOpenModel, useOpenModels } from "./openModels";
 import SaveState from "./SaveState";
 import StageBanners from "./StageBanners";
 import StageFooter from "./StageFooter";
-import { modelName } from "./summaries";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 /** A second click on "Gotowe" must not confirm the next stage, whose button appears in the same place. */
@@ -215,6 +215,27 @@ export default function DraftCard({
     return isShown.current && next ? `/admin-panel/drafts/${next}` : null;
   };
 
+  /**
+   * "Dołącz jako nowy kolor". Another draft that got the colors is opened; a product that this draft joined makes it a
+   * draft with new colors in place, so the page is read again and the card takes it (`useDraftCard`).
+   */
+  const joinModel: StageProps<"basics">["joinModel"] = async (target) => {
+    const answer = await card.joinModel(target);
+    if (!answer)
+      return "Nie zapisano wcześniejszych zmian. Spróbuj ponownie po ich zapisaniu.";
+    if (!answer.ok) return answer.message;
+    const { draftId } = answer.data;
+    if (draftId === draft.id) router.refresh();
+    else router.replace(`/admin-panel/drafts/${draftId}?stage=basics`);
+    showToast(
+      target.kind === "product"
+        ? "Wersja robocza jest teraz nowym kolorem modelu."
+        : "Kolory i zdjęcia przeszły do wersji roboczej.",
+      "success",
+    );
+    return null;
+  };
+
   /** Reads the model again, so nothing of the correction is left. */
   const leaveFix = () => {
     const url = new URL(window.location.href);
@@ -277,6 +298,7 @@ export default function DraftCard({
         flush={card.flush}
         run={card.run}
         actions={actions}
+        joinModel={joinModel}
         updatePhotos={card.updatePhotos}
         setHint={setStageHint}
         openStage={openStage}
@@ -309,7 +331,7 @@ export default function DraftCard({
             <h1 className="text-xl font-medium">
               {STAGE_LABELS[stage]}{" "}
               <span className="text-base text-muted-foreground">
-                {modelName(draft)}
+                {draftName(draft)}
               </span>
             </h1>
             {!only &&
@@ -318,7 +340,7 @@ export default function DraftCard({
               identityScope(draft) !== "none" && (
                 <Button
                   variant="ghost"
-                  aria-label="Zmień markę, kod i kolory"
+                  aria-label="Zmień kolory"
                   onClick={() => setIsRenaming(true)}
                 >
                   <Pencil aria-hidden /> Zmień

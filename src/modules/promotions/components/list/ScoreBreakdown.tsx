@@ -11,13 +11,11 @@ export default function ScoreBreakdown({
   id,
   model,
   shown,
-  proposed,
   onCollapse,
 }: {
   id: string;
   model: ColourModel;
   shown: RowOffer[];
-  proposed: boolean;
   onCollapse: () => void;
 }) {
   const { colour, scored } = model;
@@ -31,9 +29,7 @@ export default function ScoreBreakdown({
       ...(score.unmet.length > 0
         ? [`Nie spełnia warunków: ${score.unmet.join("; ")}`]
         : []),
-      ...(score.waiting && !(score.waiting.reason === "overdue" && proposed)
-        ? [score.waiting.text]
-        : []),
+      ...(score.waiting ? [score.waiting.text] : []),
     ];
     return texts.map((text) => ({ size: offer.size, text }));
   });

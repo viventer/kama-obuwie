@@ -114,28 +114,22 @@ export function afterRead(
   return withProposals(touched, proposals);
 }
 
-/**
- * The checkbox, the photo and the name of a colour. `fallbackSize` is the size to choose when the colour has none
- * remembered that can still be chosen.
- */
+/** Recheck availability before selecting the displayed sizes. */
 export function toggled(
   choices: Choices,
   colour: PromotionColour,
   states: OfferStates | undefined,
-  fallbackSize: string | undefined,
+  shownSizes: string[],
 ): Choices {
   const choice = choices.get(colour.id);
   if (choice && chosenOffers(colour, choice, states).length > 0) {
     return set(choices, colour.id, { ...choice, checked: false, auto: false });
   }
   const free = selectableOffers(colour, states).map((o) => o.size);
-  const remembered = choice?.sizes.filter((size) => free.includes(size)) ?? [];
-  const sizes =
-    remembered.length > 0
-      ? remembered
-      : fallbackSize && free.includes(fallbackSize)
-        ? [fallbackSize]
-        : [];
+  const available = shownSizes.filter((size) => free.includes(size));
+  // Several failed actions can be shown at once. Only restore multiple sizes explicitly chosen together.
+  const remembered = choice?.sizes.filter((size) => available.includes(size));
+  const sizes = remembered?.length ? remembered : available.slice(0, 1);
   if (sizes.length === 0) return choices;
   return set(choices, colour.id, {
     sizes,

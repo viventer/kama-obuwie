@@ -15,8 +15,12 @@ Dwa niezależne kroki: **warunki obowiązkowe** decydują, czy ofertę wolno zap
 ### 2.1. Warunki obowiązkowe (poza oceną)
 
 1. Oferta jest aktywna i ma dostępne pary.
-2. W kolorze są dostępne co najmniej 3 rozmiary i przynajmniej jeden sąsiedni. Sąsiada bierzemy z listy rozmiarów modelu, bo są też rozmiary podwójne (34-35).
+2. W kolorze są dostępne co najmniej 3 rozmiary. Liczymy rozmiary z aktywną ofertą i zapasem. Sąsiedztwo wyznacza pełna rozmiarówka modelu, także przy rozmiarach podwójnych.
+   - Przy 3 dostępnych wolno zaproponować tylko środkowy z trzech kolejnych rozmiarów.
+   - Przy 4 dostępnych rozmiar musi należeć do grupy co najmniej trzech kolejnych dostępnych rozmiarów. Dopuszczamy też skrajne z tej grupy.
+   - Od 5 dostępnych wystarczy jeden bezpośredni sąsiad.
 3. Jeśli ostatnie wyróżnienie koloru nic nie sprzedało, minęło co najmniej **7 dni** od jego końca. Kolor, który sprzedał się w trakcie wyróżnienia, może wrócić od razu.
+4. Drugie wyróżnienie w kolorze wymaga co najmniej 5 dostępnych rozmiarów (wliczamy wyróżniony, jeśli nadal jest dostępny). Między kandydatem a wyróżnionym muszą być co najmniej dwie pozycje w pełnej rozmiarówce, także wyprzedane. Przy co najmniej dwóch trwających wyróżnieniach nie proponujemy kolejnego.
 
 Oczywisty warunek techniczny: ta sama oferta nie może być już wyróżniona. Ręcznie można wyróżnić każdą aktywną ofertę, panel pokazuje wtedy niespełniony warunek.
 
@@ -31,14 +35,14 @@ Wagi 1–5 ocenił użytkownik, punkty są do nich proporcjonalne i sumują się
 | W kolorze nie trwa inne wyróżnienie | 4 | 12 | trwa → 0 |
 | Sezon | 4 | 12 | §2.3 |
 | Zamówienia całego koloru, 30 dni | 3 | 9 | 1 → 3, 3 → 5,4, 5 → 6,4. Przenosi sprzedaż 38 na 39, gdy 38 się wyprzedał |
-| Dostępne pary | 3 | 9 | 1 → 0, 3 → 3,6, 6 i więcej → 9 |
+| Dostępne pary | 3 | 9 | 1 → 3, 2 → 6, od 3 → 9 |
 | Oba sąsiednie rozmiary dostępne | 3 | 9 | tak albo nie, skrajny rozmiar: 0 |
 | Konwersja koloru | 3 | 9 | komplet od 3%. Wygładzona: doliczamy 100 wizyt z konwersją 1,5%, żeby mała liczba wizyt nie zawyżała |
-| Wizyty | 2 | 6 | 60 → 3, 120 → 4 |
-| Ulubione | 1 | 3 | 4 → 1,5, 9 → 2,1 |
+| Wizyty | 2 | 6 | 0–2 → 0, 3–7 → 1, 8–14 → 2, 15–25 → 3, 26–40 → 4, 41–70 → 5, od 71 → 6 |
+| Ulubione | 1 | 3 | bieżąca liczba obserwujących ofertę. 0 → 0, 1–2 → 1, 3–5 → 2, od 6 → 3 |
 | **Razem** | **33** | **100** | |
 
-**Nowe** (kolor nigdy niewyróżniony) nie mają efektu wyróżnienia, więc jego 15 punktów rozkłada się proporcjonalnie na resztę (× 100/85). Ich ocen nie porównujemy z ocenami sprawdzonych: to osobne listy.
+**Nowe** (kolory z ostatnich 7 dni bez historii wyróżnień) nie mają efektu wyróżnienia, więc jego 15 punktów rozkłada się proporcjonalnie na resztę (× 100/85). Ich ocen nie porównujemy z ocenami sprawdzonych: to osobne listy.
 
 Liczba par nie zmienia punktów za zamówienia. Rozmiar z 3 zamówieniami i ostatnią parą wygrywa więc z rozmiarem bez zamówień i z 6 parami. Ryzyko: po sprzedaży tej pary opłacone wyróżnienie nie działa.
 
@@ -48,48 +52,52 @@ Punkty i progi są w konfiguracji. Przykładowe oferty i skrypt: [ocena/ocena.mt
 
 Źródło: [arkusz popularności kategorii](ocena/popularnosc-kategorii.csv) (39 kategorii, 12 miesięcy). Wartości w nim są liczone względem szczytu danej kategorii, więc nie można ich porównywać wprost: w grudniu dziecięce klapki mają 30, a buty zimowe 23.
 
-**Wskaźnik = popularność na najbliższe 10 dni / średnia roczna kategorii.** 1 to przeciętny miesiąc, powyżej 1 kategoria jest w sezonie. Bez progu: punkty rosną równomiernie, komplet przy wskaźniku 2.
+**Wskaźnik = średnia popularność z 10 dni od dnia oceny włącznie / średnia z 12 miesięcy kategorii.** Każdy dzień ma wartość swojego miesiąca. Sprawdzamy kolejno poniższe warunki bez zaokrąglania i bierzemy pierwszy spełniony.
 
-| Wskaźnik | Część punktów za sezon | Przykłady z grudnia |
-|---|---|---|
-| 0,2 | 10% | damskie sandały i trampki |
-| 0,5 | 25% | klapki dziecięce, damskie klapki casual |
-| 0,7 | 35% | męskie półbuty i sportowe |
-| 1 | 50% | (przeciętny miesiąc) |
-| 1,2 | 60% | trekkingowe męskie, zimowe dziecięce |
-| 1,6 | 80% | damskie botki i kozaki |
-| 2 i więcej | 100% | kapcie damskie i męskie, zimowe męskie |
+| Warunek | Punkty bazowe |
+|---|---:|
+| Średnia z 10 dni osiąga co najmniej 80% najlepszego miesiąca | 12 |
+| Wskaźnik od 1,15 | 9 |
+| Wskaźnik od 0,60 | 6 |
+| Wskaźnik od 0,20 | 3 |
+| Wskaźnik poniżej 0,20 | 0 |
 
-Sandały, które niespodziewanie się sprzedają, nadrabiają punktami za zamówienia. Te bez świeżej sprzedaży zostają nisko.
+Przykład dla balerin dziecięcych 18 grudnia 2026 r. Średnia z 10 dni wynosi 23, a średnia roczna 446/12. Wskaźnik 0,619 daje 6 pkt. Próg oczekiwania nowych kolorów pozostaje równy 0,30 (§2.5).
 
-Arkusz jest w kodzie jako dane, z mapą naszych kategorii. Nie ma ekranu do jego edycji. Kategorie spoza arkusza (np. damskie śniegowce, trekkingowe, halówki) przypisujemy do podobnej. Kategoria bez przypisania dostaje 1 i ostrzeżenie. F6 ma osobną tabelę sezonów, jej wartości domyślne można wyliczyć z tego arkusza.
+Arkusz jest w kodzie jako dane, z mapą naszych kategorii. Nie ma ekranu do jego edycji. Kategorie spoza arkusza (np. damskie śniegowce, trekkingowe, halówki) przypisujemy do podobnej. Kategoria bez przypisania dostaje 6 pkt bazowych i ostrzeżenie. F6 ma osobną tabelę sezonów, jej wartości domyślne można wyliczyć z tego arkusza.
 
 ### 2.4. Z ocen do propozycji
 
 1. Domyślnie do **20 propozycji**. Osoba wyróżniająca wybiera z nich, ile chce.
 2. **Najpierw nowe**, do 60% miejsc (12 z 20). Pozostałe miejsca zajmują sprawdzone. Miejsca niewykorzystane przez nowe przechodzą na sprawdzone, odwrotnie nie.
-3. W każdej grupie od najwyższej oceny. Wyjątek: nowe czekające ponad 14 dni wchodzą przed pozostałymi nowymi (§2.5).
+3. W każdej grupie od najwyższej oceny.
 4. W każdej grupie **osobno** najpierw kolor z modelu, którego w tej grupie jeszcze nie ma, potem pozostałe kolory. Nowy kolor nie blokuje więc sprawdzonego z tego samego modelu. Kolory jednego modelu dostają w miarę możliwości różne rozmiary, także między grupami.
 5. Sprawdzone z oceną poniżej **45** nie są proponowane, nawet gdy zostają wolne miejsca. Próg wstępny, do sprawdzenia na prawdziwych danych.
 
-### 2.5. Nowe nie mogą przepaść
+### 2.5. Nowe kolory
 
-Kolor przestaje być nowy dopiero po pierwszym wyróżnieniu, nie po 7 dniach. Nowych nie odrzucamy za niską ocenę. Czeka tylko kolor **bez zamówień i ze wskaźnikiem sezonu poniżej 0,3**, a odblokowuje go pierwsze zamówienie albo początek sezonu.
+Nowy jest kolor bez historii wyróżnień dodany w systemie dzisiaj lub w ciągu 6 poprzednich dni kalendarzowych według czasu w Polsce. Data dodania to pierwszy dzień. Brak daty lub data przyszła wykluczają status nowego. Etykieta, ocena i propozycje korzystają z tej samej daty.
 
-Oczekujący są w pozostałych ofertach z powodem w wierszu (jak w makiecie D). Kolor w sezonie, który czeka ponad 30 dni, dostaje ostrzeżenie w tym samym miejscu.
+Nowych nie odrzucamy za niską ocenę. Kolor bez zamówień ze wskaźnikiem sezonu poniżej 0,3 czeka w pozostałych ofertach z powodem w wierszu. Odblokowuje go pierwsze zamówienie lub początek sezonu. Od ósmego dnia lub po pierwszym wyróżnieniu kolor podlega zwykłym zasadom, w tym progowi 45 pkt. Bez historii dostaje 0 pkt za efekt wyróżnienia.
 
 ## 3. Zakładka
 
 Oferty → Wyróżnienia. Zasady przepływu i zakres makiet: [mockup-plan.md](mockup-plan.md).
 
-- Jedna strona: u góry do 20 zaznaczonych propozycji (§2.4), najpierw „Nowe”, potem „Sprawdzone”. Niżej wszystkie pozostałe aktywne oferty.
+- Jedna strona: u góry do 20 zaznaczonych propozycji (§2.4), najpierw „Nowe”, potem „Sprawdzone”. Niżej pozostałe aktywne oferty według filtrów.
 - Jeden wiersz to kolor z wybraną ofertą i wszystkimi rozmiarami obok. Statystyki oferty są najważniejsze i widoczne bez klikania. Ocena 1–100 jest zawsze widoczna, a jej rozbicie na kryteria i niespełnione warunki po kliknięciu.
+- W obu tabelach pod kolorem widać SKU wariantu zamiast kategorii. Przycisk kopiuje sam kod bez zmiany zaznaczenia i kosztu. Przy braku SKU lub w starszym zapisie widać „—” bez przycisku.
+- Kolumna „Rozmiary koloru” poszerza się kosztem nazwy produktu zależnie od liczby i długości oznaczeń. Rozmiary podwójne (np. 35-36) pozostają oddzielone od sąsiednich. Gdy zabraknie miejsca, przewijają się tylko rozmiary z wartościami, a etykiety wierszy pozostają widoczne.
 - Nad całą listą: pole „Minimum zamówień oferty” i „Pokaż najpierw” proponowane albo wybrane. Gdy filtr ukrywa wybrane oferty, widać ile.
 - Pozostałe oferty: domyślnie od najnowszych, sortowanie także po ocenie i statystykach, oznaczenia „ma zamówienie” i „nowy, bez wyróżnień”.
+- Przy nagłówku „Pozostałe oferty” jest przełącznik „Pokaż oferty niespełniające warunków”, po otwarciu strony wyłączony. Wtedy kolor musi mieć przynajmniej jeden wolny rozmiar spełniający jednocześnie §2.1 i minimum zamówień. Taki rozmiar reprezentuje kolor przy sortowaniu i domyślnym wyborze. Siatka nadal pokazuje wszystkie rozmiary. Niski wynik i oczekiwanie na sezon nie ukrywają koloru.
+- Przełącznik nie ukrywa zaznaczonych kolorów i nie zmienia wyboru ani kosztu. Po odznaczeniu kolor znów podlega filtrowi. Włączenie przełącznika przywraca pozostałe kolory. Minimum zamówień nadal działa niezależnie w obu tabelach.
 - Ocena to podpowiedź. Decyduje osoba, która dobiera oferty: może odznaczyć każdą propozycję i dodać każdą aktywną ofertę.
 - Odznaczenie dotyczy tylko bieżącej sesji. Punktów nie edytuje się w panelu.
 - Włączenie zaznaczonych po potwierdzeniu kosztu. W oknie potwierdzenia można usunąć pojedynczą ofertę.
 - Włączanie to akcja w tle według [AGENTS.md](../../AGENTS.md) §6: można wyjść ze strony, wynik jest dla każdej oferty osobno.
+
+Odświeżanie zapisuje opcjonalne pole `sku` koloru w `promotionSnapshots` z `offer.SKU` już odczytanego przez `getOffers`. Nie wymaga migracji ani kolejnego pobrania ofert. Kategoria pozostaje do punktacji i opisu akcji w tle.
 
 ## 4. Dane z API Allegro (sprawdzone 2026-12-11)
 
@@ -110,13 +118,10 @@ Konwersja służy do porównań, nie jako wartość bezwzględna: wizyty sumowan
 
 ## 5. Włączanie i wygaśnięcie po 10 dniach
 
-Da się przez API, bez czekania:
-
-1. `POST /sale/offers/{offerId}/promo-options-modification`: `CHANGE`, `BASE`, `emphasized10d`.
-2. Zaraz potem ten sam zasób: `REMOVE_WITH_END_OF_CYCLE`, `BASE`, `emphasized10d`.
-3. Kontrola odpowiedzi: `validTo` ustawione, `nextCycleDate` puste.
-
-To dwa osobne żądania. Gdy drugie się nie uda, wyróżnienie odnowi się płatnie. Dlatego jest ponawiane, a oferta bez potwierdzonego wygaśnięcia dostaje czerwone ostrzeżenie. Codzienne zadanie sprawdza wszystkie wyróżnienia włączone z panelu.
+1. Panel wysyła płatne `CHANGE` dla pakietu `BASE`, `emphasized10d`.
+2. Po 90 sekundach odczytuje `GET /sale/offers/{offerId}/promo-options`. Dopiero aktywny `basePackage.id = emphasized10d` pozwala wyłączyć odnowienie. Pakiet oczekujący nie wystarcza.
+3. Jeżeli wygaśnięcie nie jest już potwierdzone, panel wysyła `REMOVE_WITH_END_OF_CYCLE` i ponownie odczytuje stan. Ponawia wyłączenie tylko po błędzie żądania, jeśli odczyt nadal pokazuje aktywny pakiet z datą kolejnego cyklu.
+4. Sukces wymaga aktywnego pakietu, ustawionego `validTo`, pustego `nextCycleDate` i braku oczekującego pakietu podstawowego. Aktywny pakiet bez potwierdzenia wygaśnięcia daje ostrzeżenie. Brak potwierdzenia aktywnego pakietu po przyjęciu `CHANGE` lub po wyłączeniu odnowienia wymaga sprawdzenia oferty i rozliczeń. Panel nie zapisuje wtedy sukcesu ani kosztu i nie ponawia automatycznie zakupu.
 
 Gdy Allegro nie odpowie na pierwsze żądanie, przed powtórzeniem sprawdzamy `promo-options`: wyróżnienie mogło się włączyć mimo braku odpowiedzi.
 
@@ -149,8 +154,6 @@ Test na prawdziwych danych jest po wdrożeniu, bo agenci nie mają dostępu do p
 
 Wspólny moduł akcji w tle i zakładkę „Akcje w tle” daje F9. F7 dostarcza tylko swoją operację, sprawdzenie i teksty.
 
-**Przy wdrożeniu:** starsze kolory, nigdy niewyróżnione, zapchałyby kolejkę nowych. Na start wchodzą do niej tylko wystawione w ostatnich 30 dniach, a starsze trafiają do sprawdzonych bez punktów za efekt wyróżnienia.
-
 ### Kryteria akceptacji
 
 - [ ] Oferta niespełniająca §2.1 nigdy nie trafia do propozycji.
@@ -158,8 +161,8 @@ Wspólny moduł akcji w tle i zakładkę „Akcje w tle” daje F9. F7 dostarcza
 - [ ] Maksima punktów sumują się do 100.
 - [ ] Ocena każdej oferty daje się rozpisać na punkty za kryteria i jest powtarzalna.
 - [ ] Dwa kolory jednego modelu nie dostają tego samego rozmiaru, jeśli jest inny spełniający zasady.
-- [ ] Nowe są pierwsze i zajmują do 60% miejsc, a czekające ponad 14 dni wyprzedzają pozostałe nowe.
-- [ ] Nowy kolor w sezonie, spełniający warunki, jest proponowany albo ma ostrzeżenie po 30 dniach.
+- [ ] Nowe są pierwsze i zajmują do 60% miejsc.
+- [ ] Kolor bez wyróżnień jest nowy do siódmego dnia włącznie. Od ósmego obowiązuje próg 45 pkt.
 - [ ] Każde wyróżnienie włączone z panelu ma potwierdzone wygaśnięcie albo widoczne ostrzeżenie.
 - [ ] Nic nie jest włączane bez potwierdzenia. Podwójne kliknięcie nie wysyła dwóch żądań.
 - [ ] Kolor bez sprzedaży w ostatnim wyróżnieniu wraca do propozycji dopiero po 7 dniach od jego końca, a ze sprzedażą od razu.
@@ -219,6 +222,9 @@ Brak otwartych pytań przed kodem. Decyzje techniczne do potwierdzenia przy star
 | 2026-12-16 | Konwersja to zamówienia / wizyty, nie sztuki |
 | 2026-12-16 | Po przeładowaniu strony propozycje są znowu zaznaczone |
 | 2026-12-16 | Ostrzeżenie o odnowieniu włączonym poza panelem ma link do Sales Center |
+| 2026-12-18 | Filtr warunków obowiązkowych tylko w pozostałych ofertach, zaznaczone kolory pozostają widoczne |
+| 2026-12-18 | Nowość trwa do 7 dni, bez pierwszeństwa po 14 dniach i ostrzeżenia po 30 dniach |
+| 2026-12-18 | Nowe progi zapasu, sezonu, wizyt i ulubionych. Warunki sąsiedztwa zależą od dostępności. Drugie wyróżnienie wymaga odstępu, trzeciego nie proponujemy. [Przykłady i analiza](ocena/ustalenia-punktacji.md) |
 
 ## 12. Źródła
 

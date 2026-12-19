@@ -10,6 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/admin/ui/popover";
+import { draftName } from "@/modules/drafts/modelKey";
 import { CARD_STAGES, type CardStage } from "@/modules/drafts/schemas";
 import {
   STAGE_LABELS,
@@ -21,7 +22,6 @@ import { closeModels, openModel, useOpenModels } from "./openModels";
 import StageMark from "./StageMark";
 import {
   type Mark,
-  modelName,
   modelNote,
   openStages,
   plural,
@@ -148,7 +148,7 @@ export default function OpenModels({
                 className="flex items-center gap-2 rounded-xs p-1 text-sm hover:bg-foreground/15"
               >
                 <Thumb url={thumbUrl} />
-                {modelName(draft)}
+                {draftName(draft)}
               </Link>
             ))}
           </PopoverContent>
@@ -181,7 +181,7 @@ function ModelHead({
     <>
       <Thumb url={thumbUrl} />
       <span className="min-w-0">
-        <b className="block truncate">{modelName(draft)}</b>
+        <b className="block truncate">{draftName(draft)}</b>
         <span className="block truncate text-xs text-muted-foreground">
           {modelNote(draft, publication)}
         </span>
@@ -208,7 +208,7 @@ function ModelHead({
           variant="ghost"
           size="icon-sm"
           className="size-8"
-          aria-label={`Zamknij kartę ${modelName(draft)}`}
+          aria-label={`Zamknij kartę ${draftName(draft)}`}
           title="Zamknij kartę"
           onClick={onClose}
         >
@@ -317,7 +317,7 @@ function StageDots({ model }: { model: Model }) {
           <Link
             key={stage}
             href={draftHref(model.draft.id, stage)}
-            aria-label={`${modelName(model.draft)}, ${label}`}
+            aria-label={`${draftName(model.draft)}, ${label}`}
             title={label}
             className="inline-flex size-8 items-center justify-center rounded-xs hover:bg-foreground/15"
           >

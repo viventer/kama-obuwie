@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { Button } from "@/components/admin/ui/button";
+import { draftName } from "@/modules/drafts/modelKey";
 import type { DraftListItem } from "@/modules/drafts/types";
 import { nextOpenModel, useOpenModels } from "../card/openModels";
-import { modelName } from "../card/summaries";
 
 const LIST = "/admin-panel/drafts";
 
@@ -21,7 +21,7 @@ export default function NextModel({
     <Button asChild variant="outline">
       {next ? (
         <Link href={`${LIST}/${next.draft.id}`}>
-          Następny: {modelName(next.draft)}
+          Następny: {draftName(next.draft)}
         </Link>
       ) : (
         <Link href={LIST}>Wróć do listy</Link>

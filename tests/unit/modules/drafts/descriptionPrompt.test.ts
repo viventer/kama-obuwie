@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type {
   SpecificationInput,
   TextInput,
@@ -11,6 +11,7 @@ import {
   salesTask,
   specificationTask,
 } from "@/modules/drafts/server/descriptionTasks";
+import { buildTaskMessage } from "@/server/ai/task";
 import { expectPromptSnapshot } from "../../../support/aiPrompts";
 
 const INPUT: TextInput = {
@@ -64,5 +65,11 @@ describe("AI descriptions", () => {
       answered,
       images,
     });
+  });
+
+  it("has no brand line when the brand is empty", () => {
+    const { prompt } = buildTaskMessage(salesTask, { ...INPUT, brand: "" });
+    expect(prompt).not.toContain("Marka:");
+    expect(prompt).toContain("Kategoria: botki damskie");
   });
 });

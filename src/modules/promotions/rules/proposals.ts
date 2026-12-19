@@ -1,23 +1,16 @@
 import type { PromotionColour } from "../schemas";
-import {
-  MIN_PROVEN_SCORE,
-  NEW_PRIORITY_AFTER_DAYS,
-  NEW_SHARE,
-  PROPOSAL_COUNT,
-} from "./config";
+import { MIN_PROVEN_SCORE, NEW_SHARE, PROPOSAL_COUNT } from "./config";
 import { colourFacts, type OfferScore, scoreColour } from "./score";
 
 /** One colour that may be proposed: its eligible sizes, best first, and what decides its place in the queue. */
 type Candidate = {
   colour: PromotionColour;
   offers: { offerId: string; size: string; score: OfferScore }[];
-  priority: boolean;
 };
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 const byQueue = (a: Candidate, b: Candidate): number =>
-  Number(b.priority) - Number(a.priority) ||
   b.offers[0].score.score - a.offers[0].score.score ||
   compare(a.colour.createdOn ?? "", b.colour.createdOn ?? "") ||
   compare(a.colour.id, b.colour.id);
@@ -50,11 +43,7 @@ export const pickProposals = (
       // The sort is stable, so equal scores keep the order of the size run.
       .sort((a, b) => b.score.score - a.score.score);
     if (offers.length === 0) continue;
-    const priority =
-      facts.isNew &&
-      facts.daysSinceCreated !== null &&
-      facts.daysSinceCreated > NEW_PRIORITY_AFTER_DAYS;
-    (facts.isNew ? fresh : proven).push({ colour, offers, priority });
+    (facts.isNew ? fresh : proven).push({ colour, offers });
   }
 
   const picked: {

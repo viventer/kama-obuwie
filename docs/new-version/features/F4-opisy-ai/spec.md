@@ -305,7 +305,7 @@ Serwer nie dodaje do wejścia kodu producenta, cen, stanów ani kolorów modelu.
 - [ ] K14. Bez kategorii i przy specyfikacji bez parametrów akcja odmawia z tekstem z §4 i nie woła modelu.
 - [ ] K15. Osoba, która nie edytuje modelu, nie może generować ani przyjąć, także wysyłając żądanie wprost na serwer.
 - [ ] K16. Przy błędzie, limicie osoby i limicie firmy tekst da się wpisać ręcznie i kliknąć „Gotowe”. Nieprzyjęta propozycja przy istniejącym tekście nie blokuje „Gotowe”.
-- [ ] K17. Do modelu idą najwyżej 2 zdjęcia pierwszego koloru, bez zdjęć AI, jako podglądy. Kod producenta, ceny i kolory modelu nie są dodawane do wejścia.
+- [ ] K17. Do modelu idą najwyżej 2 zdjęcia pierwszego koloru, bez zdjęć AI, jako podglądy. Kod producenta, ceny, kolory modelu i parametr „Marka” z wartością „bez marki” (potrzebny tylko Allegro) nie są dodawane do wejścia ani do specyfikacji.
 - [ ] K18. Nowy kolor wystawionego modelu i poprawka po publikacji nie mają AI w Opisie.
 
 **Automat i pytania (2026-12-17)**

@@ -5,6 +5,7 @@ import { archiveFiles } from "@/modules/catalog/server/service";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { variantName } from "../colors";
+import { draftName, isModelName } from "../modelKey";
 import { readDraft, readPhotos } from "./store";
 
 /**
@@ -40,7 +41,9 @@ export async function createRawPhotosArchive(
   return archiveFiles(
     entries,
     getProductDownloadName({
-      manufacturerCode: draft.manufacturerCode,
+      manufacturerCode: isModelName(draft.manufacturerCode)
+        ? draft.manufacturerCode
+        : draftName(draft),
       imagesType: "raw",
     }),
   );

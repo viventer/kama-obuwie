@@ -6,6 +6,7 @@ import {
   sectionName,
   sectionText,
 } from "./description";
+import { type ExistingModel, isModelName, otherModelsOf } from "./modelKey";
 import { changedParameters, hasValue } from "./parameters";
 import { defaultPriceOf } from "./prices";
 import {
@@ -17,6 +18,7 @@ import {
   type DraftStage,
   type DraftStock,
   type ProductDraft,
+  type ProductDraftWithId,
 } from "./schemas";
 
 /** Allegro gets "title size": at most 75 characters and at least 3 words. */
@@ -46,6 +48,9 @@ export const STAGE_LABELS: Record<CardStage, string> = {
  */
 export type StageField =
   | `photos:${string}` // color id
+  | "brand"
+  | "manufacturerCode"
+  | "existingModel" // "Dołącz" or "To osobny model" of another model with this brand and code
   | "purchasePrice"
   | "suggestedPrice"
   | "sizingTableId"
@@ -114,6 +119,11 @@ export type StageContext = {
    * never whether it is missing: a proposal is not text until a person accepts it (F4 §10).
    */
   proposedSections?: ReadonlySet<string>;
+  /**
+   * Models with the key of the draft: on the server `readOpenModels(...).existing(key)`, in the card
+   * `findExistingModels`. Absent or null: nobody checked, so nothing is said about them, and autosave never asks.
+   */
+  existingModels?: ExistingModel[] | null;
 };
 
 /** The context from what the card has read. The photos with the removed ones, the parameters of any category. */
@@ -123,6 +133,7 @@ export function stageContextOf(
     photos,
     sizingTables,
     parameters,
+    existingModels,
   }: {
     photos: Array<Pick<DraftPhoto, "state"> & { id: string }>;
     sizingTables: Array<StageContext["sizingTable"] & { id: string }>;
@@ -130,6 +141,7 @@ export function stageContextOf(
       categoryId: string;
       parameters: Array<{ name: string; required: boolean }> | null;
     } | null;
+    existingModels?: ExistingModel[] | null;
   },
 ): StageContext {
   const ofCategory =
@@ -141,6 +153,7 @@ export function stageContextOf(
     requiredParameters:
       ofCategory?.filter(({ required }) => required).map(({ name }) => name) ??
       null,
+    existingModels,
   };
 }
 
@@ -207,7 +220,7 @@ export function draftPrices({
 }
 
 type Found = Omit<StageProblem, "stage">;
-type Rule = (draft: ProductDraft, context: StageContext) => Found[];
+type Rule = (draft: ProductDraftWithId, context: StageContext) => Found[];
 
 const photosWord = (count: number): string => {
   if (count === 1) return "1 zdjęcie";
@@ -245,10 +258,26 @@ const photoProblems: Rule = (draft, { photos }) =>
     return messages.map((text) => ({ field, message: `${name}: ${text}` }));
   });
 
-const basicsProblems: Rule = (draft, { sizingTable }) => {
+const basicsProblems: Rule = (draft, { sizingTable, existingModels }) => {
   const { purchasePrice, suggestedPrice, sizingTableId, stockPerColor } =
     draft.basics;
   const found: Found[] = [];
+  // An empty brand is never a problem: a model may have none.
+  if (!isModelName(draft.manufacturerCode))
+    found.push({ field: "manufacturerCode", message: "kod producenta" });
+  // Only a draft whose brand and code can change: a new color of a model or a published one keeps those of the model.
+  const canChangeIdentity = !inheritsModel(draft) && !draft.publication;
+  if (
+    canChangeIdentity &&
+    existingModels &&
+    draft.separateModelKey !== draft.modelKey &&
+    otherModelsOf(draft, existingModels).length > 0
+  )
+    found.push({
+      field: "existingModel",
+      message:
+        "model o tym kodzie już istnieje: dołącz, zmień kod albo potwierdź osobny model",
+    });
   if (purchasePrice === null)
     found.push({ field: "purchasePrice", message: "cena zakupu" });
   if (suggestedPrice === null)
@@ -476,7 +505,7 @@ const RULES: Record<CardStage, Rule> = {
  * here on purpose: one that waits for a decision does not stop "Gotowe" (F5 §9).
  */
 export const findStageProblems = (
-  draft: ProductDraft,
+  draft: ProductDraftWithId,
   stage: CardStage,
   context: StageContext,
 ): StageProblem[] =>
@@ -484,7 +513,7 @@ export const findStageProblems = (
 
 /** "Gotowe" that still holds (spec §2, step 8): nothing is missing and the description matches the parameters. */
 export function stagesStillDone(
-  draft: ProductDraft,
+  draft: ProductDraftWithId,
   context: StageContext,
 ): DraftStage[] {
   return draft.doneStages.filter((stage) => {
@@ -502,7 +531,7 @@ export function stagesStillDone(
 
 /** Everything that stops the publication: open stages first, then what the stage Wystawienie lacks. */
 export function findPublishBlockers(
-  draft: ProductDraft,
+  draft: ProductDraftWithId,
   context: StageContext,
 ): StageProblem[] {
   const done = stagesStillDone(draft, context);
@@ -550,7 +579,9 @@ function isStarted(draft: ProductDraft, stage: DraftStage): boolean {
       return true;
     case "basics":
       return Boolean(
-        basics.purchasePrice !== null ||
+        draft.brand.trim() ||
+          draft.manufacturerCode.trim() ||
+          basics.purchasePrice !== null ||
           basics.suggestedPrice !== null ||
           basics.sizingTableId,
       );

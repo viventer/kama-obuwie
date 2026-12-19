@@ -21,6 +21,8 @@ export type ColourModel = {
   colour: PromotionColour;
   /** Sizes with an active offer, in the order of the sizes. Never empty: colours without one are not listed. */
   scored: ScoredOffer[];
+  /** Only for filtered rows. Keep all sizes in scored for the grid and manual selection. */
+  eligible?: ScoredOffer[];
   /** Never highlighted and in the queue of new colours. */
   isNew: boolean;
 };
@@ -37,7 +39,7 @@ export function buildModels(
       score,
     }));
     if (scored.length === 0) continue;
-    models.push({ colour, scored, isNew: isNewColour(colour) });
+    models.push({ colour, scored, isNew: isNewColour(colour, date) });
   }
   return models;
 }
@@ -91,6 +93,35 @@ const isFree = (
   return !isBusy(state) && !isHighlighted(offer, state);
 };
 
+export function filterRemaining(
+  models: ColourModel[],
+  minimum: number,
+  states: OfferStates,
+  showUnmet: boolean,
+): ColourModel[] {
+  return models
+    .filter((model) => meetsMinimum(model, minimum))
+    .map((model) => {
+      if (showUnmet) return model;
+      const eligible = model.scored.filter(
+        ({ offer, score }) =>
+          offer.orders >= minimum &&
+          score.unmet.length === 0 &&
+          isFree(offer, states),
+      );
+      return { ...model, eligible };
+    });
+}
+
+export function visibleRemaining(
+  models: ColourModel[],
+  chosen: ReadonlySet<string>,
+) {
+  return models.filter(
+    (model) => model.eligible?.length !== 0 || chosen.has(model.colour.id),
+  );
+}
+
 /**
  * The offer that stands for a colour nobody has chosen from: the best by the sorted field, then by the score. Offers
  * that can still be chosen and meet the minimum come first.
@@ -102,7 +133,11 @@ export function bestOffer(
   field: SortField,
 ): ScoredOffer {
   const free = model.scored.filter((s) => isFree(s.offer, states));
-  const pool = free.length > 0 ? free : model.scored;
+  const pool = model.eligible?.length
+    ? model.eligible
+    : free.length > 0
+      ? free
+      : model.scored;
   const meeting = pool.filter((s) => s.offer.orders >= minimum);
   const value = offerValue[field] ?? offerValue.score;
   return [...(meeting.length > 0 ? meeting : pool)].sort(
@@ -156,8 +191,8 @@ export type RowView = {
   chosen: ReadonlySet<string>;
   /** Every shown offer is highlighted or busy, so the colour cannot be chosen from this row. */
   blocked: boolean;
-  /** The size that a click on the checkbox chooses when nothing is remembered. */
-  fallbackSize: string | undefined;
+  /** The checkbox must select exactly the sizes shown, even after a filter change. */
+  shownSizes: string[];
 };
 
 /** Which sizes the row shows and which are chosen. Mirrors the rules of the mockup: chosen, remembered, proposed, in action, best. */
@@ -184,20 +219,27 @@ export function rowView(
   );
   const free = new Set(selectableOffers(colour, states).map((o) => o.size));
 
+  const eligible = model.eligible;
+  const candidates = eligible
+    ? all.filter((s) =>
+        eligible.some((item) => item.offer.offerId === s.offer.offerId),
+      )
+    : all;
   let shown = all.filter((s) => chosenIds.has(s.offer.offerId));
   if (shown.length === 0 && choice) {
-    shown = all.filter(
+    shown = candidates.filter(
       (s) => choice.sizes.includes(s.offer.size) && free.has(s.offer.size),
     );
   }
   if (shown.length === 0 && proposedSize !== undefined) {
-    shown = all.filter(
+    shown = candidates.filter(
       (s) => s.offer.size === proposedSize && s.mark === "free",
     );
   }
-  if (shown.length === 0) shown = all.filter((s) => s.state !== undefined);
+  if (shown.length === 0)
+    shown = candidates.filter((s) => s.state !== undefined);
   if (shown.length === 0 && choice) {
-    shown = all.filter((s) => choice.sizes.includes(s.offer.size));
+    shown = candidates.filter((s) => choice.sizes.includes(s.offer.size));
   }
   if (shown.length === 0) {
     const best = bestSize().offer.offerId;
@@ -210,17 +252,17 @@ export function rowView(
     all,
     chosen: chosenIds,
     blocked: shown.every((s) => s.mark !== "free"),
-    fallbackSize: shown.find((s) => s.mark === "free")?.offer.size,
+    shownSizes: shown.filter((s) => s.mark === "free").map((s) => s.offer.size),
   };
 }
 
 /** "Nie spełnia warunków: …" and the wait of a new colour, ready to show. Highlighted and busy sizes show their state. */
-export function reasons(offer: RowOffer, proposed: boolean): string[] {
+export function reasons(offer: RowOffer): string[] {
   if (offer.mark !== "free") return [];
   const { unmet, waiting } = offer.score;
   const texts: string[] = [];
   if (unmet.length > 0) texts.push(`Nie spełnia warunków: ${unmet.join("; ")}`);
-  if (waiting && !(waiting.reason === "overdue" && proposed)) {
+  if (waiting) {
     texts.push(waiting.text);
   }
   return texts;

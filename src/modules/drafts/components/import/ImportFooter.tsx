@@ -170,8 +170,8 @@ function SelectionBar({
     setMoving(false);
     onClear();
   };
-  const colors = state.cards.flatMap((card) =>
-    card.groups.map((group) => ({ card, group })),
+  const colors = state.cards.flatMap((card, cardIndex) =>
+    card.groups.map((group) => ({ cardIndex, group })),
   );
 
   return (
@@ -189,7 +189,7 @@ function SelectionBar({
             side="top"
             className="max-h-80 w-72 overflow-y-auto p-1"
           >
-            {colors.map(({ card, group }, index) => (
+            {colors.map(({ cardIndex, group }) => (
               <button
                 key={group.id}
                 type="button"
@@ -203,9 +203,7 @@ function SelectionBar({
                   />
                 </span>
                 <span>
-                  {card.manufacturerCode
-                    ? `${card.brand} ${card.manufacturerCode}`
-                    : `Grupa ${index + 1}`}
+                  Model {cardIndex + 1}
                   <br />
                   <span className="text-xs text-muted-foreground">
                     {colorLabel(group) || "bez koloru"},{" "}

@@ -20,8 +20,8 @@ export type Selection = {
   /** What the person did with each colour, for the rows. The rows show `selected` and nothing else as chosen. */
   choices: Choices;
   remove(offerIds: string[]): void;
-  /** The checkbox, the photo and the name. `fallbackSize`: the size to choose when none is remembered. */
-  toggleColour(colour: PromotionColour, fallbackSize: string | undefined): void;
+  /** The checkbox, the photo and the name select the displayed sizes. */
+  toggleColour(colour: PromotionColour, shownSizes: string[]): void;
   clickSize(colour: PromotionColour, size: string): void;
   /** `rank`: when switched off, the size with the highest rank stays. */
   setMultiple(
@@ -104,9 +104,9 @@ export function useSelection(
     setChoices((choices) => without(choices, removed));
   }, []);
   const toggleColour = useCallback(
-    (colour: PromotionColour, fallbackSize: string | undefined) =>
+    (colour: PromotionColour, shownSizes: string[]) =>
       setChoices((choices) =>
-        toggled(choices, colour, latest.current.offerStates, fallbackSize),
+        toggled(choices, colour, latest.current.offerStates, shownSizes),
       ),
     [],
   );

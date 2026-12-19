@@ -130,7 +130,10 @@ async function requireComplete(
     : null;
   const draft = product ? withInherited(saved, product) : saved;
   if (product) requireNewColors(draft, product);
-  const context = await readContext(actor, draft, { withParameters: true });
+  const context = await readContext(actor, draft, {
+    withParameters: true,
+    withModels: true,
+  });
   const problems = findPublishBlockers(draft, context);
   if (problems.length === 0) return draft;
   const known = product

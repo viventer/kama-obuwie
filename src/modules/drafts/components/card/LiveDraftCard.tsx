@@ -6,7 +6,9 @@ import {
   changeIdentityAction,
   discardFixAction,
   findExistingModelsAction,
+  findSimilarTitlesAction,
   getCategoryParametersAction,
+  joinModelAction,
   lockDraftAction,
   postponeColorAction,
   publishDraftAction,
@@ -33,10 +35,13 @@ const ACTIONS: DraftCardActions = {
   discardFix: discardFixAction,
   postponeColor: postponeColorAction,
   changeIdentity: changeIdentityAction,
+  joinModel: joinModelAction,
+  findExistingModels: findExistingModelsAction,
   publishDraft: publishDraftAction,
   lock: lockDraftAction,
   unlock: unlockDraftAction,
   loadParameters: getCategoryParametersAction,
+  findSimilarTitles: findSimilarTitlesAction,
 };
 
 const SERVICES: CardServices = {

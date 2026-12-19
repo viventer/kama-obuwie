@@ -49,6 +49,8 @@ export async function generateObject<Schema extends z.ZodType>(
     system: string;
     schema: Schema;
     maxOutputTokens: number;
+    /** Omitted: the default of the provider. */
+    reasoning?: "low" | "medium";
   },
 ): Promise<ObjectResult<z.output<Schema>>> {
   call = { ...call, ...devTextModel() };
@@ -72,6 +74,7 @@ export async function generateObject<Schema extends z.ZodType>(
       ],
       output: Output.object({ schema: call.schema }),
       maxOutputTokens: call.maxOutputTokens,
+      ...(call.reasoning ? { reasoning: call.reasoning } : {}),
       maxRetries: 1,
       abortSignal: call.signal,
       providerOptions: { gateway: gatewayOptions(call) },

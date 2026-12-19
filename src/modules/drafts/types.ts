@@ -15,6 +15,7 @@ import type {
 } from "@/server/background-actions/types";
 import type {
   ChangeIdentity,
+  JoinModel,
   Lock,
   PostponeColor,
   PublishDraft,
@@ -22,11 +23,13 @@ import type {
   SaveFix,
   SetStageDone,
 } from "./action-schemas";
+import type { ExistingModel } from "./modelKey";
 import type {
   DraftPhotoWithId,
   PhotoImportWithId,
   ProductDraftWithId,
 } from "./schemas";
+import type { SimilarTitles } from "./similarTitles";
 
 /** own: this person holds the lock, in this or another window. Null: nobody edits. */
 export type LockState =
@@ -34,10 +37,17 @@ export type LockState =
   | { kind: "other"; person: Person }
   | null;
 
-/** Fields the server works out. The card takes them after every save. */
+/**
+ * Fields the server works out. The card takes them after every save. `responsibleProducer`: "Gotowe" in Dane podstawowe
+ * fills an empty one.
+ */
 export type SavedDraft = Pick<
   ProductDraftWithId,
-  "revision" | "doneStages" | "colorsToCheck" | "descriptionBasis"
+  | "revision"
+  | "doneStages"
+  | "colorsToCheck"
+  | "descriptionBasis"
+  | "responsibleProducer"
 >;
 
 export type DraftPhotoView = DraftPhotoWithId & {
@@ -153,6 +163,15 @@ export type DraftCardActions = {
     input: PostponeColor,
   ): Promise<ActionResult<SavedDraft & { newDraftId: string }>>;
   changeIdentity(input: ChangeIdentity): Promise<ActionResult<SavedDraft>>;
+  /** The draft the card opens next: the target draft, or this one when it joined a product. */
+  joinModel(
+    input: JoinModel,
+  ): Promise<ActionResult<SavedDraft & { draftId: string }>>;
+  /** Models with this brand and code, for the suggestion to join in Dane podstawowe. */
+  findExistingModels(input: {
+    brand: string;
+    manufacturerCode: string;
+  }): Promise<ActionResult<ExistingModel[]>>;
   publishDraft(
     input: PublishDraft,
   ): Promise<ActionResult<SavedDraft & SavedWithWarnings>>;
@@ -161,4 +180,8 @@ export type DraftCardActions = {
   loadParameters(input: {
     categoryId: string;
   }): Promise<ActionResult<CategoryParameters>>;
+  /** Titles of similar models to copy in the stage Tytuł (F3 spec §3a). */
+  findSimilarTitles(input: {
+    draftId: string;
+  }): Promise<ActionResult<SimilarTitles>>;
 };

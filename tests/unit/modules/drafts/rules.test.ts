@@ -14,7 +14,7 @@ import {
 } from "@/modules/drafts/description";
 import { modelKey } from "@/modules/drafts/modelKey";
 import { changedParameters } from "@/modules/drafts/parameters";
-import { groupByTime } from "@/modules/drafts/photoGroups";
+import { groupShots } from "@/modules/drafts/photoGroups";
 import type { DraftSection } from "@/modules/drafts/schemas";
 import { draftPrices, titleLimit } from "@/modules/drafts/stages";
 
@@ -24,10 +24,13 @@ const color = (
   additionalColor?: string,
 ): ColorFields => ({ color: name, shade, additionalColor });
 
-describe("groupByTime", () => {
+describe("groupShots", () => {
   it("starts a group after a break longer than 3 minutes, whatever the order of the files", () => {
-    const at = (time: string) => ({ takenAt: `2026-12-16T${time}Z` });
-    const groups = groupByTime([
+    const at = (time: string) => ({
+      takenAt: `2026-12-16T${time}Z`,
+      appearance: null,
+    });
+    const groups = groupShots([
       at("10:03:00"), // exactly 3 minutes after the previous one
       at("10:00:00"),
       at("10:06:01"),
@@ -36,6 +39,26 @@ describe("groupByTime", () => {
     expect(groups).toEqual([
       [at("10:00:00"), at("10:03:00")],
       [at("10:06:01"), at("10:07:00")],
+    ]);
+  });
+
+  it("starts a group where the shoe changes, but not at a single unlike shot", () => {
+    // Every look has all its colors in one place of the histogram, so two looks have nothing in common.
+    const look = (place: number) =>
+      Array.from({ length: 128 }, (_, index) => (index === place ? 1 : 0));
+    const [white, whiteSole, navy, navySole] = [0, 1, 2, 3].map(look);
+    const shots = [white, white, whiteSole, white, navy, navySole, navy].map(
+      (appearance, index) => ({
+        name: String(index),
+        takenAt: `2026-12-17T16:11:${10 + index * 10}Z`,
+        appearance,
+      }),
+    );
+    expect(
+      groupShots(shots).map((group) => group.map(({ name }) => name)),
+    ).toEqual([
+      ["0", "1", "2", "3"],
+      ["4", "5", "6"],
     ]);
   });
 });
@@ -56,11 +79,14 @@ describe("modelKey", () => {
     expect(modelKey(brandA, codeA) === modelKey(brandB, codeB)).toBe(same);
   });
 
-  it("is null until both are filled in", () => {
-    expect([modelKey("", "90"), modelKey("Torven", " - ")]).toEqual([
-      null,
-      null,
-    ]);
+  it("needs a code, but not a brand", () => {
+    const noBrand = modelKey("", "TR-90");
+    expect([
+      modelKey("Torven", ""),
+      modelKey("Torven", " - "),
+      noBrand !== null && noBrand === modelKey("", "tr 90"),
+      noBrand === modelKey("Torven", "TR-90"),
+    ]).toEqual([null, null, true, false]);
   });
 });
 

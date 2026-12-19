@@ -31,9 +31,9 @@ export {
   approveImport,
   createImport,
   deleteImport,
-  findExistingModels,
   saveImport,
 } from "./imports";
+export { findExistingModels, joinModel } from "./join";
 export { lockDraft, unlockDraft } from "./lock";
 export {
   acceptParametersProposal,
@@ -56,6 +56,7 @@ export {
 } from "./photoTasks";
 export { closeDraft, publishDraft } from "./publish";
 export { createRawPhotosArchive } from "./rawArchive";
+export { findSimilarTitles } from "./similarTitles";
 export { acceptTitle, generateTitles } from "./titlesAi";
 export { titlesTask } from "./titlesTask";
 export {

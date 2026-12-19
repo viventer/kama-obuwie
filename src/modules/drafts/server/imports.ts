@@ -1,21 +1,14 @@
 import "server-only";
 
-import type { ProductWithId } from "@/modules/catalog/schemas";
-import {
-  getSizingTable,
-  requireProduct,
-} from "@/modules/catalog/server/queries";
-import { getOffer } from "@/modules/offers/server/queries";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import { adminDB } from "@/server/firebase";
 import type { ApproveImport, SaveImport } from "../action-schemas";
 import { initialDescription } from "../description";
-import { type ExistingModel, findImportProblems } from "../importRules";
-import { modelKey } from "../modelKey";
+import { findImportProblems } from "../importRules";
+import { isNoBrand, modelKey } from "../modelKey";
 import {
   type DraftColor,
-  type DraftOfferSettings,
   type DraftPhotoWithId,
   type ImportCard,
   type PhotoImport,
@@ -23,21 +16,15 @@ import {
   type PhotoImportWithId,
   type ProductDraftWithId,
 } from "../schemas";
-import { joinColors } from "../transitions";
 import type { ApproveImportResult } from "../types";
 import { settleCutout } from "./cutout";
-import { requireNobodyElse } from "./drafts";
 import {
-  imageOfProduct,
   lastProducerOf,
   type OpenModels,
-  readLegacyModels,
   readOpenModels,
 } from "./existingModels";
-import { inheritedFrom } from "./inherited";
 import { requireLock, userIdOf } from "./lock";
-import { requireNotPublished } from "./publicationRefusal";
-import { deleteFilesOfPhotos, withUrls } from "./storage";
+import { deleteFilesOfPhotos } from "./storage";
 import {
   draftPhotos,
   drafts,
@@ -126,9 +113,6 @@ export async function saveImport(
   return answer;
 }
 
-const keyOf = (card: ImportCard): string =>
-  modelKey(card.brand, card.manufacturerCode) ?? "";
-
 const colorsOf = (card: ImportCard): DraftColor[] =>
   card.groups.map(({ id, color, shade, additionalColor, photoIds }) => ({
     id,
@@ -139,20 +123,13 @@ const colorsOf = (card: ImportCard): DraftColor[] =>
     title: "",
   }));
 
-/** The rules the window shows, for every chosen card at once, on the models as they are in this transaction. */
-async function requireNoProblems(
-  cards: ImportCard[],
-  saved: PhotoImportWithId,
-  models: OpenModels,
-): Promise<void> {
+/** The rules the window shows, for every chosen card at once. */
+async function requireNoProblems(cards: ImportCard[]): Promise<void> {
   const photos = Object.fromEntries(await readPhotos(photoIdsOf(cards)));
   const refusals = cards.flatMap((card) => {
-    const key = keyOf(card);
-    const messages = findImportProblems(card, {
-      photos,
-      existing: key ? models.existing(key) : [],
-      cards: saved.cards,
-    }).map(({ message }) => message);
+    const messages = findImportProblems(card, { photos }).map(
+      ({ message }) => message,
+    );
     if (messages.length === 0) return [];
     const name =
       [card.brand, card.manufacturerCode].filter(Boolean).join(" ") ||
@@ -167,116 +144,38 @@ type NewDraft = Omit<
   "revision" | "lastSaveId" | "updatedAt" | "updatedBy"
 >;
 
+/** A new model. Brand and code are empty, unless the card is from an old import that has them: they come in the card. */
 const newModel = (
   card: ImportCard,
   products: OpenModels["products"],
-): NewDraft => ({
-  id: drafts().doc().id,
-  brand: card.brand.trim(),
-  manufacturerCode: card.manufacturerCode.trim(),
-  modelKey: keyOf(card),
-  colors: colorsOf(card),
-  basics: {
-    purchasePrice: null,
-    suggestedPrice: null,
-    stockPerColor: false,
-    stock: {},
-  },
-  parameters: { required: {}, optional: {} },
-  responsibleProducer: lastProducerOf(card.brand, products),
-  features: [],
-  description: initialDescription(() => crypto.randomUUID()),
-  offerSettings: {
-    // Absent: they follow the purchase price.
-    prices: {},
-    addToMerchantCenter: true,
-  },
-  doneStages: [],
-  colorsToCheck: {},
-});
-
-/** Only new colors of a published model: everything else comes from it, and the prices are its first ones (spec §3). */
-async function newColorsOf(
-  actor: Actor,
-  product: ProductWithId,
-  card: ImportCard,
-): Promise<NewDraft> {
+): NewDraft => {
+  const brand = isNoBrand(card.brand ?? "") ? "" : (card.brand?.trim() ?? "");
+  const manufacturerCode = card.manufacturerCode?.trim() ?? "";
   return {
     id: drafts().doc().id,
-    brand: product.brand ?? "",
-    manufacturerCode: product.manufacturerCode,
-    modelKey: keyOf(card),
-    addsColorTo: product.id,
+    brand,
+    manufacturerCode,
+    modelKey: modelKey(brand, manufacturerCode) ?? "",
     colors: colorsOf(card),
     basics: {
-      purchasePrice: product.purchasePrice ?? null,
-      suggestedPrice: product.suggestedPrice ?? null,
-      sizingTableId: product.sizingTableId,
+      purchasePrice: null,
+      suggestedPrice: null,
       stockPerColor: false,
       stock: {},
     },
-    ...inheritedFrom(product),
-    offerSettings: await firstOfferSettings(actor, product),
-    // Both are inherited, so nobody can click "Gotowe" there.
-    doneStages: ["parameters", "description"],
+    parameters: { required: {}, optional: {} },
+    responsibleProducer: brand ? lastProducerOf(brand, products) : undefined,
+    features: [],
+    description: initialDescription(() => crypto.randomUUID()),
+    offerSettings: {
+      // Absent: they follow the purchase price.
+      prices: {},
+      addToMerchantCenter: true,
+    },
+    doneStages: [],
     colorsToCheck: {},
   };
-}
-
-async function firstOfferSettings(
-  actor: Actor,
-  { offersIds }: ProductWithId,
-): Promise<DraftOfferSettings> {
-  const [offerId] = Object.values(offersIds ?? {});
-  // An old product has a list here.
-  const offer =
-    typeof offerId === "string" ? await getOffer(actor, offerId) : null;
-  const priceOf = (channel: "AL1" | "DTC") => {
-    const price = offer?.initialSellingPrices?.[channel] ?? "";
-    return /^\d+(\.\d{1,2})?$/.test(price) ? price : null;
-  };
-  return {
-    prices: { AL1: priceOf("AL1"), DTC: priceOf("DTC") },
-    shippingRateId: offer?.shippingRates?.AL1?.allegroId,
-    returnPolicyId: offer?.returnPolicy?.AL1,
-    impliedWarrantyId: offer?.impliedWarranty?.AL1,
-    warrantyId: offer?.warranty?.AL1,
-    addToMerchantCenter: true,
-  };
-}
-
-/** `draft` can have colors of an earlier card of the same call already. */
-async function withColorsOf(
-  actor: Actor,
-  draft: ProductDraftWithId,
-  card: ImportCard,
-): Promise<ProductDraftWithId> {
-  const { sizingTableId } = draft.basics;
-  return joinColors(draft, colorsOf(card), {
-    sizingTable: sizingTableId
-      ? await getSizingTable(actor, sizingTableId)
-      : null,
-    // Joining always takes back "Gotowe" in Zdjęcia, so nothing looks at the photos, and it changes no parameter: null
-    // keeps that stage as it is without asking Allegro in a transaction.
-    photos: {},
-    requiredParameters: null,
-  });
-}
-
-async function requireJoinable(
-  actor: Actor,
-  targets: ProductDraftWithId[],
-): Promise<void> {
-  for (const target of targets) {
-    await requireNotPublished(target, "INVALID");
-    if (target.publication)
-      throw new AppError(
-        "INVALID",
-        `${target.brand} ${target.manufacturerCode} był już wysyłany do wystawienia, więc nie można dołączyć do niego koloru. Dokończ wystawienie i dołącz kolor do wystawionego modelu.`,
-      );
-  }
-  await requireNobodyElse(actor, targets);
-}
+};
 
 /** The answer to an approval that is written already, or null when there was none with this id. */
 async function repeatedApproval(
@@ -293,18 +192,13 @@ async function repeatedApproval(
 }
 
 /**
- * Makes drafts of the chosen cards; the other ones stay in the import, and an import without cards is deleted. One
- * transaction per call: it reads the import, looks in `productDrafts` for the `modelKey` of each card and checks
- * `findImportProblems` again, so two people cannot make two drafts of one model without knowing (K6). Then it refuses
- * with INVALID, and the window asks for `findExistingModels` again.
+ * Makes a new draft of every chosen card; the other ones stay in the import, and an import without cards is deleted.
+ * One transaction per call: it reads the import and checks `findImportProblems` again. A draft has
+ * `initialDescription` and, when the card has a brand, the producer of the last model of that brand. Joining colors to
+ * an existing model is decided later, in the card.
  *
- * - no decision or "separate": a new draft, with `initialDescription` and the producer of the last model of the brand;
- * - join a draft: `joinColors`;
- * - join a product: a draft with `addsColorTo` and the data of the model (spec §3). The brand and the code keep the
- *   spelling of the model.
- *
- * Photos get `draftId` and keep `importId`. Every draft made or changed here gets `lastSaveId` = `saveId`, so a repeated
- * call, also when the import is gone already, finds them by it and gives the same answer.
+ * Photos get `draftId` and keep `importId`. Every draft made here gets `lastSaveId` = `saveId`, so a repeated call,
+ * also when the import is gone already, finds them by it and gives the same answer.
  */
 export async function approveImport(
   actor: Actor,
@@ -330,45 +224,20 @@ export async function approveImport(
           "INVALID",
           "Wybranego modelu nie ma już w imporcie. Odśwież stronę.",
         );
-      const keys = cards.map(keyOf).filter(Boolean);
-      const models = await readOpenModels(keys, transaction);
-      await requireNoProblems(cards, saved, models);
+      await requireNoProblems(cards);
+      // Only the producer of a brand needs the products.
+      const models = cards.some(({ brand }) => brand?.trim())
+        ? await readOpenModels([], transaction)
+        : { drafts: [], products: [] };
 
-      const joined = new Set(
-        cards.flatMap(({ decision }) =>
-          decision?.kind === "join" && decision.target === "draft"
-            ? [decision.id]
-            : [],
-        ),
-      );
-      const targets = models.drafts.filter(({ id }) => joined.has(id));
-      await requireJoinable(actor, targets);
-
-      const changed = new Map(targets.map((draft) => [draft.id, draft]));
       const created: ProductDraftWithId[] = [];
-      const draftIds = new Set<string>();
       const moved: Array<{ photoId: string; draftId: string }> = [];
       for (const card of cards) {
-        const { decision } = card;
-        const target =
-          decision?.kind === "join" ? changed.get(decision.id) : undefined;
-        let draft: ProductDraftWithId;
-        if (target) {
-          draft = await withColorsOf(actor, target, card);
-          changed.set(draft.id, draft);
-        } else {
-          const content =
-            decision?.kind === "join"
-              ? await newColorsOf(
-                  actor,
-                  await requireProduct(actor, decision.id),
-                  card,
-                )
-              : newModel(card, models.products);
-          draft = { ...content, ...written(actor, { revision: 0 }, saveId) };
-          created.push(draft);
-        }
-        draftIds.add(draft.id);
+        const draft = {
+          ...newModel(card, models.products),
+          ...written(actor, { revision: 0 }, saveId),
+        };
+        created.push(draft);
         for (const photoId of photoIdsOf([card]))
           moved.push({ photoId, draftId: draft.id });
       }
@@ -387,15 +256,10 @@ export async function approveImport(
 
       // Only writes from here.
       for (const draft of created) setDraft(transaction, draft);
-      for (const draft of changed.values())
-        setDraft(transaction, {
-          ...draft,
-          ...written(actor, draft, saveId),
-        });
       const updatedAt = new Date().toISOString();
       for (const { photoId, draftId } of moved)
         transaction.update(draftPhotos().doc(photoId), { draftId, updatedAt });
-      const answer = { draftIds: [...draftIds], leftPhotoIds };
+      const answer = { draftIds: created.map(({ id }) => id), leftPhotoIds };
       if (left.length === 0) {
         for (const id of leftPhotoIds)
           transaction.delete(draftPhotos().doc(id));
@@ -444,46 +308,4 @@ export async function deleteImport(
   });
   await settleCutout(actor, photos);
   await deleteFilesOfPhotos(photos.map(({ id }) => id));
-}
-
-/**
- * Models with the same `modelKey` in `productDrafts`, `products` and `legacyProducts`. Reads only the brand, the code,
- * the colors and one photo of each. Gives the product and all drafts that add colors to it, also the ones that wait.
- * Drafts whose publication made an offer are left out: their product is there.
- */
-export async function findExistingModels(
-  actor: Actor,
-  { brand, manufacturerCode }: { brand: string; manufacturerCode: string },
-): Promise<ExistingModel[]> {
-  authorize(actor, "panel.access");
-  const key = modelKey(brand, manufacturerCode);
-  if (!key) return [];
-  const [models, legacy] = await Promise.all([
-    readOpenModels([key]),
-    readLegacyModels(key),
-  ]);
-  const firstPhotoOf = (draftId: string) =>
-    models.drafts
-      .find(({ id }) => id === draftId)
-      ?.colors.flatMap(({ photoIds }) => photoIds)[0];
-  const open = models.existing(key);
-  const photos = await readPhotos(
-    open.flatMap(({ kind, id }) =>
-      kind === "draft" ? (firstPhotoOf(id) ?? []) : [],
-    ),
-  );
-  const imageOf = async ({ kind, id }: ExistingModel) => {
-    if (kind === "product") {
-      const product = models.products.find((other) => other.id === id);
-      return product ? imageOfProduct(product) : null;
-    }
-    const photo = photos.get(firstPhotoOf(id) ?? "");
-    return photo ? (await withUrls(photo)).thumbUrl : null;
-  };
-  return [
-    ...(await Promise.all(
-      open.map(async (model) => ({ ...model, imageUrl: await imageOf(model) })),
-    )),
-    ...legacy,
-  ];
 }

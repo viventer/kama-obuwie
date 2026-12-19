@@ -1,7 +1,8 @@
 import "server-only";
 
 import { AllegroError } from "@/integrations/allegro/client";
-import type { ProductWithId } from "@/modules/catalog/schemas";
+import { getColorVariantName } from "@/modules/catalog/colorVariants";
+import type { ColorVariant, ProductWithId } from "@/modules/catalog/schemas";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { getActiveItems } from "@/server/background-actions/service";
 import { AppError, logError } from "@/server/errors";
@@ -172,6 +173,102 @@ export async function findSimilarProducts(
     SIMILAR_LIMIT - ofBrand.length,
   );
   return [...ofBrand, ...others];
+}
+
+/** An offered model of a category, with what the title suggestions of a new model compare (F3). */
+export type CategoryModel = {
+  productId: string;
+  title: string;
+  brand: string;
+  parameters: ProductWithId["parameters"];
+  features: string[];
+  colors: ColorVariant[];
+};
+
+/**
+ * Every model of the category that has an offer with a title, the newest first. The title is the one of the first
+ * color that has one. Only the needed fields are read.
+ */
+export async function getCategoryModels(
+  actor: Actor,
+  categoryId: string,
+): Promise<CategoryModel[]> {
+  authorize(actor, "panel.access");
+  const snapshot = await adminDB
+    .collection("products")
+    .where("categoryId", "==", categoryId)
+    .select("brand", "parameters", "features", "colorVariants", "offersIds")
+    .get();
+  const products = snapshot.docs
+    .sort((a, b) => b.createTime.toMillis() - a.createTime.toMillis())
+    .map((doc) => {
+      const data = doc.data() as Partial<ProductWithId>;
+      const colors = colorsOf(data.colorVariants);
+      const offersIds: Record<string, unknown> =
+        data.offersIds && typeof data.offersIds === "object"
+          ? data.offersIds
+          : {};
+      // The map has no order of its own, the colors of the product have. Old products may hold something else.
+      const ids = [
+        ...colors.map((color) => offersIds[getColorVariantName(color)]),
+        ...Object.values(offersIds),
+      ].filter(
+        (id): id is string => typeof id === "string" && id.trim() !== "",
+      );
+      return { doc, data, colors, offerIds: [...new Set(ids)] };
+    })
+    .filter(({ offerIds }) => offerIds.length > 0);
+
+  const allIds = [...new Set(products.flatMap(({ offerIds }) => offerIds))];
+  const titles = new Map<string, string>();
+  for (let start = 0; start < allIds.length; start += OFFERS_PER_READ) {
+    const offers = await adminDB.getAll(
+      ...allIds
+        .slice(start, start + OFFERS_PER_READ)
+        .map((id) => adminDB.collection("offers").doc(id)),
+      { fieldMask: ["title"] },
+    );
+    for (const offer of offers) {
+      const title: unknown = offer.data()?.title;
+      if (typeof title === "string" && title.trim())
+        titles.set(offer.id, title.trim());
+    }
+  }
+
+  return products.flatMap(({ doc, data, colors, offerIds }) => {
+    const title = offerIds.map((id) => titles.get(id)).find(Boolean);
+    if (!title) return [];
+    return {
+      productId: doc.id,
+      title,
+      brand: typeof data.brand === "string" ? data.brand : "",
+      parameters: {
+        required: data.parameters?.required ?? {},
+        optional: data.parameters?.optional ?? {},
+      },
+      features: Array.isArray(data.features)
+        ? data.features.filter((item) => typeof item === "string")
+        : [],
+      colors,
+    };
+  });
+}
+
+const OFFERS_PER_READ = 100;
+
+/** Only the color fields, and only of colors that have one: an old product may hold anything there. */
+export function colorsOf(value: unknown): ColorVariant[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item: unknown) => {
+    if (!item || typeof item !== "object") return [];
+    const { color, shade, additionalColor } = item as Record<string, unknown>;
+    if (typeof color !== "string" || !color) return [];
+    return {
+      color,
+      ...(typeof shade === "string" ? { shade } : {}),
+      ...(typeof additionalColor === "string" ? { additionalColor } : {}),
+    };
+  });
 }
 
 type Candidate = {

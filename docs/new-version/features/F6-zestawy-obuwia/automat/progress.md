@@ -7,10 +7,10 @@ Read this first after a break. Plan: [implementation.md](implementation.md). Coo
 | Part | Branch | State |
 |---|---|---|
 | Wave 0, contracts | `feature/F6-automat` | done |
-| S1, server (Opus) | – | next |
-| U1, screen (Sonnet) | – | next |
+| S1, server (Opus) | `feature/F6-automat-s1` | in progress |
+| U1, screen (Sonnet) | `feature/F6-automat-u1` | in progress |
 | Review (Opus) | – | after the merge |
-| Wave 3, running application | – | blocked: stop and ask the orchestrator before `devbucket up` and any sandbox use |
+| Wave 3, running application | – | allowed after wave 2 (orchestrator, 2026-12-19): merge local `main`, then `devbucket status --all`; start one stack only when at most one worktree stack runs, otherwise write to the orchestrator. E2E in one stack at a time, through `flock /tmp/kama-heavy.lock`. Sandbox: only own `[TEST F6]` offers |
 
 Must not be switched on before: the `createdAt` fix is on production, and the production trial with an ALLEGRO bundle is confirmed (implementation.md §2).
 

@@ -35,5 +35,4 @@ Pełne `npm run check` zielone na `f2e5961a` (324 unit, 292 int, build). 17:13 D
 
 ## Otwarte pytania
 
-- `F5.scenes` gets the lines about showing the shoes from the field „Zdjęcie w użyciu”, against the F5 decision of 2026-12-18 (scenes say nothing about the visibility of the shoes).
-- `TITLES_FIXED` refers to the examples („jak przykłady”), which now can be removed in the panel.
+None. The user accepted the merge to local `main` on 2026-12-19.

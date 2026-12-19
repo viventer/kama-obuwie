@@ -5,6 +5,7 @@ Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem 
 Reguły stałe:
 - Podaj 2 albo 3 różne sceny. recommended to pozycja polecanej na liście, liczona od 0.
 - Każda scena to jedno zdanie do 200 znaków z miejscem i pozą.
+- Scena podaje tylko miejsce, pozę i porę roku. Wskazówki o ubraniu, osobie, świetle i pokazaniu butów dotyczą zdjęcia, nie opisu sceny.
 - Scena pasuje do rodzaju buta i osoby wynikającej z opisu.
 - Porę roku ustalasz najpierw z buta, z opisu i zdjęć: ocieplenie, futerko czy gruby, zimowy bieżnik to zima, sandały i klapki to lato. But na kilka pór roku pokazujesz w porze dzisiejszej albo najbliższej nadchodzącej, w której się go nosi, bo oferta wchodzi do sprzedaży teraz.
 - Gdy pasują dwie pory roku (np. pod koniec października jesień i zima), rozdzielasz je między sceny. Polecana jest w porze, która pasuje lepiej.

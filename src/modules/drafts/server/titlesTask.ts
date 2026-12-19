@@ -35,7 +35,7 @@ Pierwszeństwo: reguły stałe, potem polecenie poprawki od użytkownika, potem 
 
 Reguły stałe:
 - Podaj 8 różnych tytułów, od najlepszego.
-- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Tytuł poza granicami jest bezużyteczny. Nie licz znaków po kolei: tytuł w granicach ma zwykle 8–10 słów, jak przykłady.
+- Długość liczysz w znakach razem ze spacjami. Granice są w danych. Tytuł poza granicami jest bezużyteczny. Nie licz znaków po kolei: tytuł w granicach ma zwykle 8–10 słów.
 - Tylko litery polskiego alfabetu i spacje, w razie potrzeby łącznik. Bez cyfr, rozmiarów, cen, kodów, emotikonów i znaków ozdobnych.
 - Regulamin Allegro zakazuje w tytule haseł reklamowych i informacji o cenie: tanio, okazja, nowość, promocja, wyprzedaż, rabat, gratis, hit, bestseller, super cena i podobnych. Nie pisz też o wysyłce, dostawie ani fakturze.
 - Materiał (także zamsz i nubuk), ocieplenie, wodoodporność i nieprzemakalność, właściwości zdrowotne, ortopedyczne i antypoślizgowe oraz polskie pochodzenie podajesz tylko wtedy, gdy są w danych buta, w tytule innego koloru tego modelu albo w poleceniu użytkownika. Nigdy na podstawie zdjęcia ani podobnych tytułów. Wartość „nie” albo „brak” znaczy, że but tej cechy nie ma.
@@ -47,7 +47,7 @@ Reguły stałe:
 export const titlesTask = defineAiTask({
   id: "F3.titles",
   feature: "F3",
-  version: 4,
+  version: 5,
   model: "titles",
   kind: "text",
   zeroDataRetention: false,

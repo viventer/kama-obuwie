@@ -31,7 +31,12 @@ export interface AllegroRequest {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Path with a leading slash, e.g. `/sale/offers/123`. */
   path: string;
-  query?: Record<string, string | number | boolean | undefined>;
+  /** An array repeats the parameter: `status=A&status=B`. */
+  query?: Record<
+    string,
+    string | number | boolean | readonly string[] | undefined
+  >;
+  /** Sent as JSON. A `Uint8Array` is sent as it is (attachments): pass its `Content-Type` in `headers`. */
   body?: unknown;
   /** Overrides, e.g. a beta `Accept` or `Content-Type`. */
   headers?: Record<string, string>;
@@ -79,7 +84,9 @@ async function send({
     `${getAllegroEnv().NEXT_PUBLIC_ALLEGRO_API_BASE_URL}${path}`,
   );
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined) url.searchParams.set(key, String(value));
+    if (value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value])
+      url.searchParams.append(key, String(item));
   }
   const token = await getAllegroUserAccessToken();
   // A token refresh takes no signal, because an interrupted one could lose the refresh token.
@@ -91,7 +98,12 @@ async function send({
     response = await fetch(url, {
       method,
       headers: { ...getSingleAllegroHeaders(token), ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : body instanceof Uint8Array
+            ? new Uint8Array(body)
+            : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       cache: "no-store",
     });

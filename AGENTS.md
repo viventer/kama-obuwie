@@ -43,7 +43,7 @@ Record bugs, feature ideas and improvements (including agent findings) in `docs/
 
 ## Tests
 
-`docs/testing.md`. Few tests, only for key behaviour (money, orders, stock, access), with as few fakes as possible. `npm run check` must pass before a merge. It needs Node 22 and Docker; agents working in parallel set different `TEST_SLOT` values.
+`docs/testing.md`. Few tests, only for key behaviour (money, orders, stock, access), with as few fakes as possible. `npm run check` must pass before a merge. It needs Node 22 and Docker; `TEST_SLOT` (0..15) is required and differs between agents working in parallel.
 
 ## Coding conventions
 
@@ -63,10 +63,10 @@ Firebase App Hosting deploys automatically on push. Branch `production` is the l
 # Dev environments
 
 - Every T3 thread works in its own git worktree with its own Docker stack (`docs/dev-stack.md`).
-- The stack is not running by default. Ask before `scripts/dev-stack.sh up`; `scripts/dev-stack.sh info` prints the URL.
+- Docker environments: use the devbucket skill (`~/.claude/skills/devbucket/SKILL.md`). The stack is not running by default. Ask before `devbucket up`; `devbucket status` prints the URL. `scripts/dev-stack.sh` is only for worktrees without `devbucket.json`.
 - Never use production keys. Sandbox keys come from `.env.dev` in the main checkout (ignored by git).
 - The local `gcloud` account is an owner of the production project `kama-obuwie-prod`. Read or change production data (Firestore, logs, any other resource of that project) only with the owner's explicit consent, given for that specific task. Consent to read is not consent to change. Without it, work on the dev project only.
-- All stacks share one Firestore database in the dev project. Do not run bulk operations on it without asking (`rebuild-sales-daily`, full syncs, mass updates). If a task changes the data schema, orders, sales stats or syncs, ask for an isolated database first.
+- A worktree stack has its own Firestore database in the dev project. The main checkout and old stacks share `(default)`: do not run bulk operations on it without asking (`rebuild-sales-daily`, full syncs, mass updates).
 - The Allegro and Przelewy24 sandboxes are shared by every stack. No bulk operations on sandbox offers without asking.
 - Test integrations against the sandboxes, not stubs. Mocks only in automated tests, and only where the real call is impossible or non-deterministic.
 

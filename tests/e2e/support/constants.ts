@@ -24,10 +24,7 @@ function required(
   file: string,
 ): string {
   const value = env[key];
-  if (!value)
-    throw new Error(
-      `${file} has no ${key}. Run devbucket up (or scripts/dev-stack.sh up --own-db) first.`,
-    );
+  if (!value) throw new Error(`${file} has no ${key}. Run devbucket up first.`);
   return value;
 }
 
@@ -42,8 +39,6 @@ export const COMPOSE_PROJECT = required(
   "COMPOSE_PROJECT_NAME",
   ".env",
 );
-export const SLOT =
-  process.env.TEST_SLOT ?? required(stackEnv, "DEV_SLOT", ".env");
 /** Empty when the stack uses the shared (default) database; the guard refuses it. */
 export const DATABASE_ID = localEnv.FIRESTORE_DATABASE_ID ?? "";
 

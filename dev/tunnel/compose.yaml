@@ -1,3 +1,4 @@
+# Only for worktrees created before the switch to DevBucket (docs/dev-stack.md); goes away once they are cleaned up.
 # Cloudflare Tunnel that brings https://<slug>-dev.kama-obuwie.pl to the shared
 # Traefik proxy. One tunnel serves every worktree; Traefik picks the stack by host.
 # The tunnel is locally managed: it has no ingress rules in the dashboard, and

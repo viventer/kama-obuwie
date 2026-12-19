@@ -1,7 +1,7 @@
 # Dev stack of one worktree under DevBucket (devbucket.json). DevBucket adds the
 # Compose project name, host ports bound to 127.0.0.1, memory limits and the address.
 # Data lives in the shared Firebase dev project (or the worktree's own e2e-* database);
-# Redis and QStash are local to this stack. compose.yaml stays for scripts/dev-stack.sh.
+# Redis and QStash are local to this stack. compose.yaml is only for old worktrees.
 
 services:
   app:

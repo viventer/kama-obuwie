@@ -9,7 +9,7 @@ Mało testów, tylko kluczowe zachowania: pieniądze, zamówienia, stany, uprawn
 | unit | `npm run test:unit` | czyste funkcje: ceny, rozmiary, filtry, wyszukiwarka, podpis P24 | Node, bez sieci |
 | int | `npm run test:int` | zamówienia, P24, sesje, uprawnienia, katalog | emulatory Firebase, lokalny Redis |
 | sandbox | `npm run test:sandbox` | nasze funkcje na prawdziwych API: Allegro, P24, InPost, GMC, Resend | emulatory + sandboxy z `.env.dev` |
-| e2e | `npm run test:e2e` | zakup za pobraniem, kategoria, wejście do panelu | działający dev-stack tego worktree na bazie `e2e-*` |
+| e2e | `npm run test:e2e` | zakup za pobraniem, kategoria, wejście do panelu | running stack of this worktree (`devbucket up`) on its `e2e-*` database |
 
 - `npm run check` to bramka przed scaleniem: typy, lint (Biome), unit, int, build. Sandbox i e2e uruchamia się osobno. GitHub Actions nie używamy.
 - `npm run ai-try` (próba polecenia AI na prawdziwym, płatnym modelu, F12 §7.4) nie jest testem i nie należy do `npm run check`.
@@ -42,13 +42,13 @@ Test woła akcję, serwis albo route wprost. Sterownik powstaje dopiero, gdy kil
 
 - Jeden projekt Compose `kama-test-infra` na maszynę: emulatory Firebase (20901–20904), Redis i SRH (20905). `scripts/test/infra.sh ensure|stop|status|rebuild`.
 - Każdy worker dostaje własny projekt Firebase `demo-kama-s<slot>-w<worker>` i własną bazę Redis.
-- Slot pochodzi z `TEST_SLOT` albo `DEV_SLOT` w `.env` (0–15). `run.sh` blokuje slot na czas przebiegu. Agenci pracujący równolegle ustawiają różne `TEST_SLOT`.
+- `TEST_SLOT` (0–15) is required for int, sandbox, e2e and `npm run check`; without it they stop with a message. `run.sh` locks the slot for the run. Agents working in parallel set different values.
 - `tests/support/env/guards.ts` przerywa testy, gdy środowisko wskazuje na prawdziwy projekt Firebase, chmurę Upstash albo produkcyjne adresy.
 
 ## 5. E2E
 
-- Najpierw `scripts/dev-stack.sh up --own-db`. Kolejne `up` zachowuje bazę `e2e-*`. Szczegóły: `docs/dev-stack.md`.
-- Adres, kontener, slot i baza są odczytywane z `.env` i `.env.local` tego worktree. Przed pierwszym zapisem testy odmawiają pracy, gdy baza nie pasuje do `^e2e-` albo kontener należy do innego worktree.
+- First `devbucket up`. A worktree has its own `e2e-*` database, kept by later `up` runs. Never on the main checkout, which uses `(default)`. Details: `docs/dev-stack.md`.
+- The address, container and database come from `.env` and `.env.local` of this worktree, the slot from `TEST_SLOT`. Przed pierwszym zapisem testy odmawiają pracy, gdy baza nie pasuje do `^e2e-` albo kontener należy do innego worktree.
 - Przebieg czyści bazę `e2e-*` i Redis stacka, a potem wgrywa własne dane.
 - Maile idą na `delivered@resend.dev`.
 - Logowanie przez Google nie jest pokryte: testy logują się przez API. Do sprawdzenia ręcznie przed wdrożeniem.

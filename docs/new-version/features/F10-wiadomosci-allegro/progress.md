@@ -24,13 +24,20 @@ Kept by the coordinator on `feature/F10-wiadomosci-allegro`. Removed when the fe
 
 | Part | Model | `TEST_SLOT` | Branch | State |
 |---|---|---|---|---|
-| A1 foundations | Opus 5.5 | 13 | `feature/F10-foundation` | built and reviewed (R1); last contract changes of 2026-12-21 in progress |
-| S1 server | Opus 5.5 | 12 | `feature/F10-server` | – |
-| AI1 proposals | Sonnet 5.5 | 13 | `feature/F10-proposals` | – |
-| U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | – |
-| P1 settings, indicator | Sonnet 5.5 | 15 | `feature/F10-settings` | – |
+| A1 foundations | Opus 5.5 | 13 | `feature/F10-foundation` | merged 2026-12-21 (`05e01aa3`), contract reviewed by R1 |
+| S1 server | Opus 5.5 | 12 | `feature/F10-server` | running since 2026-12-21 |
+| AI1 proposals | Sonnet 5.5 | 13 | `feature/F10-proposals` | running since 2026-12-21 |
+| U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | running since 2026-12-21 |
+| P1 settings, indicator | Sonnet 5.5 | 15 | `feature/F10-settings` | running since 2026-12-21 |
 
 ## Waiting for the owner
 
 - **Reply texts**: draft and decisions in [reply-texts.md](reply-texts.md). The owner adds the messaging and disputes scopes to the production Allegro app, reconnects AL1 and says so; then the agreed read of production conversations.
 - **Test buyer on the sandbox**: the owner has an account and agreed that the agent buys and opens the cases, but Allegro blocks automated browsers (checked 2026-12-19, do not work around it). The owner has to do it by hand in their own browser. Steps after A1 reports. 12 active sandbox offers exist, one with 3 pieces.
+
+## To close before the acceptance
+
+- „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.
+- `claimProgress.returnMethod` when the return was requested in Sales Center and the decision goes from the panel: the method is unknown and the field does not take null, so nothing is saved now. Question for the owner.
+- Try with a real sandbox claim: does an acceptance without a return (message, then decision) show the buyer two similar texts?
+- Final reply texts after the read of production conversations: `seed-templates.ts` and the initial `tone`.

@@ -2,7 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 import { allegroRequest, allegroRequestFile } from "./client";
-import { BETA_HEADERS, knownOutcome, readable } from "./customer-service";
+import {
+  BETA_HEADERS,
+  knownOutcome,
+  readAllegro,
+  readable,
+} from "./customer-service";
 
 // Claims, and discussions opened before 2026-10-28 (`/sale/issues`). Newer purchase problems are in messaging.ts. What was
 // checked on the sandbox and what comes from the documentation:
@@ -17,9 +22,15 @@ export const ISSUES_PAGE_LIMIT = 100;
 const MoneySchema = z.object({ amount: z.string(), currency: z.string() });
 
 const AttachmentSchema = z.object({
-  fileName: z.string(),
+  fileName: z.string().nullish(),
   /** `…/sale/issues/attachments/{id}` on the API, so it needs our token. Read it with `fetchIssueAttachment`. */
   url: z.string().nullish(),
+});
+
+const AuthorSchema = z.object({
+  /** BUYER, SELLER, ADMIN, SYSTEM, FULFILLMENT */
+  role: z.string(),
+  login: z.string().nullish(),
 });
 
 const IssueSchema = z.object({
@@ -57,6 +68,16 @@ const IssueSchema = z.object({
         })
         .nullish(),
       messagesCount: z.number().nullish(),
+      /** Whether the chat repeats it is not documented: compare the id. */
+      initialMessage: z
+        .object({
+          id: z.string().nullish(),
+          text: z.string().nullish(),
+          createdAt: z.string().nullish(),
+          author: AuthorSchema.nullish(),
+          attachments: z.array(AttachmentSchema).nullish(),
+        })
+        .nullish(),
     })
     .nullish(),
   expectations: z
@@ -69,12 +90,21 @@ const IssueSchema = z.object({
     )
     .nullish(),
   description: z.string().nullish(),
-  offer: z.object({ id: z.string() }).nullish(),
+  /** Both can be missing or null. */
+  offer: z
+    .object({
+      id: z.string().nullish(),
+      /** How many pieces the claim is about, not how many were bought. */
+      quantity: z.number().nullish(),
+    })
+    .nullish(),
   reason: z
     .object({ type: z.string().nullish(), description: z.string().nullish() })
     .nullish(),
   /** WARRANTY, COMPLAINT */
   right: z.string().nullish(),
+  /** Files of the issue itself, besides those of the messages. */
+  attachments: z.array(AttachmentSchema).nullish(),
 });
 export type AllegroIssue = z.output<typeof IssueSchema>;
 
@@ -82,11 +112,7 @@ const IssueMessageSchema = z.object({
   id: z.string(),
   text: z.string().nullish(),
   createdAt: z.string(),
-  author: z.object({
-    /** BUYER, SELLER, ADMIN, SYSTEM, FULFILLMENT */
-    role: z.string(),
-    login: z.string().nullish(),
-  }),
+  author: AuthorSchema,
   attachments: z.array(AttachmentSchema).nullish(),
 });
 export type AllegroIssueMessage = z.output<typeof IssueMessageSchema>;
@@ -97,8 +123,9 @@ export async function fetchIssues(request: {
   /** All statuses when omitted. */
   statuses?: readonly string[];
 }): Promise<{ items: AllegroIssue[]; unreadable: number; isLast: boolean }> {
-  const { issues } = z.object({ issues: z.array(z.unknown()) }).parse(
-    await allegroRequest<unknown>({
+  const { issues } = await readAllegro(
+    z.object({ issues: z.array(z.unknown()) }),
+    {
       path: "/sale/issues",
       query: {
         limit: ISSUES_PAGE_LIMIT,
@@ -108,7 +135,7 @@ export async function fetchIssues(request: {
       headers: BETA_HEADERS,
       errorMessage: "Błąd podczas pobierania dyskusji i reklamacji",
       timeoutMs: READ_TIMEOUT_MS,
-    }),
+    },
   );
   return {
     ...readable(IssueSchema, issues),
@@ -118,14 +145,12 @@ export async function fetchIssues(request: {
 
 /** AllegroError with status 404 when there is no such issue. */
 export async function fetchIssue(issueId: string): Promise<AllegroIssue> {
-  return IssueSchema.parse(
-    await allegroRequest<unknown>({
-      path: issuePath(issueId),
-      headers: BETA_HEADERS,
-      errorMessage: "Błąd podczas pobierania sprawy",
-      timeoutMs: READ_TIMEOUT_MS,
-    }),
-  );
+  return readAllegro(IssueSchema, {
+    path: issuePath(issueId),
+    headers: BETA_HEADERS,
+    errorMessage: "Błąd podczas pobierania sprawy",
+    timeoutMs: READ_TIMEOUT_MS,
+  });
 }
 
 /** One page of the conversation. The order is not documented, so sort by `createdAt`. */
@@ -137,15 +162,13 @@ export async function fetchIssueChat(
   unreadable: number;
   isLast: boolean;
 }> {
-  const { chat } = z.object({ chat: z.array(z.unknown()) }).parse(
-    await allegroRequest<unknown>({
-      path: `${issuePath(issueId)}/chat`,
-      query: { limit: ISSUES_PAGE_LIMIT, offset },
-      headers: BETA_HEADERS,
-      errorMessage: "Błąd podczas pobierania rozmowy",
-      timeoutMs: READ_TIMEOUT_MS,
-    }),
-  );
+  const { chat } = await readAllegro(z.object({ chat: z.array(z.unknown()) }), {
+    path: `${issuePath(issueId)}/chat`,
+    query: { limit: ISSUES_PAGE_LIMIT, offset },
+    headers: BETA_HEADERS,
+    errorMessage: "Błąd podczas pobierania rozmowy",
+    timeoutMs: READ_TIMEOUT_MS,
+  });
   return {
     ...readable(IssueMessageSchema, chat),
     isLast: chat.length < ISSUES_PAGE_LIMIT,
@@ -162,26 +185,30 @@ export type IssueMessageType =
   | "RETURN_REQUIRED_CUSTOM";
 
 /**
- * Sends a message. `text` is required for every type. Status 0 or 5xx of the `AllegroError` means that the outcome is
- * unknown: read the conversation before another try. 409: the state of the issue takes no messages.
+ * Sends a message and returns its id. `text` is required for every type. Status 0 or 5xx of the `AllegroError` means that
+ * the outcome is unknown: read the conversation before another try. 409: the state of the issue takes no messages.
  */
 export async function sendIssueMessage(
   issueId: string,
   message: { type: IssueMessageType; text: string; attachmentIds: string[] },
-): Promise<void> {
-  await knownOutcome("Błąd podczas wysyłania wiadomości", (errorMessage) =>
-    allegroRequest<unknown>({
-      method: "POST",
-      path: `${issuePath(issueId)}/message`,
-      body: {
-        type: message.type,
-        text: message.text,
-        attachments: message.attachmentIds.map((id) => ({ id })),
-      },
-      headers: BETA_HEADERS,
-      errorMessage,
-      timeoutMs: WRITE_TIMEOUT_MS,
-    }),
+): Promise<string> {
+  return knownOutcome(
+    "Błąd podczas wysyłania wiadomości",
+    async (errorMessage) =>
+      z.object({ id: z.string() }).parse(
+        await allegroRequest<unknown>({
+          method: "POST",
+          path: `${issuePath(issueId)}/message`,
+          body: {
+            type: message.type,
+            text: message.text,
+            attachments: message.attachmentIds.map((id) => ({ id })),
+          },
+          headers: BETA_HEADERS,
+          errorMessage,
+          timeoutMs: WRITE_TIMEOUT_MS,
+        }),
+      ).id,
   );
 }
 
@@ -221,16 +248,14 @@ export async function uploadIssueAttachment(file: {
   content: Uint8Array;
 }): Promise<string> {
   const errorMessage = "Błąd podczas wysyłania załącznika";
-  const { id } = z.object({ id: z.string() }).parse(
-    await allegroRequest<unknown>({
-      method: "POST",
-      path: "/sale/issues/attachments",
-      body: { fileName: file.name, size: file.content.byteLength },
-      headers: BETA_HEADERS,
-      errorMessage,
-      timeoutMs: WRITE_TIMEOUT_MS,
-    }),
-  );
+  const { id } = await readAllegro(z.object({ id: z.string() }), {
+    method: "POST",
+    path: "/sale/issues/attachments",
+    body: { fileName: file.name, size: file.content.byteLength },
+    headers: BETA_HEADERS,
+    errorMessage,
+    timeoutMs: WRITE_TIMEOUT_MS,
+  });
   await allegroRequest<unknown>({
     method: "PUT",
     path: attachmentPath(id),

@@ -2,7 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 import { allegroRequest, allegroRequestFile } from "./client";
-import { BETA_HEADERS, knownOutcome, readable } from "./customer-service";
+import {
+  BETA_HEADERS,
+  knownOutcome,
+  readAllegro,
+  readable,
+} from "./customer-service";
 
 // The message center: questions before and after a purchase (COMMON) and the new purchase problems
 // (POST_PURCHASE_ISSUE). What was checked on the sandbox and what comes from the documentation:
@@ -88,17 +93,16 @@ export type AllegroPage<T> = {
 export async function fetchMessageThreads(
   pageId?: string,
 ): Promise<AllegroPage<AllegroMessageThread>> {
-  const page = z
-    .object({ threads: z.array(z.unknown()), nextPage: NextPageSchema })
-    .parse(
-      await allegroRequest<unknown>({
-        path: "/messaging/threads",
-        query: { limit: PAGE_LIMIT, "page.id": pageId },
-        headers: BETA_HEADERS,
-        errorMessage: "Błąd podczas pobierania wiadomości",
-        timeoutMs: READ_TIMEOUT_MS,
-      }),
-    );
+  const page = await readAllegro(
+    z.object({ threads: z.array(z.unknown()), nextPage: NextPageSchema }),
+    {
+      path: "/messaging/threads",
+      query: { limit: PAGE_LIMIT, "page.id": pageId },
+      headers: BETA_HEADERS,
+      errorMessage: "Błąd podczas pobierania wiadomości",
+      timeoutMs: READ_TIMEOUT_MS,
+    },
+  );
   return {
     ...readable(MessageThreadSchema, page.threads),
     nextPageId: page.nextPage?.id ?? null,
@@ -109,14 +113,12 @@ export async function fetchMessageThreads(
 export async function fetchMessageThread(
   threadId: string,
 ): Promise<AllegroMessageThread> {
-  return MessageThreadSchema.parse(
-    await allegroRequest<unknown>({
-      path: threadPath(threadId),
-      headers: BETA_HEADERS,
-      errorMessage: "Błąd podczas pobierania wątku",
-      timeoutMs: READ_TIMEOUT_MS,
-    }),
-  );
+  return readAllegro(MessageThreadSchema, {
+    path: threadPath(threadId),
+    headers: BETA_HEADERS,
+    errorMessage: "Błąd podczas pobierania wątku",
+    timeoutMs: READ_TIMEOUT_MS,
+  });
 }
 
 /** One page of messages. The order is not documented for every case, so sort by `createdAt`. */
@@ -124,17 +126,16 @@ export async function fetchThreadMessages(
   threadId: string,
   pageId?: string,
 ): Promise<AllegroPage<AllegroMessage>> {
-  const page = z
-    .object({ messages: z.array(z.unknown()), nextPage: NextPageSchema })
-    .parse(
-      await allegroRequest<unknown>({
-        path: `${threadPath(threadId)}/messages`,
-        query: { limit: PAGE_LIMIT, "page.id": pageId },
-        headers: BETA_HEADERS,
-        errorMessage: "Błąd podczas pobierania rozmowy",
-        timeoutMs: READ_TIMEOUT_MS,
-      }),
-    );
+  const page = await readAllegro(
+    z.object({ messages: z.array(z.unknown()), nextPage: NextPageSchema }),
+    {
+      path: `${threadPath(threadId)}/messages`,
+      query: { limit: PAGE_LIMIT, "page.id": pageId },
+      headers: BETA_HEADERS,
+      errorMessage: "Błąd podczas pobierania rozmowy",
+      timeoutMs: READ_TIMEOUT_MS,
+    },
+  );
   return {
     ...readable(MessageSchema, page.messages),
     nextPageId: page.nextPage?.id ?? null,
@@ -186,17 +187,15 @@ export async function uploadMessageAttachment(file: {
   content: Uint8Array;
 }): Promise<string> {
   const errorMessage = "Błąd podczas wysyłania załącznika";
-  const { id } = z.object({ id: z.string() }).parse(
-    await allegroRequest<unknown>({
-      method: "POST",
-      path: "/messaging/message-attachments",
-      // `filename` here, `fileName` in the attachments of an issue.
-      body: { filename: file.name, size: file.content.byteLength },
-      headers: BETA_HEADERS,
-      errorMessage,
-      timeoutMs: WRITE_TIMEOUT_MS,
-    }),
-  );
+  const { id } = await readAllegro(z.object({ id: z.string() }), {
+    method: "POST",
+    path: "/messaging/message-attachments",
+    // `filename` here, `fileName` in the attachments of an issue.
+    body: { filename: file.name, size: file.content.byteLength },
+    headers: BETA_HEADERS,
+    errorMessage,
+    timeoutMs: WRITE_TIMEOUT_MS,
+  });
   // The `Location` of the answer points to another host, which refused the upload on the sandbox. This address works.
   await allegroRequest<unknown>({
     method: "PUT",

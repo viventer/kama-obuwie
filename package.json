@@ -72,6 +72,7 @@
     "postcss": "^8.5.3",
     "puppeteer": "^24.16.0",
     "react": "19.2.9",
+    "react-day-picker": "^10.0.3",
     "react-dom": "19.2.9",
     "react-dropzone": "^14.3.8",
     "react-email": "^5.1.0",

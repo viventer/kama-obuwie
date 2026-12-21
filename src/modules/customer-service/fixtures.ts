@@ -16,6 +16,7 @@ import type {
 } from "./schemas";
 import type {
   AcceptClaimResult,
+  AllegroRefund,
   CheckedValue,
   ClaimView,
   IndicatorItem,
@@ -192,16 +193,26 @@ const order = (
   isSmart: boolean,
   items: OrderContext["items"],
   shipment: OrderContext["shipment"],
-  refunds: OrderContext["refunds"] = [],
-): OrderContext => ({
-  id: `order-${number}`,
-  number,
-  orderedAt: at(`${day}T12:00`),
-  isSmart,
-  items,
-  shipment,
-  refunds,
-});
+  refunds: AllegroRefund[] = [],
+): OrderContext => {
+  const total = items.reduce(
+    (sum, { price, quantity }) => sum + price * quantity,
+    0,
+  );
+  const refunded = refunds.reduce((sum, { amount }) => sum + amount, 0);
+  return {
+    id: `order-${number}`,
+    number,
+    orderedAt: at(`${day}T12:00`),
+    total,
+    isSmart,
+    items,
+    shipment,
+    refunds,
+    refundState:
+      refunded === 0 ? "NONE" : refunded >= total ? "FULL" : "PARTIAL",
+  };
+};
 
 const INPOST = "InPost Paczkomat";
 const orders = {
@@ -223,6 +234,7 @@ const orders = {
         amount: 18999,
         day: "2026-12-03",
         number: "ZW-4471-2026",
+        sizes: ["38"],
         scope: "całe zamówienie (brak rozmiaru)",
       },
     ],
@@ -238,6 +250,7 @@ const orders = {
         amount: 11999,
         day: "2026-12-06",
         number: "ZW-4502-2026",
+        sizes: ["26"],
         scope: "rozmiar 26 (brak na stanie)",
       },
     ],
@@ -281,6 +294,7 @@ const orders = {
         amount: 31900,
         day: "2026-11-25",
         number: "ZW-4398-2026",
+        sizes: ["42"],
         scope: "rozmiar 42 (brak na stanie)",
       },
     ],
@@ -361,7 +375,9 @@ type ThreadSeed = {
 function thread(tab: ThreadTab, seed: ThreadSeed): ThreadView {
   const source = seed.source ?? "MESSAGING";
   const ref = { source, allegroId: seed.id };
-  const last = seed.messages[seed.messages.length - 1];
+  const newest = seed.messages[seed.messages.length - 1];
+  const last =
+    seed.messages.findLast(({ from }) => from !== "ALLEGRO") ?? newest;
   const lastMessageFrom =
     last.from === "BUYER" ? "BUYER" : last.from === "US" ? "SELLER" : "OTHER";
   return {
@@ -391,7 +407,7 @@ function thread(tab: ThreadTab, seed: ThreadSeed): ThreadView {
     conversation: {
       status: "OK",
       messages: seed.messages,
-      lastMessageId: last.id,
+      lastMessageId: newest.id,
     },
     offer: seed.offer ?? null,
     order: seed.order ?? null,
@@ -906,7 +922,7 @@ const r5 = claim({
     message(
       "US",
       "2026-12-11T09:00",
-      "Dzień dobry, przepraszamy. Prosimy o odesłanie butów na nasz adres, wymienimy je na nową parę. Pozdrawiamy, Kama Obuwie",
+      "Dzień dobry, przepraszamy za wadę butów. Uznajemy reklamację i wyślemy nową parę w rozmiarze 44. Wadliwej pary nie trzeba odsyłać. Pozdrawiamy, Kama Obuwie",
     ),
   ],
   salutation: fromName("PAN", "Grzegorz"),
@@ -918,8 +934,8 @@ const r5 = claim({
     daysFromDelivery: 0,
     returnReminderDay: "2026-12-22",
     returnRequest: {
-      isRequired: true,
-      method: "RETURN_REQUIRED_CUSTOM",
+      isRequired: false,
+      method: "RETURN_NOT_REQUIRED",
       sentAt: at("2026-12-11T09:00"),
     },
     unfinished: {
@@ -931,7 +947,7 @@ const r5 = claim({
   row: { isUnmarked: true },
   view: {
     note: {
-      text: "Prośba o odesłanie poszła, decyzja nie przeszła (błąd Allegro). Dokończyć.",
+      text: "Wiadomość poszła, decyzja nie przeszła (błąd Allegro). Dokończyć.",
       by: YOU,
       at: at("2026-12-11T09:01"),
     },
@@ -1524,7 +1540,7 @@ const r1Accepted = inClaim(
   { decision: "ACCEPTED", decidedAt: SENT_AT },
 );
 const r2ReturnText = letter(
-  "bardzo przepraszamy za wadę butów. Prosimy o odesłanie butów z etykietą zwrotną, którą dołączamy do tej wiadomości. Przesyłka jest na nasz koszt. Po otrzymaniu butów uznamy reklamację i zwrócimy całą kwotę 189,99 zł.",
+  "przepraszamy za wadę butów. Prosimy o odesłanie butów z etykietą, którą dołączamy do tej wiadomości. Przesyłka jest na nasz koszt. Po otrzymaniu butów sprawdzimy je i przekażemy decyzję.",
 );
 const LABEL = "etykieta-zwrotna-dpd.pdf";
 const r2Returning = inClaim(r2, {
@@ -1717,7 +1733,7 @@ export const pageScenes = {
         template: "C",
       },
       letter(
-        "bardzo przepraszamy za wadę butów. Prosimy o odesłanie butów darmową przesyłką Allegro: etykietę wygeneruje Pani w szczegółach reklamacji w Allegro. Po otrzymaniu butów uznamy reklamację i zwrócimy całą kwotę 249,99 zł.",
+        "przepraszamy za wadę butów. Prosimy o odesłanie butów darmową przesyłką Allegro, etykietę można wygenerować w szczegółach reklamacji. Po otrzymaniu butów sprawdzimy je i przekażemy decyzję.",
       ),
     ),
   }),
@@ -2038,10 +2054,10 @@ const templates: ReplyTemplateView[] = [
         [8, 1, 0],
       ],
       [
-        "C-zwrot-odeslanie",
-        "Zwrot wpłaty, z odesłaniem",
+        "C-odeslanie",
+        "Prośba o odesłanie, każde rozwiązanie",
         null,
-        "przepraszamy za problem. Prosimy o odesłanie butów: {sposob_odeslania}. Po otrzymaniu zwrócimy {kwota_zwrotu}. …",
+        "przepraszamy za wadę butów. {sposob_odeslania} Po otrzymaniu butów sprawdzimy je i przekażemy decyzję.",
         [1, 1, 0],
       ],
       [
@@ -2071,7 +2087,7 @@ const templates: ReplyTemplateView[] = [
         "D1",
         "Odesłanie jak zwrot, potem zwrot wpłaty",
         null,
-        "przepraszamy za uszkodzenie. Najprościej będzie potraktować to jak zwrot w ciągu 30 dni: {sposob_odeslania}. Po otrzymaniu butów zwrócimy {kwota_zwrotu}. …",
+        "przepraszamy za uszkodzenie. Najprościej będzie potraktować to jak zwrot w ciągu 30 dni. {sposob_odeslania} Po otrzymaniu butów zwrócimy {kwota_zwrotu}. …",
         [2, 0, 0],
       ],
     ],

@@ -27,7 +27,8 @@ export { saveVariant } from "./templates";
 
 /**
  * Sends a message. First reads what came after `lastSeenMessageId`: our own message with the same text means that an
- * earlier try arrived, so nothing is sent again (K9); a message of the buyer gives NEW_MESSAGE. After the sending: the
+ * earlier try arrived, so nothing is sent again (K9); a message of the buyer gives NEW_MESSAGE. A `proposal` whose key is
+ * not of this thread (`isSubjectKeyOf`) is AppError INVALID; that of an older message is fine. After the sending: the
  * state of the thread, `replyLog` (K14), `markProposalAccepted` (K24) and "read" in Allegro, whose failures are warnings.
  *
  * Messages end as RESOLVED, discussions and claims stay TO_REPLY until somebody marks them (K8).
@@ -75,9 +76,10 @@ export async function saveNote(_actor: Actor, _input: SaveNote): Promise<void> {
 }
 
 /**
- * "Uznaj reklamację" (spec §3.6). Refuses a partial refund above the value of the item (K12) and the free return when
- * Allegro does not offer it (K11). With a return sends only the request and sets the reminder (K10). Never repeats a
- * decision: a status other than CLAIM_SUBMITTED means that it is made (K9).
+ * "Uznaj reklamację" (spec §3.6). Refuses a partial refund above the value of the claimed pieces (K12), a
+ * `proposal` of another thread (`isSubjectKeyOf`) and the free return when Allegro does not offer it (K11). With a return
+ * sends only the request and sets the reminder (K10). Never repeats a decision: a status other than CLAIM_SUBMITTED
+ * means that it is made (K9).
  */
 export async function acceptClaim(
   _actor: Actor,

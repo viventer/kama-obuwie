@@ -7,7 +7,8 @@ import type { ThreadContext } from "./context";
 
 /**
  * Owner: AI1. The variants that the data allow (K4). `size` is the one read from the message; null leaves out the rules
- * that need it. Variants with `selection: "HUMAN"` are always in the result. Pure.
+ * that need it. Refunds only from `refundState` and `refunds[].sizes`. Variants with `selection: "HUMAN"` are always in
+ * the result. Pure.
  */
 export function allowedVariants(
   _template: ReplyTemplateWithId,
@@ -17,7 +18,10 @@ export function allowedVariants(
   throw new Error("not implemented");
 }
 
-/** Owner: AI1. The variant of template C or D for the choices in "Uznaj reklamację" (`ReplyVariant.claim`). Pure. */
+/**
+ * Owner: AI1. The variant of template C or D for the choices in "Uznaj reklamację": `claim.stage` is `claimStageOf` the
+ * choices and `claim.resolution` the chosen one, or null, which fits every solution. Pure.
+ */
 export function claimVariant(
   _template: ReplyTemplateWithId,
   _choices: ClaimChoices,

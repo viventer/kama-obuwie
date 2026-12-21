@@ -6,10 +6,12 @@ import type { ClaimChoices, Generation, ThreadAnswer } from "../schemas";
 import type { ReplyVersionDetails } from "../types";
 
 /**
- * Owner: AI1. Asks AI for a reply to the last message of the buyer: builds the input from the data of the thread, calls
- * `requestProposal` of F0 with `replySubjectKey` and saves GENERATING or LIMIT in `proposal` of the thread. Called by the
- * sync (as "System", with the empty generation) and by the page. A chosen variant and the answers of the administrator
- * stay in the input, also in corrections (K6). AppError CONFLICT when the last message is not from the buyer.
+ * Owner: AI1. Asks AI for a reply to the last message of the buyer: builds the input from the data of the thread, saves
+ * GENERATING with `replySubjectKey` in `proposal` of the thread and only then calls `requestProposal` of F0. The order
+ * matters: `applyReplyResult` looks for the thread by this key, and a quick result would find nothing. Afterwards LIMIT,
+ * or ERROR when the call failed, replaces GENERATING, unless the key has changed. Called by the sync (as "System", with
+ * the empty generation) and by the page. A chosen variant and the answers of the administrator stay in the input, also in
+ * corrections (K6). AppError CONFLICT when `lastMessageFrom` is not BUYER, EXTERNAL when the conversation cannot be read.
  */
 export async function requestReply(
   _actor: Actor,
@@ -49,7 +51,8 @@ export async function requestClaimMessage(
 
 /**
  * Owner: AI1. What the page shows around the versions of a reply. `versions` come from `getProposals`. A version whose
- * output does not fit `ReplyOutputSchema` (an older task) is left out. The values are read now, not when it was written.
+ * output does not fit `ReplyOutputSchema` (an older task) is left out. The values are read now with `readThreadContext`,
+ * not when it was written; when Allegro does not answer, every version still comes back, with `values: []`.
  */
 export async function getReplyVersions(
   _actor: Actor,

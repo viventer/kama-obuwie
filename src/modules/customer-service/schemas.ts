@@ -88,6 +88,10 @@ export const CustomerThreadSchema = z.object({
   decisionDueDate: z.string().nullable(),
   /** In a claim the day it was filed (`openedDate`). */
   firstBuyerMessageAt: z.string(),
+  /**
+   * The last message of the buyer or ours: an entry of a chatbot, the system or an adviser after it changes nothing here,
+   * so it neither hides a question of the buyer nor ends its proposal. OTHER only when neither side has written.
+   */
   lastMessageAt: z.string(),
   lastMessageId: z.string(),
   lastMessageFrom: z.enum(["BUYER", "SELLER", "OTHER"]),
@@ -164,9 +168,9 @@ export type ClaimTemplate = z.infer<typeof ClaimTemplateSchema>;
 export const ClaimChoicesSchema = z
   .object({
     resolution: ClaimResolutionSchema,
-    /** Only for PARTIAL_REFUND. The service checks it against the value of the item (K12). */
+    /** Only for PARTIAL_REFUND. The service checks it against the value of the claimed pieces (K12). */
     partialAmount: GroszeSchema.nullable(),
-    /** Null: the return was asked for earlier, so now only the decision goes out. */
+    /** Null: the return was asked for earlier, so now only the decision goes out. Always with template C. */
     returnMethod: ReturnMethodSchema.nullable(),
     template: ClaimTemplateSchema,
   })
@@ -177,13 +181,39 @@ export const ClaimChoicesSchema = z
   .refine(
     ({ template, resolution, returnMethod }) =>
       template === "C" ||
-      (resolution === "REFUND" && returnMethod !== "RETURN_NOT_REQUIRED"),
+      (resolution === "REFUND" &&
+        returnMethod !== null &&
+        returnMethod !== "RETURN_NOT_REQUIRED"),
   );
 export type ClaimChoices = z.infer<typeof ClaimChoicesSchema>;
 
 // ---------- Templates ----------
 
-/** The rules that choose a variant from data. The names are shown in "Kto wybiera"; the rules are in variant-rules.ts. */
+/**
+ * What the message of a claim is about. NO_RETURN: accepted, the shoes stay with the buyer. RETURN_REQUEST: only the
+ * request to send them back. AFTER_RETURN: the decision once they came. Made from the choices by `claimStageOf`.
+ */
+export const ClaimStageSchema = z.enum([
+  "NO_RETURN",
+  "RETURN_REQUEST",
+  "AFTER_RETURN",
+]);
+export type ClaimStage = z.infer<typeof ClaimStageSchema>;
+
+export const claimStageOf = ({
+  returnMethod,
+}: Pick<ClaimChoices, "returnMethod">): ClaimStage =>
+  returnMethod === null
+    ? "AFTER_RETURN"
+    : returnMethod === "RETURN_NOT_REQUIRED"
+      ? "NO_RETURN"
+      : "RETURN_REQUEST";
+
+/**
+ * The rules that choose a variant from data. The names are shown in "Kto wybiera"; the rules are in variant-rules.ts.
+ * The refund rules read only `refundState` and `refunds[].sizes` of the order, never the texts for the page:
+ * CANCELLED_ITEM_REFUNDED is a refund that covers the missing size. None of them passes with `refundState` null.
+ */
 export const VARIANT_RULES = {
   FULL_REFUND: "pełny zwrot w Allegro dla zamówienia",
   NO_REFUND: "brak zwrotu w Allegro dla zamówienia",
@@ -210,11 +240,14 @@ export const ReplyVariantSchema = z
     selection: VariantSourceSchema,
     /** Stays after a switch to HUMAN, so the editor can switch back. Null: only a person can choose the variant. */
     rule: VariantRuleSchema.nullable(),
-    /** Templates C and D: the choices in "Uznaj reklamację" that mean this variant. `withReturn` null: both. */
+    /**
+     * Templates C and D: the choices in "Uznaj reklamację" that mean this variant. `resolution` null: every solution, as
+     * in a request for a return, which promises only a decision after the inspection.
+     */
     claim: z
       .object({
-        resolution: ClaimResolutionSchema,
-        withReturn: z.boolean().nullable(),
+        resolution: ClaimResolutionSchema.nullable(),
+        stage: ClaimStageSchema,
       })
       .nullable(),
     /** The statistics of the variant count from here. `updatedBy` is a user id. */
@@ -360,7 +393,7 @@ const SentProposalSchema = z
 export type SentProposal = z.infer<typeof SentProposalSchema>;
 
 /**
- * The newest message the administrator has seen, from either side. The server reads what came later: our own message with
+ * The newest message the administrator has seen, from anybody. The server reads what came later: our own message with
  * the same text means that an earlier try did arrive, a message of the buyer stops the sending. "Wyślij mimo to" sends
  * the id of that new message.
  */

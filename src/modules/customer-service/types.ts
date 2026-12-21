@@ -50,6 +50,7 @@ export type ThreadRow = {
   orderNumber: string | null;
   /** The whole name of the offer; the list shortens it. Null when we do not have the offer. */
   offerName: string | null;
+  /** The last message of the buyer or ours, as in `CustomerThread`. */
   lastMessageAt: string;
   lastMessageFrom: CustomerThread["lastMessageFrom"];
   state: ThreadState;
@@ -64,7 +65,7 @@ export type ThreadRow = {
   isUnmarked: boolean;
   /** A discussion without our first answer: 24 hours of working days. */
   firstReplyDueAt: string | null;
-  /** The badge. Null when the last message is not from the buyer or nothing is prepared. */
+  /** The badge. Null when `lastMessageFrom` is not BUYER or nothing is prepared. */
   proposal: {
     status: ThreadProposalStatus;
     /** Only READY: "Propozycja" or "Propozycja bez szablonu". */
@@ -125,7 +126,7 @@ export type Conversation =
       status: "OK";
       /** Oldest first, at least one. */
       messages: ThreadMessage[];
-      /** The newest one. Goes back with every sending. */
+      /** The newest one, also of Allegro. Goes back with every sending. */
       lastMessageId: string;
     }
   /** "Nie udało się pobrać rozmowy z Allegro." Nothing can be sent, the list and the data still work. */
@@ -148,8 +149,10 @@ export type AllegroRefund = {
   amount: number;
   /** The day it was made. */
   day: string;
-  /** The number to give to the buyer. */
+  /** The id of the refund in Allegro, a UUID: it has no shorter number (tech-notes.md). */
   number: string;
+  /** The sizes it covers, from its line items. Empty: only the delivery, or items without a size. */
+  sizes: string[];
   /** Ready, e.g. "całe zamówienie" or "rozmiar 26 (brak na stanie)". */
   scope: string;
 };
@@ -159,6 +162,8 @@ export type OrderContext = {
   id: string;
   number: string;
   orderedAt: string;
+  /** What the buyer paid, with the delivery. */
+  total: number;
   isSmart: boolean;
   items: {
     name: string;
@@ -175,11 +180,13 @@ export type OrderContext = {
     /** Ready, e.g. "doręczona". */
     status: string;
     at: string | null;
-    /** Null until it is delivered. "Jak zwrot w 30 dni" counts from it. */
+    /** Only what the carrier reported. Null: not delivered or unknown, never guessed. "Jak zwrot w 30 dni" counts from it. */
     deliveredAt: string | null;
   } | null;
   /** `GET /payments/refunds`. Null: Allegro did not answer, so it is unknown and not "brak zwrotów". */
   refunds: AllegroRefund[] | null;
+  /** NONE: no refund, FULL: they reach `total`, PARTIAL: anything between. Null exactly when `refunds` is null. */
+  refundState: "NONE" | "PARTIAL" | "FULL" | null;
 };
 
 /** "Zwrot wpłaty" in a claim. The money goes out only after the refund form is confirmed. */
@@ -229,7 +236,10 @@ export type ClaimView = {
     resolution: ClaimResolution | null;
     partialAmount: number | null;
   } | null;
-  /** The value of the item: the amount of a full refund and the most of a partial one (K12). */
+  /**
+   * The value of the claimed pieces (`offer.quantity` of the claim, not of the whole order): the amount of a full refund
+   * and the most of a partial one (K12). Null when the number of pieces or the price is unknown.
+   */
   itemValue: number | null;
   /** For the text of an exchange. */
   itemSize: string | null;
@@ -254,7 +264,7 @@ export type ThreadView = {
   order: OrderContext | null;
   /** Null in other tabs, and when Allegro did not answer. */
   claim: ClaimView | null;
-  /** The key of the proposal for the last message of the buyer. Null: the last message is not from the buyer. */
+  /** The key of the proposal for the last message of the buyer. Null: `lastMessageFrom` is not BUYER. */
   replySubjectKey: string | null;
   /** The answers already given to the questions of AI, for "Zmień odpowiedzi". */
   answers: { question: string; answer: string }[] | null;

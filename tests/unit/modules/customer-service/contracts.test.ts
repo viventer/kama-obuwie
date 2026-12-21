@@ -6,6 +6,7 @@ import {
 } from "@/modules/customer-service/fixtures";
 import {
   claimSubjectKey,
+  isSubjectKeyOf,
   replySubjectKey,
 } from "@/modules/customer-service/proposalKeys";
 import {
@@ -84,6 +85,31 @@ it("gives every message and every choice in a claim its own key", () => {
   ];
   expect(new Set(keys).size).toBe(keys.length);
   for (const key of keys) expect(key).toMatch(/^[A-Za-z0-9_-]{1,200}$/);
+});
+
+it("accepts only the proposal keys of the same thread", () => {
+  const thread = { source: "MESSAGING", allegroId: "a" } as const;
+  const choices = {
+    resolution: "REFUND",
+    partialAmount: null,
+    returnMethod: null,
+    template: "C",
+  } as const;
+  const keysOf = (ref: Parameters<typeof replySubjectKey>[0]) => [
+    replySubjectKey(ref, "older"),
+    claimSubjectKey(ref, choices),
+  ];
+  for (const key of keysOf(thread))
+    expect(isSubjectKeyOf(thread, key)).toBe(true);
+  // Ids that begin with the same characters, also after the encoding, and the other API.
+  for (const other of [
+    { ...thread, allegroId: "a=b" },
+    { ...thread, allegroId: "a_m_b" },
+    { ...thread, allegroId: "ab" },
+    { ...thread, source: "ISSUES" as const },
+  ])
+    for (const key of keysOf(other))
+      expect(isSubjectKeyOf(thread, key), key).toBe(false);
 });
 
 it("has fixtures that fit the contract", () => {

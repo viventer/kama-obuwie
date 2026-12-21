@@ -14,13 +14,19 @@ const encodeId = (id: string): string =>
 export const threadIdOf = ({ source, allegroId }: ThreadRef): string =>
   `${source === "MESSAGING" ? "msg" : "issue"}_${encodeId(allegroId)}`;
 
+// In a key `_m_` and `_claim_` end the id of the thread: neither can be a part of an encoded id, whose underscores only
+// surround a hexadecimal code. So the key of one thread never looks like the key of another.
+const replyPrefix = (thread: ThreadRef) => `thread_${threadIdOf(thread)}_m_`;
+const claimPrefix = (thread: ThreadRef) =>
+  `thread_${threadIdOf(thread)}_claim_`;
+
 /** The proposal for one message of the buyer: the next message starts a new history (spec §5, K22). */
 export const replySubjectKey = (
   thread: ThreadRef,
   buyerMessageId: string,
 ): string =>
   SubjectKeySchema.parse(
-    `thread_${threadIdOf(thread)}_${encodeId(buyerMessageId)}_reply`,
+    `${replyPrefix(thread)}${encodeId(buyerMessageId)}_reply`,
   );
 
 /** The message in "Uznaj reklamację": other choices are another proposal (K23). */
@@ -29,13 +35,22 @@ export const claimSubjectKey = (
   { resolution, partialAmount, returnMethod, template }: ClaimChoices,
 ): string =>
   SubjectKeySchema.parse(
-    [
-      "thread",
-      threadIdOf(thread),
-      "claim",
-      resolution,
-      returnMethod ?? "AFTER_RETURN",
-      template,
-      ...(partialAmount === null ? [] : [partialAmount]),
-    ].join("_"),
+    claimPrefix(thread) +
+      [
+        resolution,
+        returnMethod ?? "AFTER_RETURN",
+        template,
+        ...(partialAmount === null ? [] : [partialAmount]),
+      ].join("_"),
   );
+
+/**
+ * Whether a proposal sent back by the browser is one of this thread. The proposal for an older message counts too: a
+ * person may send a text that was prepared before the buyer wrote again.
+ */
+export const isSubjectKeyOf = (
+  thread: ThreadRef,
+  subjectKey: string,
+): boolean =>
+  subjectKey.startsWith(replyPrefix(thread)) ||
+  subjectKey.startsWith(claimPrefix(thread));

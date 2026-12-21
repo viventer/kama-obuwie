@@ -10,7 +10,8 @@ export type ThreadReading = Pick<
 
 /**
  * Owner: S1. Our state after a reading (spec §3.4). `saved` null: a new thread. A new message of the buyer always gives
- * TO_REPLY, an answer from Sales Center takes a message off the list, an end in Allegro gives CLOSED (K2).
+ * TO_REPLY, an entry of Allegro alone changes nothing, an answer from Sales Center takes a message off the list, an end
+ * in Allegro gives CLOSED (K2).
  */
 export function stateAfterReading(
   _saved: CustomerThread | null,

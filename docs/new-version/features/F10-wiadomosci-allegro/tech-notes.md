@@ -46,10 +46,11 @@ Issues (discussions and claims):
 - `offer.id` can be null, `offer.quantity` is the number of claimed pieces. An issue has its own `attachments` and a `chat.initialMessage`; whether the chat repeats that message is not documented, compare the ids. [docs]
 - Read limits are not documented.
 
-Refunds and parcels (`refunds.ts`, `tracking.ts`), all [docs], not tried: the local Docker was down on 2026-12-21, so no sandbox token could be leased.
-- `GET /payments/refunds?payment.id=`: the client leaves out `CANCELED` and `VALIDATE_FAILED`. Line items have the ids of the order's line items, which give the sizes. With `unreadable` above 0 the refunds are unknown (null), not „none”.
-- **The only number of a refund is its UUID `id`.** The numbers like „ZW-4471-2026” of the mockup do not exist in this answer.
-- `GET /order/carriers/{carrierId}/tracking?waybill=`: up to 20 parcels, 400 for an unknown carrier. Codes: `PENDING`, `IN_TRANSIT`, `RELEASED_FOR_DELIVERY`, `AVAILABLE_FOR_PICKUP`, `NOTICE_LEFT`, `ISSUE`, `DELIVERED`, `RETURNED`.
+Refunds and parcels (`refunds.ts`, `tracking.ts`), read on the sandbox on 2026-12-21:
+- `GET /payments/refunds?payment.id=`: 200, one refund for a payment that has one, an empty list for an unknown payment, also for an id that is not a UUID. All 17 refunds of the account fit the schema: line items of both types (`AMOUNT` with `value`, `QUANTITY` with `quantity`), all with the status `SUCCESS`. [sandbox]
+- The client leaves out `CANCELED` and `VALIDATE_FAILED`. Line items have the ids of the order's line items, which give the sizes. [docs] With `unreadable` above 0 the refunds are unknown (null), not „none”.
+- The only number of a refund is its UUID `id`, so the texts and the view have none (owner, 2026-12-21). [sandbox]
+- `GET /order/carriers/{carrierId}/tracking?waybill=`: an unknown parcel and also an unknown carrier give 200 with `trackingDetails: null`, contrary to the docs (400). **So a wrong carrier id looks like „no data”.** [sandbox] The account has no sent order, so a parcel with statuses was not seen. 21 parcels give 400. [sandbox] Codes: `PENDING`, `IN_TRANSIT`, `RELEASED_FOR_DELIVERY`, `AVAILABLE_FOR_PICKUP`, `NOTICE_LEFT`, `ISSUE`, `DELIVERED`, `RETURNED`. [docs]
 - Parcels made in the panel straight in InPost have `carrier: "Inpost"` in the order; Allegro calls the carrier `INPOST`, so S1 has to translate it. A parcel sent from Sales Center is not in our order at all.
 
 Left on the sandbox account: a few unused attachment declarations with a 1×1 PNG. Nothing was sent to anybody.
@@ -58,8 +59,9 @@ Left on the sandbox account: a few unused attachment declarations with a 1×1 PN
 
 - F10 tasks send `zeroDataRetention: true`. ZDR for a single request works on every Vercel plan, also Hobby, with **purchased** AI Gateway credits and at no extra cost (vercel.com docs, 2026-12-17, checked by the coordinator). Free credits give 403, and a model without a provider that offers ZDR gives 400 (F0 [tech-notes](../F0-fundament-ai/tech-notes.md)).
 - The older text in `node_modules/@ai-sdk/gateway/docs` names only the Pro and Enterprise plans.
-- `AI_TEXT_MODEL` replaces the model and drops the fallbacks, but the ZDR flag is still sent (`gatewayOptions` in `src/integrations/ai/client.ts`). [code]
-- So on dev with free credits F10 proposals most likely end in „Błąd”. Not tried (no real model calls in this wave) and not worked around. Before V1 and production: confirm that the credits are purchased. No change of the plan is needed.
+- **Dev goes without ZDR (owner, 2026-12-21).** With `AI_TEXT_MODEL` outside production the call has no `zeroDataRetention`, only `disallowPromptTraining` (`devTextModel` in `src/integrations/ai/client.ts`). So on dev use only made-up conversations. With `NODE_ENV` or `NEXT_PUBLIC_NODE_ENV` equal to `production` ZDR always stays, also when somebody sets the variable. [code]
+- The `dev-testing` backend is a production build (`NODE_ENV=production`), so ZDR stays there and F10 proposals need purchased credits. [code]
+- Before production: confirm that the credits are purchased. No change of the plan is needed. No real model call was made in this wave.
 
 ## 5. The contract, for S1, AI1, U1 and P1
 
@@ -73,7 +75,8 @@ Left on the sandbox account: a few unused attachment declarations with a 1×1 PN
 - **`requestReply`** saves GENERATING with the key before it calls `requestProposal`, otherwise a quick result finds no thread.
 - **`isSubjectKeyOf`** checks that a proposal sent back by the browser belongs to the thread. The keys are `thread_{threadId}_m_{messageId}_reply` and `thread_{threadId}_claim_…`.
 - **Errors of Allegro:** every read that fails or cannot be understood is an `AllegroError`, never a `ZodError`. After a write only an `AllegroError` with status 0 or 5xx means „unknown”; another `AppError` (a refused token) means that nothing was sent.
-- **`claimProgress`** exists only for an acceptance without a return, the one case with two calls.
+- **`claimProgress`** keeps the choices of every acceptance and every return request sent from the panel, saved once the message got through. RETURN_NOT_REQUIRED without `decidedAt` is „Dokończ”, which takes only the thread id. A claim decided in Sales Center has none, and its refund is `UNKNOWN` (scene `decidedInSalesCenter`).
+- **`hasOurReply`**: the 24 hours of a discussion count only while it is false.
 - **`firstBuyerMessageAt`** of a claim is `openedDate`.
 - **`replyLog`** `MANUAL` keeps the template and the variant of the proposal that was there.
 - **Buyer's files** come through `readAttachmentAction`, without a new route.
@@ -95,9 +98,7 @@ Left on the sandbox account: a few unused attachment declarations with a 1×1 PN
 
 ## 7. Gaps, to be decided
 
-- `claimProgress` has only two booleans, as in spec §5. After „Dokończ” we do not know the chosen resolution and amount, nor when and how the return was requested, nor when we decided. Until decided, the view fields are nullable and „Dokończ” asks for the resolution again (scene `unfinishedUnknownChoice`).
-- The time of our first reply is not saved; it is needed to know that the 24 hours of a discussion were met.
-- `{numer_zwrotu}` (A1, mockup D): Allegro gives only a UUID, see §3.
-- The refund form does not take an amount. Close it after F8 is merged (`returns/server/service`).
+- `claimProgress.returnMethod` cannot be null. When the return was asked for in Sales Center and only the decision is sent from the panel (`choices.returnMethod: null`), there is no method to save. Until decided nothing is saved then, so the refund is `UNKNOWN`.
+- The refund form does not take an amount. The owner decided to fill it in after F8 is merged; until then it is typed by hand (`returns/server/service`).
 - A decision without a return sends two texts (the message and `status.message`). The buyer may see two similar messages; check it on a real claim.
 - The limit of 2000 characters in the panel is also used for issues, where Allegro allows 20000.

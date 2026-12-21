@@ -7,7 +7,7 @@ import type { AllegroMessageThread } from "@/integrations/allegro/messaging";
 import { fetchMessageThread } from "@/integrations/allegro/messaging";
 import { AppError } from "@/server/errors";
 import { threadIdOf } from "../proposalKeys";
-import type { CustomerThread, ThreadSource, ThreadTab } from "../schemas";
+import type { ThreadSource, ThreadTab } from "../schemas";
 import type { ThreadMessage } from "../types";
 import {
   isOurLogin,
@@ -16,26 +16,8 @@ import {
   readIssueConversation,
   readMessagingConversation,
 } from "./conversation";
-import { stateAfterReading } from "./state";
+import { type Facts, mergeReading, type Reading } from "./state";
 import { writeThread } from "./threads";
-
-/** What Allegro says about a thread. The rest of `CustomerThread` is ours, and a reading must not lose it. */
-type Facts = Omit<
-  CustomerThread,
-  | "state"
-  | "reminderAt"
-  | "note"
-  | "proposal"
-  | "answers"
-  | "claimProgress"
-  | "updatedAt"
->;
-export type Reading = {
-  facts: Facts;
-  messageIds: Set<string>;
-  /** Messages that could not be read. */
-  unreadable: number;
-};
 
 export type ThreadToRead = {
   source: ThreadSource;
@@ -170,38 +152,4 @@ async function saveReading(
     return isDeepStrictEqual(next, saved) ? null : next;
   });
   return isCurrent;
-}
-
-export function mergeReading(
-  saved: CustomerThread | null,
-  { facts, messageIds }: Pick<Reading, "facts" | "messageIds">,
-): CustomerThread {
-  // Allegro may show our new message with a delay: a conversation without it must not bring back the older state.
-  const isBehind =
-    saved !== null &&
-    !messageIds.has(saved.lastMessageId) &&
-    Date.parse(facts.lastMessageAt) < Date.parse(saved.lastMessageAt);
-  const current: Facts = isBehind
-    ? {
-        ...facts,
-        lastMessageAt: saved.lastMessageAt,
-        lastMessageId: saved.lastMessageId,
-        lastMessageFrom: saved.lastMessageFrom,
-      }
-    : facts;
-  const state = stateAfterReading(saved, current);
-  const isNewFromBuyer =
-    current.lastMessageFrom === "BUYER" &&
-    current.lastMessageId !== saved?.lastMessageId;
-  return {
-    ...current,
-    hasOurReply: current.hasOurReply || (saved?.hasOurReply ?? false),
-    state,
-    reminderAt: state === "REMINDER" ? (saved?.reminderAt ?? null) : null,
-    note: saved?.note ?? null,
-    proposal: isNewFromBuyer ? null : (saved?.proposal ?? null),
-    answers: isNewFromBuyer ? null : (saved?.answers ?? null),
-    claimProgress: saved?.claimProgress ?? null,
-    updatedAt: saved?.updatedAt ?? "",
-  };
 }

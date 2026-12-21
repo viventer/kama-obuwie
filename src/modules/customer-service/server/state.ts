@@ -66,3 +66,56 @@ export function isUrgentClaim(thread: CustomerThread, now: Date): boolean {
     ) <= 3
   );
 }
+
+/** What Allegro says about a thread. The rest of `CustomerThread` is ours, and a reading must not lose it. */
+export type Facts = Omit<
+  CustomerThread,
+  | "state"
+  | "reminderAt"
+  | "note"
+  | "proposal"
+  | "answers"
+  | "claimProgress"
+  | "updatedAt"
+>;
+export type Reading = {
+  facts: Facts;
+  messageIds: Set<string>;
+  /** Messages that could not be read. */
+  unreadable: number;
+};
+
+/** The saved thread after a reading. A reminder, a note and `claimProgress` of a person are never lost. */
+export function mergeReading(
+  saved: CustomerThread | null,
+  { facts, messageIds }: Pick<Reading, "facts" | "messageIds">,
+): CustomerThread {
+  // Allegro may show our new message with a delay: a conversation without it must not bring back the older state.
+  const isBehind =
+    saved !== null &&
+    !messageIds.has(saved.lastMessageId) &&
+    Date.parse(facts.lastMessageAt) < Date.parse(saved.lastMessageAt);
+  const current: Facts = isBehind
+    ? {
+        ...facts,
+        lastMessageAt: saved.lastMessageAt,
+        lastMessageId: saved.lastMessageId,
+        lastMessageFrom: saved.lastMessageFrom,
+      }
+    : facts;
+  const state = stateAfterReading(saved, current);
+  const isNewFromBuyer =
+    current.lastMessageFrom === "BUYER" &&
+    current.lastMessageId !== saved?.lastMessageId;
+  return {
+    ...current,
+    hasOurReply: current.hasOurReply || (saved?.hasOurReply ?? false),
+    state,
+    reminderAt: state === "REMINDER" ? (saved?.reminderAt ?? null) : null,
+    note: saved?.note ?? null,
+    proposal: isNewFromBuyer ? null : (saved?.proposal ?? null),
+    answers: isNewFromBuyer ? null : (saved?.answers ?? null),
+    claimProgress: saved?.claimProgress ?? null,
+    updatedAt: saved?.updatedAt ?? "",
+  };
+}

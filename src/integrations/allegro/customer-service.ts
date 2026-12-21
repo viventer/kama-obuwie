@@ -1,7 +1,6 @@
 import "server-only";
 
-import type { z } from "zod";
-import { AppError } from "@/server/errors";
+import { z } from "zod";
 import { AllegroError, type AllegroRequest, allegroRequest } from "./client";
 
 // What the clients of customer service share: messaging.ts, issues.ts, refunds.ts and tracking.ts.
@@ -15,6 +14,10 @@ export const BETA_HEADERS = {
 const unreadableAnswer = (errorMessage: string) =>
   new AllegroError(`${errorMessage}: nieczytelna odpowiedź Allegro`, 0);
 
+/** Everything else is thrown before the request leaves (a refused token, the configuration) and is passed on as it is. */
+const isUnreadable = (error: unknown): boolean =>
+  error instanceof z.ZodError || error instanceof SyntaxError;
+
 /** A read. An answer that does not fit the schema is an `AllegroError` like no answer at all, never a `ZodError`. */
 export async function readAllegro<S extends z.ZodType>(
   schema: S,
@@ -23,7 +26,7 @@ export async function readAllegro<S extends z.ZodType>(
   try {
     return schema.parse(await allegroRequest<unknown>(request));
   } catch (error) {
-    if (error instanceof AppError) throw error;
+    if (!isUnreadable(error)) throw error;
     throw unreadableAnswer(request.errorMessage);
   }
 }
@@ -42,7 +45,7 @@ export function readable<S extends z.ZodType>(
 
 /**
  * An answer that breaks off or cannot be read comes after the message was sent: an `AllegroError` with status 0, the
- * outcome is unknown. Every other `AppError` that is not an `AllegroError` (a refused token) means that nothing was sent.
+ * outcome is unknown. An error that is not an `AllegroError` (a refused token) means that nothing was sent.
  */
 export async function knownOutcome<T>(
   errorMessage: string,
@@ -51,7 +54,7 @@ export async function knownOutcome<T>(
   try {
     return await send(errorMessage);
   } catch (error) {
-    if (error instanceof AppError) throw error;
+    if (!isUnreadable(error)) throw error;
     throw unreadableAnswer(errorMessage);
   }
 }

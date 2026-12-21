@@ -5,7 +5,7 @@ import { readAllegro, readable } from "./customer-service";
 
 const ParcelSchema = z.object({
   waybill: z.string(),
-  /** Missing when Allegro knows nothing about the parcel. */
+  /** Null when Allegro knows nothing about the parcel. */
   trackingDetails: z.object({ statuses: z.array(z.unknown()) }).nullish(),
 });
 
@@ -27,8 +27,8 @@ export type AllegroParcel = {
 };
 
 /**
- * Where the parcels of one carrier are. `carrierId` is the one of Allegro ("INPOST", "DPD"); an unknown one is an
- * `AllegroError` with status 400. A parcel that Allegro does not know comes back with nulls or not at all.
+ * Where the parcels of one carrier are. `carrierId` is the one of Allegro ("INPOST", "DPD"). A parcel or a carrier that
+ * Allegro does not know is no error: the parcel comes back with nulls.
  */
 export async function fetchParcels(
   carrierId: string,

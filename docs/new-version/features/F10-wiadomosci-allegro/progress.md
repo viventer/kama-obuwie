@@ -30,6 +30,7 @@ Kept by the coordinator on `feature/F10-wiadomosci-allegro`. Removed when the fe
 | U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | – |
 | P1 settings, indicator | Sonnet 5.5 | 15 | `feature/F10-settings` | – |
 
-## Open questions for the owner
+## Waiting for the owner
 
-None yet.
+- **Reply texts**: draft and decisions in [reply-texts.md](reply-texts.md). The owner adds the messaging and disputes scopes to the production Allegro app, reconnects AL1 and says so; then the agreed read of production conversations.
+- **Test buyer on the sandbox**: the owner has an account and agreed that the agent buys and opens the cases, but Allegro blocks automated browsers (checked 2026-12-19, do not work around it). The owner has to do it by hand in their own browser. Steps after A1 reports. 12 active sandbox offers exist, one with 3 pieces.

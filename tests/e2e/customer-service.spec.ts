@@ -25,7 +25,8 @@ test.describe("with an admin session", () => {
     const send = thread.getByRole("button", { name: "Wyślij", exact: true });
     const done = thread.getByRole("status").filter({ hasText: "Wysłano o" });
     await expect(async () => {
-      await send.click();
+      // A click that did start the sending leaves no "Wyślij" to click again.
+      if (!(await done.isVisible())) await send.click({ timeout: 2_000 });
       await expect(done).toBeVisible({ timeout: 1_500 });
     }).toPass();
     await expect(done).toContainText("Wątek rozwiązany.");

@@ -12,7 +12,6 @@ import {
   type PageActions,
   type PageEnvironment,
 } from "./environment";
-import { pageHref } from "./href";
 
 const nothing = () => {};
 
@@ -102,8 +101,8 @@ export default function DemoEnvironment({
     () => ({
       actions: demoActions,
       useProposal: useStaticProposal,
-      tabHref: (tab: ThreadTab, thread?: string) =>
-        thread ? `${previewPath}&thread=${thread}` : pageHref(tab, {}, "#"),
+      tabHref: (_tab: ThreadTab, thread?: string) =>
+        thread ? `${previewPath}&thread=${thread}` : previewPath,
       threadHref: (_tab, threadId) => `${previewPath}&thread=${threadId}`,
       now,
       isPreview: true,

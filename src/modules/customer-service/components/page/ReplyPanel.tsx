@@ -8,11 +8,10 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import AiProposalBar from "@/modules/ai/components/AiProposalBar";
-import { useFirstRead } from "@/modules/ai/hooks/useFirstRead";
 import { useAttachments } from "@/modules/customer-service/hooks/useAttachments";
 import type { ReplyDraft } from "@/modules/customer-service/hooks/useReplyDraft";
 import { MESSAGE_MAX } from "@/modules/customer-service/schemas";
@@ -94,16 +93,6 @@ export default function ReplyPanel({
   );
   const [fieldError, setFieldError] = useState<string | null>(null);
   const sendingRef = useRef(false);
-
-  // The first read of a proposal that may already exist: until then the bar would offer a second, paid generation.
-  const isReading = useFirstRead(
-    control,
-    () => draft.subjectKey !== null && control.versions.length === 0,
-  );
-  useEffect(() => {
-    if (draft.subjectKey !== null && !ui.sendResult) control.refresh();
-    // Once, when the field opens.
-  }, []);
 
   const missing = unfilledFields(text);
   const isBlocked = isSending || newMessages !== null;
@@ -202,11 +191,7 @@ export default function ReplyPanel({
 
       {hasBar && (
         <div className="flex flex-col gap-2">
-          <AiProposalBar
-            proposal={control}
-            label="Przygotuj propozycję"
-            generateOff={isReading}
-          >
+          <AiProposalBar proposal={control} label="Przygotuj propozycję">
             {() => proposalContent}
           </AiProposalBar>
         </div>

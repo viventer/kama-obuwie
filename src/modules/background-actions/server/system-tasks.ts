@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isSyncTime } from "@/modules/customer-service/server/service";
 import { startAllegroSync } from "@/modules/offers/server/service";
 import { startPromotionsRefresh } from "@/modules/promotions/server/service";
 import { startRun } from "@/modules/quantity-discounts/server/service";
@@ -62,5 +63,19 @@ export const systemTasks: SystemTask[] = [
     ...AUTOMATIC_TASKS.quantityDiscounts,
     // The same as "Uruchom teraz": takes the lock and refuses when a run works.
     rerun: (actor: Actor) => startRun(actor),
+  },
+  {
+    ...AUTOMATIC_TASKS.customerService,
+    async rerun(actor: Actor) {
+      authorize(actor, "panel.access");
+      // At night a run does nothing, so it would never clear the entry.
+      if (!isSyncTime(new Date())) {
+        throw new AppError(
+          "CONFLICT",
+          "Wiadomości z Allegro pobieramy od 7:00 do 21:00.",
+        );
+      }
+      await publishToRoute("/api/jobs/customer-service-sync", {});
+    },
   },
 ];

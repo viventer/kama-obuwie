@@ -28,7 +28,7 @@ function calculateEaster(year: number): Date {
  * @param date - data do sprawdzenia
  * @returns true jeśli jest świętem, false w przeciwnym razie
  */
-function isPolishHoliday(date: Date): boolean {
+export function isPolishHoliday(date: Date): boolean {
   const year = date.getFullYear();
   const month = date.getMonth();
   const day = date.getDate();

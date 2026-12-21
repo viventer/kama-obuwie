@@ -1,6 +1,10 @@
 import { createServer, type IncomingMessage } from "node:http";
 import type { AllegroOrder } from "@/modules/orders/schemas";
 import { answerBundles, initialBundles } from "./fakeBundles";
+import {
+  answerCustomerService,
+  initialCustomerService,
+} from "./fakeCustomerService";
 
 /**
  * Local stand-in for P24, Resend, InPost shipments, AI Gateway, the cutout service, QStash and the Allegro orders, offers
@@ -140,6 +144,8 @@ function initialState() {
     },
     /** Shoe bundles (F6): `addBundle` and the rules are in fakeBundles.ts. */
     bundles: initialBundles(),
+    /** Messages, discussions, claims, parcels and the list of refunds (F10): fakeCustomerService.ts. */
+    customerService: initialCustomerService(),
     sessions: new Map<
       string,
       { status: 0 | 1 | 2; amount: number; orderId: number }
@@ -470,6 +476,14 @@ async function startFakeServices(): Promise<FakeServices> {
       if (reply === "lost") return void req.socket.destroy();
       return send(reply.status, reply.body);
     }
+    const customerService = await answerCustomerService(fake.customerService, {
+      method: req.method ?? "",
+      url: new URL(url, fake.url),
+      body,
+    });
+    if (customerService === "lost") return void req.socket.destroy();
+    if (customerService)
+      return send(customerService.status, customerService.body);
     // One offer: `promo-options` and `promo-options-modification`. The lists are in the reads of the highlights page.
     if (/^\/sale\/offers\/\d+\/promo-options/.test(url)) {
       const { offers, charges, fault } = fake.promo;
@@ -585,8 +599,6 @@ async function startFakeServices(): Promise<FakeServices> {
       if (fake.mode.allegroRefund === "lost") return void req.socket.destroy();
       return send(200, { id: "refund-1", status: "IN_PROGRESS" });
     }
-    if (req.method === "GET" && url.startsWith("/payments/refunds?"))
-      return send(200, { refunds: [] });
     if (
       req.method === "POST" &&
       /^\/v1\/organizations\/[^/]+\/shipments$/.test(url)

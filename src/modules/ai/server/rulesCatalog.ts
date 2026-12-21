@@ -28,4 +28,6 @@ export const AI_TASK_LABELS: Record<string, string> = {
   "F5.inUse": "Zdjęcie w użyciu",
   "F5.sameShot": "To samo ujęcie",
   "F5.scenes": "Propozycje scen",
+  "F10.reply": "Odpowiedź w wątku",
+  "F10.claim": "Wiadomość o uznaniu reklamacji",
 };

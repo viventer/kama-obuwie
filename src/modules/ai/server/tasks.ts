@@ -2,6 +2,10 @@ import "server-only";
 
 import { publicEnv } from "@/lib/public-env";
 import {
+  claimTask,
+  replyTask,
+} from "@/modules/customer-service/server/service";
+import {
   advantagesTask,
   inUseTask,
   ownTask,
@@ -32,6 +36,8 @@ const tasks = [
   inUseTask,
   sameShotTask,
   scenesTask,
+  replyTask,
+  claimTask,
 ] as AiTask[];
 
 /** The registry: the worker finds the task of a job here. The test task exists only outside production. */

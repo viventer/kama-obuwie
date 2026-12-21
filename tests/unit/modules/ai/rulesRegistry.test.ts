@@ -20,7 +20,7 @@ await vi.hoisted(async () => {
   });
 });
 
-/** The fields of "Zasady AI" in F12 spec §4.2 (decisions of 2026-12-17 in §12). Replies come with F10. */
+/** The fields of "Zasady AI" in F12 spec §4.2 (decisions of 2026-12-17 in §12). */
 const SPEC_FIELDS = {
   parameters: ["questions"],
   titles: ["titles"],
@@ -34,6 +34,7 @@ const SPEC_FIELDS = {
     "questions",
   ],
   photos: ["thumbnail", "inUse"],
+  replies: ["tone", "company"],
 };
 
 describe("rules of AI tasks", () => {

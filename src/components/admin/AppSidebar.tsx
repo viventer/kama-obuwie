@@ -32,9 +32,10 @@ export default function AppSidebar({
   const router = useRouter();
   const { showToast } = useToast();
   const { setOpen } = useSidebar();
-  const { data, error } = useBackgroundActions();
+  const { data, error, customerService } = useBackgroundActions();
   // Unknown while loading or when the read failed: no number rather than a wrong one.
   const failedActions = data && !error ? countActions(data.actions).failed : 0;
+  const waitingThreads = !error && customerService ? customerService : null;
 
   const handleLinkClick = () => {
     setOpen(false);
@@ -128,6 +129,23 @@ export default function AppSidebar({
             <SidebarMenuItem>
               <LinkText href="/admin-panel/returns">Zwroty</LinkText>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <LinkText
+                href="/admin-panel/customer-service/messages"
+                onClick={handleLinkClick}
+              >
+                Obsługa klienta
+                {waitingThreads?.total ? (
+                  <span
+                    role="img"
+                    aria-label={`czeka: ${waitingThreads.total}${waitingThreads.urgentClaims ? `, pilne reklamacje: ${waitingThreads.urgentClaims}` : ""}`}
+                    className={`ml-2 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 align-middle text-xs tabular-nums ${waitingThreads.urgentClaims ? "bg-destructive text-destructive-foreground" : "bg-foreground/15"}`}
+                  >
+                    <span aria-hidden>{waitingThreads.total}</span>
+                  </span>
+                ) : null}
+              </LinkText>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
@@ -182,6 +200,14 @@ export default function AppSidebar({
                 onClick={handleLinkClick}
               >
                 Zasady AI
+              </LinkText>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <LinkText
+                href="/admin-panel/settings/reply-templates"
+                onClick={handleLinkClick}
+              >
+                Szablony odpowiedzi
               </LinkText>
             </SidebarMenuItem>
           </SidebarMenu>

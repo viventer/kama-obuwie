@@ -31,7 +31,7 @@ Every text starts with „Dzień dobry,” and ends with „Pozdrawiamy / Kama O
 
 | Variant | Text |
 |---|---|
-| A1 zwrot był | przepraszamy za kłopot. Zwrot w kwocie {kwota_zwrotu} zleciliśmy {data_zwrotu} przez Allegro, numer zwrotu: {numer_zwrotu}. Pieniądze wracają tą samą drogą, którą opłacono zamówienie, więc na koncie mogą pojawić się po kilku dniach roboczych. Jeśli nadal ich nie widać, prosimy o wiadomość, sprawdzimy to z Allegro. |
+| A1 zwrot był | przepraszamy za kłopot. Zwrot w kwocie {kwota_zwrotu} zleciliśmy {data_zwrotu} przez Allegro. Pieniądze wracają tą samą drogą, którą opłacono zamówienie, więc na koncie mogą pojawić się po kilku dniach roboczych. Jeśli nadal ich nie widać, prosimy o wiadomość, sprawdzimy to z Allegro. |
 | A2 zwrotu nie było | przepraszamy, zwrot rzeczywiście nie został zlecony. Zrobimy to jeszcze dziś: {kwota_do_zwrotu} wróci tą samą drogą, którą opłacono zamówienie. |
 | A3 zwrot częściowy | przepraszamy za zamieszanie. Rozmiaru {rozmiar} zabrakło w magazynie, dlatego {data_zwrotu} zwróciliśmy za niego {kwota_zwrotu}. Wysłaliśmy o tym SMS, ale widocznie nie dotarł. Pozostała część zamówienia jest bez zmian. |
 | B1 rozmiar niedostępny, zwrot był | przepraszamy za zamieszanie. Rozmiaru {rozmiar} zabrakło w magazynie, dlatego nie ma go w paczce, a {data_zwrotu} zwróciliśmy za niego {kwota_zwrotu}. Wysłaliśmy o tym SMS, ale widocznie nie dotarł. |

@@ -1,6 +1,6 @@
 # F10: technical notes
 
-Facts and contract notes from wave 0 (A1, 2026-12-19). Behaviour is in [spec.md](spec.md), the work split in [implementation.md](implementation.md).
+Facts and contract notes from wave 0 (A1, 2026-12-19, corrected after the contract review R1, 2026-12-21). Behaviour is in [spec.md](spec.md), the work split in [implementation.md](implementation.md).
 
 Each fact has a source: **[sandbox]** tried with the AL1 sandbox account, **[docs]** from `developer.allegro.pl` (swagger and tutorials), not tried, **[code]** read in the repository or in `node_modules`.
 
@@ -43,27 +43,41 @@ Issues (discussions and claims):
 - Attachments: up to 2 MiB (one byte more gives 422); declare, `PUT`, `GET` all work. [sandbox]
 - The list is ordered by the opening date, descending, and has no id of the last message: the sync reads the chat. The order of the chat is not documented, sort by date. `openedDate` is the last opening or reopening. [docs]
 - `returnRequired` null means not decided. `END_REQUEST` is only for discussions. Reason codes of claims differ from the subtypes in `/messaging`. [docs]
+- `offer.id` can be null, `offer.quantity` is the number of claimed pieces. An issue has its own `attachments` and a `chat.initialMessage`; whether the chat repeats that message is not documented, compare the ids. [docs]
 - Read limits are not documented.
+
+Refunds and parcels (`refunds.ts`, `tracking.ts`), all [docs], not tried: the local Docker was down on 2026-12-21, so no sandbox token could be leased.
+- `GET /payments/refunds?payment.id=`: the client leaves out `CANCELED` and `VALIDATE_FAILED`. Line items have the ids of the order's line items, which give the sizes. With `unreadable` above 0 the refunds are unknown (null), not „none”.
+- **The only number of a refund is its UUID `id`.** The numbers like „ZW-4471-2026” of the mockup do not exist in this answer.
+- `GET /order/carriers/{carrierId}/tracking?waybill=`: up to 20 parcels, 400 for an unknown carrier. Codes: `PENDING`, `IN_TRANSIT`, `RELEASED_FOR_DELIVERY`, `AVAILABLE_FOR_PICKUP`, `NOTICE_LEFT`, `ISSUE`, `DELIVERED`, `RETURNED`.
+- Parcels made in the panel straight in InPost have `carrier: "Inpost"` in the order; Allegro calls the carrier `INPOST`, so S1 has to translate it. A parcel sent from Sales Center is not in our order at all.
 
 Left on the sandbox account: a few unused attachment declarations with a 1×1 PNG. Nothing was sent to anybody.
 
 ## 4. Zero Data Retention
 
-- F10 tasks send `zeroDataRetention: true`. ZDR for a single request needs a Vercel Pro or Enterprise plan, and a request without an eligible provider fails. [docs: `node_modules/@ai-sdk/gateway/docs`] It also needs purchased credits, otherwise 403 (F0 [tech-notes](../F0-fundament-ai/tech-notes.md)).
+- F10 tasks send `zeroDataRetention: true`. ZDR for a single request works on every Vercel plan, also Hobby, with **purchased** AI Gateway credits and at no extra cost (vercel.com docs, 2026-12-17, checked by the coordinator). Free credits give 403, and a model without a provider that offers ZDR gives 400 (F0 [tech-notes](../F0-fundament-ai/tech-notes.md)).
+- The older text in `node_modules/@ai-sdk/gateway/docs` names only the Pro and Enterprise plans.
 - `AI_TEXT_MODEL` replaces the model and drops the fallbacks, but the ZDR flag is still sent (`gatewayOptions` in `src/integrations/ai/client.ts`). [code]
-- So on dev with free credits F10 proposals most likely end in „Błąd”. Not tried (no real model calls in this wave) and not worked around. Before V1 and production: confirm the plan and the paid credits.
+- So on dev with free credits F10 proposals most likely end in „Błąd”. Not tried (no real model calls in this wave) and not worked around. Before V1 and production: confirm that the credits are purchased. No change of the plan is needed.
 
 ## 5. The contract, for S1, AI1, U1 and P1
 
 - **Page (U1):** `getThreadList` and `getThread` → `getProposals(actor, [replySubjectKey])` from `ai/server/queries` → `getReplyVersions(actor, versions)`. The page composes them, because F10 may not import `ai`. Details are matched by `n`, so call `router.refresh()` when a new version arrives.
 - **Claim dialog (U1):** every change of a choice is another `claimSubjectKey`; use `useFirstRead` for a key that may already have a proposal.
 - **`lastSeenMessageId`** goes with every sending and decides about duplicates (K9): our own later message with the same text means an earlier try arrived; a later message of the buyer gives `NEW_MESSAGE`. „Wyślij mimo to” sends again with the new id. There is no separate flag.
-- **`readThreadContext`** (`server/context.ts`, S1) is the only reader of the offer, the order and the refunds; AI1 uses it too and mocks it until S1 is merged.
+- **`readThreadContext(threadId)`** (`server/context.ts`, S1) is the only reader of the offer, the order and the refunds; AI1 uses it too and mocks it until S1 is merged. It is wrapped in React `cache()`, so `getThread` and `getReplyVersions` of one page read Allegro once. It never throws because of Allegro: what cannot be read is null. `cache()` works only while a page is rendered, not in actions.
+- **`lastMessage*`** of a thread is the last message of the buyer or ours. Entries of Allegro count only when neither has written. So do not compare `lastMessageAt` with the date in the Allegro list to find changed threads, use the time of the last sync. `lastSeenMessageId` is the newest message of anybody.
+- **Variants from data (AI1):** `order.refundState` and `refunds[].sizes`, never the Polish `status` and `scope`. `FULL` means that the refunds reach `order.total` with the delivery.
+- **Claim texts:** `ReplyVariant.claim` is `{ resolution, stage }`, the stage comes from `claimStageOf`. After a return, also one asked for with template D, the decision uses template C.
+- **`requestReply`** saves GENERATING with the key before it calls `requestProposal`, otherwise a quick result finds no thread.
+- **`isSubjectKeyOf`** checks that a proposal sent back by the browser belongs to the thread. The keys are `thread_{threadId}_m_{messageId}_reply` and `thread_{threadId}_claim_…`.
+- **Errors of Allegro:** every read that fails or cannot be understood is an `AllegroError`, never a `ZodError`. After a write only an `AllegroError` with status 0 or 5xx means „unknown”; another `AppError` (a refused token) means that nothing was sent.
 - **`claimProgress`** exists only for an acceptance without a return, the one case with two calls.
 - **`firstBuyerMessageAt`** of a claim is `openedDate`.
 - **`replyLog`** `MANUAL` keeps the template and the variant of the proposal that was there.
 - **Buyer's files** come through `readAttachmentAction`, without a new route.
-- **Indicator (P1):** F9 polls `GET /api/background-actions` in `BackgroundActionsProvider`, which has no place for F10 data. Documented exceptions for polling are only that route and `/api/ai/proposals`. P1 adds the indicator to the layout and reports it when the existing poll has to carry it.
+- **Indicator (P1), solution of R1:** a new field `customerService: IndicatorView | null` in the answer of `GET /api/background-actions`, read through `useBackgroundActions()`. No second poll. P1 does it.
 - **AI rules (AI1):** area `replies` of F12 with `tone` and `company`; there is no page or collection for them in F10. AI1 adds the labels in `src/modules/ai/server/rulesCatalog.ts` and the tasks in `src/modules/ai/server/tasks.ts`. `SPEC_FIELDS` in `rulesRegistry.test.ts` does not have `replies` yet.
 - **Fixtures:** `fixtures.ts` has one scene for every state of mockup D; states of the browser alone (loading, an open dialog, a result of sending) are in `ui`.
 - **Addresses:** refund form `/admin-panel/orders/allegro/send-refund/{orderId}`, connecting the account `/admin-auth/allegro-connect`, Sales Center `https://salescenter.allegro.com` with `.allegrosandbox.pl` added on the sandbox.
@@ -77,12 +91,13 @@ Left on the sandbox account: a few unused attachment declarations with a 1×1 PN
 - A variant has its own `updatedBy` and `updatedAt`, a `rule` next to `selection`, and `claim` (which choices of the dialog it belongs to). Mockup D shows the author and the statistics for each variant.
 - The `replies` model (Sol, fallback Sonnet 5.5) is already in `src/server/ai/models.ts`; the task files do not compile without it.
 - Labels that mockup D does not have: Model, Długość wkładki, Numer przesyłki, Kwota częściowa, Sposób odesłania.
-- `data/names.ts`: dane.gov.pl, dataset 1667, as of 2026-01-20. Names with at least 500 people; a name with over 1% of its people in the other list is left out. 643 female and 666 male.
+- `data/names.ts`: dane.gov.pl, dataset 1667, as of 2026-01-20. The plan has only the 1% rule. **Added: names with fewer than 500 people are left out**, to keep the file small (10.5 KB); such a buyer gets „Państwo”. A name with over 1% of its people in the other list is left out. 643 female and 666 male.
 
-## 7. Gaps in the saved data, to be decided
+## 7. Gaps, to be decided
 
 - `claimProgress` has only two booleans, as in spec §5. After „Dokończ” we do not know the chosen resolution and amount, nor when and how the return was requested, nor when we decided. Until decided, the view fields are nullable and „Dokończ” asks for the resolution again (scene `unfinishedUnknownChoice`).
 - The time of our first reply is not saved; it is needed to know that the 24 hours of a discussion were met.
+- `{numer_zwrotu}` (A1, mockup D): Allegro gives only a UUID, see §3.
 - The refund form does not take an amount. Close it after F8 is merged (`returns/server/service`).
 - A decision without a return sends two texts (the message and `status.message`). The buyer may see two similar messages; check it on a real claim.
 - The limit of 2000 characters in the panel is also used for issues, where Allegro allows 20000.

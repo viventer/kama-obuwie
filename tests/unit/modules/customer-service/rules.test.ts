@@ -137,6 +137,14 @@ it("a conversation in which Allegro does not show our new message yet does not b
     hasOurReply: true,
   });
   expect(mergeReading(saved, reading({}, ["m1"]))).toEqual(saved);
+  // Our clock was ahead of Allegro's: the buyer did write after us, although the saved time is later.
+  const answer = {
+    lastMessageId: "m3",
+    lastMessageAt: "2026-12-14T09:19:59.000Z",
+  };
+  expect(
+    mergeReading(saved, reading(answer, ["m1", "ours-1", "m3"])).state,
+  ).toBe("TO_REPLY");
 });
 
 // K13

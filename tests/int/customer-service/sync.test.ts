@@ -4,6 +4,7 @@ import type { CustomerThread } from "@/modules/customer-service/schemas";
 import { requestReply } from "@/modules/customer-service/server/proposals";
 import { getThreadList } from "@/modules/customer-service/server/queries";
 import {
+  acceptClaim,
   setReminder,
   syncCustomerService,
 } from "@/modules/customer-service/server/service";
@@ -228,6 +229,42 @@ describe("sync of customer service", () => {
       state: "REMINDER",
       reminderAt: "2026-12-16T06:00:00.000Z",
       note: { text: "Zadzwonić", by: "anna" },
+    });
+  });
+
+  it("a claim accepted while it is being read does not wait for a decision again", async () => {
+    addIssue("c1", [message("buyer", "m1", "2026-12-14T08:00:00Z")]);
+    await sync();
+    let isAccepted = false;
+    fake.customerService.before = async ({ path }) => {
+      // The status has been read by now.
+      if (isAccepted || path !== "/sale/issues/c1/chat") return;
+      isAccepted = true;
+      vi.setSystemTime(Date.now() + 1000);
+      await acceptClaim(ANNA, {
+        threadId: "issue_c1",
+        choices: {
+          resolution: "REFUND",
+          partialAmount: null,
+          returnMethod: "RETURN_NOT_REQUIRED",
+          template: "C",
+        },
+        text: "Uznajemy reklamację.",
+        label: null,
+        proposal: null,
+        lastSeenMessageId: "m1",
+      });
+    };
+    vi.setSystemTime(new Date("2026-12-14T09:36:00Z"));
+    fake.customerService.issues
+      .get("c1")
+      ?.chat.push(message("bot", "m2", "2026-12-14T09:30:00Z"));
+    await sync();
+    expect(isAccepted).toBe(true);
+    expect(await savedThread("issue_c1")).toMatchObject({
+      allegroStatus: "CLAIM_ACCEPTED",
+      lastMessageFrom: "SELLER",
+      claimProgress: { resolution: "REFUND" },
     });
   });
 

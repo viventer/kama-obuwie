@@ -75,6 +75,14 @@ export const AI_MODELS = {
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
   },
+  // F10, accepted by the owner on 2026-12-15. Both models cost the same and have providers with Zero Data Retention.
+  replies: {
+    kind: "text",
+    model: "openai/gpt-6.2-sol",
+    fallbacks: ["anthropic/claude-sonnet-5.5"],
+    inputPerMTok: 2,
+    outputPerMTok: 10,
+  },
   // F5, accepted by the owner on 2026-12-16. Prices of the gateway (2026-12-17): input 5 USD, output 30 USD per 1M
   // tokens. Not measured yet (no paid credits on dev): see F5 tech-notes.md, "Do sprawdzenia przy pierwszej próbie".
   // perImage: a portrait 1280 × 1920 (about 3200 output tokens) with 6 input images of at most 2000 tokens and the

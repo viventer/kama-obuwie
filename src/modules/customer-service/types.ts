@@ -63,7 +63,7 @@ export type ThreadRow = {
   isPostponed: boolean;
   /** A discussion or a claim we have answered and nobody marked: "Bez oznaczenia". */
   isUnmarked: boolean;
-  /** A discussion without our first answer: 24 hours of working days. */
+  /** A discussion while `hasOurReply` is false: 24 hours of working days. */
   firstReplyDueAt: string | null;
   /** The badge. Null when `lastMessageFrom` is not BUYER or nothing is prepared. */
   proposal: {
@@ -149,8 +149,6 @@ export type AllegroRefund = {
   amount: number;
   /** The day it was made. */
   day: string;
-  /** The id of the refund in Allegro, a UUID: it has no shorter number (tech-notes.md). */
-  number: string;
   /** The sizes it covers, from its line items. Empty: only the delivery, or items without a size. */
   sizes: string[];
   /** Ready, e.g. "całe zamówienie" or "rozmiar 26 (brak na stanie)". */
@@ -202,8 +200,9 @@ export type ClaimRefund =
       status: "IN_SALES_CENTER";
       amount: number;
       href: string;
-      earlierRefundNumber: string | null;
-    };
+    }
+  /** Accepted outside the panel, so nobody knows the solution or the amount. `href` leads to Sales Center. */
+  | { status: "UNKNOWN"; href: string };
 
 /** The claim of the open thread: the bar Odesłanie → Decyzja → Zwrot wpłaty and "Uznaj reklamację". */
 export type ClaimView = {
@@ -228,12 +227,10 @@ export type ClaimView = {
     decidedAt: string | null;
   } | null;
   /**
-   * "Dokończ": the message got through and the decision did not. `resolution` null: we do not know what was chosen, so the
-   * page asks for it in "Uznaj reklamację: decyzja" instead of sending at once.
+   * "Dokończ": the message got through (`returnRequest.sentAt`) and the decision did not. What was chosen then is sent.
    */
   unfinished: {
-    failedAt: string | null;
-    resolution: ClaimResolution | null;
+    resolution: ClaimResolution;
     partialAmount: number | null;
   } | null;
   /**

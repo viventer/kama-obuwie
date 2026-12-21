@@ -11,7 +11,6 @@ export const TEMPLATE_FIELDS = {
   kwota_do_zwrotu: "Kwota do zwrotu",
   kwota_czesciowa: "Kwota częściowa",
   data_zwrotu: "Data zwrotu",
-  numer_zwrotu: "Numer zwrotu",
   numer_przesylki: "Numer przesyłki",
   sposob_odeslania: "Sposób odesłania",
   termin_decyzji: "Termin decyzji",
@@ -36,7 +35,6 @@ const FIELDS_OF_TAB: Record<ThreadTab, readonly TemplateField[]> = {
     "kwota_zwrotu",
     "kwota_do_zwrotu",
     "data_zwrotu",
-    "numer_zwrotu",
     "numer_przesylki",
   ],
   DISPUTES: [
@@ -45,7 +43,6 @@ const FIELDS_OF_TAB: Record<ThreadTab, readonly TemplateField[]> = {
     "kwota_zwrotu",
     "kwota_do_zwrotu",
     "data_zwrotu",
-    "numer_zwrotu",
     "numer_przesylki",
     "rozmiar_docelowy",
   ],

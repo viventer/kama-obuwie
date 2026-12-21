@@ -6,7 +6,6 @@ import {
   AcceptClaimSchema,
   AnswerQuestionsSchema,
   ChooseVariantSchema,
-  FinishClaimSchema,
   ReadAttachmentSchema,
   RequestClaimMessageSchema,
   RequestReplySchema,
@@ -61,9 +60,9 @@ export const acceptClaimAction = createAction(
 /** "Dokończ" */
 export const finishClaimAction = createAction(
   "customerService.finishClaim",
-  FinishClaimSchema,
-  async (actor, input) => {
-    const result = await finishClaim(actor, input);
+  ThreadInputSchema,
+  async (actor, { threadId }) => {
+    const result = await finishClaim(actor, threadId);
     refresh();
     return result;
   },

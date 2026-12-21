@@ -233,7 +233,6 @@ const orders = {
       {
         amount: 18999,
         day: "2026-12-03",
-        number: "ZW-4471-2026",
         sizes: ["38"],
         scope: "całe zamówienie (brak rozmiaru)",
       },
@@ -249,7 +248,6 @@ const orders = {
       {
         amount: 11999,
         day: "2026-12-06",
-        number: "ZW-4502-2026",
         sizes: ["26"],
         scope: "rozmiar 26 (brak na stanie)",
       },
@@ -293,7 +291,6 @@ const orders = {
       {
         amount: 31900,
         day: "2026-11-25",
-        number: "ZW-4398-2026",
         sizes: ["42"],
         scope: "rozmiar 42 (brak na stanie)",
       },
@@ -899,7 +896,6 @@ const r4 = claim({
       status: "IN_SALES_CENTER",
       amount: 15999,
       href: SALES_CENTER,
-      earlierRefundNumber: "ZW-4398-2026",
     },
   },
   row: { isUnmarked: true },
@@ -939,7 +935,6 @@ const r5 = claim({
       sentAt: at("2026-12-11T09:00"),
     },
     unfinished: {
-      failedAt: at("2026-12-11T09:00"),
       resolution: "EXCHANGE",
       partialAmount: null,
     },
@@ -1258,7 +1253,7 @@ const replies = {
     {
       output: reply(
         letter(
-          "przepraszamy za kłopot. Zwrot wpłaty w kwocie 189,99 zł wykonaliśmy 3 grudnia 2026 przez Allegro (numer zwrotu ZW-4471-2026). Pieniądze wracają tą samą drogą, którą była opłacona transakcja, więc mogą być widoczne na koncie albo w Allegro Pay z opóźnieniem zależnym od banku.\n\nJeśli środków nadal nie ma, prosimy o informację, sprawdzimy to z Allegro.",
+          "przepraszamy za kłopot. Zwrot wpłaty w kwocie 189,99 zł wykonaliśmy 3 grudnia 2026 przez Allegro. Pieniądze wracają tą samą drogą, którą była opłacona transakcja, więc mogą być widoczne na koncie albo w Allegro Pay z opóźnieniem zależnym od banku.\n\nJeśli środków nadal nie ma, prosimy o informację, sprawdzimy to z Allegro.",
         ),
         "brak zwrotu po anulowaniu zamówienia",
         ["A", "A1"],
@@ -1266,7 +1261,7 @@ const replies = {
       template: { id: "A", name: "Brak zwrotu wpłaty" },
       variant: { id: "A1", name: "Zwrot był, informacja nie dotarła" },
       variantSource: "DATA",
-      basis: "z danych: pełny zwrot 189,99 zł z 3 grudnia (ZW-4471-2026)",
+      basis: "z danych: pełny zwrot 189,99 zł z 3 grudnia",
       variantOptions: [],
       values: [
         value(
@@ -1275,7 +1270,6 @@ const replies = {
           "zwrot wpłaty w Allegro, całe zamówienie",
         ),
         value("data_zwrotu", "3 grudnia 2026", "ten sam zwrot"),
-        value("numer_zwrotu", "ZW-4471-2026", "ten sam zwrot"),
       ],
     },
   ]),
@@ -1839,12 +1833,23 @@ export const pageScenes = {
   refundInSalesCenter: scene(r4),
   // "częściowa porażka „Dokończ”"
   unfinished: scene(r5),
-  // The same when the saved data do not say what was chosen (tech-notes.md, "Gaps in the saved data").
-  unfinishedUnknownChoice: scene({
-    ...r5,
-    claim: r5.claim && {
-      ...r5.claim,
-      unfinished: { failedAt: null, resolution: null, partialAmount: null },
+  // Not in the mockup: accepted in Sales Center, so the solution and the amount are unknown
+  decidedInSalesCenter: scene({
+    ...r4,
+    claim: r4.claim && {
+      ...r4.claim,
+      returnRequest: { isRequired: false, method: null, sentAt: null },
+      decision: {
+        status: "ACCEPTED",
+        resolution: null,
+        amount: null,
+        decidedAt: null,
+      },
+      refund: { status: "UNKNOWN", href: SALES_CENTER },
+    },
+    row: {
+      ...r4.row,
+      claim: r4.row.claim && { ...r4.row.claim, decidedAt: null },
     },
   }),
   // "rozwiązana bez decyzji z ostrzeżeniem": in D a reminder set after the due date
@@ -1997,7 +2002,7 @@ const templates: ReplyTemplateView[] = [
         "A1",
         "Zwrot był, informacja nie dotarła",
         "FULL_REFUND",
-        "przepraszamy za kłopot. Zwrot wpłaty w kwocie {kwota_zwrotu} wykonaliśmy {data_zwrotu} przez Allegro (numer zwrotu {numer_zwrotu}). …",
+        "przepraszamy za kłopot. Zwrot wpłaty w kwocie {kwota_zwrotu} wykonaliśmy {data_zwrotu} przez Allegro. …",
         [5, 1, 0],
       ],
       [

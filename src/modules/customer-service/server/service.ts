@@ -3,7 +3,6 @@ import "server-only";
 import type { Actor } from "@/server/auth/permissions";
 import type {
   AcceptClaim,
-  FinishClaim,
   ResolveThread,
   SaveNote,
   SendMessage,
@@ -88,10 +87,10 @@ export async function acceptClaim(
   throw new Error("not implemented");
 }
 
-/** "Dokończ". First checks whether the decision did not arrive after all. */
+/** "Dokończ": sends only the decision, from `claimProgress`. First checks whether it did not arrive after all. */
 export async function finishClaim(
   _actor: Actor,
-  _input: FinishClaim,
+  _threadId: string,
 ): Promise<AcceptClaimResult> {
   throw new Error("not implemented");
 }

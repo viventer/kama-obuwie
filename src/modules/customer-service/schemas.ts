@@ -64,6 +64,23 @@ const DaySchema = z.iso.date();
 const NoteTextSchema = z.string().trim().min(1).max(NOTE_MAX);
 const GroszeSchema = z.number().int().positive();
 
+/** Only acceptances: a claim is rejected in Allegro (spec §1). */
+export const ClaimResolutionSchema = z.enum([
+  "REFUND",
+  "EXCHANGE",
+  "PARTIAL_REFUND",
+]);
+export type ClaimResolution = z.infer<typeof ClaimResolutionSchema>;
+
+/** The values are the message types of Allegro. */
+export const ReturnMethodSchema = z.enum([
+  "RETURN_NOT_REQUIRED",
+  "RETURN_ALLEGRO_FREE_RETURN",
+  "RETURN_REQUIRED_SELLER_LABEL",
+  "RETURN_REQUIRED_CUSTOM",
+]);
+export type ReturnMethod = z.infer<typeof ReturnMethodSchema>;
+
 export const ThreadAnswerSchema = z.object({
   question: z.string().min(1).max(300),
   answer: z.string().trim().min(1).max(500),
@@ -131,34 +148,35 @@ export const CustomerThreadSchema = z.object({
     })
     .nullable(),
   /**
-   * Only for an acceptance without a return, which is two calls: "no return needed" and the decision. The first without
-   * the second is "Dokończ". Null in every other claim, also in one that waits for the shoes.
+   * What was chosen in "Uznaj reklamację", saved once the message got through: for every acceptance and every request for
+   * a return sent from the panel. Without a return the decision is a second call, so RETURN_NOT_REQUIRED without
+   * `decidedAt` is "Dokończ". The decision after a return keeps `returnMethod` and `messageId` of the request.
+   * Null: nothing was sent from the panel, e.g. the claim was decided in Sales Center. Also when only the return was
+   * asked for there: then the method is not known (tech-notes.md §7).
    */
   claimProgress: z
-    .object({ returnRequestSent: z.boolean(), decisionSent: z.boolean() })
+    .object({
+      resolution: ClaimResolutionSchema,
+      /** Only for PARTIAL_REFUND. */
+      partialAmount: GroszeSchema.nullable(),
+      returnMethod: ReturnMethodSchema,
+      /** Our message in Allegro: "Dokończ" sends the decision with its text. Null: unknown. */
+      messageId: z.string().nullable(),
+      /** When Allegro took the decision. */
+      decidedAt: z.string().nullable(),
+    })
     .nullable(),
+  /**
+   * Whether we have ever answered, from the panel or from Sales Center: the 24 hours of a discussion count only while it
+   * is false. Set by our sending and by the sync: in `/sale/issues` from `chat.lastMessage.status` (NEW: never), in
+   * `/messaging` from the messages.
+   */
+  hasOurReply: z.boolean(),
   updatedAt: z.string(),
 });
 export type CustomerThread = z.infer<typeof CustomerThreadSchema>;
 
 // ---------- Claims ----------
-
-/** Only acceptances: a claim is rejected in Allegro (spec §1). */
-export const ClaimResolutionSchema = z.enum([
-  "REFUND",
-  "EXCHANGE",
-  "PARTIAL_REFUND",
-]);
-export type ClaimResolution = z.infer<typeof ClaimResolutionSchema>;
-
-/** The values are the message types of Allegro. */
-export const ReturnMethodSchema = z.enum([
-  "RETURN_NOT_REQUIRED",
-  "RETURN_ALLEGRO_FREE_RETURN",
-  "RETURN_REQUIRED_SELLER_LABEL",
-  "RETURN_REQUIRED_CUSTOM",
-]);
-export type ReturnMethod = z.infer<typeof ReturnMethodSchema>;
 
 /** C: a defect. D: "Jak zwrot w 30 dni". */
 export const ClaimTemplateSchema = z.enum(["C", "D"]);
@@ -444,16 +462,6 @@ export const AcceptClaimSchema = ThreadInput.extend({
     (label !== null),
 );
 export type AcceptClaim = z.infer<typeof AcceptClaimSchema>;
-
-/** "Dokończ": only the decision that did not get through. The text is that of the message that did. */
-export const FinishClaimSchema = ThreadInput.extend({
-  resolution: ClaimResolutionSchema,
-  partialAmount: GroszeSchema.nullable(),
-}).refine(
-  ({ resolution, partialAmount }) =>
-    (resolution === "PARTIAL_REFUND") === (partialAmount !== null),
-);
-export type FinishClaim = z.infer<typeof FinishClaimSchema>;
 
 export const ReadAttachmentSchema = ThreadInput.extend({
   attachmentId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),

@@ -190,7 +190,14 @@ const CustomerThread = z.object({
     items: z.array(z.object({ question: z.string(), answer: z.string().min(1).max(500) })).min(1).max(4),
     by: z.string(), at: z.string(),
   }).nullable(),
-  claimProgress: z.object({ returnRequestSent: z.boolean(), decisionSent: z.boolean() }).nullable(),
+  claimProgress: z.object({                    // the choices of the acceptance window (decision of 2026-12-21)
+    resolution: ClaimResolution,               // refund, exchange, partial refund
+    partialAmount: z.number().int().nullable(),// grosze
+    returnMethod: ReturnMethod,
+    messageId: z.string().nullable(),
+    decidedAt: z.string().nullable(),          // no return and no decidedAt = „Dokończ”
+  }).nullable(),
+  hasOurReply: z.boolean(),                    // the 24 h deadline of a discussion shows only before our first reply
   updatedAt: z.string(),
 });
 ```
@@ -437,3 +444,9 @@ Pomyłki w pakowaniu i zamiany zamówień: bez szablonu, AI pyta.
 | 2026-12-15 | Claude Sonnet 5.5 jako model zapasowy | użytkownik (opis wybranej opcji) |
 | 2026-12-15 | Szczegóły techniczne: klucze propozycji z numerem wiadomości i wyborami w oknie, osobna odpowiedź `VARIANT_CHOICE`, sprawdzanie szablonu i wariantu w `check`, pasek AI także w oknie uznania, „Wstaw propozycję” przy ręcznie zmienionym tekście, bez automatycznego ponawiania po błędzie | agent, do weta |
 | 2026-12-15 | Poprawki zgodności z makietą D: 30 dni liczone do dnia zgłoszenia, pilna reklamacja liczy się mimo przypomnienia na później | agent, zgłoszone użytkownikowi 2026-12-14 |
+| 2026-12-19 | Exchange for another size only through a return and a new purchase | owner |
+| 2026-12-19 | A request to send claimed shoes back promises only a decision after the inspection, without an amount or an acceptance. Replaces the text of mockup D | owner |
+| 2026-12-21 | `claimProgress` keeps the choices of the acceptance window, and `hasOurReply` says whether we have answered. Replaces the two booleans | owner |
+| 2026-12-21 | „Zwróć wpłatę” fills in the amount in the refund form, after F8 is merged. Until then the amount is typed by hand | owner |
+| 2026-12-21 | On dev the proposals come from the free `AI_TEXT_MODEL` without Zero Data Retention. Never on production, and only made-up conversations | owner |
+| 2026-12-21 | Template A1 gives the amount and the date without a refund number: Allegro has only a long UUID. Replaces „numer zwrotu” in §8 | owner |

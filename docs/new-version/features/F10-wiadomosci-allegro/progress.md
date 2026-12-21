@@ -24,7 +24,7 @@ Kept by the coordinator on `feature/F10-wiadomosci-allegro`. Removed when the fe
 
 | Part | Model | `TEST_SLOT` | Branch | State |
 |---|---|---|---|---|
-| A1 foundations | Opus 5.5 | 13 | `feature/F10-foundation` | running |
+| A1 foundations | Opus 5.5 | 13 | `feature/F10-foundation` | built and reviewed (R1); last contract changes of 2026-12-21 in progress |
 | S1 server | Opus 5.5 | 12 | `feature/F10-server` | – |
 | AI1 proposals | Sonnet 5.5 | 13 | `feature/F10-proposals` | – |
 | U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | – |

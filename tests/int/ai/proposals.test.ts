@@ -415,6 +415,23 @@ describe("AI proposals", () => {
     ]);
   });
 
+  it("the text model of dev goes without zero data retention, on production it stays", async () => {
+    vi.stubEnv("AI_TEXT_MODEL", "google/gemini-2.5-flash");
+    await runTask(jobOf(await askReply()), reply);
+    for (const name of ["NODE_ENV", "NEXT_PUBLIC_NODE_ENV"]) {
+      vi.stubEnv(name, "production");
+      await runTask(jobOf(await askReply()), reply);
+      vi.stubEnv(name, "test");
+    }
+    vi.unstubAllEnvs();
+    const kept = { disallowPromptTraining: true, zeroDataRetention: true };
+    expect(
+      fake.aiRequests.map(
+        ({ body }) => (body.providerOptions as { gateway: object }).gateway,
+      ),
+    ).toEqual([{ disallowPromptTraining: true }, kept, kept]);
+  });
+
   it("a message that was not sent frees the money and the field, unless the worker already has the job", async () => {
     fake.mode.qstash = "down";
     expect(await errorOf(askReply())).toBe("EXTERNAL");

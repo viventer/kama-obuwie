@@ -182,10 +182,21 @@ const isRefusal = (status: number | null): boolean =>
  * Only in development (`AI_TEXT_MODEL`, never set on production): every text task goes to this one model, without
  * fallbacks, because the free credits of the dev key refuse the models of the tasks. The reservation keeps the prices of
  * the task's own model; the cost comes from the answer.
+ *
+ * The free credits refuse zero data retention too, so it is left out, and dev may hold only made-up conversations (owner,
+ * 2026-12-21). On production it always stays, also when somebody sets the variable there.
  */
-function devTextModel(): Pick<ModelCall, "model" | "fallbacks"> | undefined {
+function devTextModel(): Partial<ModelCall> | undefined {
   const { AI_TEXT_MODEL } = getAiEnv();
-  return AI_TEXT_MODEL ? { model: AI_TEXT_MODEL, fallbacks: [] } : undefined;
+  if (!AI_TEXT_MODEL) return undefined;
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    process.env.NEXT_PUBLIC_NODE_ENV === "production";
+  return {
+    model: AI_TEXT_MODEL,
+    fallbacks: [],
+    ...(isProduction ? {} : { zeroDataRetention: false }),
+  };
 }
 
 function gateway() {

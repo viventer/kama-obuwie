@@ -156,15 +156,16 @@ export default function AcceptClaimDialog({
   onResult: (result: AcceptClaimResult) => void;
   onClose: () => void;
 }) {
-  const { actions, now } = usePageEnvironment();
+  const { actions, now, afterAction } = usePageEnvironment();
   const { row } = thread;
   const ref = threadRefOf(row.id);
   const isOnlyDecision = claim.returnRequest?.isRequired === true;
   const label = useAttachments({ onlyPdf: true, max: 1 });
   const title = useRef<HTMLHeadingElement>(null);
-  const defaultMethod: ReturnMethod = claim.isFreeReturnAvailable
-    ? "RETURN_ALLEGRO_FREE_RETURN"
-    : "RETURN_REQUIRED_SELLER_LABEL";
+  const defaultMethod: Exclude<ReturnMethod, "RETURN_NOT_REQUIRED"> =
+    claim.isFreeReturnAvailable
+      ? "RETURN_ALLEGRO_FREE_RETURN"
+      : "RETURN_REQUIRED_SELLER_LABEL";
 
   const [resolution, setResolution] = useState<ClaimResolution | null>(
     ui?.choices?.resolution ?? null,
@@ -178,7 +179,7 @@ export default function AcceptClaimDialog({
   >(
     ui?.returnMethod && ui.returnMethod !== "RETURN_NOT_REQUIRED"
       ? ui.returnMethod
-      : (defaultMethod as Exclude<ReturnMethod, "RETURN_NOT_REQUIRED">),
+      : defaultMethod,
   );
   const [isD, setIsD] = useState(ui?.choices?.template === "D");
   const [previewLabel, setPreviewLabel] = useState(ui?.labelName ?? null);
@@ -261,11 +262,7 @@ export default function AcceptClaimDialog({
     setIsD(true);
     setResolution("REFUND");
     setWithReturn(true);
-    if (
-      method === "RETURN_REQUIRED_SELLER_LABEL" &&
-      claim.isFreeReturnAvailable
-    )
-      setMethod("RETURN_ALLEGRO_FREE_RETURN");
+    setMethod(defaultMethod);
   }
 
   const refundAmount =
@@ -284,7 +281,7 @@ export default function AcceptClaimDialog({
   const reminderDay = claim.returnReminderDay;
 
   async function send(seenId: string) {
-    if (sendingRef.current) return;
+    if (sendingRef.current || failure?.isUnknown) return;
     const next: typeof errors = {};
     if (!resolution) next.resolution = "Wybierz rozwiązanie.";
     next.amount = amountProblem(amount);
@@ -325,6 +322,7 @@ export default function AcceptClaimDialog({
       .catch(() => null);
     sendingRef.current = false;
     setIsSending(false);
+    afterAction();
     if (!result?.ok) {
       setFailure(failureOf(result));
       return;
@@ -344,8 +342,12 @@ export default function AcceptClaimDialog({
   );
 
   const isBlocked = isSending || newMessages !== null;
+  // After an unknown outcome the message may be in Allegro already: no second sending from here.
   const sendDisabled =
-    isBlocked || missing.length > 0 || (choices !== null && !isChoiceSettled);
+    isBlocked ||
+    failure?.isUnknown === true ||
+    missing.length > 0 ||
+    (choices !== null && !isChoiceSettled);
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isSending && onClose()}>
@@ -629,7 +631,8 @@ export default function AcceptClaimDialog({
                         wyślemy.
                       </p>
                     )}
-                    {refundText &&
+                    {!isRequest &&
+                      refundText &&
                       missing.length === 0 &&
                       message.text !== "" &&
                       !message.text.includes(refundText) && (

@@ -1,11 +1,18 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useRef,
+} from "react";
 import {
   type AiProposalControls,
   type UseAiProposalOptions,
   useAiProposal,
 } from "@/modules/ai/hooks/useAiProposal";
+import { useBackgroundActions } from "@/modules/background-actions/hooks/useBackgroundActions";
 import {
   acceptClaimAction,
   answerQuestionsAction,
@@ -53,6 +60,8 @@ export type PageEnvironment = {
   now: string;
   /** The preview: no polling, the actions answer at once. */
   isPreview: boolean;
+  /** After every action of the page: the indicator tile of the panel reads its state at once. */
+  afterAction: () => void;
 };
 
 const realActions: PageActions = {
@@ -98,6 +107,9 @@ export function LiveEnvironment({
   now: string;
   children: ReactNode;
 }) {
+  const { refresh } = useBackgroundActions();
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   const value = useMemo<PageEnvironment>(
     () => ({
       actions: realActions,
@@ -107,6 +119,7 @@ export function LiveEnvironment({
         pageHref(tab, { thread: threadId }, PAGE_PATH),
       now,
       isPreview: false,
+      afterAction: () => refreshRef.current({ now: true }),
     }),
     [now],
   );

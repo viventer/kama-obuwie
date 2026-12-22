@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** How many frames to wait for an element that the next render draws. */
-const FRAMES = 10;
+/**
+ * How many frames to wait for an element that the next render draws. An action refreshes the page, so the element may
+ * come (or stop being disabled) a moment after the request: about half a second.
+ */
+const FRAMES = 30;
 
 /**
  * "Fokus po akcjach" of mockup D: after an action the focus goes where the person works next. The element carries
@@ -21,9 +24,10 @@ export function useFocusRequest(): (name: string) => void {
       const element = document.querySelector<HTMLElement>(
         `[data-focus="${request.name}"]`,
       );
+      // A disabled button takes no focus: wait until the render that enables it.
       if (element) {
         element.focus();
-        return;
+        if (document.activeElement === element) return;
       }
       if (--left > 0) frame = requestAnimationFrame(attempt);
     };

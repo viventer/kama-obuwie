@@ -53,11 +53,7 @@ export default function PageHeader({
                 {isUrgent && hasAccess && (
                   <TriangleAlert aria-hidden className="size-3" />
                 )}
-                <span
-                  aria-hidden={isUrgent && hasAccess ? undefined : undefined}
-                >
-                  {hasAccess ? count : "–"}
-                </span>
+                <span>{hasAccess ? count : "–"}</span>
                 <span className="sr-only">
                   {hasAccess
                     ? ` w toku${isUrgent ? ", w tym pilna" : ""}`

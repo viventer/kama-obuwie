@@ -35,7 +35,7 @@ export default function ThreadHeader({
   onNoReplyNeeded: () => void;
   onOutcome: (outcome: ReminderOutcome) => void;
 }) {
-  const { actions } = usePageEnvironment();
+  const { actions, afterAction } = usePageEnvironment();
   const { showToast } = useToast();
   const [isWorking, setIsWorking] = useState(false);
   const { row } = thread;
@@ -49,6 +49,7 @@ export default function ThreadHeader({
     setIsWorking(true);
     const result = await action().catch(() => null);
     setIsWorking(false);
+    afterAction();
     if (!result?.ok) {
       showToast(
         result?.error?.message ?? "Nie udało się zapisać zmiany.",

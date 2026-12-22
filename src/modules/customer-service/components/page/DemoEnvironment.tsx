@@ -106,6 +106,7 @@ export default function DemoEnvironment({
       threadHref: (_tab, threadId) => `${previewPath}&thread=${threadId}`,
       now,
       isPreview: true,
+      afterAction: nothing,
     }),
     [now, previewPath],
   );

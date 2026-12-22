@@ -57,7 +57,7 @@ export type ReplyDraft = {
   proposalForSend(): SentProposal;
   chooseVariant(variantId: string): void;
   answerQuestions(answers: ThreadAnswer[]): void;
-  /** "Zmień wariant" and "Zmień odpowiedzi": the version switcher goes back to that step. */
+  /** "Zmień wariant" and "Zmień odpowiedzi": back to that step, with an empty field (K20: no text of the old variant). */
   goBackTo(kind: "VARIANT_CHOICE" | "QUESTIONS"): boolean;
   /** Empties the field and forgets the version, after a message was sent. */
   reset(): void;
@@ -214,6 +214,7 @@ export function useReplyDraft({
       );
       if (!version) return false;
       control.select(version.n);
+      setDraft({ text: "", baseline: null, pending: null });
       return true;
     },
     reset: () => setDraft({ text: "", baseline: null, pending: null }),

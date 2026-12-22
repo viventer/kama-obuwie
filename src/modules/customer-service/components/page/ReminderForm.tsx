@@ -12,6 +12,7 @@ import { Calendar } from "@/components/admin/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
 import { addCalendarDays } from "@/lib/datetime";
+import { useFocusRequest } from "@/modules/customer-service/hooks/useFocusRequest";
 import { NOTE_MAX } from "@/modules/customer-service/schemas";
 import type { ThreadView } from "@/modules/customer-service/types";
 import { usePageEnvironment } from "./environment";
@@ -59,8 +60,9 @@ export default function ReminderForm({
   focusName?: string;
   onDone: (outcome: ReminderOutcome) => void;
 }) {
-  const { actions, now } = usePageEnvironment();
+  const { actions, now, afterAction } = usePageEnvironment();
   const { showToast } = useToast();
+  const focus = useFocusRequest();
   const today = dayOf(now);
   const tomorrow = addCalendarDays(today, 1);
   const inTwoWorkingDays = addWorkingDays(today, 2);
@@ -92,6 +94,7 @@ export default function ReminderForm({
       })
       .catch(() => null);
     setIsSaving(false);
+    afterAction();
     if (!result?.ok) {
       showToast(
         result?.error.message ?? "Nie udało się ustawić przypomnienia.",
@@ -109,6 +112,7 @@ export default function ReminderForm({
       .resolveThread({ threadId: thread.row.id, note: noteInput })
       .catch(() => null);
     setIsSaving(false);
+    afterAction();
     if (!result?.ok) {
       showToast(
         result?.error.message ??
@@ -187,15 +191,24 @@ export default function ReminderForm({
         <Button
           type="button"
           variant="ghost"
+          data-focus={`${idPrefix}-other-day`}
           aria-expanded={isCalendarOpen}
-          onClick={() => setIsCalendarOpen((open) => !open)}
+          onClick={() => {
+            setIsCalendarOpen((open) => !open);
+            // The calendar is the next thing to use; closing it leaves the focus on this button.
+            focus(isCalendarOpen ? `${idPrefix}-other-day` : `${idPrefix}-day`);
+          }}
         >
           <CalendarIcon aria-hidden />
           Inna data
         </Button>
       </div>
       {isCalendarOpen && (
-        <fieldset className="flex min-w-0 flex-col gap-2 rounded-xs border p-1">
+        <fieldset
+          data-focus={`${idPrefix}-day`}
+          tabIndex={-1}
+          className="flex min-w-0 flex-col gap-2 rounded-xs border p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <legend className="sr-only">Wybierz dzień przypomnienia</legend>
           <Calendar
             mode="single"

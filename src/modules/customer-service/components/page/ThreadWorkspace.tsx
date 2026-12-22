@@ -115,7 +115,7 @@ export default function ThreadWorkspace({
   /** The offer, the order and its refunds: drawn on the server. */
   context: ReactNode;
 }) {
-  const { actions, now } = usePageEnvironment();
+  const { actions, now, afterAction } = usePageEnvironment();
   const { showToast } = useToast();
   const router = useRouter();
   const focus = useFocusRequest();
@@ -149,6 +149,22 @@ export default function ThreadWorkspace({
   function finish(outcome: ReminderOutcome) {
     setFlow({ kind: "OUTCOME", outcome });
     focus("next");
+  }
+
+  /** After "Uznaj reklamację" and "Dokończ": the page goes on to what is next. */
+  function onClaimResult(result: AcceptClaimResult) {
+    setIsClaimOpen(false);
+    if (result.status === "ACCEPTED") {
+      setFlow({ kind: "ACCEPTED", result });
+      // The money is the next thing to do, else the thread is ready to be resolved.
+      focus(result.refund.status === "TO_DO" ? "refund" : "resolve");
+    } else if (result.status === "RETURN_REQUESTED") {
+      setFlow({ kind: "RETURN_REQUESTED", result });
+      focus("next");
+    } else if (result.status === "UNFINISHED") {
+      setFlow({ kind: "UNFINISHED", reason: result.reason });
+      focus("finish");
+    }
   }
 
   const next = (
@@ -280,6 +296,7 @@ export default function ThreadWorkspace({
     const result = await actions
       .undoNoReplyNeeded({ threadId: row.id })
       .catch(() => null);
+    afterAction();
     if (!result?.ok) {
       showToast(result?.error.message ?? "Nie udało się cofnąć.", "error");
       return;
@@ -359,7 +376,12 @@ export default function ThreadWorkspace({
                   <TriangleAlert aria-hidden className={`size-4 ${BAD}`} />
                   Pieniądze jeszcze nie wyszły.
                   <Button asChild variant="important">
-                    <a href={refund.href} target="_blank" rel="noreferrer">
+                    <a
+                      href={refund.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-focus="refund"
+                    >
                       Zwróć wpłatę {money(refund.amount)}
                       <span className="sr-only"> (nowa karta)</span>
                     </a>
@@ -474,13 +496,21 @@ export default function ThreadWorkspace({
         focus={focus}
         onSent={(info) => {
           setFlow({ kind: "SENT", info });
-          focus(row.tab === "MESSAGES" ? "next" : "resolve");
+          // "Rozwiązane" waits for the decision of a claim: "Jutro" is the first button that works.
+          focus(
+            row.tab === "MESSAGES"
+              ? "next"
+              : claim && !claim.decision
+                ? "tomorrow"
+                : "resolve",
+          );
         }}
         extraActions={
-          claim && !claim.decision ? (
+          claim && !claim.decision && !claim.unfinished ? (
             <Button
               type="button"
               variant="important"
+              data-focus="claim"
               onClick={() => setIsClaimOpen(true)}
             >
               <Check aria-hidden />
@@ -544,7 +574,13 @@ export default function ThreadWorkspace({
               role="alert"
               icon={<CloudOff aria-hidden className={BAD} />}
               actions={
-                <Button type="button" onClick={() => router.refresh()}>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    router.refresh();
+                    focus("text");
+                  }}
+                >
                   <RefreshCw aria-hidden />
                   Spróbuj ponownie
                 </Button>
@@ -560,7 +596,9 @@ export default function ThreadWorkspace({
             </Notice>
           ) : (
             <>
-              {claim && <ClaimProgress thread={thread} />}
+              {claim && (
+                <ClaimProgress thread={thread} onResult={onClaimResult} />
+              )}
               {notices}
               <Conversation
                 threadId={row.id}
@@ -597,18 +635,9 @@ export default function ThreadWorkspace({
           salesCenter={links.salesCenter}
           onClose={() => {
             setIsClaimOpen(false);
-            focus("write-claim");
+            focus("claim");
           }}
-          onResult={(result) => {
-            setIsClaimOpen(false);
-            if (result.status === "ACCEPTED")
-              setFlow({ kind: "ACCEPTED", result });
-            else if (result.status === "RETURN_REQUESTED")
-              setFlow({ kind: "RETURN_REQUESTED", result });
-            else if (result.status === "UNFINISHED")
-              setFlow({ kind: "UNFINISHED", reason: result.reason });
-            focus("next");
-          }}
+          onResult={onClaimResult}
         />
       )}
     </article>

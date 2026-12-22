@@ -55,6 +55,8 @@ Integration gaps found at the merge, for one fix round with the review findings:
 
 Reviews of 2026-12-22: R2 (screen) found two blockers (the text of an old variant can be sent after „Zmień wariant”; the claim window suggests an amount in a return request), R1 (server and AI) none, four medium points. Fix round: F1 server (Opus, `feature/F10-fix-server`) and F2 screen (Sonnet, `feature/F10-fix-screen`). Accepted without change: a reply without a template may mention an amount from the order (prompt and the person guard it).
 
+Orchestrator 2026-12-22: `devbucket up` allowed after the fix round without asking (at most two worktree stacks next to `main`, E2E in one stack at a time, no `--force`, stop the stack after the trial); `main` with production 13621bb1 merged before the trial.
+
 ## To close before the acceptance
 
 - „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.

@@ -15,7 +15,10 @@ import { useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
-import type { ThreadView } from "@/modules/customer-service/types";
+import type {
+  AcceptClaimResult,
+  ThreadView,
+} from "@/modules/customer-service/types";
 import { RESOLUTION_LABELS, RETURN_LABELS } from "./claimLabels";
 import { usePageEnvironment } from "./environment";
 import { dayOf, money, shortDate, untilDay, weekdayDate } from "./format";
@@ -63,8 +66,15 @@ const FINISH_LABELS = {
  * "Przebieg reklamacji": Odesłanie → Decyzja → Zwrot wpłaty. "Zwróć wpłatę" is a link to the existing refund form,
  * which does not take the amount yet, so the amount stands next to it to be typed by hand (tech-notes.md).
  */
-export default function ClaimProgress({ thread }: { thread: ThreadView }) {
-  const { actions, now } = usePageEnvironment();
+export default function ClaimProgress({
+  thread,
+  onResult,
+}: {
+  thread: ThreadView;
+  /** "Dokończ" sent the decision: the page goes on to what is next, as after "Uznaj reklamację". */
+  onResult: (result: AcceptClaimResult) => void;
+}) {
+  const { actions, now, afterAction } = usePageEnvironment();
   const { showToast } = useToast();
   const [isFinishing, setIsFinishing] = useState(false);
   const { claim, row } = thread;
@@ -82,6 +92,7 @@ export default function ClaimProgress({ thread }: { thread: ThreadView }) {
       .finishClaim({ threadId: row.id })
       .catch(() => null);
     setIsFinishing(false);
+    afterAction();
     if (!result?.ok) {
       showToast(result?.error.message ?? "Nie udało się dokończyć.", "error");
       return;
@@ -93,7 +104,10 @@ export default function ClaimProgress({ thread }: { thread: ThreadView }) {
         "Pojawiła się nowa wiadomość kupującego. Przeczytaj ją i spróbuj jeszcze raz.",
         "error",
       );
-    else showToast("Decyzja wysłana.", "success");
+    else {
+      showToast("Decyzja wysłana.", "success");
+      onResult(outcome);
+    }
   }
 
   const sending = (

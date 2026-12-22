@@ -50,7 +50,7 @@ export function ThreadSkeleton() {
       aria-busy="true"
       className="flex min-w-0 flex-col gap-3 rounded-xs border bg-card p-4"
     >
-      <span className="sr-only">Ładowanie spraw</span>
+      <span className="sr-only">Ładowanie sprawy</span>
       {bar("40%", "h-5")}
       {bar("65%")}
       <div className="mt-4">{bar("70%", "h-16")}</div>

@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { Input } from "@/components/admin/ui/input";
+import { useFocusRequest } from "@/modules/customer-service/hooks/useFocusRequest";
 import type { ReplyDraft } from "@/modules/customer-service/hooks/useReplyDraft";
 import type {
   ThreadAnswer,
@@ -169,7 +170,14 @@ export default function ProposalContent({
   onManual: () => void;
 }) {
   const { answer } = draft;
+  const focus = useFocusRequest();
   if (!answer) return null;
+
+  /** The field is emptied and the person lands on the first thing to choose, as in mockup D. */
+  const goBack = (kind: "VARIANT_CHOICE" | "QUESTIONS") => {
+    if (draft.goBackTo(kind))
+      focus(kind === "QUESTIONS" ? "question" : "variant");
+  };
 
   if (answer.kind === "QUESTIONS")
     return (
@@ -225,7 +233,7 @@ export default function ProposalContent({
         </Line>
         <fieldset className="space-y-1 border-0 p-0">
           <legend className="sr-only">Wariant odpowiedzi</legend>
-          {(details?.variantOptions ?? []).map((variant) => (
+          {(details?.variantOptions ?? []).map((variant, index) => (
             <label
               key={variant.id}
               className="flex cursor-pointer items-center gap-2 rounded-xs border px-3 py-1.5 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 hover:bg-foreground/10"
@@ -234,6 +242,7 @@ export default function ProposalContent({
                 type="radio"
                 name={`variant-${draft.threadId}`}
                 value={variant.id}
+                data-focus={index === 0 ? "variant" : undefined}
                 disabled={draft.control.pending}
                 onChange={() => draft.chooseVariant(variant.id)}
               />
@@ -258,7 +267,7 @@ export default function ProposalContent({
       {isFromHuman && details?.variant ? (
         <Line icon={<User aria-hidden />}>
           <b>Wybrany przez Ciebie: {details.variant.id}.</b>{" "}
-          <LinkButton onClick={() => draft.goBackTo("VARIANT_CHOICE")}>
+          <LinkButton onClick={() => goBack("VARIANT_CHOICE")}>
             Zmień wariant
           </LinkButton>
         </Line>
@@ -266,7 +275,7 @@ export default function ProposalContent({
         <>
           <Line icon={<CircleHelp aria-hidden />}>
             <b>Z Twoich odpowiedzi.</b>{" "}
-            <LinkButton onClick={() => draft.goBackTo("QUESTIONS")}>
+            <LinkButton onClick={() => goBack("QUESTIONS")}>
               Zmień odpowiedzi
             </LinkButton>
           </Line>

@@ -68,7 +68,7 @@ export default function ReplyPanel({
   /** After "Wyślij": in a claim "Uznaj reklamację…". */
   extraActions?: React.ReactNode;
 }) {
-  const { actions, now } = usePageEnvironment();
+  const { actions, now, afterAction } = usePageEnvironment();
   const { row } = thread;
   const { control } = draft;
   const attachments = useAttachments({});
@@ -94,13 +94,18 @@ export default function ReplyPanel({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const sendingRef = useRef(false);
 
+  // K20: while the person has to choose a variant or answer questions there is no text, so there is nothing to send.
+  const isAwaitingChoice =
+    hasBar &&
+    (draft.answer?.kind === "QUESTIONS" ||
+      draft.answer?.kind === "VARIANT_CHOICE");
   const missing = unfilledFields(text);
   const isBlocked = isSending || newMessages !== null;
   const isBusy = control.state === "GENERATING" || control.state === "FIXING";
   const hasVersion = control.versions.length > 0;
 
   async function send(seenId: string) {
-    if (sendingRef.current) return;
+    if (sendingRef.current || failure?.isUnknown || isAwaitingChoice) return;
     if (text.trim() === "") {
       setFieldError("Wpisz treść odpowiedzi.");
       focus("text");
@@ -126,6 +131,7 @@ export default function ReplyPanel({
       .catch(() => null);
     sendingRef.current = false;
     setIsSending(false);
+    afterAction();
     if (!result?.ok) {
       setFailure(failureOf(result));
       focus("retry");
@@ -191,7 +197,7 @@ export default function ReplyPanel({
 
       {hasBar && (
         <div className="flex flex-col gap-2">
-          <AiProposalBar proposal={control} label="Przygotuj propozycję">
+          <AiProposalBar proposal={control} label="Przygotuj odpowiedź">
             {() => proposalContent}
           </AiProposalBar>
         </div>
@@ -237,42 +243,49 @@ export default function ReplyPanel({
         </p>
       )}
 
-      <label htmlFor={`text-${row.id}`} className="sr-only">
-        Odpowiedź do {row.buyerLogin}
-      </label>
-      <Textarea
-        id={`text-${row.id}`}
-        data-focus="text"
-        value={text}
-        maxLength={MESSAGE_MAX}
-        readOnly={isBlocked || (hasBar && isBusy && hasVersion)}
-        placeholder={
-          hasBar && isBusy && !hasVersion
-            ? "Możesz pisać, propozycja nie nadpisze tekstu"
-            : "Napisz odpowiedź"
-        }
-        aria-invalid={fieldError !== null}
-        aria-describedby={fieldError ? `text-error-${row.id}` : undefined}
-        className="min-h-40"
-        onChange={(event) => {
-          setText(event.target.value);
-          setFieldError(null);
-        }}
-      />
-      {fieldError && (
-        <p
-          id={`text-error-${row.id}`}
-          role="alert"
-          className="text-[0.8125rem] text-destructive"
-        >
-          {fieldError}
-        </p>
-      )}
-      <AttachedFiles files={attachments.files} onRemove={attachments.remove} />
-      {attachments.problem && (
-        <p role="alert" className="text-[0.8125rem] text-destructive">
-          {attachments.problem}
-        </p>
+      {!isAwaitingChoice && (
+        <>
+          <label htmlFor={`text-${row.id}`} className="sr-only">
+            Odpowiedź do {row.buyerLogin}
+          </label>
+          <Textarea
+            id={`text-${row.id}`}
+            data-focus="text"
+            value={text}
+            maxLength={MESSAGE_MAX}
+            readOnly={isBlocked || (hasBar && isBusy && hasVersion)}
+            placeholder={
+              hasBar && isBusy && !hasVersion
+                ? "Możesz pisać, propozycja nie nadpisze tekstu"
+                : "Napisz odpowiedź"
+            }
+            aria-invalid={fieldError !== null}
+            aria-describedby={fieldError ? `text-error-${row.id}` : undefined}
+            className="min-h-40"
+            onChange={(event) => {
+              setText(event.target.value);
+              setFieldError(null);
+            }}
+          />
+          {fieldError && (
+            <p
+              id={`text-error-${row.id}`}
+              role="alert"
+              className="text-[0.8125rem] text-destructive"
+            >
+              {fieldError}
+            </p>
+          )}
+          <AttachedFiles
+            files={attachments.files}
+            onRemove={attachments.remove}
+          />
+          {attachments.problem && (
+            <p role="alert" className="text-[0.8125rem] text-destructive">
+              {attachments.problem}
+            </p>
+          )}
+        </>
       )}
 
       {newMessages && (
@@ -315,31 +328,40 @@ export default function ReplyPanel({
             Poproś o zakończenie
           </Button>
         )}
-        <AddFileButton onAdd={attachments.add} focusName="add-file" />
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {text.length} / {MESSAGE_MAX}
-        </span>
+        {!isAwaitingChoice && (
+          <>
+            <AddFileButton onAdd={attachments.add} focusName="add-file" />
+            <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+              {text.length} / {MESSAGE_MAX}
+            </span>
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {missing.length > 0 && (
+        {!isAwaitingChoice && missing.length > 0 && (
           <Reason id={`send-reason-${row.id}`} icon={<Lock aria-hidden />}>
             Uzupełnij w tekście: {missing.join(", ")}. Bez tego nie wyślemy.
           </Reason>
         )}
-        <SendButton
-          thread={thread}
-          isEnd={isEnd}
-          isSending={isSending}
-          isDisabled={
-            isSending ||
-            newMessages !== null ||
-            (hasBar && isBusy) ||
-            missing.length > 0
-          }
-          describedBy={missing.length > 0 ? `send-reason-${row.id}` : undefined}
-          onSend={() => void send(lastMessageId)}
-        />
+        {!isAwaitingChoice && (
+          <SendButton
+            thread={thread}
+            isEnd={isEnd}
+            isSending={isSending}
+            isDisabled={
+              isSending ||
+              newMessages !== null ||
+              failure?.isUnknown === true ||
+              (hasBar && isBusy) ||
+              missing.length > 0
+            }
+            describedBy={
+              missing.length > 0 ? `send-reason-${row.id}` : undefined
+            }
+            onSend={() => void send(lastMessageId)}
+          />
+        )}
         {extraActions}
       </div>
       {thread.claim && !thread.claim.decision && (

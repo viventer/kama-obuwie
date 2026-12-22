@@ -21,7 +21,11 @@ import { claimTask } from "../tasks/claim";
 import { replyTask } from "../tasks/reply";
 import type { TemplateField } from "../templateFields";
 import type { CheckedValue, ReplyVersionDetails } from "../types";
-import { readThreadContext, type ThreadContext } from "./context";
+import {
+  readPageContext,
+  readThreadContext,
+  type ThreadContext,
+} from "./context";
 import {
   formatDay,
   type ReplyData,
@@ -88,8 +92,8 @@ function chosenIn(proposal: ThreadProposal | null): Chosen | null {
  * The conversation of the thread, read from Allegro now, when the buyer is the one who has the last word. AppError EXTERNAL
  * when it cannot be read, CONFLICT when somebody has answered since the list was read.
  */
-async function conversationOf(threadId: string) {
-  const context = await readThreadContext(threadId);
+async function conversationOf(actor: Actor, threadId: string) {
+  const context = await readThreadContext(actor, threadId);
   const { messages } = context;
   if (!messages)
     throw new AppError(
@@ -125,7 +129,7 @@ async function startReply(
       "CONFLICT",
       "Na tę wiadomość już odpowiedziano. Odśwież stronę.",
     );
-  const { context, messages } = await conversationOf(threadId);
+  const { context, messages } = await conversationOf(actor, threadId);
   const subjectKey = replySubjectKey(thread, thread.lastMessageId);
   const same =
     thread.proposal?.subjectKey === subjectKey ? thread.proposal : null;
@@ -205,7 +209,7 @@ export async function chooseVariant(
       "Nie ma teraz wyboru wariantu. Odśwież stronę.",
     );
   const { templateId } = proposal;
-  const context = await readThreadContext(threadId);
+  const context = await readThreadContext(actor, threadId);
   const template = (await readTemplates(thread.tab)).find(
     ({ id }) => id === templateId,
   );
@@ -261,7 +265,7 @@ export async function requestClaimMessage(
   const thread = await readThread(threadId);
   if (thread.tab !== "CLAIMS")
     throw new AppError("INVALID", "To nie jest reklamacja.");
-  const context = await readThreadContext(threadId);
+  const context = await readThreadContext(actor, threadId);
   if (!context.messages || !context.claim)
     throw new AppError(
       "EXTERNAL",
@@ -474,7 +478,7 @@ function detailsOf(
 
 /**
  * What the page shows around the versions of a reply. `versions` come from `getProposals`. A version whose output does not
- * fit `ReplyOutputSchema` (an older task) is left out. The values are read now with `readThreadContext`, not when it was
+ * fit `ReplyOutputSchema` (an older task) is left out. The values are read now with `readPageContext`, not when it was
  * written; when Allegro does not answer, every version still comes back, with `values: []`.
  */
 export async function getReplyVersions(
@@ -483,7 +487,8 @@ export async function getReplyVersions(
   versions: Pick<AiVersionView, "n" | "output">[],
 ): Promise<ReplyVersionDetails[]> {
   authorize(actor, "panel.access");
-  const context: ThreadContext = await readThreadContext(threadId);
+  // Rendered with the thread: one reading of Allegro for both.
+  const context: ThreadContext = await readPageContext(threadId);
   const [templates, data] = [
     await readTemplates(context.thread.tab),
     replyDataOf(context),

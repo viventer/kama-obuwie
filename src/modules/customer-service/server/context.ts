@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { type AllegroIssue, fetchIssue } from "@/integrations/allegro/issues";
 import { requireUser } from "@/server/auth/guards";
+import type { Actor } from "@/server/auth/permissions";
 import { AppError } from "@/server/errors";
 import type { CustomerThread } from "../schemas";
 import type {
@@ -41,53 +42,63 @@ export type ThreadContext = {
  * the status of the parcel), so the page still shows the rest. AppError NOT_FOUND without the thread. Nothing of the
  * conversation is saved or logged.
  *
- * One read for one page: `getThread` and `getReplyVersions` share it through `cache`, whose key is the id. Before a sending
- * read the last messages again, straight from the client.
+ * For an action or the sync, where React `cache` does not work. Before a sending read the last messages again, straight
+ * from the client.
  */
-export const readThreadContext = (threadId: string): Promise<ThreadContext> =>
-  readPageContext(threadId);
+export const readThreadContext = (
+  actor: Actor,
+  threadId: string,
+): Promise<ThreadContext> => readContext(actor, threadId);
 
-/** With what only the page needs: whether Allegro takes messages in this issue now. */
+/**
+ * One read for one page: `getThread` and `getReplyVersions` share it through `cache`, whose key is the id. With what only
+ * the page needs: whether Allegro takes messages in this issue now.
+ */
 export const readPageContext = cache(
-  async (
-    threadId: string,
-  ): Promise<ThreadContext & { takesMessages: boolean }> => {
-    const thread = await readThread(threadId);
-    const actor = await requireUser();
-    const [{ issue, messages }, orderData] = await Promise.all([
-      readFromAllegro(thread),
-      readOrderData(actor, thread.allegroOrderId),
-    ]);
-    const line = orderData?.stored.lineItems.find(
-      ({ offer }) => offer.allegroId === thread.allegroOfferId,
-    );
-    const [offer, order] = await Promise.all([
-      thread.allegroOfferId
-        ? readOfferContext(actor, thread.allegroOfferId, line?.offer.id ?? null)
-        : null,
-      orderData && toOrderContext(orderData),
-    ]);
-    return {
-      thread,
-      messages,
-      offer,
-      order,
-      claim:
-        issue && thread.tab === "CLAIMS"
-          ? readableClaim({
-              thread,
-              issue,
-              messages,
-              order: orderData,
-              deliveredAt: order?.shipment?.deliveredAt ?? null,
-              now: new Date(),
-            })
-          : null,
-      buyerFirstName: orderData?.stored.buyer.firstName ?? null,
-      takesMessages: issue?.currentState.chatActive !== false,
-    };
-  },
+  async (threadId: string): Promise<PageContext> =>
+    readContext(await requireUser(), threadId),
 );
+
+type PageContext = ThreadContext & { takesMessages: boolean };
+
+async function readContext(
+  actor: Actor,
+  threadId: string,
+): Promise<PageContext> {
+  const thread = await readThread(threadId);
+  const [{ issue, messages }, orderData] = await Promise.all([
+    readFromAllegro(thread),
+    readOrderData(actor, thread.allegroOrderId),
+  ]);
+  const line = orderData?.stored.lineItems.find(
+    ({ offer }) => offer.allegroId === thread.allegroOfferId,
+  );
+  const [offer, order] = await Promise.all([
+    thread.allegroOfferId
+      ? readOfferContext(actor, thread.allegroOfferId, line?.offer.id ?? null)
+      : null,
+    orderData && toOrderContext(orderData),
+  ]);
+  return {
+    thread,
+    messages,
+    offer,
+    order,
+    claim:
+      issue && thread.tab === "CLAIMS"
+        ? readableClaim({
+            thread,
+            issue,
+            messages,
+            order: orderData,
+            deliveredAt: order?.shipment?.deliveredAt ?? null,
+            now: new Date(),
+          })
+        : null,
+    buyerFirstName: orderData?.stored.buyer.firstName ?? null,
+    takesMessages: issue?.currentState.chatActive !== false,
+  };
+}
 
 /** Null when a date of Allegro cannot be read. */
 function readableClaim(

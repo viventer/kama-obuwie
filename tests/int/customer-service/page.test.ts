@@ -34,15 +34,6 @@ import { buildOffer } from "../../fixtures/offer";
 import { seedOffer } from "../../fixtures/seed";
 import { isolateTests } from "../../support/intTests";
 
-// Written by another agent.
-vi.mock("@/modules/customer-service/server/salutation", () => ({
-  salutationOf: () => ({
-    form: "PANSTWO",
-    source: "DEFAULT",
-    explanation: "",
-  }),
-}));
-
 isolateTests();
 
 beforeEach(async () => {

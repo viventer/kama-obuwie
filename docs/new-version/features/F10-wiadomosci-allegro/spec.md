@@ -451,3 +451,4 @@ Pomyłki w pakowaniu i zamiany zamówień: bez szablonu, AI pyta.
 | 2026-12-21 | On dev the proposals come from the free `AI_TEXT_MODEL` without Zero Data Retention. Never on production, and only made-up conversations | owner |
 | 2026-12-21 | Template A1 gives the amount and the date without a refund number: Allegro has only a long UUID. Replaces „numer zwrotu” in §8 | owner |
 | 2026-12-22 | A return requested in Sales Center and a decision from the panel: `claimProgress` keeps the resolution and the amount, the return method is unknown (null) | owner |
+| 2026-12-22 | Template D (defect within 30 days, shoes unused) keeps the promise of a full refund after the shoes arrive: the decision of 2026-12-19 about return requests does not cover it | owner |

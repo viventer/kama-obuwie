@@ -53,6 +53,8 @@ Integration gaps found at the merge, for one fix round with the review findings:
 - Outside F10: the shop's delivery date does not treat 24 December as a holiday (S1 finding), to record in `docs/tasks`.
 - tech-notes §7 is out of date after the decisions of 2026-12-21 and 2026-12-22.
 
+Reviews of 2026-12-22: R2 (screen) found two blockers (the text of an old variant can be sent after „Zmień wariant”; the claim window suggests an amount in a return request), R1 (server and AI) none, four medium points. Fix round: F1 server (Opus, `feature/F10-fix-server`) and F2 screen (Sonnet, `feature/F10-fix-screen`). Accepted without change: a reply without a template may mention an amount from the order (prompt and the person guard it).
+
 ## To close before the acceptance
 
 - „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.

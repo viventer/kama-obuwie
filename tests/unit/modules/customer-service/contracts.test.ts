@@ -8,6 +8,8 @@ import {
   claimSubjectKey,
   isSubjectKeyOf,
   replySubjectKey,
+  threadIdOf,
+  threadRefOf,
 } from "@/modules/customer-service/proposalKeys";
 import {
   ReplyOutputSchema,
@@ -85,6 +87,16 @@ it("gives every message and every choice in a claim its own key", () => {
   ];
   expect(new Set(keys).size).toBe(keys.length);
   for (const key of keys) expect(key).toMatch(/^[A-Za-z0-9_-]{1,200}$/);
+});
+
+it("gives back the thread of a document id", () => {
+  for (const ref of [
+    { source: "MESSAGING", allegroId: "aB3-x9" },
+    { source: "MESSAGING", allegroId: "_5f_a=b_" },
+    { source: "ISSUES", allegroId: "c1f0e1d2-0000-4000-8000-000000000000" },
+    { source: "ISSUES", allegroId: "żółw/ą ę_" },
+  ] as const)
+    expect(threadRefOf(threadIdOf(ref))).toEqual(ref);
 });
 
 it("accepts only the proposal keys of the same thread", () => {

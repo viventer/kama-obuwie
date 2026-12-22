@@ -1,8 +1,4 @@
-import type {
-  PageQuery,
-  ThreadSource,
-  ThreadTab,
-} from "@/modules/customer-service/schemas";
+import type { PageQuery, ThreadTab } from "@/modules/customer-service/schemas";
 import { TAB_PATHS } from "@/modules/customer-service/schemas";
 
 export const PAGE_PATH = "/admin-panel/customer-service";
@@ -30,22 +26,4 @@ export function pageHref(
   return `${base}/${PATH_OF_TAB[tab]}${text ? `?${text}` : ""}`;
 }
 
-/**
- * The source and the Allegro id of a thread from its document id. `threadIdOf` writes every character other than
- * letters, digits and "-" as `_{hex}_`, so the underscores of an id always come in such pairs and this undoes it exactly.
- * The browser needs it for `claimSubjectKey`, which takes the reference and not the id.
- */
-export function threadRefOf(threadId: string): {
-  source: ThreadSource;
-  allegroId: string;
-} {
-  const separator = threadId.indexOf("_");
-  const source =
-    threadId.slice(0, separator) === "msg" ? "MESSAGING" : "ISSUES";
-  const allegroId = threadId
-    .slice(separator + 1)
-    .replace(/_([0-9a-f]+)_/g, (_, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    );
-  return { source, allegroId };
-}
+export { threadRefOf } from "@/modules/customer-service/proposalKeys";

@@ -24,6 +24,7 @@ import type {
   OfferContext,
   OrderContext,
   ReplyTemplateView,
+  ReplyVariantView,
   ReplyVersionDetails,
   Salutation,
   SendMessageResult,
@@ -1957,6 +1958,7 @@ type VariantSeed = [
   rule: VariantRule | null,
   text: string,
   statistics: [unchanged: number, edited: number, manual: number],
+  claim?: ReplyVariantView["claim"],
 ];
 
 const template = (
@@ -1973,12 +1975,20 @@ const template = (
   description,
   changed,
   variants: variants.map(
-    ([variantId, variantName, rule, text, [unchanged, edited, manual]]) => ({
+    ([
+      variantId,
+      variantName,
+      rule,
+      text,
+      [unchanged, edited, manual],
+      claim = null,
+    ]) => ({
       id: variantId,
       name: variantName,
       text: `Dzień dobry,\n\n${text}`,
       selection: rule ? "DATA" : "HUMAN",
       rule,
+      claim,
       changed,
       statistics: {
         sent: unchanged + edited + manual,
@@ -2057,6 +2067,7 @@ const templates: ReplyTemplateView[] = [
         null,
         "bardzo przepraszamy za wadę butów. Uznajemy reklamację i zwrócimy całą kwotę {kwota_zwrotu}. Butów nie trzeba odsyłać. …",
         [8, 1, 0],
+        { resolution: "REFUND", stage: "NO_RETURN" },
       ],
       [
         "C-odeslanie",
@@ -2064,6 +2075,7 @@ const templates: ReplyTemplateView[] = [
         null,
         "przepraszamy za wadę butów. {sposob_odeslania} Po otrzymaniu butów sprawdzimy je i przekażemy decyzję.",
         [1, 1, 0],
+        { resolution: null, stage: "RETURN_REQUEST" },
       ],
       [
         "C-wymiana",
@@ -2071,6 +2083,7 @@ const templates: ReplyTemplateView[] = [
         null,
         "przepraszamy za wadę. Wymienimy buty na nową parę w rozmiarze {rozmiar}. …",
         [1, 0, 0],
+        { resolution: "EXCHANGE", stage: "NO_RETURN" },
       ],
       [
         "C-czesciowy",
@@ -2078,6 +2091,7 @@ const templates: ReplyTemplateView[] = [
         null,
         "przepraszamy za drobną wadę. Proponujemy częściowy zwrot {kwota_czesciowa}, buty zostają u Państwa. …",
         [0, 1, 0],
+        { resolution: "PARTIAL_REFUND", stage: "NO_RETURN" },
       ],
     ],
   ),
@@ -2094,6 +2108,7 @@ const templates: ReplyTemplateView[] = [
         null,
         "przepraszamy za uszkodzenie. Najprościej będzie potraktować to jak zwrot w ciągu 30 dni. {sposob_odeslania} Po otrzymaniu butów zwrócimy {kwota_zwrotu}. …",
         [2, 0, 0],
+        { resolution: "REFUND", stage: "RETURN_REQUEST" },
       ],
     ],
   ),

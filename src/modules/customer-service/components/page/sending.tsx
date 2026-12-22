@@ -13,31 +13,47 @@ import {
 import { useRef } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { ATTACHMENT_MIME_TYPES } from "@/modules/customer-service/schemas";
-import type { ThreadMessage } from "@/modules/customer-service/types";
+import type {
+  AcceptClaimResult,
+  SendMessageResult,
+  ThreadMessage,
+} from "@/modules/customer-service/types";
 import type { ActionResult } from "@/server/action";
 import { fileSize, when } from "./format";
 import { Notice } from "./Notice";
 import { BAD } from "./styles";
 
 /**
- * What a failed sending means for the person. The contract has no signal for "unknown", so it is read from what the
- * server gave: no answer at all, an internal error, or a message that sends the person to Allegro. Then the message may
- * have arrived and nothing is offered a second time (spec §10).
+ * What a failed sending means for the person. UNKNOWN_OUTCOME, no answer at all or an internal error: the message may
+ * have arrived, so nothing is offered a second time and the person checks in Allegro (spec §10). `checkHref` is where.
  */
-export type SendFailure = { message: string; isUnknown: boolean };
+export type SendFailure = {
+  message: string;
+  isUnknown: boolean;
+  checkHref?: string;
+};
 
 export function failureOf(
-  result: Extract<ActionResult<unknown>, { ok: false }> | null,
+  result: ActionResult<SendMessageResult | AcceptClaimResult> | null,
 ): SendFailure {
   if (!result)
     return {
       message: "Nie mamy odpowiedzi z serwera.",
       isUnknown: true,
     };
-  const isUnknown =
-    result.error.code === "INTERNAL" ||
-    result.error.message.includes("Sprawdź w Allegro");
-  return { message: result.error.message, isUnknown };
+  if (result.ok)
+    return {
+      message: "Allegro nie potwierdziło wysłania.",
+      isUnknown: true,
+      checkHref:
+        result.data.status === "UNKNOWN_OUTCOME"
+          ? result.data.checkHref
+          : undefined,
+    };
+  return {
+    message: result.error.message,
+    isUnknown: result.error.code === "INTERNAL",
+  };
 }
 
 const withPeriod = (text: string): string =>
@@ -188,7 +204,11 @@ export function SendFailureNotice({
       actions={
         failure.isUnknown ? (
           <Button asChild data-focus="retry">
-            <a href={salesCenter} target="_blank" rel="noreferrer">
+            <a
+              href={failure.checkHref ?? salesCenter}
+              target="_blank"
+              rel="noreferrer"
+            >
               Sprawdź w Allegro
               <span className="sr-only"> (nowa karta)</span>
             </a>

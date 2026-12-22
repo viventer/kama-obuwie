@@ -2,7 +2,6 @@
 import type {
   ClaimResolution,
   ClaimStage,
-  ReplyVariant,
 } from "@/modules/customer-service/schemas";
 import { VARIANT_RULES } from "@/modules/customer-service/schemas";
 import type {
@@ -10,13 +9,8 @@ import type {
   VariantStatistics,
 } from "@/modules/customer-service/types";
 
-/**
- * A variant of template C or D has `claim`: which choices of "Uznaj reklamację" it belongs to. The view of the contract
- * does not carry it yet (see the report of P1), so the screen takes it when it comes and shows nothing when it does not.
- */
-export type EditorVariant = ReplyVariantView & {
-  claim?: ReplyVariant["claim"];
-};
+/** A variant of template C or D has `claim`: which choices of "Uznaj reklamację" it belongs to. */
+export type EditorVariant = ReplyVariantView;
 
 /** "18 z 20 bez zmian" with the share for the bar, or "jeszcze nic nie wysłano" before the first message. */
 export function statisticsOf({ sent, unchanged }: VariantStatistics):

@@ -126,7 +126,7 @@ export default function ReplyPanel({
       .catch(() => null);
     sendingRef.current = false;
     setIsSending(false);
-    if (!result?.ok) {
+    if (!result?.ok || result.data.status === "UNKNOWN_OUTCOME") {
       setFailure(failureOf(result));
       focus("retry");
       return;

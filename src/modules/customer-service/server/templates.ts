@@ -96,6 +96,7 @@ export async function getReplyTemplates(
             text: variant.text,
             selection: variant.selection,
             rule: variant.rule,
+            claim: variant.claim,
             changed: {
               by: await person(variant.updatedBy),
               at: variant.updatedAt,

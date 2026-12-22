@@ -1,6 +1,6 @@
 # Bugs
 
-Next ID: `B-059`. Add a title and a short description of the problem or desired outcome.
+Next ID: `B-060`. Add a title and a short description of the problem or desired outcome.
 
 Only implement tasks explicitly requested by the owner. The 2026-12-11 review predates stage 5 of the refactor. Its paths are relative to `src/` and may have changed. Short `server/…` paths for offers refer to `src/modules/offers/`.
 
@@ -775,3 +775,7 @@ Unconfirmed on 2026-12-11. Compare the same page before and after 13:00.
 ### B-057 — Store cookie banner covers panel controls
 
 The storefront cookie banner comes from `src/app/layout.tsx`, so it also opens in the admin panel and covers sticky bars, for example „Zapisz” in „Zasady AI”, until someone answers it.
+
+### B-059 — Delivery date ignores 24 December
+
+`isPolishHoliday` in `src/lib/shipping-date.ts` lists 25 and 26 December but not 24 December, a public holiday in Poland since 2025, so the shop's delivery estimate counts it as a working day. Found by F10 (2026-12-22), whose own working days in `customer-service/server/dates.ts` already skip it.

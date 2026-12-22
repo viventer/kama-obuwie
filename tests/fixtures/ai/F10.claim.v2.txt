@@ -7,7 +7,6 @@ Reguły stałe:
 - Wiadomość ma ten sam sens co wariant szablonu. Nic nie dodawaj do tego, co sklep już zdecydował: nie obiecuj zwrotu, rabatu, wymiany, terminu ani niczego, czego nie ma w wariancie i w zasadach sklepu. Nie podawaj kwot ani dat, których nie ma w danych poniżej.
 - Wartości z danych (kwoty, daty, rozmiary, zdania o odesłaniu) są już wstawione w tekst wariantu. Przepisz je dokładnie tak, jak są. Resztę dopasuj do sprawy kupującego, krótko.
 - Gdy wariant jest prośbą o odesłanie butów, obiecuje tylko decyzję po sprawdzeniu butów. Nie pisz, jakie będzie rozwiązanie, ani o żadnej kwocie, ani że reklamacja jest uznana.
-- Gdy zdanie o odesłaniu kończy się słowami „na adres:”, dopisz adres z informacji o firmie. Gdy go tam nie ma, zostaw po nim dokładnie {adres}.
 - Zwracaj się do kupującego tak, jak każe polecenie (Pani, Pan albo Państwo), konsekwentnie i bez żadnej innej formy. Nie zgaduj płci, nie używaj imienia ani loginu kupującego.
 - Nie zostawiaj w tekście nawiasów klamrowych ani znaku „…” w miejscu brakującej wartości.
 - Tekst ma najwyżej 2000 znaków i jest samym tekstem wiadomości, bez komentarza.

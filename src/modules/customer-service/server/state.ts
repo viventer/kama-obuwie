@@ -85,10 +85,18 @@ export type Reading = {
   unreadable: number;
 };
 
-/** The saved thread after a reading. A reminder, a note and `claimProgress` of a person are never lost. */
+/**
+ * The saved thread after a reading. A reminder, a note and `claimProgress` of a person are never lost. With messages
+ * that could not be read, the newest one of the buyer may be among them: the readable rest never takes a thread out of
+ * TO_REPLY, and a new thread waits (K1).
+ */
 export function mergeReading(
   saved: CustomerThread | null,
-  { facts, messageIds }: Pick<Reading, "facts" | "messageIds">,
+  {
+    facts,
+    messageIds,
+    unreadable = 0,
+  }: Pick<Reading, "facts" | "messageIds"> & { unreadable?: number },
 ): CustomerThread {
   // Allegro may show our new message with a delay: a conversation without it must not bring back the older state.
   const isBehind =
@@ -103,7 +111,13 @@ export function mergeReading(
         lastMessageFrom: saved.lastMessageFrom,
       }
     : facts;
-  const state = stateAfterReading(saved, current);
+  const read = stateAfterReading(saved, current);
+  const state =
+    unreadable > 0 &&
+    read !== "CLOSED" &&
+    (!saved || saved.state === "TO_REPLY")
+      ? "TO_REPLY"
+      : read;
   const isNewFromBuyer =
     current.lastMessageFrom === "BUYER" &&
     current.lastMessageId !== saved?.lastMessageId;

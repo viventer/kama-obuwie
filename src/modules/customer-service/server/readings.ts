@@ -27,7 +27,10 @@ export type ThreadToRead = {
 /** How many times a thread is read again because somebody changed it during the reading. */
 const ATTEMPTS = 3;
 
-/** Reads a thread from Allegro and saves what it says. Returns how many of its messages could not be read. */
+/**
+ * Reads a thread from Allegro and saves what it says. Returns how many of its messages could not be read: such a thread
+ * is read again in the next run (K1).
+ */
 export async function readAndSave(thread: ThreadToRead): Promise<number> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const startedAt = new Date().toISOString();

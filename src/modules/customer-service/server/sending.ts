@@ -29,6 +29,7 @@ import {
   saveAfterSending,
   sendOnce,
   templateOf,
+  unknownOutcome,
   whatIsNewer,
 } from "./outgoing";
 import { isEnded } from "./state";
@@ -81,12 +82,13 @@ async function send(
   const newer = await newerNow();
   if (newer.status === "NEW_MESSAGE") return newer;
 
-  let sent: SentMessage;
+  let sent: SentMessage | null;
+  // The thread already knows the message: the second of two clicks, or the sync came first. What a person changed since
+  // stays; the statistics count once anyway.
+  let isKnown = false;
   if (newer.status === "ARRIVED") {
     sent = newer.message;
-    // The second of two clicks: the first one has done the rest too.
-    if ((await readThread(threadId)).lastMessageId === sent.id)
-      return { status: "SENT", sentAt: sent.at, warnings: [] };
+    isKnown = (await readThread(threadId)).lastMessageId === sent.id;
   } else {
     // A file without a message reaches nobody, so a failure here leaves nothing behind.
     const files = await upload(thread, attachments);
@@ -94,13 +96,17 @@ async function send(
       () => post(thread, kind, text, files),
       () => newerNow().then(arrivedOf),
     );
+    if (!sent) return unknownOutcome();
   }
 
-  const warnings = await saveAfterSending(threadId, (current) =>
-    afterOurMessage(current, sent),
-  );
+  const message = sent;
+  const warnings = isKnown
+    ? []
+    : await saveAfterSending(threadId, (current) =>
+        afterOurMessage(current, message),
+      );
   warnings.push(
-    ...(await recordSending(actor, threadId, thread, proposal, () =>
+    ...(await recordSending(actor, threadId, thread, sent.id, proposal, () =>
       templateOf(actor, thread, proposal),
     )),
   );

@@ -7,6 +7,7 @@ import type {
   ClaimResolution,
   CustomerThread,
   ReplyOutput,
+  ReplyVariant,
   ReturnMethod,
   ThreadProposalStatus,
   ThreadState,
@@ -201,6 +202,11 @@ export type ClaimRefund =
       amount: number;
       href: string;
     }
+  /**
+   * Cash on delivery: the money goes back by a bank transfer outside Allegro, which the panel does not know about. Text
+   * only, no button.
+   */
+  | { status: "BY_TRANSFER"; amount: number }
   /** Accepted outside the panel, so nobody knows the solution or the amount. `href` leads to Sales Center. */
   | { status: "UNKNOWN"; href: string };
 
@@ -315,7 +321,14 @@ export type ReplyVersionDetails = {
 export type SendMessageResult =
   | { status: "SENT"; sentAt: string; warnings: string[] }
   /** Nothing was sent: "Od otwarcia wątku pojawiła się nowa wiadomość". The new ones, oldest first. */
-  | { status: "NEW_MESSAGE"; messages: ThreadMessage[] };
+  | { status: "NEW_MESSAGE"; messages: ThreadMessage[] }
+  | UnknownOutcome;
+
+/**
+ * Allegro did not say whether it took the message or the decision, and reading it back did not tell either. Nothing may
+ * be offered a second time: the person checks at `checkHref` (Sales Center) first (spec §10).
+ */
+export type UnknownOutcome = { status: "UNKNOWN_OUTCOME"; checkHref: string };
 
 export type AcceptClaimResult =
   /** The decision is made. `refund` says whether "Zwróć wpłatę" follows. */
@@ -335,7 +348,8 @@ export type AcceptClaimResult =
     }
   /** The message got through and the decision did not. */
   | { status: "UNFINISHED"; reason: string }
-  | { status: "NEW_MESSAGE"; messages: ThreadMessage[] };
+  | { status: "NEW_MESSAGE"; messages: ThreadMessage[] }
+  | UnknownOutcome;
 
 export type AttachmentFile = {
   name: string;
@@ -394,6 +408,8 @@ export type ReplyVariantView = {
   selection: VariantSource;
   /** Null: the editor has only "Wybiera człowiek". The name is in `VARIANT_RULES`. */
   rule: VariantRule | null;
+  /** Templates C and D: which choices of "Uznaj reklamację" the variant serves. */
+  claim: ReplyVariant["claim"];
   changed: { by: Person; at: string };
   statistics: VariantStatistics;
 };

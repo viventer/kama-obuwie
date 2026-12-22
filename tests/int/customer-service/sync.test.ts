@@ -1,16 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as syncRoute } from "@/app/api/jobs/customer-service-sync/route";
 import type { CustomerThread } from "@/modules/customer-service/schemas";
-import { requestReply } from "@/modules/customer-service/server/proposals";
 import { getThreadList } from "@/modules/customer-service/server/queries";
+import { seedReplyTemplates } from "@/modules/customer-service/server/seed-templates";
 import {
   acceptClaim,
   setReminder,
   syncCustomerService,
 } from "@/modules/customer-service/server/service";
-import { readSummary } from "@/modules/customer-service/server/summary";
+import {
+  readLastSync,
+  readSummary,
+} from "@/modules/customer-service/server/summary";
+import { AI_LIMITS } from "@/server/ai/limits";
+import { runAsSystem } from "@/server/auth/actor";
 import { readSummaries } from "@/server/background-actions/store";
 import { adminDB } from "@/server/firebase";
+import {
+  deliver,
+  loseCounters,
+  pastUsage,
+  startQstash,
+} from "../../drivers/ai";
 import {
   ANNA,
   addIssue,
@@ -25,12 +36,8 @@ import { connectFakeAllegro } from "../../drivers/orders";
 import { buildThread } from "../../fixtures/customer-thread";
 import { isolateTests } from "../../support/intTests";
 import { signedQstashRequest } from "../../support/qstash";
+import { testRedis } from "../../support/redis";
 import { callRouteWithRequest, type RouteHandler } from "../../support/route";
-
-// The AI of F10 is written by another agent and its model calls are tested there. Here counts only when it is asked.
-vi.mock("@/modules/customer-service/server/proposals", () => ({
-  requestReply: vi.fn(),
-}));
 
 isolateTests();
 
@@ -44,10 +51,20 @@ beforeEach(async () => {
     logs.push(args.join(" "));
   });
   vi.spyOn(console, "log").mockImplementation(() => {});
-  vi.mocked(requestReply)
-    .mockReset()
-    .mockResolvedValue({ status: "GENERATING", jobId: "job-1" });
+  // The model of the fake gateway answers every question with a reply without a template.
+  startQstash();
+  fake.aiOutput = { answer: REPLY };
+  await seedReplyTemplates();
 });
+
+const REPLY = {
+  kind: "REPLY",
+  templateId: null,
+  variantId: null,
+  size: null,
+  text: "Dzień dobry,\n\nsprawdzimy to i odpiszemy jeszcze dziś.\n\nPozdrawiamy\nKama Obuwie",
+  note: "Bez szablonu",
+};
 
 const setTime = (time: string) => vi.setSystemTime(new Date(time));
 /** The Allegro token of the test would be expired by then. */
@@ -55,9 +72,23 @@ const hoursLater = async (time: string) => {
   setTime(time);
   await connectFakeAllegro();
 };
-const sync = () => syncCustomerService(SYSTEM);
-const askedFor = () =>
-  vi.mocked(requestReply).mock.calls.map(([, threadId]) => threadId);
+// As the route of QStash runs it.
+const sync = () => runAsSystem("qstash", () => syncCustomerService(SYSTEM));
+/** The threads asked for a proposal in the run at this time. A lost generation ends as ERROR. */
+const askedFor = async () =>
+  (await adminDB.collection("customerThreads").get()).docs
+    .filter(
+      (doc) =>
+        doc.get("proposal.since") === new Date().toISOString() &&
+        doc.get("proposal.status") !== "ERROR",
+    )
+    .map(({ id }) => id)
+    .sort();
+/** What QStash would bring to the worker of F0 after the run. */
+const deliverAll = async () => {
+  for (const { jobId } of fake.qstashMessages.splice(0))
+    expect(await deliver(String(jobId))).toBe(200);
+};
 const allegroRequests = () =>
   fake.requests.filter(({ url }) => /^\/(messaging|sale\/issues)/.test(url));
 const savedIds = async () =>
@@ -116,7 +147,7 @@ describe("sync of customer service", () => {
       hasOurReply: true,
       decisionDueDate: "2026-12-28T22:59:00.000Z",
     });
-    expect(askedFor()).toEqual(["msg_question", "msg_problem"]);
+    expect(await askedFor()).toEqual(["msg_problem", "msg_question"]);
     expect((await readSummary())?.total).toBe(3);
     expect(allegroRequests().filter(({ method }) => method !== "GET")).toEqual(
       [],
@@ -155,7 +186,8 @@ describe("sync of customer service", () => {
     expect(await savedThread("msg_question")).toMatchObject({
       state: "TO_REPLY",
       lastMessageId: "m2",
-      proposal: null,
+      // The one of m1 is gone; the run asks for the new message at once.
+      proposal: { forMessageId: "m2" },
     });
     expect(allegroRequests().some(({ url }) => url.includes("/quiet"))).toBe(
       false,
@@ -270,8 +302,13 @@ describe("sync of customer service", () => {
 
   // K25
   it("asks again after a limit but not after an error, and ends a generation that nobody finishes", async () => {
-    const seed = (id: string, proposal: CustomerThread["proposal"]) =>
-      seedThread(`msg_${id}`, buildThread({ allegroId: id, proposal }));
+    const seed = (id: string, proposal: CustomerThread["proposal"]) => {
+      addThread(id, [message("buyer", "m1", "2026-12-14T07:00:00Z")]);
+      return seedThread(
+        `msg_${id}`,
+        buildThread({ allegroId: id, lastMessageId: "m1", proposal }),
+      );
+    };
     await seed("limit", proposalFor("m1", "LIMIT"));
     await seed("error", proposalFor("m1", "ERROR"));
     await seed("ready", proposalFor("m1", "READY"));
@@ -285,20 +322,84 @@ describe("sync of customer service", () => {
       since: "2026-12-14T09:20:00.000Z",
     });
     await sync();
-    expect(askedFor().sort()).toEqual(["msg_limit", "msg_older"]);
+    expect(await askedFor()).toEqual(["msg_limit", "msg_older"]);
+    await deliverAll();
+    expect((await savedThread("msg_limit")).proposal?.status).toBe("READY");
     expect((await savedThread("msg_lost")).proposal?.status).toBe("ERROR");
     expect((await savedThread("msg_working")).proposal?.status).toBe(
       "GENERATING",
     );
 
     // A full limit is no failure, and the next threads would hear the same.
-    vi.mocked(requestReply).mockClear().mockResolvedValue({
-      status: "LIMIT",
-      scope: "COMPANY",
-      resetsAt: "2027-01-01T00:00:00.000Z",
-    });
+    await pastUsage(SYSTEM, AI_LIMITS.companyMonthUsd);
+    // The counters are made again from the log.
+    await loseCounters();
+    await seed("first", proposalFor("m1", "LIMIT"));
+    await seed("second", proposalFor("m1", "LIMIT"));
+    await hoursLater("2026-12-14T09:36:00Z");
+    const calls = fake.aiRequests.length;
     expect((await sync()).skipped).toBe(false);
-    expect(askedFor()).toHaveLength(1);
+    expect(await askedFor()).toHaveLength(1);
+    expect(fake.aiRequests).toHaveLength(calls);
+  });
+
+  // K22
+  it("a new message of the buyer ends with a ready proposal from the model", async () => {
+    addThread("question", [message("buyer", "m1", "2026-12-14T09:00:00Z")]);
+    await sync();
+    await deliverAll();
+    expect((await savedThread("msg_question")).proposal).toMatchObject({
+      subjectKey: "thread_msg_question_m_m1_reply",
+      forMessageId: "m1",
+      status: "READY",
+      templateId: null,
+    });
+    expect(fake.aiRequests).toHaveLength(1);
+  });
+
+  // K1
+  it("a thread with an unreadable message keeps waiting and is read again", async () => {
+    addThread("t1", [message("buyer", "m1", "2026-12-14T07:00:00Z")]);
+    await sync();
+    expect((await savedThread("msg_t1")).state).toBe("TO_REPLY");
+
+    // Our answer from Sales Center can be read, the newer message of the buyer cannot.
+    const unreadable = { ...message("buyer", "m3", ""), createdAt: undefined };
+    fake.customerService.threads
+      .get("t1")
+      ?.messages.push(
+        message("ours", "m2", "2026-12-14T09:25:00Z"),
+        unreadable as unknown as ReturnType<typeof message>,
+      );
+    await hoursLater("2026-12-14T09:36:00Z");
+    await sync();
+    expect(await savedThread("msg_t1")).toMatchObject({
+      state: "TO_REPLY",
+      lastMessageId: "m2",
+    });
+    expect((await readLastSync()).retry).toEqual([
+      { source: "MESSAGING", allegroId: "t1" },
+    ]);
+
+    // Readable now, though older than the last run: only the retry brings it.
+    unreadable.createdAt = "2026-12-14T09:26:00Z" as never;
+    await hoursLater("2026-12-14T15:00:00Z");
+    await sync();
+    expect(await savedThread("msg_t1")).toMatchObject({
+      state: "TO_REPLY",
+      lastMessageId: "m3",
+      lastMessageFrom: "BUYER",
+    });
+  });
+
+  it("a second run at the same time does nothing and leaves the last run as it was", async () => {
+    addThread("t1", [message("buyer", "m1", "2026-12-14T07:00:00Z")]);
+    await testRedis().set("customerService:syncLock", "other-run", { ex: 60 });
+    expect(await sync()).toEqual({ skipped: true, threads: 0 });
+    expect(await readLastSync()).toEqual(expect.objectContaining({ at: null }));
+    expect(allegroRequests()).toEqual([]);
+    await testRedis().del("customerService:syncLock");
+    expect((await sync()).skipped).toBe(false);
   });
 
   it("the first run of a day removes finished threads after 90 days", async () => {

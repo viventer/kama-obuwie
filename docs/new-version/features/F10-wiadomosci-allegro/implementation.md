@@ -213,6 +213,7 @@ Scalenie do lokalnego `main` dopiero po akceptacji. W tym samym commicie: aktual
 
 1. W produkcyjnej aplikacji Allegro AL1 włączyć zakresy `allegro:api:messaging` i `allegro:api:disputes`, potem połączyć konto ponownie (kroki jak w §1, na https://apps.developer.allegro.pl).
 2. W panelu Upstash sprawdzić, że plan QStash obejmuje dodatkowy harmonogram (ok. 57 wiadomości dziennie plus propozycje).
+   QStash schedules for `POST /api/jobs/customer-service-sync` (Polish time, the route does nothing outside 7:00–21:00): `CRON_TZ=Europe/Warsaw */15 7-20 * * *` and `CRON_TZ=Europe/Warsaw 0 21 * * *`. Two runs at once are harmless: the second returns `skipped` (lock `customerService:syncLock`).
 3. Wczytać zaakceptowane szablony do bazy produkcyjnej (`seed-templates.ts`), jednorazowo. Informacje o firmie wpisać w „Ustawienia › Zasady AI › Odpowiedzi”.
 4. Kroki F0 z jego `implementation.md` §8, jeśli jeszcze nie zrobione: klucz prod z budżetem, kupione kredyty (wymaga ich Zero Data Retention), usuwanie starych `aiProposals`. F10 nie dodaje zmiennych środowiskowych.
 

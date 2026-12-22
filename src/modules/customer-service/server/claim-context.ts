@@ -14,12 +14,12 @@ import { basisLabel, expectationLabel } from "./labels";
 import type { OrderData } from "./order-context";
 import { isUnfinished } from "./queue";
 
-const salesCenter = (): string =>
+export const salesCenter = (path = ""): string =>
   `https://salescenter.allegro.com${
     getAllegroEnv().NEXT_PUBLIC_ALLEGRO_BASE_URL.includes("allegrosandbox")
       ? ".allegrosandbox.pl"
       : ""
-  }/orders`;
+  }${path}`;
 
 const claimedLine = (
   issue: AllegroIssue,
@@ -150,8 +150,15 @@ export function claimRefund(
   const { status, resolution, amount, decidedAt } = decision;
   if (status === "REJECTED" || resolution === "EXCHANGE")
     return { status: "NOT_NEEDED" };
-  const unknown: ClaimRefund = { status: "UNKNOWN", href: salesCenter() };
-  if (amount === null || !decidedAt || !order?.refunds) return unknown;
+  const unknown: ClaimRefund = {
+    status: "UNKNOWN",
+    href: salesCenter("/orders"),
+  };
+  if (amount === null || !decidedAt || !order) return unknown;
+  const method = getRefundMethod(order.stored);
+  // Cash on delivery has no payment in Allegro and no refund form: the money goes back by a transfer.
+  if (method === "TRANSFER") return { status: "BY_TRANSFER", amount };
+  if (!order.refunds) return unknown;
 
   const later = order.refunds.filter(
     ({ createdAt }) => Date.parse(createdAt) >= Date.parse(decidedAt),
@@ -165,10 +172,8 @@ export function claimRefund(
       ),
       at: isoTime(later[0].createdAt),
     };
-  const method = getRefundMethod(order.stored);
   if (order.refunds.length > 0 || method === "REFUNDED")
-    return { status: "IN_SALES_CENTER", amount, href: salesCenter() };
-  // Cash on delivery has no refund form.
+    return { status: "IN_SALES_CENTER", amount, href: salesCenter("/orders") };
   if (method !== "ALLEGRO") return unknown;
   return {
     status: "TO_DO",

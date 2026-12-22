@@ -1,10 +1,11 @@
+import { returnsAddress } from "@/lib/constants";
 import type { ReplyTemplate, ReturnMethod } from "../schemas";
 
 /**
  * Every text of the replies that is written by a person lives in this file, so the draft of reply-texts.md can be changed
  * in one place: the initial tone, the sentences about returning the shoes and the templates of the seed. The facts about the
- * company (exchange, returns, shipping times, the address for returns) are not here: the owner types them in "Ustawienia ›
- * Zasady AI › Odpowiedzi".
+ * company (exchange, returns, shipping times) are not here: the owner types them in "Ustawienia › Zasady AI › Odpowiedzi".
+ * The return address of a claim comes from `src/lib/constants.ts`.
  */
 
 /**
@@ -19,10 +20,12 @@ export const REPLIES_TONE_DEFAULT_RULES = `
 - Przepraszaj raz i tylko wtedy, gdy kupujący ma kłopot. Nie tłumacz się i nie spieraj.
 - Gdy kupujący jest zdenerwowany, odnieś się do jego sprawy jednym zdaniem, zanim podasz szczegóły.`.trim();
 
+const { name, line1, line2, postalCode, city } = returnsAddress;
+
 /**
  * `{sposob_odeslania}`: a full sentence chosen by code from the way of returning the shoes. The text of the message must
- * hold it unchanged, so the buyer reads what Allegro will do. For the own way the sentence ends before the address, which
- * the model takes from the information about the company.
+ * hold it unchanged, so the buyer reads what Allegro will do. The own way has the return address of the shop in it: the
+ * model never writes an address.
  */
 export const RETURN_SENTENCES: Record<
   Exclude<ReturnMethod, "RETURN_NOT_REQUIRED">,
@@ -32,7 +35,7 @@ export const RETURN_SENTENCES: Record<
     "Prosimy o odesłanie butów darmową przesyłką Allegro, etykietę można wygenerować w szczegółach reklamacji.",
   RETURN_REQUIRED_SELLER_LABEL:
     "Prosimy o odesłanie butów z etykietą, którą dołączamy do tej wiadomości. Przesyłka jest na nasz koszt.",
-  RETURN_REQUIRED_CUSTOM: "Prosimy o odesłanie butów na adres:",
+  RETURN_REQUIRED_CUSTOM: `Prosimy o odesłanie butów na adres: ${name}, ${line1}, ${line2}, ${postalCode} ${city}.`,
 };
 
 const letter = (text: string): string =>

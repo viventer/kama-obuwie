@@ -161,10 +161,28 @@ describe("a request to send the shoes back promises only a decision (owner, 2026
       "Reklamacja została uznana.",
       "Wymienimy buty na nowe.",
       "Dajemy rabat na kolejne zakupy.",
+      "Zwrot pieniędzy nastąpi po otrzymaniu butów.",
+      "Zwrócimy pieniądze od razu.",
+      "ZWRÓCIMY całą kwotę.",
+      "Oddamy pieniądze.",
+      "Możliwa jest wymiana na inny rozmiar.",
+      "Wyślemy nową parę.",
+      "Dostaną Państwo nowa para butów.",
+      "Przyjmujemy reklamację.",
     ])
-      expect(checkClaim({ text: `${text}\n${promise}` }, input)).toMatch(
-        /decision after the inspection/,
-      );
+      expect(
+        checkClaim({ text: `${text}\n${promise}` }, input),
+        promise,
+      ).toMatch(/decision after the inspection/);
+    for (const allowed of [
+      "Etykieta zwrotna jest w załączniku.",
+      "Po otrzymaniu butów sprawdzimy je i przekażemy decyzję.",
+      "Dziękujemy za cierpliwość.",
+    ])
+      expect(
+        checkClaim({ text: `${text}\n${allowed}` }, input),
+        allowed,
+      ).toBeNull();
   });
 
   it("keeps the sentence about returning as it is", () => {
@@ -184,22 +202,25 @@ describe("a request to send the shoes back promises only a decision (owner, 2026
     ).toMatch(/missing/);
   });
 
-  it("an own address is written after the sentence, and `{adres}` is not an address", () => {
+  it("an own way has the return address of the shop from code, which the model may not change", () => {
     const input = request("RETURN_REQUIRED_CUSTOM");
     const sentence = RETURN_SENTENCES.RETURN_REQUIRED_CUSTOM;
+    expect(sentence).toContain("32-700 Bochnia");
     const text = exact(input);
-    const withAddress = text.replace(
-      sentence,
-      `${sentence}\nKama Obuwie, ul. Przykładowa 1, 00-001 Miasto\n`,
-    );
-    expect(checkClaim({ text: withAddress }, input)).toBeNull();
-    expect(checkClaim({ text }, input)).toMatch(/address/);
+    expect(text).toContain(sentence);
+    expect(checkClaim({ text }, input)).toBeNull();
     expect(
       checkClaim(
-        { text: text.replace(sentence, `${sentence} {adres}`) },
+        {
+          text: text.replace(
+            sentence,
+            "Prosimy o odesłanie butów na adres: ul. Inna 5, 00-001 Miasto.",
+          ),
+        },
         input,
       ),
-    ).toMatch(/field is left/);
+    ).toMatch(/missing/);
+    expect(buildTaskMessage(claimTask, input).system).not.toContain("{adres}");
   });
 
   it("template D keeps its amount", () => {
@@ -212,6 +233,8 @@ describe("a request to send the shoes back promises only a decision (owner, 2026
     expect(input.variant.id).toBe("D1");
     expect(exact(input)).toContain("189,99 zł");
     expect(checkClaim({ text: exact(input) }, input)).toBeNull();
+    // Its promise of the refund is no promise of a decision (owner, 2026-12-22).
+    expect(exact(input)).toMatch(/zwrócimy/);
     expect(
       checkClaim({ text: `${exact(input)}\nI jeszcze 20 zł.` }, input),
     ).toMatch(/not in the data/);

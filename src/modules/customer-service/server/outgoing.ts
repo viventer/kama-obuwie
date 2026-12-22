@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { AllegroError } from "@/integrations/allegro/client";
 import { markThreadRead } from "@/integrations/allegro/messaging";
+import { getPolandDateString } from "@/lib/datetime";
 import { getProposalVersion, markProposalAccepted } from "@/server/ai/service";
 import type { Actor } from "@/server/auth/permissions";
 import { authorize } from "@/server/auth/permissions";
@@ -19,7 +20,10 @@ import {
   type SentProposal,
 } from "../schemas";
 import { unfilledFields } from "../templateFields";
-import type { ThreadMessage } from "../types";
+import type { ThreadMessage, UnknownOutcome } from "../types";
+import { returnReminder, salesCenter } from "./claim-context";
+import { addWorkingDays, reminderTime } from "./dates";
+import { isUndecidedClaim } from "./state";
 import { changeThread } from "./threads";
 
 // What sending a message (sending.ts) and accepting a claim (claims.ts) share: who may send, one sending at a time, what
@@ -56,8 +60,11 @@ export function checkText(
     );
 }
 
-/** Longer than all requests of one sending. A server that died in the middle frees the thread after it. */
-const LOCK_S = 5 * 60;
+/**
+ * Longer than all requests of one sending with their timeouts and the reads of the outcome. A server that died in the
+ * middle frees the thread after it.
+ */
+const LOCK_S = 10 * 60;
 const RELEASE = `
 if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) end
 return 0
@@ -137,44 +144,79 @@ export function whatIsNewer(
 
 export type SentMessage = { id: string; at: string };
 
+/** Where a person checks what Allegro took. Sales Center has no documented address of one conversation. */
+export const unknownOutcome = (): UnknownOutcome => ({
+  status: "UNKNOWN_OUTCOME",
+  checkHref: salesCenter(),
+});
+
 /**
  * Sends once. When Allegro does not say whether it took the message, reads the conversation: a message that is there was
- * sent. When it is not there or cannot be read, nobody knows, so a person has to look.
+ * sent. When it is not there or cannot be read, nobody knows: null, and a person has to look.
  */
 export async function sendOnce(
   send: () => Promise<SentMessage>,
   findArrived: () => Promise<ThreadMessage | null>,
-): Promise<SentMessage> {
+): Promise<SentMessage | null> {
   try {
     return await send();
   } catch (error) {
     if (!isOutcomeUnknown(error)) throw error;
-    const arrived = await findArrived().catch(() => null);
-    if (arrived) return arrived;
-    throw new AppError(
-      "EXTERNAL",
-      "Nie wiadomo, czy wiadomość dotarła. Sprawdź w Allegro, zanim wyślesz ją ponownie.",
-    );
+    return findArrived().catch(() => null);
   }
 }
 
+/**
+ * A request to send the shoes back went from the panel and Allegro waits for the decision: the thread comes back 2
+ * working days before the due date (K10). Also after every later reply of ours, so a message of the buyer in between
+ * does not lose it.
+ */
+export function returnReminderOf(
+  thread: Pick<CustomerThread, "tab" | "allegroStatus" | "claimProgress">,
+  decisionDueDate: string | null,
+  now: Date,
+): { day: string; isTooLate: boolean } | null {
+  const progress = thread.claimProgress;
+  if (
+    !isUndecidedClaim(thread) ||
+    !progress ||
+    progress.decidedAt !== null ||
+    progress.returnMethod === null ||
+    progress.returnMethod === "RETURN_NOT_REQUIRED"
+  )
+    return null;
+  return decisionDueDate
+    ? returnReminder(decisionDueDate, now)
+    : // Allegro always gives a date. Without it the thread must not disappear for long.
+      { day: addWorkingDays(getPolandDateString(now), 2), isTooLate: false };
+}
+
 /** What a sent message changes in the thread. A message of the buyer that came meanwhile stays the last one. */
-export const afterOurMessage = (
+export function afterOurMessage(
   thread: CustomerThread,
   sent: SentMessage,
-): Partial<CustomerThread> =>
-  thread.lastMessageFrom === "BUYER" &&
-  Date.parse(thread.lastMessageAt) > Date.parse(sent.at)
-    ? { hasOurReply: true, state: "TO_REPLY", reminderAt: null }
-    : {
-        hasOurReply: true,
-        lastMessageAt: sent.at,
-        lastMessageId: sent.id,
-        lastMessageFrom: "SELLER",
-        // Only messages end by themselves: a discussion or a claim waits until somebody marks it (K8).
-        state: thread.tab === "MESSAGES" ? "RESOLVED" : "TO_REPLY",
-        reminderAt: null,
-      };
+  now: Date = new Date(),
+): Partial<CustomerThread> {
+  if (
+    thread.lastMessageFrom === "BUYER" &&
+    Date.parse(thread.lastMessageAt) > Date.parse(sent.at)
+  )
+    return { hasOurReply: true, state: "TO_REPLY", reminderAt: null };
+  const reminder = returnReminderOf(thread, thread.decisionDueDate, now);
+  return {
+    hasOurReply: true,
+    lastMessageAt: sent.at,
+    lastMessageId: sent.id,
+    lastMessageFrom: "SELLER",
+    ...(reminder
+      ? { state: "REMINDER", reminderAt: reminderTime(reminder.day) }
+      : {
+          // Only messages end by themselves: a discussion or a claim waits until somebody marks it (K8).
+          state: thread.tab === "MESSAGES" ? "RESOLVED" : "TO_REPLY",
+          reminderAt: null,
+        }),
+  };
+}
 
 /** The message is already with the buyer, so a failure from here on is a warning and never an error. */
 export async function saveAfterSending(
@@ -218,22 +260,32 @@ export async function templateOf(
     : { templateId: null, variantId: null };
 }
 
-/** The statistics (K14), the acceptance of the proposal (K24) and "read" in Allegro. Returns warnings. */
+const ALREADY_EXISTS = 6;
+
+/**
+ * The statistics (K14), the acceptance of the proposal (K24) and "read" in Allegro. Returns warnings. Once for each
+ * `sentId` (our message, or the decision of a claim): a try that finds its message already in Allegro, also after the
+ * buyer wrote again, counts nothing a second time.
+ */
 export async function recordSending(
   actor: PersonActor,
   threadId: string,
   thread: CustomerThread,
+  sentId: string,
   proposal: SentProposal,
   readTemplate: () => Promise<Used>,
 ): Promise<string[]> {
   const warnings: string[] = [];
+  const entry = adminDB
+    .collection(REPLY_LOG_COLLECTION)
+    .doc(`${threadId}_${sentId.replace(/[^A-Za-z0-9-]/g, "_")}`);
   try {
     const used = await readTemplate().catch((error) => {
       // A message without its template still counts.
       logError("customerService.templateOf", error, threadId);
       return { templateId: null, variantId: null };
     });
-    await adminDB.collection(REPLY_LOG_COLLECTION).add(
+    await entry.create(
       ReplyLogEntrySchema.parse({
         at: new Date().toISOString(),
         ...used,
@@ -243,6 +295,7 @@ export async function recordSending(
       }),
     );
   } catch (error) {
+    if ((error as { code?: unknown }).code === ALREADY_EXISTS) return [];
     logError("customerService.replyLog", error, threadId);
     warnings.push("Nie udało się zapisać statystyki tej odpowiedzi.");
   }

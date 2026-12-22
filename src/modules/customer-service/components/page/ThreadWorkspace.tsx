@@ -387,6 +387,12 @@ export default function ThreadWorkspace({
                     </a>
                   </Button>
                 </p>
+              ) : refund.status === "BY_TRANSFER" ? (
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <TriangleAlert aria-hidden className={`size-4 ${BAD}`} />
+                  Pieniądze jeszcze nie wyszły. Zamówienie za pobraniem: zwróć{" "}
+                  {money(refund.amount)} przelewem na konto kupującego.
+                </p>
               ) : refund.status === "IN_SALES_CENTER" ? (
                 <p className="text-sm">
                   To zamówienie ma już zwrot wpłaty. Kolejny zrób w Allegro.

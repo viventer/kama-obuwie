@@ -53,4 +53,4 @@ Every text starts with „Dzień dobry,” and ends with „Pozdrawiamy / Kama O
 
 - free Allegro return: „Prosimy o odesłanie butów darmową przesyłką Allegro, etykietę można wygenerować w szczegółach reklamacji.”
 - our label: „Prosimy o odesłanie butów z etykietą, którą dołączamy do tej wiadomości. Przesyłka jest na nasz koszt.”
-- own way: „Prosimy o odesłanie butów na adres: …”
+- own way: „Prosimy o odesłanie butów na adres: {name}, {line1}, {line2}, {postal code} {city}.”, with `returnsAddress` of `src/lib/constants.ts` put in by code; the model never writes an address

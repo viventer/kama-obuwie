@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { AllegroError } from "@/integrations/allegro/client";
 import { type AllegroIssue, fetchIssues } from "@/integrations/allegro/issues";
 import {
@@ -10,6 +11,7 @@ import { getPolandDateString } from "@/lib/datetime";
 import { mapWithConcurrency } from "@/modules/offers/concurrency";
 import { type Actor, authorize } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
+import { redis } from "@/server/redis";
 import { threadIdOf } from "../proposalKeys";
 import type { CustomerThread } from "../schemas";
 import { isSyncTime } from "./dates";
@@ -50,6 +52,13 @@ const TIME_LIMIT_MS = 3.5 * MINUTE;
 /** `onResult` of the task may have failed (spec §5). */
 const GENERATING_LIMIT_MS = 3 * MINUTE;
 const READS_AT_ONCE = 4;
+const SYNC_LOCK = "customerService:syncLock";
+/** Longer than a run, which Cloud Run stops after 5 minutes. A run that died frees the lock after it. */
+const SYNC_LOCK_S = 6 * 60;
+const RELEASE = `
+if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) end
+return 0
+`;
 /** Only stops an endless loop. */
 const MAX_PAGES = 500;
 
@@ -65,6 +74,23 @@ export async function syncCustomerService(
   authorize(actor, "panel.access");
   const startedAt = new Date();
   if (!isSyncTime(startedAt)) return { skipped: true, threads: 0 };
+  // Two runs at once (a late schedule, a retry of QStash) would read the same threads and ask AI twice.
+  const token = randomUUID();
+  if (!(await redis.set(SYNC_LOCK, token, { nx: true, ex: SYNC_LOCK_S })))
+    return { skipped: true, threads: 0 };
+  try {
+    return await run(actor, startedAt);
+  } finally {
+    await redis
+      .eval(RELEASE, [SYNC_LOCK], [token])
+      .catch((error) => logError("customerService.sync.unlock", error));
+  }
+}
+
+async function run(
+  actor: Actor,
+  startedAt: Date,
+): Promise<{ skipped: boolean; threads: number }> {
   const deadline = startedAt.getTime() + TIME_LIMIT_MS;
 
   const last = await readLastSync();
@@ -220,8 +246,10 @@ async function readAll(
     try {
       const unreadable = await readAndSave(thread);
       saved += 1;
-      if (unreadable > 0)
+      if (unreadable > 0) {
         logCount("customerService.sync.unreadableMessages", unreadable);
+        retry.push(thread);
+      }
     } catch (error) {
       logError("customerService.sync.thread", error, threadIdOf(thread));
       // Gone from Allegro: another reading gives the same.

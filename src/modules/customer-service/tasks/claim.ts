@@ -11,7 +11,6 @@ import {
   foreignValue,
   leftoverFields,
 } from "../server/reply-text";
-import { RETURN_SENTENCES } from "../server/reply-texts";
 import {
   addressLine,
   allowedTexts,
@@ -30,15 +29,16 @@ Reguły stałe:
 - Wiadomość ma ten sam sens co wariant szablonu. Nic nie dodawaj do tego, co sklep już zdecydował: nie obiecuj zwrotu, rabatu, wymiany, terminu ani niczego, czego nie ma w wariancie i w zasadach sklepu. Nie podawaj kwot ani dat, których nie ma w danych poniżej.
 - Wartości z danych (kwoty, daty, rozmiary, zdania o odesłaniu) są już wstawione w tekst wariantu. Przepisz je dokładnie tak, jak są. Resztę dopasuj do sprawy kupującego, krótko.
 - Gdy wariant jest prośbą o odesłanie butów, obiecuje tylko decyzję po sprawdzeniu butów. Nie pisz, jakie będzie rozwiązanie, ani o żadnej kwocie, ani że reklamacja jest uznana.
-- Gdy zdanie o odesłaniu kończy się słowami „na adres:”, dopisz adres z informacji o firmie. Gdy go tam nie ma, zostaw po nim dokładnie {adres}.
 - Zwracaj się do kupującego tak, jak każe polecenie (Pani, Pan albo Państwo), konsekwentnie i bez żadnej innej formy. Nie zgaduj płci, nie używaj imienia ani loginu kupującego.
 - Nie zostawiaj w tekście nawiasów klamrowych ani znaku „…” w miejscu brakującej wartości.
 - Tekst ma najwyżej ${MESSAGE_MAX} znaków i jest samym tekstem wiadomości, bez komentarza.`.trim();
 
-/** A promise that a request for a return must not make: only a decision after the inspection (owner, 2026-12-19). */
-const DECISION_PROMISE = /uznaj|uznan|zwrócimy|wymienimy|rabat/i;
-
-const CUSTOM_SENTENCE = RETURN_SENTENCES.RETURN_REQUIRED_CUSTOM;
+/**
+ * A promise that a request for a return must not make: only a decision after the inspection (owner, 2026-12-19). Not for
+ * template D, which keeps its full refund (owner, 2026-12-22). "zwrotna" is the parcel, not the money.
+ */
+const DECISION_PROMISE =
+  /uznaj|uznan|zwrot(?!n)|zwróc|oddam|wymian|wymienimy|now[aą] par|przyjm|rabat/iu;
 
 /** Why the text is refused, or null. Pure (K4, K5, K7). */
 export function checkClaim(
@@ -59,17 +59,6 @@ export function checkClaim(
     return "data do not give a value of the variant";
   for (const value of Object.values(values))
     if (!text.includes(value)) return `a value is missing or changed: ${value}`;
-
-  const custom = text.indexOf(CUSTOM_SENTENCE);
-  if (Object.values(values).includes(CUSTOM_SENTENCE)) {
-    const address = text
-      .slice(custom + CUSTOM_SENTENCE.length)
-      .trim()
-      .split("\n")[0];
-    // An address has a number in it; the rest of the template (no number) is what follows when the model wrote none.
-    if (address.length < 5 || address.includes("…") || !/\d/.test(address))
-      return "the address of the return is missing";
-  }
 
   if (input.template.id === "C" && input.stage === "RETURN_REQUEST") {
     if (amountsIn(text).length > 0)
@@ -95,7 +84,7 @@ export function checkClaim(
 export const claimTask = defineAiTask({
   id: "F10.claim",
   feature: "F10",
-  version: 1,
+  version: 2,
   model: "replies",
   kind: "text",
   zeroDataRetention: true,

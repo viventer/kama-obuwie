@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { claimSubjectKey } from "@/modules/customer-service/proposalKeys";
 import type {
   AcceptClaim,
   ClaimChoices,
@@ -6,6 +7,7 @@ import type {
 import {
   acceptClaim,
   finishClaim,
+  sendMessage,
 } from "@/modules/customer-service/server/service";
 import { adminDB } from "@/server/firebase";
 import {
@@ -27,11 +29,15 @@ import { isolateTests } from "../../support/intTests";
 isolateTests();
 
 let orderId: string;
+let logs: string[];
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T09:21:00Z"));
   await connectFakeAllegro();
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  logs = [];
+  vi.spyOn(console, "error").mockImplementation((...args) => {
+    logs.push(args.join(" "));
+  });
   orderId = await seedClaimedOrder();
   await newClaim();
 });
@@ -308,6 +314,115 @@ describe("accepting a claim", () => {
     await seedThread("issue_c1", thread);
     expect((await accept()).status).toBe("ACCEPTED");
     expect(sent()).toEqual([MESSAGE, DECISION]);
+  });
+
+  // K9
+  it("after a message whose save was lost, a new click sends no second message, only the decision", async () => {
+    const thread = await claim();
+    let isSent = false;
+    fake.customerService.before = async ({ path }) => {
+      if (isSent || path !== MESSAGE) return;
+      isSent = true;
+      await adminDB.doc("customerThreads/issue_c1").delete();
+    };
+    await expect(accept()).rejects.toMatchObject({ code: "EXTERNAL" });
+    await seedThread("issue_c1", thread);
+    // The page shows our message now, so the next try starts after it.
+    const after = { lastSeenMessageId: "ours-1" };
+    await expect(
+      accept({ returnMethod: "RETURN_REQUIRED_CUSTOM" }, after),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(accept({}, after)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect(sent()).toEqual([MESSAGE]);
+    expect((await accept({ returnMethod: null }, after)).status).toBe(
+      "ACCEPTED",
+    );
+    expect(sent()).toEqual([MESSAGE, DECISION]);
+  });
+
+  // K14, K24
+  it("a proposal made for other choices counts as a text written by hand", async () => {
+    const ref = { source: "ISSUES", allegroId: "c1" } as const;
+    const choices: ClaimChoices = {
+      resolution: "REFUND",
+      partialAmount: null,
+      returnMethod: "RETURN_NOT_REQUIRED",
+      template: "C",
+    };
+    const other = claimSubjectKey(ref, { ...choices, resolution: "EXCHANGE" });
+    await accept({}, { proposal: { subjectKey: other, n: 1, edited: false } });
+    const log = (await adminDB.collection("replyLog").get()).docs.map((doc) =>
+      doc.data(),
+    );
+    expect(log).toEqual([
+      expect.objectContaining({ templateId: "C", result: "MANUAL" }),
+    ]);
+    // A proposal of these choices would be accepted, and this one does not exist.
+    expect(logs.join("\n")).not.toContain("markProposalAccepted");
+
+    await newClaim();
+    await accept(
+      {},
+      {
+        proposal: {
+          subjectKey: claimSubjectKey(ref, choices),
+          n: 1,
+          edited: false,
+        },
+      },
+    );
+    expect(logs.join("\n")).toContain("markProposalAccepted");
+  });
+
+  // K10
+  it("a message of the buyer during the request keeps the reminder for after our reply", async () => {
+    fake.customerService.before = async ({ path }) => {
+      if (path !== MESSAGE) return;
+      fake.customerService.before = null;
+      // The sync saw a message of the buyer that came a moment after ours.
+      fake.customerService.issues
+        .get("c1")
+        ?.chat.push(message("buyer", "m2", "2026-12-14T09:21:30Z"));
+      await adminDB.doc("customerThreads/issue_c1").update({
+        lastMessageId: "m2",
+        lastMessageAt: "2026-12-14T09:21:30.000Z",
+        lastMessageFrom: "BUYER",
+      });
+    };
+    expect(
+      await accept({ returnMethod: "RETURN_ALLEGRO_FREE_RETURN" }),
+    ).toMatchObject({ status: "RETURN_REQUESTED", reminderDay: "2026-12-22" });
+    expect(await claim()).toMatchObject({
+      state: "TO_REPLY",
+      lastMessageId: "m2",
+      claimProgress: { returnMethod: "RETURN_ALLEGRO_FREE_RETURN" },
+    });
+
+    vi.setSystemTime(new Date("2026-12-14T09:40:00Z"));
+    await sendMessage(ANNA, {
+      threadId: "issue_c1",
+      kind: "REPLY",
+      text: "Etykieta jest w szczegółach reklamacji.",
+      attachments: [],
+      proposal: null,
+      lastSeenMessageId: "m2",
+    });
+    expect(await claim()).toMatchObject({
+      state: "REMINDER",
+      reminderAt: "2026-12-22T06:00:00.000Z",
+    });
+  });
+
+  it("a cash-on-delivery order is refunded by a transfer", async () => {
+    await adminDB.doc(`orders/${orderId}`).update({
+      "allegroPayment.type": "CASH_ON_DELIVERY",
+    });
+    expect(await accept()).toMatchObject({
+      status: "ACCEPTED",
+      refund: { status: "BY_TRANSFER", amount: 10000 },
+    });
   });
 
   it("two people at once accept a claim once", async () => {

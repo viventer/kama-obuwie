@@ -14,6 +14,23 @@ const encodeId = (id: string): string =>
 export const threadIdOf = ({ source, allegroId }: ThreadRef): string =>
   `${source === "MESSAGING" ? "msg" : "issue"}_${encodeId(allegroId)}`;
 
+/**
+ * The source and the Allegro id of a thread from its document id. `threadIdOf` writes every character other than
+ * letters, digits and "-" as `_{hex}_`, so the underscores of an id always come in such pairs and this undoes it exactly.
+ * The browser needs it for `claimSubjectKey`, which takes the reference and not the id.
+ */
+export function threadRefOf(threadId: string): ThreadRef {
+  const separator = threadId.indexOf("_");
+  const source =
+    threadId.slice(0, separator) === "msg" ? "MESSAGING" : "ISSUES";
+  const allegroId = threadId
+    .slice(separator + 1)
+    .replace(/_([0-9a-f]+)_/g, (_, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)),
+    );
+  return { source, allegroId };
+}
+
 // In a key `_m_` and `_claim_` end the id of the thread: neither can be a part of an encoded id, whose underscores only
 // surround a hexadecimal code. So the key of one thread never looks like the key of another.
 const replyPrefix = (thread: ThreadRef) => `thread_${threadIdOf(thread)}_m_`;

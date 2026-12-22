@@ -260,6 +260,16 @@ export default function ClaimProgress({
         </Step>
       );
       break;
+    case "BY_TRANSFER":
+      refundStep = (
+        <Step name="Zwrot wpłaty" state="wait">
+          <b>do zrobienia:</b> {money(refund.amount)}
+          <span className="block text-xs text-muted-foreground">
+            Zamówienie za pobraniem: zwróć kwotę przelewem na konto kupującego.
+          </span>
+        </Step>
+      );
+      break;
     case "UNKNOWN":
       refundStep = (
         <Step

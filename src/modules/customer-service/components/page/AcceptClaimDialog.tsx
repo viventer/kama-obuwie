@@ -323,7 +323,7 @@ export default function AcceptClaimDialog({
     sendingRef.current = false;
     setIsSending(false);
     afterAction();
-    if (!result?.ok) {
+    if (!result?.ok || result.data.status === "UNKNOWN_OUTCOME") {
       setFailure(failureOf(result));
       return;
     }

@@ -11,6 +11,7 @@ import { getPolandDateString } from "@/lib/datetime";
 import { formatZloty, pln } from "@/lib/money";
 import type { Actor } from "@/server/auth/permissions";
 import { AppError, logError } from "@/server/errors";
+import { claimSubjectKey } from "../proposalKeys";
 import {
   type AcceptClaim,
   type ClaimChoices,
@@ -20,14 +21,8 @@ import {
   NOTE_MAX,
 } from "../schemas";
 import type { AcceptClaimResult, ClaimRefund } from "../types";
-import {
-  claimedValue,
-  claimRefund,
-  decisionOf,
-  returnReminder,
-} from "./claim-context";
-import { readIssueConversation } from "./conversation";
-import { addWorkingDays, reminderTime } from "./dates";
+import { claimedValue, claimRefund, decisionOf } from "./claim-context";
+import { isoTime, readIssueConversation } from "./conversation";
 import { type OrderData, readOrderData } from "./order-context";
 import {
   afterOurMessage,
@@ -37,9 +32,11 @@ import {
   type PersonActor,
   recordSending,
   requirePerson,
+  returnReminderOf,
   type SentMessage,
   saveAfterSending,
   sendOnce,
+  unknownOutcome,
   whatIsNewer,
 } from "./outgoing";
 import { isUnfinished } from "./queue";
@@ -100,20 +97,32 @@ async function accept(
   const newer = await newerNow();
   if (newer.status === "NEW_MESSAGE") return newer;
 
-  const record = async () =>
-    recordSending(actor, threadId, thread, input.proposal, () =>
+  // A proposal made for other choices is not the text of this message: it counts as written by hand (K14, K24).
+  const proposal =
+    input.proposal?.subjectKey === claimSubjectKey(thread, choices)
+      ? input.proposal
+      : null;
+  const record = async (sentId: string) =>
+    recordSending(actor, threadId, thread, sentId, proposal, () =>
       templateOfClaim(choices),
     );
   const { returnMethod } = choices;
   if (returnMethod === null) {
     // The return was asked for earlier: one call, the decision with the text.
-    await decideOnce(issue.id, choices, text);
+    if (!(await decideOnce(issue.id, choices, text))) return unknownOutcome();
     const warnings = await saveDecision(threadId, choices);
-    warnings.push(...(await record()));
+    warnings.push(...(await record(DECISION)));
     return accepted(actor, threadId, issue, warnings);
   }
+  // Allegro knows that we have said whether the shoes go back, though `claimProgress` does not: a request went out and
+  // its save was lost. A second one must not go (K9). [docs] only, see tech-notes.md §7.
+  if (newer.status !== "ARRIVED" && typeof returnRequired(issue) === "boolean")
+    throw new AppError(
+      "CONFLICT",
+      "Kupujący dostał już wiadomość o odesłaniu. Wybierz w oknie samą decyzję albo sprawdź w Allegro.",
+    );
 
-  let sent: SentMessage;
+  let sent: SentMessage | null;
   if (newer.status === "ARRIVED") sent = newer.message;
   else {
     const files = await upload(thread, input.label ? [input.label] : []);
@@ -131,6 +140,7 @@ async function accept(
         return later.status === "ARRIVED" ? later.message : null;
       },
     );
+    if (!sent) return unknownOutcome();
   }
 
   const claimProgress: Progress = {
@@ -148,7 +158,7 @@ async function accept(
       sent,
       claimProgress,
     );
-    result.warnings.push(...(await record()));
+    result.warnings.push(...(await record(sent.id)));
     return result;
   }
 
@@ -166,7 +176,7 @@ async function accept(
       "Wiadomość wysłano, ale decyzji jeszcze nie. Spróbuj ponownie: wiadomość nie pójdzie drugi raz.",
     );
   }
-  const warnings = await record();
+  const warnings = await record(sent.id);
   return decide(actor, threadId, issue, claimProgress, text, warnings);
 }
 
@@ -213,13 +223,17 @@ function checkChoices(
   { claimProgress }: CustomerThread,
   itemValue: number | null,
 ): void {
-  const { isFreeReturnAvailable, returnRequired } = issue.currentState;
+  const { isFreeReturnAvailable } = issue.currentState;
   if (returnMethod === "RETURN_ALLEGRO_FREE_RETURN" && !isFreeReturnAvailable)
     throw new AppError(
       "INVALID",
       "Darmowy zwrot Allegro nie jest dostępny w tej reklamacji. Wybierz inny sposób odesłania.",
     );
-  if (returnMethod === null && !claimProgress && !returnRequired)
+  if (
+    returnMethod === null &&
+    !claimProgress &&
+    typeof returnRequired(issue) !== "boolean"
+  )
     throw new AppError(
       "INVALID",
       "Wybierz, czy kupujący ma odesłać towar. Nie prosiliśmy jeszcze o odesłanie.",
@@ -246,25 +260,29 @@ async function remindAboutReturn(
   claimProgress: Progress,
 ): Promise<Extract<AcceptClaimResult, { status: "RETURN_REQUESTED" }>> {
   const now = new Date();
-  const dueAt = issue.decisionDueDate;
-  const { day, isTooLate } = dueAt
-    ? returnReminder(dueAt, now)
-    : // Allegro always gives a date. Without it the thread must not disappear for long.
-      { day: addWorkingDays(getPolandDateString(now), 2), isTooLate: false };
+  const dueAt = issue.decisionDueDate ?? null;
+  const reminder = returnReminderOf(
+    { tab: "CLAIMS", allegroStatus: "CLAIM_SUBMITTED", claimProgress },
+    dueAt,
+    now,
+  ) ?? { day: getPolandDateString(now), isTooLate: true };
   const text = `Decyzja po otrzymaniu butów${
     dueAt ? `, termin ${dayAndMonth(dueAt)}` : ""
   }.`;
   const warnings = await saveAfterSending(threadId, (current) => {
     const joined = [text, current.note?.text].filter(Boolean).join("\n");
-    const after = afterOurMessage(current, sent);
     return {
-      ...after,
+      // A message of the buyer that came meanwhile waits first; the reminder comes with our reply to it.
+      ...afterOurMessage(
+        {
+          ...current,
+          claimProgress,
+          decisionDueDate: dueAt ? isoTime(dueAt) : current.decisionDueDate,
+        },
+        sent,
+        now,
+      ),
       claimProgress,
-      // The buyer has written meanwhile: that waits first.
-      ...(after.lastMessageId && {
-        state: "REMINDER",
-        reminderAt: reminderTime(day),
-      }),
       // A note of a person stays under ours when both fit.
       note: {
         text: joined.length <= NOTE_MAX ? joined : text,
@@ -277,8 +295,8 @@ async function remindAboutReturn(
   return {
     status: "RETURN_REQUESTED",
     sentAt: sent.at,
-    reminderDay: day,
-    isTooLate,
+    reminderDay: reminder.day,
+    isTooLate: reminder.isTooLate,
     warnings,
   };
 }
@@ -298,7 +316,11 @@ async function decide(
   warnings: string[],
 ): Promise<AcceptClaimResult> {
   try {
-    await decideOnce(issue.id, decision, text);
+    if (!(await decideOnce(issue.id, decision, text)))
+      throw new AppError(
+        "EXTERNAL",
+        "Nie wiadomo, czy decyzja dotarła. Sprawdź w Allegro, zanim użyjesz „Dokończ”.",
+      );
   } catch (error) {
     logError("customerService.decide", error, threadId);
     await refreshSummaryAfterChange();
@@ -335,27 +357,33 @@ function toAcceptance(
   };
 }
 
-/** One call. When its answer is lost, the status of the claim says whether the decision is made. */
+/**
+ * One call. When its answer is lost, the status of the claim says whether the decision is made. False: nobody knows, so
+ * a person has to look.
+ */
 async function decideOnce(
   issueId: string,
   decision: Decision,
   text: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
     await acceptIssueClaim(issueId, toAcceptance(decision, text));
+    return true;
   } catch (error) {
     if (!isOutcomeUnknown(error)) throw error;
     const status = await fetchIssue(issueId).then(
       (issue) => issue.currentState.status,
       () => null,
     );
-    if (status === "CLAIM_ACCEPTED") return;
-    throw new AppError(
-      "EXTERNAL",
-      "Nie wiadomo, czy decyzja dotarła. Sprawdź w Allegro.",
-    );
+    return status === "CLAIM_ACCEPTED";
   }
 }
+
+/** The key of a decision sent without a message in `replyLog`: a claim is decided once. */
+const DECISION = "decision";
+
+const returnRequired = (issue: AllegroIssue): boolean | null =>
+  issue.currentState.returnRequired ?? null;
 
 /**
  * After a return asked for in Sales Center there is no `claimProgress` yet: it gets the solution and the amount, and no

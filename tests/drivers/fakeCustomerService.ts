@@ -129,6 +129,10 @@ function carryOut(
   if (action === "message") {
     const message = send(state, path, body);
     issue.chat.push(message);
+    // [docs] A message of a return type says whether the shoes go back. Not tried on the sandbox (tech-notes.md §7).
+    if (String(body.type).startsWith("RETURN_"))
+      (issue.fields.currentState as Json).returnRequired =
+        body.type !== "RETURN_NOT_REQUIRED";
     return { status: 201, body: { id: message.id } };
   }
   const currentState = issue.fields.currentState as Json;

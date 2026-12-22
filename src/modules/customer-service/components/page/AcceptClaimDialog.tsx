@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAttachments } from "@/modules/customer-service/hooks/useAttachments";
+import { useFocusRequest } from "@/modules/customer-service/hooks/useFocusRequest";
 import { claimSubjectKey } from "@/modules/customer-service/proposalKeys";
 import type {
   ClaimChoices,
@@ -197,6 +198,18 @@ export default function AcceptClaimDialog({
   const [failure, setFailure] = useState<SendFailure | null>(null);
   const [newMessages, setNewMessages] = useState<ThreadMessage[] | null>(null);
   const sendingRef = useRef(false);
+  const focus = useFocusRequest();
+  // After a refused "Wyślij" the focus goes to the first field to correct (mockup D, "Fokus po akcjach").
+  const [errorFocus, setErrorFocus] = useState(0);
+  useEffect(() => {
+    if (errorFocus === 0) return;
+    const dialog = document.querySelector('[role="dialog"]');
+    dialog
+      ?.querySelector<HTMLElement>(
+        '[aria-describedby="resolution-error"], [aria-invalid="true"]',
+      )
+      ?.focus();
+  }, [errorFocus]);
 
   const isDAllowed =
     !isOnlyDecision &&
@@ -295,8 +308,8 @@ export default function AcceptClaimDialog({
       next.label = "Dołącz plik etykiety (PDF, do 2 MB).";
     if (message.text.trim() === "") next.text = "Wpisz treść wiadomości.";
     setErrors(next);
-    if (Object.values(next).some(Boolean) || !liveChoices || missing.length > 0)
-      return;
+    if (Object.values(next).some(Boolean)) return setErrorFocus((n) => n + 1);
+    if (!liveChoices || missing.length > 0) return;
     if (!isChoiceSettled) return;
     sendingRef.current = true;
     setIsSending(true);
@@ -325,6 +338,7 @@ export default function AcceptClaimDialog({
     afterAction();
     if (!result?.ok || result.data.status === "UNKNOWN_OUTCOME") {
       setFailure(failureOf(result));
+      focus("retry");
       return;
     }
     if (result.data.status === "NEW_MESSAGE") {

@@ -424,6 +424,20 @@ describe("sync of customer service", () => {
     ]);
   });
 
+  it("threads gone from Allegro do not fail the run", async () => {
+    for (const id of ["gone1", "gone2", "gone3"])
+      addThread(id, [message("buyer", "m1", "2026-12-14T08:00:00Z")]);
+    fake.customerService.fault = ({ path }) =>
+      /^\/messaging\/threads\/gone\d\/messages/.test(path)
+        ? { carriedOut: false, reply: 404 }
+        : undefined;
+    expect((await sync()).threads).toBe(0);
+    const last = await readLastSync();
+    expect(last.at).toBe(new Date().toISOString());
+    expect(last.retry).toEqual([]);
+    fake.customerService.fault = () => undefined;
+  });
+
   it("a failed run is in the background actions, the next one takes what was missed", async () => {
     addThread("first", [message("buyer", "m1", "2026-12-14T08:00:00Z")]);
     expect(await callSync("run-1")).toBe(200);

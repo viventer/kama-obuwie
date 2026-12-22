@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Button } from "@/components/admin/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
+import { useFocusRequest } from "@/modules/customer-service/hooks/useFocusRequest";
 import type {
   AcceptClaimResult,
   ThreadView,
@@ -77,6 +78,7 @@ export default function ClaimProgress({
   const { actions, now, afterAction } = usePageEnvironment();
   const { showToast } = useToast();
   const [isFinishing, setIsFinishing] = useState(false);
+  const focus = useFocusRequest();
   const { claim, row } = thread;
   if (!claim) return null;
   const isClosed = row.state === "CLOSED";
@@ -95,16 +97,20 @@ export default function ClaimProgress({
     afterAction();
     if (!result?.ok) {
       showToast(result?.error.message ?? "Nie udało się dokończyć.", "error");
-      return;
+      return focus("finish");
     }
     const outcome = result.data;
-    if (outcome.status === "UNFINISHED") showToast(outcome.reason, "error");
-    else if (outcome.status === "NEW_MESSAGE")
+    if (outcome.status === "UNFINISHED") {
+      showToast(outcome.reason, "error");
+      focus("finish");
+    } else if (outcome.status === "NEW_MESSAGE") {
       showToast(
         "Pojawiła się nowa wiadomość kupującego. Przeczytaj ją i spróbuj jeszcze raz.",
         "error",
       );
-    else {
+      // The new message is what to read now: the conversation shows it, "Dokończ" stays for after.
+      focus("finish");
+    } else {
       showToast("Decyzja wysłana.", "success");
       onResult(outcome);
     }

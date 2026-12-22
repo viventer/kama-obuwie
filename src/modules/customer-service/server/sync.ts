@@ -95,9 +95,10 @@ async function run(
 
   const last = await readLastSync();
   const toRead = await findChanged(last, startedAt);
-  const { saved, retry } = await readAll(toRead, deadline);
-  // One or two are odd threads, which wait in `retry`. When nothing at all can be read, a person has to know.
-  if (saved === 0 && toRead.length >= 3)
+  const { saved, gone, retry } = await readAll(toRead, deadline);
+  // One or two are odd threads, which wait in `retry`. When nothing at all can be read, a person has to know. Threads gone
+  // from Allegro are no failure: counting them would stop every later run, since open ones are read again each time.
+  if (saved === 0 && toRead.length - gone >= 3)
     throw new AppError("EXTERNAL", "Nie udało się odczytać rozmów z Allegro.");
 
   const today = getPolandDateString(startedAt);
@@ -238,9 +239,10 @@ const logCount = (operation: string, count: number) =>
 async function readAll(
   threads: ThreadToRead[],
   deadline: number,
-): Promise<{ saved: number; retry: ThreadToRead[] }> {
+): Promise<{ saved: number; gone: number; retry: ThreadToRead[] }> {
   const retry: ThreadToRead[] = [];
   let saved = 0;
+  let gone = 0;
   await mapWithConcurrency(threads, READS_AT_ONCE, async (thread) => {
     if (Date.now() > deadline) return void retry.push(thread);
     try {
@@ -253,11 +255,11 @@ async function readAll(
     } catch (error) {
       logError("customerService.sync.thread", error, threadIdOf(thread));
       // Gone from Allegro: another reading gives the same.
-      if (!(error instanceof AllegroError && error.status === 404))
-        retry.push(thread);
+      if (error instanceof AllegroError && error.status === 404) gone += 1;
+      else retry.push(thread);
     }
   });
-  return { saved, retry };
+  return { saved, gone, retry };
 }
 
 /** Once a day, in the first run. A failure waits for the next day. */

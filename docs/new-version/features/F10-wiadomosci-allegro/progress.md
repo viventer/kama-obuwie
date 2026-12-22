@@ -59,6 +59,8 @@ Orchestrator 2026-12-22: `devbucket up` allowed after the fix round without aski
 
 Fix round merged 2026-12-22 (screen e37efe7c, server 4196c7c3, merge c0f71ff4 with the cash-on-delivery refund step on the screen); full `npm run check` green (unit 418, int 372, build). Open from it: whether a message with a return method sets `returnRequired` in Allegro (the guard against a second message relies on it) — check on the sandbox claim in V1.
 
+V1 (check in the app) 2026-12-22 on the worktree stack: E2E 9/9 (F10 1/1), sync against the sandbox 200 with 0 threads (the sandbox has no cases yet), a forced failure shows in the background actions and clears after a good run, templates K15 and urgent claims K13 pass; layouts at 1280/1440 px in both themes match mockup D on the preview page. Fixed after it: threads gone from Allegro (404) no longer fail every later run; focus after a failed „Dokończ”, after a refused or failed send in the claim window. Kept: `/admin-panel/customer-service` without a tab is 404 (the menu links `/messages`). Not checked, waits for sandbox cases made by the owner: reply with an attachment, return request (free return and our label), acceptance, end request, whether a return request sets `returnRequired`, focus after „Zmień wariant”, after sending in the claim window and after a good „Dokończ”, one run of the free model on a made-up conversation. Stack stopped after V1.
+
 ## To close before the acceptance
 
 - „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.

@@ -57,6 +57,8 @@ Reviews of 2026-12-22: R2 (screen) found two blockers (the text of an old varian
 
 Orchestrator 2026-12-22: `devbucket up` allowed after the fix round without asking (at most two worktree stacks next to `main`, E2E in one stack at a time, no `--force`, stop the stack after the trial); `main` with production 13621bb1 merged before the trial.
 
+Fix round merged 2026-12-22 (screen e37efe7c, server 4196c7c3, merge c0f71ff4 with the cash-on-delivery refund step on the screen); full `npm run check` green (unit 418, int 372, build). Open from it: whether a message with a return method sets `returnRequired` in Allegro (the guard against a second message relies on it) — check on the sandbox claim in V1.
+
 ## To close before the acceptance
 
 - „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.

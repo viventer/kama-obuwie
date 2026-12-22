@@ -22,7 +22,7 @@ import {
 } from "../schemas";
 import type { AcceptClaimResult, ClaimRefund } from "../types";
 import { claimedValue, claimRefund, decisionOf } from "./claim-context";
-import { readIssueConversation } from "./conversation";
+import { isoTime, readIssueConversation } from "./conversation";
 import { type OrderData, readOrderData } from "./order-context";
 import {
   afterOurMessage,
@@ -273,7 +273,15 @@ async function remindAboutReturn(
     const joined = [text, current.note?.text].filter(Boolean).join("\n");
     return {
       // A message of the buyer that came meanwhile waits first; the reminder comes with our reply to it.
-      ...afterOurMessage({ ...current, claimProgress }, sent, now),
+      ...afterOurMessage(
+        {
+          ...current,
+          claimProgress,
+          decisionDueDate: dueAt ? isoTime(dueAt) : current.decisionDueDate,
+        },
+        sent,
+        now,
+      ),
       claimProgress,
       // A note of a person stays under ours when both fit.
       note: {

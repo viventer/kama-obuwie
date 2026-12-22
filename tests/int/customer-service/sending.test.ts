@@ -154,8 +154,9 @@ describe("sending a message", () => {
       }
       return hasSent ? { carriedOut: false, reply: 500 } : undefined;
     };
-    await expect(send()).rejects.toMatchObject({
-      message: expect.stringContaining("Sprawdź w Allegro"),
+    expect(await send()).toEqual({
+      status: "UNKNOWN_OUTCOME",
+      checkHref: expect.stringMatching(/^https:\/\/salescenter\.allegro\.com/),
     });
     expect((await savedThread("msg_t1")).state).toBe("TO_REPLY");
 

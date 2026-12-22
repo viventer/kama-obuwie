@@ -168,6 +168,53 @@ describe("sending a message", () => {
     expect(await replyLog()).toHaveLength(1);
   });
 
+  // K9, K14, K24
+  it("a try that finds its message already saved by the sync counts it once, also after the buyer wrote again", async () => {
+    const subjectKey = "thread_msg_t1_m_m1_reply";
+    await seedProposal(subjectKey);
+    const proposal = { subjectKey, n: 1, edited: false };
+    fake.customerService.fault = (request) =>
+      isSending(request) ? { carriedOut: true, reply: 502 } : undefined;
+    // The answer is lost and the conversation does not show the message yet.
+    const messages = fake.customerService.threads.get("t1")?.messages ?? [];
+    fake.customerService.before = ({ method }) => {
+      if (method === "GET" && messages.length > 1)
+        fake.customerService.fault = () => ({ carriedOut: false, reply: 500 });
+    };
+    expect((await send({ proposal })).status).toBe("UNKNOWN_OUTCOME");
+    expect(await replyLog()).toEqual([]);
+
+    fake.customerService.before = null;
+    fake.customerService.fault = () => undefined;
+    // The sync came first.
+    await adminDB.doc("customerThreads/msg_t1").update({
+      lastMessageId: "ours-1",
+      lastMessageAt: messages[1].createdAt,
+      lastMessageFrom: "SELLER",
+      state: "RESOLVED",
+    });
+    expect((await send({ proposal })).status).toBe("SENT");
+    expect(await replyLog()).toEqual([
+      expect.objectContaining({ result: "UNCHANGED", templateId: "E" }),
+    ]);
+    expect(
+      (await adminDB.doc(`aiProposals/${subjectKey}`).get()).get("accepted"),
+    ).toMatchObject({ n: 1, by: "anna" });
+
+    messages.push(message("buyer", "m3", "2026-12-14T09:30:00Z"));
+    vi.setSystemTime(new Date("2026-12-14T09:31:00Z"));
+    await adminDB.doc("customerThreads/msg_t1").update({
+      lastMessageId: "m3",
+      lastMessageAt: "2026-12-14T09:30:00.000Z",
+      lastMessageFrom: "BUYER",
+      state: "TO_REPLY",
+    });
+    expect((await send({ proposal })).status).toBe("SENT");
+    expect(await replyLog()).toHaveLength(1);
+    expect(sentTexts()).toEqual([TEXT]);
+    expect((await savedThread("msg_t1")).state).toBe("TO_REPLY");
+  });
+
   it("a refusal of Allegro leaves the thread as it was", async () => {
     fake.customerService.fault = (request) =>
       isSending(request) ? { carriedOut: false, reply: 409 } : undefined;

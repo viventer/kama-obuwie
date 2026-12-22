@@ -21,6 +21,7 @@ import {
   MIN_FETCH_GAP_MS,
   pollInterval,
 } from "@/modules/background-actions/components/indicator/logic";
+import type { IndicatorView } from "@/modules/customer-service/types";
 import type {
   ActionItem,
   ActionSummary,
@@ -28,11 +29,21 @@ import type {
 } from "@/server/background-actions/types";
 
 const ENDPOINT = "/api/background-actions";
+
+/**
+ * What the route answers: the state of actions and, for the panel, the tile of customer service (F10) in the same
+ * poll. Null: the read failed on the server, and the tile says so. The engine's own type does not know the field.
+ */
+export type PanelResponse = BackgroundActionsResponse & {
+  customerService?: IndicatorView | null;
+};
 const MOUSE_THROTTLE_MS = 1_000;
 
 export type BackgroundActionsState = {
   /** The last read. Stays while the next one fails; `undefined` until the first read. */
-  data: BackgroundActionsResponse | undefined;
+  data: PanelResponse | undefined;
+  /** The tile "Obsługa klienta" from the last read. Null: the server could not read it. `undefined`: not read yet. */
+  customerService: IndicatorView | null | undefined;
   /** The last read failed: "Nie udało się odczytać stanu akcji." */
   error: boolean;
   /**
@@ -91,12 +102,12 @@ export function useActionsPageOpen(options?: {
 
 /** The poll. One instance per panel, in `BackgroundActionsProvider`. */
 export function useBackgroundActionsPoll() {
-  const [data, setData] = useState<BackgroundActionsResponse>();
+  const [data, setData] = useState<PanelResponse>();
   const [error, setError] = useState(false);
   const pathname = usePathname();
 
   const pages = useRef(new Set<PageRegistration>());
-  const latest = useRef<BackgroundActionsResponse>(undefined);
+  const latest = useRef<PanelResponse>(undefined);
   // The poll lives in one effect; these hold what it exposes to the rest of the hook.
   const request = useRef<(now?: boolean) => void>(() => {});
   const navigated = useRef<() => void>(() => {});
@@ -146,7 +157,7 @@ export function useBackgroundActionsPoll() {
         // The same state again changes nothing on the screen, so the list does not redraw.
         if (text !== lastBody) {
           lastBody = text;
-          latest.current = JSON.parse(text) as BackgroundActionsResponse;
+          latest.current = JSON.parse(text) as PanelResponse;
           setData(latest.current);
         }
       } catch (caught) {
@@ -279,6 +290,7 @@ export function useBackgroundActionsPoll() {
   const state = useMemo<BackgroundActionsState>(
     () => ({
       data,
+      customerService: data && (data.customerService ?? null),
       error,
       refresh: (options) => request.current(options?.now),
       async loadAction(actionId) {

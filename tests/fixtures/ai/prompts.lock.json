@@ -50,5 +50,13 @@
   "F4.questions": {
     "version": 3,
     "sha256": "174269729e13e181fcb582fa1e58f8313481835485a6a855a7440b0a1d34f956"
+  },
+  "F10.reply": {
+    "version": 1,
+    "sha256": "53ea5791bb4041ed8160f1e2ee75c42e81cfd7d2f86e5ea782c16d639fcf536b"
+  },
+  "F10.claim": {
+    "version": 1,
+    "sha256": "94684884eb5f33044eb7c4d9ffecf009dddd6512bb495f02ca8218177f2ef486"
   }
 }

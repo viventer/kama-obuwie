@@ -439,12 +439,14 @@ describe("saving rules", () => {
   });
 
   it("the page shows only areas with tasks, and the fixed rules with a place for each field (K13)", async () => {
-    const page = await getAiRulesPage(anna, "replies");
+    // "replies" got its tasks with F10; the page opens on the first area when none is asked for.
+    const page = await getAiRulesPage(anna);
     expect(page.areas.map(({ area }) => area)).toEqual([
       "parameters",
       "titles",
       "descriptions",
       "photos",
+      "replies",
     ]);
     expect(page).toMatchObject({
       area: "parameters",

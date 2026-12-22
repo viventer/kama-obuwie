@@ -38,6 +38,6 @@ Kept by the coordinator on `feature/F10-wiadomosci-allegro`. Removed when the fe
 ## To close before the acceptance
 
 - „Zwróć wpłatę”: fill in the amount in the refund form after F8 is merged.
-- `claimProgress.returnMethod` when the return was requested in Sales Center and the decision goes from the panel: the method is unknown and the field does not take null, so nothing is saved now. Question for the owner.
+- `claimProgress.returnMethod` may be null (owner, 2026-12-22): made by S1 in `schemas.ts`.
 - Try with a real sandbox claim: does an acceptance without a return (message, then decision) show the buyer two similar texts?
 - Final reply texts after the read of production conversations: `seed-templates.ts` and the initial `tone`.

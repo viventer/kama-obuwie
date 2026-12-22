@@ -193,7 +193,7 @@ const CustomerThread = z.object({
   claimProgress: z.object({                    // the choices of the acceptance window (decision of 2026-12-21)
     resolution: ClaimResolution,               // refund, exchange, partial refund
     partialAmount: z.number().int().nullable(),// grosze
-    returnMethod: ReturnMethod,
+    returnMethod: ReturnMethod.nullable(),     // null: the return was requested in Sales Center
     messageId: z.string().nullable(),
     decidedAt: z.string().nullable(),          // no return and no decidedAt = „Dokończ”
   }).nullable(),
@@ -450,3 +450,4 @@ Pomyłki w pakowaniu i zamiany zamówień: bez szablonu, AI pyta.
 | 2026-12-21 | „Zwróć wpłatę” fills in the amount in the refund form, after F8 is merged. Until then the amount is typed by hand | owner |
 | 2026-12-21 | On dev the proposals come from the free `AI_TEXT_MODEL` without Zero Data Retention. Never on production, and only made-up conversations | owner |
 | 2026-12-21 | Template A1 gives the amount and the date without a refund number: Allegro has only a long UUID. Replaces „numer zwrotu” in §8 | owner |
+| 2026-12-22 | A return requested in Sales Center and a decision from the panel: `claimProgress` keeps the resolution and the amount, the return method is unknown (null) | owner |

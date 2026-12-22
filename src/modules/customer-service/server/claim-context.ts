@@ -84,6 +84,7 @@ export function toClaimView(input: {
     isFreeReturnAvailable: issue.currentState.isFreeReturnAvailable ?? false,
     returnRequest: progress
       ? {
+          // Null: asked for in Sales Center, so there was a return.
           isRequired: progress.returnMethod !== "RETURN_NOT_REQUIRED",
           method: progress.returnMethod,
           sentAt:

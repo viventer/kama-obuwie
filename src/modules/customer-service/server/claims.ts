@@ -358,24 +358,27 @@ async function decideOnce(
 }
 
 /**
- * `claimProgress` stays null after a return asked for in Sales Center: its method is not known, and the contract has no
- * value for that (tech-notes.md §7).
+ * After a return asked for in Sales Center there is no `claimProgress` yet: it gets the solution and the amount, and no
+ * method, which is not known (owner, 2026-12-22).
  */
 async function saveDecision(
   threadId: string,
   { resolution, partialAmount }: Decision,
 ): Promise<string[]> {
+  const decidedAt = new Date().toISOString();
   const warnings = await saveAfterSending(threadId, ({ claimProgress }) => ({
     allegroStatus: "CLAIM_ACCEPTED",
     // Waits until somebody marks it (K8).
     state: "TO_REPLY",
     reminderAt: null,
     hasOurReply: true,
-    claimProgress: claimProgress && {
+    claimProgress: {
+      returnMethod: null,
+      messageId: null,
       ...claimProgress,
       resolution,
       partialAmount,
-      decidedAt: new Date().toISOString(),
+      decidedAt,
     },
   }));
   await refreshSummaryAfterChange();

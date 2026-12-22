@@ -171,6 +171,28 @@ describe("accepting a claim", () => {
     });
   });
 
+  it("after a return asked for in Sales Center keeps the solution and the amount, without a method", async () => {
+    await newClaim({}, { returnRequired: true });
+    expect(
+      await accept({
+        resolution: "PARTIAL_REFUND",
+        partialAmount: 3000,
+        returnMethod: null,
+      }),
+    ).toMatchObject({
+      status: "ACCEPTED",
+      refund: { status: "TO_DO", amount: 3000 },
+    });
+    expect(sent()).toEqual([DECISION]);
+    expect((await claim()).claimProgress).toEqual({
+      resolution: "PARTIAL_REFUND",
+      partialAmount: 3000,
+      returnMethod: null,
+      messageId: null,
+      decidedAt: "2026-12-14T09:21:00.000Z",
+    });
+  });
+
   // K10
   it("a due date too close for a return gives a reminder today", async () => {
     await newClaim({ decisionDueDate: "2026-12-16T22:59:00.000Z" });

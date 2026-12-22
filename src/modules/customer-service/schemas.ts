@@ -151,15 +151,18 @@ export const CustomerThreadSchema = z.object({
    * What was chosen in "Uznaj reklamację", saved once the message got through: for every acceptance and every request for
    * a return sent from the panel. Without a return the decision is a second call, so RETURN_NOT_REQUIRED without
    * `decidedAt` is "Dokończ". The decision after a return keeps `returnMethod` and `messageId` of the request.
-   * Null: nothing was sent from the panel, e.g. the claim was decided in Sales Center. Also when only the return was
-   * asked for there: then the method is not known (tech-notes.md §7).
+   * Null: nothing was sent from the panel, e.g. the claim was decided in Sales Center.
    */
   claimProgress: z
     .object({
       resolution: ClaimResolutionSchema,
       /** Only for PARTIAL_REFUND. */
       partialAmount: GroszeSchema.nullable(),
-      returnMethod: ReturnMethodSchema,
+      /**
+       * Null: the return was asked for in Sales Center and only the decision went from the panel, so the method is not
+       * known (owner, 2026-12-22). Never "Dokończ".
+       */
+      returnMethod: ReturnMethodSchema.nullable(),
       /** Our message in Allegro: "Dokończ" sends the decision with its text. Null: unknown. */
       messageId: z.string().nullable(),
       /** When Allegro took the decision. */

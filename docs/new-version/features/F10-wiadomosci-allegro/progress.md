@@ -25,15 +25,33 @@ Kept by the coordinator on `feature/F10-wiadomosci-allegro`. Removed when the fe
 | Part | Model | `TEST_SLOT` | Branch | State |
 |---|---|---|---|---|
 | A1 foundations | Opus 5.5 | 13 | `feature/F10-foundation` | merged 2026-12-21 (`05e01aa3`), contract reviewed by R1 |
-| S1 server | Opus 5.5 | 12 | `feature/F10-server` | running since 2026-12-21 |
-| AI1 proposals | Sonnet 5.5 | 13 | `feature/F10-proposals` | running since 2026-12-21 |
-| U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | running since 2026-12-21 |
-| P1 settings, indicator | Sonnet 5.5 | 15 | `feature/F10-settings` | running since 2026-12-21 |
+| S1 server | Opus 5.5 | 12 | `feature/F10-server` | merged 2026-12-22 (`e0f352fe`) |
+| AI1 proposals | Sonnet 5.5 | 13 | `feature/F10-proposals` | merged 2026-12-22 (`30b7b30b`) |
+| U1 page | Sonnet 5.5 | 14 | `feature/F10-page` | merged 2026-12-22 (`463d4bc9`) |
+| P1 settings, indicator | Sonnet 5.5 | 15 | `feature/F10-settings` | merged 2026-12-22 (`0e81e289`) |
 
 ## Waiting for the owner
 
 - **Reply texts**: draft and decisions in [reply-texts.md](reply-texts.md). The owner adds the messaging and disputes scopes to the production Allegro app, reconnects AL1 and says so; then the agreed read of production conversations.
 - **Test buyer on the sandbox**: the owner has an account and agreed that the agent buys and opens the cases, but Allegro blocks automated browsers (checked 2026-12-19, do not work around it). The owner has to do it by hand in their own browser. Steps after A1 reports. 12 active sandbox offers exist, one with 3 pieces.
+
+## Wave 2 (2026-12-22)
+
+Merged in the order S1, AI1, P1, U1 without conflicts; typecheck, lint, 417 unit tests green. R1 (server and AI) and R2 (screen) review the merged branch. Owner: first sync reads 14 days back; Docker may be started by agents when it is off.
+
+Integration gaps found at the merge, for one fix round with the review findings:
+- The page does not call `useBackgroundActions().refresh({ now: true })` after actions, so the indicator lags.
+- `threadRefOf` lives in `components/page/href.ts`; move it next to the encoder in `proposalKeys.ts`.
+- `ReplyVariantView` has no `claim`, so the template editor cannot show which choices of the claim window a variant serves.
+- The address of an own-way return comes from the company facts through the model. Code should put in the shop's return address from `src/lib/constants.ts`.
+- The page guesses an unknown outcome of a sending from the error text; S1 and U1 need one signal from the contract.
+- `ClaimRefund` has no status for cash on delivery (shows UNKNOWN).
+- E2E runs on the preview page with fake actions, not on a real thread: no Allegro fake in E2E. The real flow is checked by V1 on the sandbox.
+- AI1 changed one assertion in `tests/int/ai/rules.test.ts` (the `replies` area now has tasks); accepted.
+- The dev preview pages import `fixtures.ts`, like `dev/drafts`; kept, they give `notFound` on production.
+- Two people editing one variant: the last save wins (may happen, rare at this scale); accepted without a lock unless the owner says otherwise.
+- Outside F10: the shop's delivery date does not treat 24 December as a holiday (S1 finding), to record in `docs/tasks`.
+- tech-notes §7 is out of date after the decisions of 2026-12-21 and 2026-12-22.
 
 ## To close before the acceptance
 

@@ -29,6 +29,10 @@ export const AUTOMATIC_TASKS = {
     key: "quantity-discounts",
     title: "Rabaty ilościowe na Allegro",
   },
+  customerService: {
+    key: "customer-service-sync",
+    title: "Pobieranie wiadomości z Allegro",
+  },
 } as const;
 
 /**
